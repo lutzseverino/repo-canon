@@ -28,10 +28,10 @@ questions or Findings.
    blocker is open.
 4. **Follow the procedure** from the pin, step by step, as it is written. When
    the procedure and the contribution guide leave something open, such as a
-   disposition they do not settle, ask on the planning issue under the guide's
-   owner-question route and stop; settle nothing they leave to the owner. Done
-   when only the merge of the release pull request remains or, when the
-   procedure merges none, only its publication.
+   disposition they do not settle, ask on the planning issue under the
+   planning rules' owner-question route and stop; settle nothing they leave to
+   the owner. Done when only the merge of the release pull request remains or,
+   when the procedure merges none, only its publication.
 5. **Recheck the pin.** Immediately before that merge, or before publication
    when there is none, fetch again. When the default branch's head is not the
    pin, merge and publish nothing: post a stop note on the planning issue
@@ -45,8 +45,8 @@ questions or Findings.
    publication and verification are complete.
 7. **Record the outcome.** Stop notes and questions stay on the planning issue
    as above; a completed release keeps the records the procedure names on its
-   release pull request. Link every finding as the guide's Findings section
-   says. Done when every outcome and finding is recorded.
+   release pull request. Link every finding as the planning rules' Findings
+   section says. Done when every outcome and finding is recorded.
 
 A later run starts again at step 1 with a fresh pin, after the hold, question
 or move that stopped this one is resolved.
@@ -62,9 +62,11 @@ Paths are relative to the repository root.
   `docs/development/README.md` or `CONTRIBUTING.md` names: the version, gates
   and publication. When it is missing, ask on the planning issue for the
   repository's release rules and stop without publishing.
-- `CONTRIBUTING.md`: the Findings section, the owner-question route and the
-  Credentials section. When it is missing, ask and record findings on the
-  planning issue, and stop at any refused write.
+- `.repo-standards/rules/planning.md`: the Findings and owner-question
+  routes. When absent, use `CONTRIBUTING.md`; if both are absent, ask and
+  record findings on the planning issue.
+- `CONTRIBUTING.md`: the Credentials section. When it is missing, stop at any
+  refused write.
 - `.repo-standards/rules/comments.md`: the shape of stop notes, owner
   questions and findings links. When it is missing, post each as one comment.
 - `docs/agents/issue-tracker.md`: how the tracker reads native blocking links.

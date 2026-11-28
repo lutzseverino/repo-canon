@@ -198,8 +198,8 @@ factory-profile triage and readiness decisions; `triage-routing` for routing
 by uncertainty and brief acceptance; `factory-triage` for `triage` run as the
 factory's triage run; `orchestrate` for the workbench plan lifecycle;
 `host-grant` for `orchestrate` and `factory` with a shared host access grant;
-`front-door` for routing a fresh session's request; `release` for
-`release`; and `delivery` for
+`front-door` for routing a fresh session's request; `release` for a release's
+blocker holds and pin rechecks; and `delivery` for
 `implement`, `pr`, `babysit`, and `prototype`. The delivery repository links
 `codebase-design` as the Ownership check dependency for `implement` and records
 its candidate directory and digest in the manifest with the other linked skills. It
