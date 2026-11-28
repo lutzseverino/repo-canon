@@ -81,6 +81,7 @@ and [Worker handoff](../../CONTRIBUTING.md#worker-handoff).
 - [Babysit merge script](babysit-merge.md): squash delivery, freshness gates and focused delivery checks.
 - [Issue contract validation](issue-contract-validation.md): accepted shapes, readiness, workflow state and fixtures.
 - [Body contract protocol](issue-contract-v2.md): activation, legacy selection and the public v2 wire interface.
+- [Issue contract verdict v5 and Canon run identity](issue-contract-v5.md): grant and freshness protocol, writer identity, schema and examples.
 - [Upstream skill compatibility](upstream-compatibility.md): upstream bases, runtime repair, read-set checks and reconciliation.
 - [Repository README check](repository-readme-check.md): GitHub About comparison and focused checks.
 - [Sandbox image build workflow](sandbox-image-workflow.md): toolchain builds, the pnpm store and workflow fixtures.
