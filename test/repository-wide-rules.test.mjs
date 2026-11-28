@@ -290,7 +290,7 @@ for (const [
       const profile = validation.profiles[name];
       assert.equal(
         profile.declarations.length,
-        { standard: 67, factory: 73 }[name],
+        { standard: 68, factory: 74 }[name],
       );
       assert.deepEqual(
         profile.declarations.find(
