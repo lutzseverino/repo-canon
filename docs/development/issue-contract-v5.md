@@ -90,7 +90,8 @@ it supplements the application and never replaces it.
 `source-changed` or `ready-removed`, naming the first terminating source edit,
 selection/deletion event or label-removal event. Preserve that identity on
 restoration and republication. `evaluation.sourceInvalidation` retains the
-existing invalidation identity as well; it is not a new grant. A subsequent
+existing opaque invalidation identity as well, such as `deleted-comment:<ID>` or
+an authenticated `source-change:` token; it is not a new grant. A subsequent
 application can establish a new grant, never revive the previous one. An
 unauthorized new application is refused even if an older application was
 approved. Repeating a gesture while its same application/grant remains current
@@ -135,8 +136,9 @@ serialization of these keys, in this order:
 `issue` is the issue node ID, body is its complete text, and bodyEdit is its
 exact `{id,editedAt}` identity. Labels are name strings sorted lexicographically.
 Comments are sorted by numeric REST ID and each serializes
-`{id,body,author,editedAt,edit}` in that order; `id` is a string and `edit` is the
-exact edit identity. Only comments carrying the feedback marker by the trusted
+`{id,body,author,editedAt,edit}` in that order; `id` is a string, `editedAt`
+is the comment's REST `updated_at` instant, never null, and `edit` is the exact
+edit identity. Only comments carrying the feedback marker by the trusted
 validator account are excluded. Reports and attestations have no exemption.
 `observedEventId` is the latest observed readiness/workflow-state transition
 identity under the existing observation interface. `bodyEdit` and

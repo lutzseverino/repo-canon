@@ -246,6 +246,14 @@ test("issue 920's first v5 line retains proof recoverable at the existing histor
   assert.equal(decision.exitCode, 0, decision.message);
   assert.equal(next.status, "approved");
   assert.deepEqual(next.seamsExemption, previous.seamsExemption);
+  // The authenticated source facts are checked, not skipped: a later brief
+  // edit ends the recovered grant.
+  const brief = snapshot.comments[0].node_id;
+  snapshot.sourceEdits[brief] = {
+    id: "EDIT_920_LATER",
+    editedAt: "2026-11-28T04:00:00Z",
+  };
+  assert.notEqual(decideIssueContract(snapshot).exitCode, 0);
 });
 
 test("publication changes none of the existing v1-v4 production state lines", () => {

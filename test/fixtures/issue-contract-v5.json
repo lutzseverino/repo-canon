@@ -143,7 +143,7 @@
     },
     {
       "name": "stale selected source edit",
-      "line": "<!-- repo-canon:issue-contract-state {\"format\":\"repo-canon/issue-contract-state/v5\",\"contract\":{\"kind\":\"implementation ticket\",\"revision\":\"sha256:54cd3ca4ea47d23b99558c9fc58433cdae7f788b3ed425cb5c5ab9d3e381be5f\",\"source\":{\"type\":\"issue-body\",\"id\":\"ISSUE_42\",\"edit\":{\"id\":\"EDIT_BODY_2\",\"editedAt\":\"2026-11-26T20:00:00Z\"}},\"status\":\"valid\",\"publishedAt\":\"2026-11-26T19:15:00Z\",\"rejectionReason\":null,\"rejectedCreationLabel\":null},\"grant\":{\"status\":\"stale\",\"grantor\":\"maintainer\",\"revision\":\"sha256:07f6ca8432a2ce50d04dbd119527757e996d5e6fb92a5a7477cdbfd7b375e838\",\"source\":{\"type\":\"issue-body\",\"id\":\"ISSUE_42\",\"edit\":{\"id\":\"EDIT_BODY_1\",\"editedAt\":\"2026-11-26T19:00:00Z\"}},\"application\":{\"id\":\"101\",\"label\":\"state:ready\",\"actor\":\"maintainer\",\"at\":\"2026-11-26T19:30:00Z\"},\"attestation\":null,\"endedBy\":{\"kind\":\"source-changed\",\"id\":\"EDIT_BODY_2\",\"at\":\"2026-11-26T20:00:00Z\"},\"reason\":\"The selected source changed.\"},\"selection\":null,\"observation\":{\"digest\":\"sha256:c9632f65a53e0de3b6b57ca0e8f4eefe4083a3aa6bed0ee9ac7e32000a14adeb\",\"bodyEdit\":{\"id\":\"EDIT_BODY_2\",\"editedAt\":\"2026-11-26T20:00:00Z\"},\"commentEdits\":[]},\"observedStops\":[],\"factoryTriage\":null,\"factoryReview\":null,\"seamsExemption\":null,\"evaluation\":{\"event\":{\"kind\":\"labeled\",\"actor\":\"maintainer\",\"label\":\"state:ready\",\"commentId\":null},\"evaluatedAt\":\"2026-11-26T20:00:00Z\",\"observedEventId\":\"101\",\"sourceInvalidation\":\"EDIT_BODY_2\"}} -->",
+      "line": "<!-- repo-canon:issue-contract-state {\"format\":\"repo-canon/issue-contract-state/v5\",\"contract\":{\"kind\":\"implementation ticket\",\"revision\":\"sha256:54cd3ca4ea47d23b99558c9fc58433cdae7f788b3ed425cb5c5ab9d3e381be5f\",\"source\":{\"type\":\"issue-body\",\"id\":\"ISSUE_42\",\"edit\":{\"id\":\"EDIT_BODY_2\",\"editedAt\":\"2026-11-26T20:00:00Z\"}},\"status\":\"valid\",\"publishedAt\":\"2026-11-26T19:15:00Z\",\"rejectionReason\":null,\"rejectedCreationLabel\":null},\"grant\":{\"status\":\"stale\",\"grantor\":\"maintainer\",\"revision\":\"sha256:07f6ca8432a2ce50d04dbd119527757e996d5e6fb92a5a7477cdbfd7b375e838\",\"source\":{\"type\":\"issue-body\",\"id\":\"ISSUE_42\",\"edit\":{\"id\":\"EDIT_BODY_1\",\"editedAt\":\"2026-11-26T19:00:00Z\"}},\"application\":{\"id\":\"101\",\"label\":\"state:ready\",\"actor\":\"maintainer\",\"at\":\"2026-11-26T19:30:00Z\"},\"attestation\":null,\"endedBy\":{\"kind\":\"source-changed\",\"id\":\"EDIT_BODY_2\",\"at\":\"2026-11-26T20:00:00Z\"},\"reason\":\"The selected source changed.\"},\"selection\":null,\"observation\":{\"digest\":\"sha256:c9632f65a53e0de3b6b57ca0e8f4eefe4083a3aa6bed0ee9ac7e32000a14adeb\",\"bodyEdit\":{\"id\":\"EDIT_BODY_2\",\"editedAt\":\"2026-11-26T20:00:00Z\"},\"commentEdits\":[]},\"observedStops\":[],\"factoryTriage\":null,\"factoryReview\":null,\"seamsExemption\":null,\"evaluation\":{\"event\":{\"kind\":\"labeled\",\"actor\":\"maintainer\",\"label\":\"state:ready\",\"commentId\":null},\"evaluatedAt\":\"2026-11-26T20:00:00Z\",\"observedEventId\":\"101\",\"sourceInvalidation\":\"source-change:b90f0886439411c42d7995b01ebf009f3a8573a250467ad0cded5f5557398fff\"}} -->",
       "live": {
         "facts": {
           "issue": "ISSUE_42",
@@ -170,7 +170,7 @@
     },
     {
       "name": "selected source restored without revival",
-      "line": "<!-- repo-canon:issue-contract-state {\"format\":\"repo-canon/issue-contract-state/v5\",\"contract\":{\"kind\":\"implementation ticket\",\"revision\":\"sha256:07f6ca8432a2ce50d04dbd119527757e996d5e6fb92a5a7477cdbfd7b375e838\",\"source\":{\"type\":\"issue-body\",\"id\":\"ISSUE_42\",\"edit\":{\"id\":\"EDIT_BODY_3\",\"editedAt\":\"2026-11-26T20:00:00Z\"}},\"status\":\"valid\",\"publishedAt\":\"2026-11-26T19:15:00Z\",\"rejectionReason\":null,\"rejectedCreationLabel\":null},\"grant\":{\"status\":\"stale\",\"grantor\":\"maintainer\",\"revision\":\"sha256:07f6ca8432a2ce50d04dbd119527757e996d5e6fb92a5a7477cdbfd7b375e838\",\"source\":{\"type\":\"issue-body\",\"id\":\"ISSUE_42\",\"edit\":{\"id\":\"EDIT_BODY_1\",\"editedAt\":\"2026-11-26T19:00:00Z\"}},\"application\":{\"id\":\"101\",\"label\":\"state:ready\",\"actor\":\"maintainer\",\"at\":\"2026-11-26T19:30:00Z\"},\"attestation\":null,\"endedBy\":{\"kind\":\"source-changed\",\"id\":\"EDIT_BODY_2\",\"at\":\"2026-11-26T20:00:00Z\"},\"reason\":\"Restoring text cannot revive an ended grant.\"},\"selection\":null,\"observation\":{\"digest\":\"sha256:2bbdd5bbb3bc6b31ccdc7fffa8b10c7187ef50e8543e615b39287a694ae97e4a\",\"bodyEdit\":{\"id\":\"EDIT_BODY_3\",\"editedAt\":\"2026-11-26T20:00:00Z\"},\"commentEdits\":[]},\"observedStops\":[],\"factoryTriage\":null,\"factoryReview\":null,\"seamsExemption\":null,\"evaluation\":{\"event\":{\"kind\":\"labeled\",\"actor\":\"maintainer\",\"label\":\"state:ready\",\"commentId\":null},\"evaluatedAt\":\"2026-11-26T20:00:00Z\",\"observedEventId\":\"101\",\"sourceInvalidation\":\"EDIT_BODY_2\"}} -->",
+      "line": "<!-- repo-canon:issue-contract-state {\"format\":\"repo-canon/issue-contract-state/v5\",\"contract\":{\"kind\":\"implementation ticket\",\"revision\":\"sha256:07f6ca8432a2ce50d04dbd119527757e996d5e6fb92a5a7477cdbfd7b375e838\",\"source\":{\"type\":\"issue-body\",\"id\":\"ISSUE_42\",\"edit\":{\"id\":\"EDIT_BODY_3\",\"editedAt\":\"2026-11-26T20:00:00Z\"}},\"status\":\"valid\",\"publishedAt\":\"2026-11-26T19:15:00Z\",\"rejectionReason\":null,\"rejectedCreationLabel\":null},\"grant\":{\"status\":\"stale\",\"grantor\":\"maintainer\",\"revision\":\"sha256:07f6ca8432a2ce50d04dbd119527757e996d5e6fb92a5a7477cdbfd7b375e838\",\"source\":{\"type\":\"issue-body\",\"id\":\"ISSUE_42\",\"edit\":{\"id\":\"EDIT_BODY_1\",\"editedAt\":\"2026-11-26T19:00:00Z\"}},\"application\":{\"id\":\"101\",\"label\":\"state:ready\",\"actor\":\"maintainer\",\"at\":\"2026-11-26T19:30:00Z\"},\"attestation\":null,\"endedBy\":{\"kind\":\"source-changed\",\"id\":\"EDIT_BODY_2\",\"at\":\"2026-11-26T20:00:00Z\"},\"reason\":\"Restoring text cannot revive an ended grant.\"},\"selection\":null,\"observation\":{\"digest\":\"sha256:2bbdd5bbb3bc6b31ccdc7fffa8b10c7187ef50e8543e615b39287a694ae97e4a\",\"bodyEdit\":{\"id\":\"EDIT_BODY_3\",\"editedAt\":\"2026-11-26T20:00:00Z\"},\"commentEdits\":[]},\"observedStops\":[],\"factoryTriage\":null,\"factoryReview\":null,\"seamsExemption\":null,\"evaluation\":{\"event\":{\"kind\":\"labeled\",\"actor\":\"maintainer\",\"label\":\"state:ready\",\"commentId\":null},\"evaluatedAt\":\"2026-11-26T20:00:00Z\",\"observedEventId\":\"101\",\"sourceInvalidation\":\"source-change:b90f0886439411c42d7995b01ebf009f3a8573a250467ad0cded5f5557398fff\"}} -->",
       "live": {
         "facts": {
           "issue": "ISSUE_42",
@@ -197,7 +197,7 @@
     },
     {
       "name": "selected source deleted",
-      "line": "<!-- repo-canon:issue-contract-state {\"format\":\"repo-canon/issue-contract-state/v5\",\"contract\":{\"kind\":\"intake request\",\"revision\":null,\"source\":null,\"status\":\"absent\",\"publishedAt\":null,\"rejectionReason\":null,\"rejectedCreationLabel\":null},\"grant\":{\"status\":\"stale\",\"grantor\":\"maintainer\",\"revision\":\"sha256:18021d6ecff5188304e3952025ada25f57a6463085c34808d7c9ed3040b5879e\",\"source\":{\"type\":\"comment\",\"id\":\"13\",\"edit\":{\"id\":\"created:COMMENT_13\",\"editedAt\":null}},\"application\":{\"id\":\"101\",\"label\":\"state:ready\",\"actor\":\"maintainer\",\"at\":\"2026-11-26T19:30:00Z\"},\"attestation\":null,\"endedBy\":{\"kind\":\"source-changed\",\"id\":\"DELETE_1\",\"at\":\"2026-11-26T20:00:00Z\"},\"reason\":\"The selected Agent Brief comment was deleted; the intake body fallback starts ungranted.\"},\"selection\":null,\"observation\":{\"digest\":\"sha256:e408ce67a8bbdc419bf47bb1473601a1828c8c00fefb773d28773c5669d369fe\",\"bodyEdit\":{\"id\":\"EDIT_BODY_1\",\"editedAt\":\"2026-11-26T19:00:00Z\"},\"commentEdits\":[]},\"observedStops\":[],\"factoryTriage\":null,\"factoryReview\":null,\"seamsExemption\":null,\"evaluation\":{\"event\":{\"kind\":\"commentDeleted\",\"actor\":\"maintainer\",\"label\":null,\"commentId\":\"13\"},\"evaluatedAt\":\"2026-11-26T20:00:00Z\",\"observedEventId\":\"101\",\"sourceInvalidation\":\"DELETE_1\"}} -->",
+      "line": "<!-- repo-canon:issue-contract-state {\"format\":\"repo-canon/issue-contract-state/v5\",\"contract\":{\"kind\":\"intake request\",\"revision\":null,\"source\":null,\"status\":\"absent\",\"publishedAt\":null,\"rejectionReason\":null,\"rejectedCreationLabel\":null},\"grant\":{\"status\":\"stale\",\"grantor\":\"maintainer\",\"revision\":\"sha256:18021d6ecff5188304e3952025ada25f57a6463085c34808d7c9ed3040b5879e\",\"source\":{\"type\":\"comment\",\"id\":\"13\",\"edit\":{\"id\":\"created:COMMENT_13\",\"editedAt\":null}},\"application\":{\"id\":\"101\",\"label\":\"state:ready\",\"actor\":\"maintainer\",\"at\":\"2026-11-26T19:30:00Z\"},\"attestation\":null,\"endedBy\":{\"kind\":\"source-changed\",\"id\":\"DELETE_1\",\"at\":\"2026-11-26T20:00:00Z\"},\"reason\":\"The selected Agent Brief comment was deleted; the intake body fallback starts ungranted.\"},\"selection\":null,\"observation\":{\"digest\":\"sha256:e408ce67a8bbdc419bf47bb1473601a1828c8c00fefb773d28773c5669d369fe\",\"bodyEdit\":{\"id\":\"EDIT_BODY_1\",\"editedAt\":\"2026-11-26T19:00:00Z\"},\"commentEdits\":[]},\"observedStops\":[],\"factoryTriage\":null,\"factoryReview\":null,\"seamsExemption\":null,\"evaluation\":{\"event\":{\"kind\":\"commentDeleted\",\"actor\":\"maintainer\",\"label\":null,\"commentId\":\"13\"},\"evaluatedAt\":\"2026-11-26T20:00:00Z\",\"observedEventId\":\"101\",\"sourceInvalidation\":\"deleted-comment:COMMENT_13\"}} -->",
       "live": {
         "facts": {
           "issue": "ISSUE_42",
@@ -762,6 +762,26 @@
         "tag": "v0.26.0",
         "commit": "59969a4dc26ad7e2343d27e72983197e2ec5b4a9",
         "publishedAt": "2026-11-11T05:09:33Z"
+      },
+      "sourceEdits": {
+        "ISSUE_920": {
+          "id": "created:ISSUE_920",
+          "editedAt": null
+        },
+        "IC_kwDOUYnvEM8AAAABkSjwkQ": {
+          "id": "created:IC_kwDOUYnvEM8AAAABkSjwkQ",
+          "editedAt": null
+        }
+      },
+      "sourceHistory": {
+        "ISSUE_920": {
+          "complete": true,
+          "edits": []
+        },
+        "IC_kwDOUYnvEM8AAAABkSjwkQ": {
+          "complete": true,
+          "edits": []
+        }
       }
     }
   },
