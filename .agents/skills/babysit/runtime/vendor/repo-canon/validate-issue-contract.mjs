@@ -3301,8 +3301,10 @@ export async function runIssueContractValidation(
           intake: null,
         }
       : null;
-  // Use the same source selection for preflight as for the decision. Include
-  // the record that first-time intake and native contracts can initialize.
+  // Preflight with the decision's source selection, including the record that
+  // first-time intake and native contracts can initialize. Edit identities are
+  // not read yet: a selection that needs them holds, and a held selection is
+  // assessed as an Agent Brief, so the boundary is still resolved.
   const initialStructure = assessStructure({
     ...snapshot,
     contractSources: initialRecord
