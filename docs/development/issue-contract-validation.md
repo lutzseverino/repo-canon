@@ -162,9 +162,14 @@ documentation holds the procedure rather than a dated evidence dump.
 Capture records the resolved result account and its diagnostic alongside the
 trusted check location. At `github`, the fallback must name the Actions account.
 At `runner`, the configured publisher must be readable. A configured factory
-result author must agree with the resolved account. A prepared-mode validator
-run also fails before publishing a result or changing workflow labels when it
-cannot read authenticated source proof.
+result author must agree with the resolved account.
+
+In prepared mode, unreadable current-edit proof or malformed or changing
+history responses stop evaluation before it publishes a result or changes
+workflow labels. A redacted historical body or newer-comment edit made at or
+after the previous evaluation publishes a source-change invalidation when it
+can affect selection. Earlier redactions leave later readable edits subject to
+the usual continuity checks, so a fresh review can restore readiness.
 
 Compare exact selected source, content-derived kind and revision, not a
 heading sample or only the final diff. Record every switch and every corrected

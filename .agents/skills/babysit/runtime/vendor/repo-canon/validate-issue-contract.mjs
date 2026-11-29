@@ -2804,30 +2804,40 @@ function selectedSourceTransition(snapshot, result, previousFeedback) {
   // solely owned by its receipt/ledger and is never reinterpreted here.
   if (directContractKinds.includes(result.kind) || !since) return null;
   const bodyId = String(snapshot.bodyRevision.id);
-  const bodyHistory = snapshot.sourceHistory?.[bodyId];
-  if (!bodyHistory?.complete)
-    return token("missing authenticated body history");
+  const newerComments = observationComments(
+    snapshot.comments,
+    snapshot.validatorLogin,
+  ).filter(
+    (comment) =>
+      result.contract.type !== "comment" ||
+      BigInt(comment.id) > BigInt(result.contract.comment.id),
+  );
+  const commentId = (comment) =>
+    String(comment.node_id ?? comment.nodeId ?? comment.id);
   const after = (edit) => Date.parse(edit.editedAt) >= Date.parse(since);
+  // Bind new redactions to their edit identity before considering other
+  // transitions whose reason may already be recorded for this selected source.
+  for (const id of [bodyId, ...newerComments.map(commentId)]) {
+    const redacted = snapshot.sourceHistory?.[id]?.edits.find(
+      (edit) => edit.deletedAt && after(edit),
+    );
+    if (redacted) return token(`redacted edit ${redacted.id} of source ${id}`);
+  }
+  const bodyHistory = snapshot.sourceHistory?.[bodyId];
+  if (!bodyHistory) return token("missing authenticated body history");
+  const readableAfter = (edit) => !edit.deletedAt && after(edit);
   if (
     bodyHistory.edits.some(
       (edit) =>
-        after(edit) &&
+        readableAfter(edit) &&
         directContractKinds.includes(identifyContractContent(edit.diff)),
     )
   )
     return token("intermediate direct body selected");
-  for (const comment of observationComments(
-    snapshot.comments,
-    snapshot.validatorLogin,
-  )) {
-    if (
-      result.contract.type === "comment" &&
-      BigInt(comment.id) <= BigInt(result.contract.comment.id)
-    )
-      continue;
-    const id = String(comment.node_id ?? comment.nodeId ?? comment.id);
+  for (const comment of newerComments) {
+    const id = commentId(comment);
     const history = snapshot.sourceHistory?.[id];
-    if (!history?.complete)
+    if (!history)
       return token(`missing authenticated newer-comment history ${id}`);
     const createdAt = comment.created_at ?? comment.createdAt;
     if (
@@ -2841,7 +2851,9 @@ function selectedSourceTransition(snapshot, result, previousFeedback) {
       // A previously unseen edited comment could have begun as a Brief.
       return token(`unobserved initial content of newer comment ${id}`);
     if (
-      history.edits.some((edit) => after(edit) && agentBriefHeading(edit.diff))
+      history.edits.some(
+        (edit) => readableAfter(edit) && agentBriefHeading(edit.diff),
+      )
     )
       return token(`intermediate newer Brief ${id}`);
   }
@@ -3393,6 +3405,7 @@ export async function runIssueContractValidation(
         identity.editedAt === null
           ? history.length !== 0
           : history[0]?.id !== identity.id ||
+            history[0]?.deletedAt !== null ||
             history[0]?.diff !== content.get(id)
       )
         throw new Error(
