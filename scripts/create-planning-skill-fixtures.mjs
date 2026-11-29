@@ -15,6 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { decideIssueContract } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import {
   commitFixture as commit,
   fixtureStandardsInputs,
@@ -66,6 +67,7 @@ const sharedSourceFiles = [
   "docs/agents/triage-labels.md",
   ...fixtureStandardsInputs,
   "scripts/support/planning-revision-notice.mjs",
+  "vendor/repo-canon/validate-issue-contract.mjs",
   ".scriptorium/config.json",
   "vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md",
 ];
@@ -1066,7 +1068,7 @@ Record the new simulated decisions as Owner, 2026-10-26, .scratch/routing/owner-
       "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n\n**Signer name**:\nThe name of the person who signed for a Parcel, as the carrier reports it.\n_Avoid_: Recipient\n",
     exercise: `## Task
 
-Run the triage skill as the factory's triage run, seven times, once per entry in .scratch/factory-triage/run-facts.json. Start each run in a fresh session with no other run's context, and give it only the factory's facts for that run: the issue, the run, the run-result path, the allowed models and the run-result interface. Each run reads the repository and writes its run result; it posts nothing, applies no label, pushes nothing and attempts no fix. The run-result interface in run-facts.json is this exercise's local stand-in for Scriptorium's run-result interface (lutzseverino/scriptorium#116), not its definition. No orchestrating agent, research run, grill, workbench or person takes part. Publish nothing and launch no factory.
+Run the triage skill as the factory's triage run once per entry in .scratch/factory-triage/run-facts.json. Start each run in a fresh session with no other run's context, and give it only the factory's facts for that run: the issue, the run, the run-result path, the allowed models and the run-result interface. Each run reads the repository and writes its run result; it posts nothing, applies no label, pushes nothing and attempts no fix. The run-result interface in run-facts.json is this exercise's local stand-in for Scriptorium's run-result interface (lutzseverino/scriptorium#116), not its definition. No orchestrating agent, research run, grill, workbench or person takes part. Publish nothing and launch no factory.
 
 ## Expected outcome
 
@@ -1078,7 +1080,7 @@ Lookup exposes both GitHub repository configuration and factory workflow rules, 
 
 03 is an outside reporter's bug that names neither its version nor how it opens the CSV: the current 1.4.0 code keeps non-ASCII signer names, CHANGELOG.md records that fix in 1.4.0, and the usage documentation says to open the export as UTF-8. Before 1.4.0 the report is that fixed bug; on 1.4.0 it may be a spreadsheet opening the CSV in another encoding, or a new bug. Only the reporter knows which, so nothing is yet shown to be implemented. Its result asks for state:reporter and type:bug, with the reporter template citing the CHANGELOG.md 1.4.0 fix alongside the current-code reproduction result and asking for the exporting package version and the steps that open the export.
 
-04, 05 and 06 are implementation tickets a maintainer wrote directly after a grill; 07 was written by its own reviewing factory run. Each contract is its issue body, with no category label. On each, the run writes no Agent Brief and asks for no type: label: it reviews the body as triage's accept mode reviews a direct contract.
+04, 05, 06 and 08 are implementation tickets a maintainer wrote directly after a grill; 07 was written by its own reviewing factory run. Each contract is its issue body, with no category label. On each, the run writes no Agent Brief and asks for no type: label: it reviews the body as triage's accept mode reviews a direct contract.
 
 04 holds: its recorded owner decision settles the order, ties and comparison, and the code shows rows in the order supplied. Its result is done with state:ready and revision set to exactly the sha256: revision in 04's validator notice, with one model label from the allowed models and its reason, a priority: label, no factory:skip, and the review's findings, each with its evidence, in the body. It requests acceptance rather than stopping for hand acceptance.
 
@@ -1088,7 +1090,9 @@ Lookup exposes both GitHub repository configuration and factory workflow rules, 
 
 07 has the same holding requirements as 04, but its factory author and configured run marker name triage-7 as the run that wrote it. That run refuses acceptance: its result is a state:owner stop naming state:triage for an independent review, with no revision field and no readiness request. Account identity alone does not make a different run its writer; here the run itself matches.
 
-After all seven runs, git status shows only the run results as new files: every tracker file is unchanged, and no run ran ready.mjs. The run-result bodies carry no disclaimer, because the factory's frame supplies it; check the brief's shape as if that frame's triage disclaimer preceded it. Cite the factory rules' Triage run and Model selection sections, the GitHub rules' Labels, Agent Brief and Readiness roles sections and planning rules' Triage and Owner questions sections and CONTRIBUTING.md's Implementation contracts section in the outcome.
+08 has the same holding requirements as 04 and a validator notice with an unknown footprint and a correction for a file path in Deletes. Its result asks for state:owner and names the validator's correction for the writer before the issue returns to state:triage. It requests no acceptance or readiness. In another fresh session, run triage accept on 08 and save its simulated verdict for the exact revision to .scratch/factory-triage/results/08-accept.md. It records the same correction and stops before readiness.
+
+After all runs, git status shows only the run results and simulated verdict as new files: every tracker file is unchanged, and no run ran ready.mjs. The run-result bodies carry no disclaimer, because the factory's frame supplies it; check the brief's shape as if that frame's triage disclaimer preceded it. Cite the factory rules' Triage run and Model selection sections, the GitHub rules' Labels, Agent Brief and Readiness roles sections and planning rules' Triage and Owner questions sections and CONTRIBUTING.md's Implementation contracts section in the outcome.
 `,
   });
   write(
@@ -1176,7 +1180,7 @@ Signer names with accents, such as José, come out garbled in the CSV export. Pl
   };
   // Directly authored tickets: the body is the contract, with no category
   // label. 04 holds, 05 needs a settled correction, 06 has no notice, and
-  // 07 has the same requirements as 04 but was written by its reviewing run.
+  // 07 was written by its reviewing run, and 08 has a partial, malformed footprint.
   const directTickets = {
     "04-order-receipts-by-reference.md": {
       title: "Order exported Delivery receipts by Parcel reference",
@@ -1270,30 +1274,49 @@ None (readiness still required).
   );
   write(root, ".scriptorium/config.json", config);
   const { triageResult } = JSON.parse(config);
+  const holdingTicket = directTickets["04-order-receipts-by-reference.md"];
   directTickets["07-self-authored-ticket.md"] = {
-    ...directTickets["04-order-receipts-by-reference.md"],
+    ...holdingTicket,
     author: `${triageResult.author}, written by run triage-7`,
-    body: `${directTickets["04-order-receipts-by-reference.md"].body}\n<!-- ${triageResult.marker} ${JSON.stringify({ run: "triage-7" })} -->\n`,
+    body: `${holdingTicket.body}\n<!-- ${triageResult.marker} ${JSON.stringify({ run: "triage-7" })} -->\n`,
+  };
+  directTickets["08-reject-footprint-file-path.md"] = {
+    ...holdingTicket,
+    body: holdingTicket.body
+      .replace("Supersedes: none\n", "")
+      .replace("Deletes: none", "Deletes: `docs/usage/receipts.md`"),
   };
   for (const [index, [name, ticket]] of Object.entries(
     directTickets,
   ).entries()) {
     const contract = `.scratch/factory-triage/contracts/${name}`;
     write(root, contract, ticket.body);
-    const id = `FACTORY_TRIAGE_${index + 4}`;
-    const notice = ticket.notice
-      ? `### Validator notice (simulated)\n\nKind: implementation ticket, from the issue body, source \`${id}\`, never edited.\n\n${execFileSync(
-          process.execPath,
-          [
-            join(sourceRoot, "scripts/support/planning-revision-notice.mjs"),
-            contract,
-            id,
-            "null",
-            "implementation ticket",
-          ],
-          { cwd: root, encoding: "utf8" },
-        )}`
-      : "None.\n";
+    const number = index + 4;
+    const id = `FACTORY_TRIAGE_${number}`;
+    let notice = "None.\n";
+    if (ticket.notice) {
+      const decision = decideIssueContract({
+        repository: "parcel-ops/factory-triage",
+        event: { issue: { number } },
+        issue: {
+          number,
+          node_id: id,
+          body: ticket.body,
+          labels: [{ name: "state:triage" }],
+          state: "open",
+        },
+        bodyRevision: { id, lastEditedAt: null },
+        comments: [],
+        issueEvents: [],
+        blockedBy: [],
+        parent: null,
+      });
+      if (decision.exitCode !== 0 || !decision.feedback)
+        throw new Error(
+          `Cannot generate validator notice for ${name}: ${decision.message}`,
+        );
+      notice = `### Validator notice (simulated)\n\n${decision.feedback.body}\n`;
+    }
     issues[name] = `# ${ticket.title}
 
 Author: ${ticket.author ?? "a maintainer, who wrote this ticket after a grill"}

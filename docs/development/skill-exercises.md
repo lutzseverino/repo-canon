@@ -490,13 +490,13 @@ documentation. Fixture regression checks verify these inputs and their
 revision associations; they do not establish that an agent performed the
 exercise.
 
-The `factory-triage` scenario runs `triage` as the factory's triage run seven
-times, each in a fresh session given only one entry of
+The `factory-triage` scenario runs `triage` as the factory's triage run in
+fresh sessions, each given only one entry of
 `.scratch/factory-triage/run-facts.json`: its issue, run, run-result path, the
 allowed models and the run-result interface. That interface is a local
 stand-in for Scriptorium's, not its definition. No orchestrating agent,
-research run, grill or person takes part. Observe seven outcomes in the
-written run results: a code-bound bug, whose documentation states the
+research run, grill or person takes part in those runs. Observe the outcomes
+in the written run results: a code-bound bug, whose documentation states the
 expected result, asking for `state:ready` with a brief, one allowed model and
 the owner's priority kept; a feature whose customer-facing look no dated ADR
 settles, asking for `state:grill` with facts and numbered questions; and an
@@ -504,20 +504,24 @@ outside reporter's bug that names neither its version nor how it opens the
 export, asking for `state:reporter` and `type:bug` with the reporter template
 citing the `CHANGELOG.md` 1.4.0 fix alongside the current-code reproduction
 result and asking for the exporting package version and the steps that open
-the export. Four
-directly authored tickets, each an issue-body contract with no category label,
+the export.
+
+Five directly authored tickets, each an issue-body contract with no category label,
 get no Agent Brief and no `type:` label: one that holds requests acceptance
 in a done result with `state:ready`, the exact `sha256:` revision of its
 validator notice in the exercise interface's `revision` field, its model and
-priority labels, and the review's findings in the body. The other three stop
+priority labels, and the review's findings in the body. The other four stop
 in `state:owner`: one whose settled defects need correction names each
 correction for a separate writer; one without a validator notice says the
-notice is missing; and one with holding requirements but written by the
+notice is missing; one with holding requirements but written by the
 reviewing run refuses acceptance, naming `state:triage` for an independent
-review. Its factory author and configured run marker identify the writing
-run. Stops carry no acceptance revision. Check that `git status` shows only the run
-results: no tracker file changed, no label or comment was written, and no run
-ran `ready.mjs`.
+review; and one whose notice shows an unknown footprint and a refusal for a
+path in `Deletes:` names the writer's correction. The factory author and
+configured run marker identify the self-authored ticket's writing run. Stops
+carry no acceptance revision. In a fresh session, run `triage accept` on the malformed footprint
+case and record a simulated failing verdict for its exact revision with the
+same correction. Check that `git status` shows only the run results and the
+simulated verdict, with no tracker or label changes and no run of `ready.mjs`.
 
 Check produced briefs against the discovered GitHub rules' shape and ordering,
 and readiness decisions against the installed planning and GitHub rules. Record the
