@@ -590,6 +590,9 @@ for (const [
                 )
               ) {
                 const source = ".agents/skills/orchestrate";
+                const draftedPaths = new Set(
+                  draft.candidates.map(({ path }) => path),
+                );
                 answer = {
                   ...draft,
                   unresolved: [],
@@ -602,17 +605,16 @@ for (const [
                       .filter(
                         (entry) => entry.isFile() && entry.name.endsWith(".md"),
                       )
-                      .map((entry) => ({
-                        path: relative(
-                          project,
-                          join(entry.parentPath, entry.name),
-                        ),
+                      .map((entry) =>
+                        relative(project, join(entry.parentPath, entry.name)),
+                      )
+                      .filter((path) => !draftedPaths.has(path))
+                      .map((path) => ({
+                        path,
                         decision: "exclude",
                         reason:
                           "Authoritative skill source, outside repository documentation.",
-                        evidence: [
-                          relative(project, join(entry.parentPath, entry.name)),
-                        ],
+                        evidence: [path],
                       })),
                   ],
                 };
