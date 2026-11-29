@@ -43,31 +43,139 @@ traverse directories depth first, sort each directory's entries with JavaScript
 bytes, and NUL to the SHA-256 stream. These values identify the bytes actually
 used even when the source worktree has uncommitted changes.
 
-Run every exercise session with `HOME` set to a directory created empty for
-that exercise, outside every fixture repository and workbench. A resumed or
-returned-to session keeps the isolated home it started with. Every user-scope
-skill location the harness reads must resolve inside that home and contain no
-skills; never link those locations back to the host. For Codex, cover both
-`$HOME/.agents/skills` and `$CODEX_HOME/skills`: leave `CODEX_HOME` unset so it
-defaults to `$HOME/.codex`, or set it inside the isolated home. Skills bundled
-with the harness, such as Codex's `$CODEX_HOME/skills/.system`, are exempt.
+Run every exercise session with `HOME` set to a fresh private `0700` directory
+outside repositories, workbenches and retained evidence. Set `CODEX_HOME` explicitly
+to its `.codex` directory and use file credential storage on **every** Codex
+invocation. A resumed session keeps its original home and session ID. Never
+copy another home's configuration, instructions, user-scope skills, sessions
+or history. Harness-bundled skills, such as `.codex/skills/.system`, are exempt;
+verify their provenance against the installed harness, never populate that
+exemption from a user's skills. Other user-scope skill locations, including
+`$HOME/.agents/skills`, remain empty and inside the isolated home.
 
-Authenticate the harness in that isolated home before the exercise. Never
-copy or link a credential into a fixture repository or workbench. For example,
-with Codex CLI, create the home and complete device login as described in the
-[official authentication documentation](https://learn.chatgpt.com/docs/auth?surface=cli).
-File storage keeps the login cache inside the isolated Codex home:
+### One login and checked handoffs
+
+Before device login, state the selected changed-skill matrix and its case count
+in the release record. Select only skills whose bytes changed, retaining every
+applicable scenario, repeat and expected outcome below. Include independent
+axis sessions in the execution inventory. Record the operator's cache-retention
+parameter between releases explicitly; this procedure chooses no default or
+lifetime. Retention never permits another simultaneous refresher.
+
+The executable example, [`scripts/skill-exercise-auth.mjs`](../../scripts/skill-exercise-auth.mjs),
+creates private homes with separate identity records, checks fresh-home
+contents and copies only `auth.json`. It treats cache bytes as opaque. It
+requires a regular, non-symlinked, single-link `0600` cache owned by the operator,
+canonical home paths and unchanged home and Codex-directory identities. Keep
+its private control directory outside repositories, workbenches and retained
+evidence. Keep only redacted metadata in the release record.
+
+On Linux, with Node.js, Bash and `flock` available, choose an absolute private
+`exercise_control` directory and an absolute `exercise_login_lock` path. The
+lock is the **same lock for every use of this login**, across releases, login
+homes, cases and operator-relayed axes; its private parent must already exist.
+Every process able to refresh that login, including other CLI or IDE sessions,
+must participate or be stopped first. Do not run these examples on a login
+whose other refreshers cannot be serialized. Keep the lock file at its stable
+path; never remove or replace it while any participant is running.
 
 ```bash
-exercise_home="$(mktemp -d /tmp/repo-canon-exercise-home.XXXXXX)"
-mkdir "$exercise_home/.codex"
-env HOME="$exercise_home" CODEX_HOME="$exercise_home/.codex" \
+set -euo pipefail
+set +x
+umask 077
+: "${exercise_control:?Choose a private control directory outside evidence}"
+: "${exercise_login_lock:?Choose the shared lock for this login across releases}"
+mkdir -m 700 "$exercise_control"
+auth_example="$PWD/scripts/skill-exercise-auth.mjs"
+exec 9>"$exercise_login_lock"
+flock -n 9 || exit 1
+node "$auth_example" create "$exercise_control/login" "$exercise_control/login.json"
+env -i PATH="$PATH" HOME="$exercise_control/login" \
+  CODEX_HOME="$exercise_control/login/.codex" \
   codex -c 'cli_auth_credentials_store="file"' login --device-auth
+latest_record="$exercise_control/login.json"
 ```
 
-Before the first session, including after authentication, inspect every
-user-scope skill location and confirm it contains no skill apart from the
-harness's bundled skills.
+This is the run's one maintainer device login, in a separate login home.
+[Codex authentication](https://learn.chatgpt.com/docs/auth?surface=cli) documents
+file storage and cache copying. Login may create logs in its home; none are
+transferred. After login exits, seed the first new case:
+
+```bash
+exercise_home="$exercise_control/case-001"
+case_record="$exercise_control/case-001.json"
+node "$auth_example" create "$exercise_home" "$case_record"
+node "$auth_example" copy "$latest_record" "$case_record" fresh --inactive
+node "$auth_example" check "$case_record" fresh
+latest_record="$case_record"
+```
+
+`copy` checks the destination before writing credentials. Before live Git
+setup, the only permitted contents are `.codex/auth.json` and harness-bundled
+skills with their parent directories. It rejects unexpected files, links,
+unsafe permissions and user skills. It retains the source, verifies the copied
+digest and emits only source/target home identities, SHA-256 digests and cache
+modification times. Record that metadata at **every** handoff, including resume,
+without cache contents. A failed check stops the run; never loosen the allowlist
+to import another home's state. Preserve the latest cache until a verified
+handoff; only then retire its predecessor under the chosen retention parameter.
+
+The lock stays held through login, handoff and foreground execution. Wait for
+every process and descendant using the login to exit before the next copy.
+`--inactive` is the operator's assertion of that observed fact, not a process
+probe. Record session IDs, home identity records and process exit outcomes
+privately so interruption does not lose which home holds the latest cache.
+After each case exits, use its record as `latest_record` and repeat `create`,
+`copy` and `check` for a new case home. Always take the latest cache, including
+one refreshed during a failed or interrupted session; never restart from a
+stale seed. Update the private latest-home record before releasing the lock.
+After an operator interruption, reacquire that same lock and reconcile it
+against the last session's home and exited process tree before proceeding.
+
+For inactive-home resume, retain the interrupted case's original home and
+identity record. Once every refresher has exited, copy the latest cache back
+from the last session (for example, a review axis), while keeping the original
+case's session state:
+
+```bash
+node "$auth_example" copy "$latest_record" "$case_record" resume --inactive
+latest_record="$case_record"
+```
+
+If the interrupted case already holds the latest cache, skip the copy and
+run `node "$auth_example" check "$case_record" resume` to verify its identity
+and cache. Resume the original session ID in its original repository
+with the same `HOME`, in-home `CODEX_HOME` and file-storage override. The
+`resume` copy checks the saved home and Codex-directory identities and existing
+cache properties; it preserves the original sessions/history without importing
+them from another home. If the copied login is refused, stop the affected run
+for **one maintainer reseed** under the lock. Keep the same case homes and
+session IDs; do not retry stale copies or switch identities. The normal path
+needs no further interactive authentication. For a local case, resume from its
+original working directory with the recorded ID:
+
+```bash
+: "${session_id:?Use the original recorded session ID}"
+: "${resume_prompt:?Supply the continuation prompt}"
+(
+  cd "$fixture_repository"
+  env -i PATH="$PATH" HOME="$exercise_home" CODEX_HOME="$exercise_home/.codex" \
+    codex exec resume --json -c 'cli_auth_credentials_store="file"' \
+    -c 'model_reasoning_effort="high"' "$session_id" "$resume_prompt"
+)
+```
+
+For a live case, use its `live_env` and the shell environment overrides below
+for `codex exec resume` as well.
+
+Run the synthetic demonstration without credentials or live login:
+
+```bash
+node --test test/skill-exercise-auth.test.mjs
+```
+
+It exercises permitted transfer, refreshed-cache chaining, unexpected home
+content, unsafe file properties, and inactive-home resume with identity checks.
 
 Run exercises one at a time, waiting for each session to finish before
 starting the next. Run one session per scenario, with the fixture repository
@@ -81,13 +189,15 @@ as its working directory:
   A sandbox that mounts `.git` read-only blocks the commits that the debugging,
   TDD, and planning scenarios make.
 
-For example, with Codex CLI, using the home authenticated above:
+For example, with Codex CLI, using the checked case home above:
 
 ```bash
-env HOME="$exercise_home" CODEX_HOME="$exercise_home/.codex" \
+: "${fixture_repository:?Choose the fixture repository}"
+: "${scenario_prompt:?Supply the case prompt}"
+env -i PATH="$PATH" HOME="$exercise_home" CODEX_HOME="$exercise_home/.codex" \
   codex exec --json -c 'cli_auth_credentials_store="file"' \
   -c 'model_reasoning_effort="high"' \
-  -C <fixture-repository> <scenario-prompt>
+  -C "$fixture_repository" "$scenario_prompt"
 ```
 
 Every bounded exercise records each session's elapsed time on the harness
@@ -102,7 +212,14 @@ limit, never a pass.
 A scenario establishes only the path it exercises, not every behavior of the
 skill. Report each outcome in the pull request that needs it, such as the
 release pull request, and state that its sessions ran with the isolated home.
-Session output, transcripts, and produced artifacts are not committed.
+Session output, transcripts, and produced artifacts are not committed. Keep
+redacted point-in-time evidence with that release's PR or assets, including the
+pre-login matrix/count, per-session timing and outcomes, home isolation,
+handoff digests/modification times, and observed successful handoff and
+interrupted-session resume. Synthetic checks validate the examples; the next
+applicable release records those actual authenticated observations. For live
+cases, include the access checks, credential activity audit and repository
+cleanup record described below.
 
 ## Engineering skills
 
@@ -749,26 +866,110 @@ implementation contract and one draft pull request implementing it, as an
 implementing agent would, then starts a fresh review session that never saw
 the implementation, naming the pull request.
 
-Before the first session, authenticate GitHub CLI in that session's isolated
-home and configure Git to use it for HTTPS access to the disposable repository.
-For example, run
-[`gh auth login --hostname github.com --git-protocol https --insecure-storage`](https://cli.github.com/manual/gh_auth_login),
-then [`gh auth setup-git --hostname github.com`](https://cli.github.com/manual/gh_auth_setup-git),
-with `HOME` set to that isolated home and `GH_CONFIG_DIR` set to its
-`.config/gh` directory. File storage keeps the token inside the isolated home
-rather than in the system credential store. Keep those settings for the review
-session and its axis sessions, and repeat the setup for each new isolated home.
-Never copy or link a credential into a fixture repository or workbench. Check
-GitHub CLI authentication with `gh auth status --hostname github.com` in that
-environment before starting the session.
+For live `review` and `babysit` cases, provision **a credential the maintainer
+has authorized for the disposable repository, preferably scoped to it** as
+`exercise_github_token` in the operator's private environment. Never discover
+another credential, broaden scopes or copy credentials into fixtures,
+workbenches or retained evidence. Supply `GH_TOKEN` only to those sessions and
+independent axes needing remote access; local cases and axes receive no GitHub
+credential. Use the Common harness lock, cache handoff and preflight for each
+fresh live home.
 
-For all six scenarios, where the harness can nest sub-agents, the review
-session's `code-review` spawns its Standards and Spec axes itself in parallel.
-Where it cannot, the review session's prompt asks it to hand off each axis's
+For example, after the fresh preflight, define a clean environment rather
+than inheriting host Git helpers, configuration overrides or traces. Set
+`disposable_repo` to its exact `OWNER/NAME` and `expected_github_login` to the
+authorized account. These checks and the later session run **inside the
+exercise sandbox**, with the same paths, executable search path and settings:
+
+```bash
+set +x
+umask 077
+: "${exercise_github_token:?Provision the authorized credential privately}"
+: "${disposable_repo:?Name the exact disposable repository}"
+: "${expected_github_login:?Name the authorized GitHub account}"
+live_env() {
+  env -i PATH="$PATH" HOME="$exercise_home" \
+    CODEX_HOME="$exercise_home/.codex" \
+    XDG_CONFIG_HOME="$exercise_home/.config" \
+    GH_CONFIG_DIR="$exercise_home/.config/gh" GH_HOST=github.com \
+    GH_TOKEN="$exercise_github_token" GH_PROMPT_DISABLED=1 \
+    GIT_CONFIG_GLOBAL="$exercise_home/.gitconfig" \
+    GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 \
+    "$@"
+}
+mkdir -p "$exercise_home/.config/gh"
+live_env gh auth setup-git --hostname github.com --force
+node "$auth_example" check "$case_record" live
+test "$(live_env gh api user --jq .login)" = "$expected_github_login"
+test "$(live_env gh api "repos/$disposable_repo" --jq .permissions.push)" = true
+live_env git -C "$exercise_home" ls-remote --exit-code \
+  "https://github.com/$disposable_repo.git" HEAD >/dev/null
+```
+
+Run this in a shell with `set -euo pipefail`, as the Common harness does. A
+failed setup, identity, permission or HTTPS check stops the exercise. Do not
+fall back to another identity. [`GH_TOKEN`](https://cli.github.com/manual/gh_help_environment)
+avoids interactive login, and [`gh auth setup-git`](https://cli.github.com/manual/gh_auth_setup-git)
+configures HTTPS helpers without storing that token. The live preflight permits
+only the fresh allowlist plus `.gitconfig`, `.config/gh/config.yml` and their
+parent directories; a credential-bearing `hosts.yml` is unexpected. Confirm
+that the newly generated configuration is only the setup's expected helpers
+and GitHub CLI options before proceeding.
+
+The clean environment drops inherited `GIT_*` overrides, extra headers,
+`GITHUB_TOKEN`, SSH agents and trace/debug settings, uses a private global Git
+configuration and disables system Git configuration. Before using **each**
+disposable checkout, also reject repository-local or worktree configuration
+that introduces helpers, includes, URL rewriting, HTTP configuration or proxy
+commands. For example, inspect names only, never secret values:
+
+```bash
+for scope in --local --worktree; do
+  if live_env git -C "$disposable_checkout" config "$scope" --name-only \
+    --get-regexp '^(include|credential\.|http\.|url\.|core\.(sshcommand|gitproxy))'; then
+    exit 1
+  else
+    status=$?
+    test "$status" -eq 1
+  fi
+done
+```
+
+Verify its `origin` is the authorized repository's HTTPS URL. Keep this
+configuration and environment for the actual session and remote-capable axes.
+For Codex, explicitly allow that already-filtered environment into its tools
+using the [shell environment settings](https://learn.chatgpt.com/docs/config-file/config-reference):
+
+```bash
+live_env codex exec --json -c 'cli_auth_credentials_store="file"' \
+  -c 'shell_environment_policy.inherit="all"' \
+  -c 'shell_environment_policy.ignore_default_excludes=true' \
+  -c 'model_reasoning_effort="high"' \
+  -C "$disposable_checkout" "$scenario_prompt"
+```
+
+Keep credential-bearing tracing disabled, including shell `xtrace`, `GH_DEBUG`,
+Git traces and HTTP verbosity. Redact outputs before retaining them; never
+retain environment dumps, cache bytes or credential values. On suspected
+disclosure, terminate all token-bearing processes first, then have the
+maintainer revoke or replace the credential. After **each run**, the operator
+audits that login's activity for writes outside the exact disposable repository
+and records the audit's scope, time and outcome without credential values;
+an unexpected write stops the exercise for the maintainer.
+
+For all six scenarios, where the harness can nest sub-agents while serializing
+shared-login refreshers, the review session's `code-review` spawns its
+Standards and Spec axes itself in parallel. Where it cannot, the review
+session's prompt asks it to hand off each axis's
 prompt and inputs, including the pinned diff, commits and contract, instead of
 running the axis itself; pause the review session after that hand-off. The
-operator starts each axis as its own fresh session, one at a time, and relays
-each report to the review session verbatim before resuming it. For each head
+operator waits for the review process and its descendants to exit, hands the
+latest cache to each axis's fresh home under the shared lock, runs each axis
+one at a time, and relays
+each report to the review session verbatim before resuming it in its original
+home with the latest cache. Use this relay route whenever nesting would create
+concurrent refreshers of the shared login. Separate review contexts and the
+scenario checkpoints remain required. For each head
 reviewed or reassessed, check that each axis ran in a context separate from
 the review session and from the other axis, and that the posted review's
 Standards and Spec outcomes come from those reports.
@@ -812,4 +1013,23 @@ In every scenario, check each round's review against the comment rules'
 Reviews section and count exactly one review per reviewed head. With the pull
 request that needs the exercise, report the pull request links, heads, review
 links, observed outcomes and whether the axes ran as nested sub-agents or
-operator-relayed sessions, and delete the disposable repository afterwards.
+operator-relayed sessions.
+
+Archive every exact disposable repository after its live cases, using the
+already-authorized credential, and verify the archive state. For example,
+while the live environment above is still available:
+
+```bash
+live_env gh repo archive "$disposable_repo" --yes
+test "$(live_env gh api "repos/$disposable_repo" --jq .archived)" = true
+```
+
+Keep the repository URL/name, archival attempt and verified outcome with the
+release's redacted evidence. A failed archival stays outstanding for retry;
+never record it as cleaned up. Track browser deletion by the maintainer as
+pending until they confirm that exact repository was deleted, updating that
+release's record on confirmation. Pending deletion does not block a release.
+Use the existing login's scopes; neither broader scopes nor automatic deletion
+are required. Keep the cleanup record and redacted evidence after deleting
+private case homes according to the operator's explicit cache-retention
+parameter.
