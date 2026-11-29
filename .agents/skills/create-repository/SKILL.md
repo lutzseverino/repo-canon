@@ -63,7 +63,7 @@ then push the default branch and any deliverable branches.
 Before remote GitHub project adoption, satisfy the **Required checks**
 prerequisite in the selected source's `guidance/github-repository-configuration.md`.
 Repo Canon's
-[copy](https://github.com/lutzseverino/repo-canon/blob/21d48cf2687cde833594fdd34ce8765d94eebe90/guidance/github-repository-configuration.md)
+[copy](https://github.com/lutzseverino/repo-canon/blob/29e4c3dad10973694ff3456b300a0102915400d3/guidance/github-repository-configuration.md)
 needs no checkout, including when workbench adoption prints none.
 
 In the new repository, invoke `adopt-repository-standards` from the clean
