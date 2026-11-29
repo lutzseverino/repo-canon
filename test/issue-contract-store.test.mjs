@@ -30,7 +30,12 @@ import {
   bodyWithOriginal,
   intakeOriginal,
 } from "../scripts/issue-contract-sources.mjs";
-import { completeAgentBrief } from "./helpers/issue-contracts.mjs";
+import {
+  completeAgentBrief,
+  featureBody,
+  specificationBody,
+  ticketBody,
+} from "./helpers/issue-contracts.mjs";
 const identity = {
   release: "v1",
   sha: "a".repeat(40),
@@ -599,6 +604,202 @@ import {
   issueContractResult,
   readIssueContractObservation,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
+
+function firstBodyEvaluation(body, edited = false) {
+  const { connection, files, writes, nodes } = store();
+  const cutoff = "a".repeat(40);
+  files.set("cutoff.json", { value: receipt, sha: "receipt" });
+  const time = "2026-11-09T01:00:00Z";
+  const issue = {
+    number: 42,
+    nodeId: "I42",
+    state: "open",
+    body,
+    author: { login: "reporter" },
+    bodyEditTime: edited ? time : null,
+    labels: [],
+    blockedBy: [],
+  };
+  nodes.I42 = {
+    id: issue.nodeId,
+    lastEditedAt: issue.bodyEditTime,
+    userContentEdits: {
+      nodes: edited ? [{ id: "BODY1", editedAt: time, deletedAt: null }] : [],
+    },
+  };
+  const comments = [];
+  connection.issueTracker = {
+    capabilities: { bodyEditTime: true },
+    issue: async () => issue,
+    comments: async () => comments,
+    labels: async () => [],
+    labelChanges: async () => [],
+    async addLabels(_number, labels) {
+      writes.push({ labels });
+      issue.labels.push(...labels);
+    },
+    async removeLabel(_number, label) {
+      writes.push({ label });
+      issue.labels = issue.labels.filter((name) => name !== label);
+    },
+    async createComment(_number, body) {
+      if (edited)
+        assert.equal(files.get("issues/42.json").value.migrated, true);
+      writes.push({ feedback: body });
+      const comment = {
+        id: 90,
+        nodeId: "N90",
+        author: { login: "github-actions[bot]" },
+        updatedAt: time,
+        body,
+      };
+      comments.push(comment);
+      return comment;
+    },
+    async updateComment(id, body) {
+      writes.push({ feedback: body });
+      const comment = comments.find((entry) => entry.id === id);
+      comment.body = body;
+      return comment;
+    },
+  };
+  if (edited)
+    files.set("issues/42.json", {
+      sha: "record",
+      value: {
+        issue: issue.nodeId,
+        cutoff,
+        migrated: false,
+        retired: false,
+        intake: {
+          original: featureBody,
+          author: issue.author.login,
+          writerRun: null,
+          writerProof: null,
+          sourceEdit: { id: "created:I42", editedAt: null },
+        },
+      },
+    });
+  return {
+    issue,
+    comments,
+    files,
+    writes,
+    run: (resolve) =>
+      runIssueContractValidation(
+        {
+          kind: edited ? "edited" : "opened",
+          issue: issue.number,
+          repository: connection.repository.path,
+          actor: issue.author,
+        },
+        connection,
+        async () => null,
+        undefined,
+        () => Date.parse(time),
+        null,
+        { mode: "body", cutoff },
+        resolve,
+      ),
+  };
+}
+
+test("a person-published body Brief receives its first notice on the migration run", async () => {
+  const { comments, files, writes, run } = firstBodyEvaluation(
+    bodyWithOriginal(completeAgentBrief, featureBody),
+    true,
+  );
+  let resolutions = 0;
+  const code = await run(async () => {
+    resolutions++;
+    assert.deepEqual(writes, []);
+    return resolveBoundary();
+  });
+  assert.equal(resolutions, 1);
+  assert.equal(code, 0);
+  assert.equal(files.get("issues/42.json").value.migrated, true);
+  assert.equal(issueContractResult(comments).state.status, "awaiting-review");
+});
+
+test("a Brief opened without intake reports the durable-record hold on every evaluation", async (t) => {
+  const { issue, comments, files, writes, run } =
+    firstBodyEvaluation(completeAgentBrief);
+  const error = t.mock.method(console, "error", () => {});
+  const resolve = t.mock.fn(resolveBoundary);
+  const reason = /Durable issue source record unavailable/;
+  for (const evaluation of [1, 2]) {
+    assert.equal(await run(resolve), 1);
+    assert.equal(resolve.mock.callCount(), evaluation);
+    assert.equal(writes.filter((write) => write.feedback).length, evaluation);
+    const result = issueContractResult(comments).state;
+    assert.equal(result.status, "needs-attention");
+    assert.match(result.selection.reason, reason);
+    assert.match(error.mock.calls[evaluation - 1].arguments[0], reason);
+    assert.ok(!issue.labels.includes("state:ready"));
+    assert.ok(!files.has("issues/42.json"));
+  }
+});
+
+for (const { name, body, edited } of [
+  {
+    name: "a person-published migration",
+    body: bodyWithOriginal(completeAgentBrief, featureBody),
+    edited: true,
+  },
+  {
+    name: "a Brief opened without intake",
+    body: completeAgentBrief,
+    edited: false,
+  },
+]) {
+  test(`boundary failure leaves ${name} untouched`, async (t) => {
+    const { writes, run } = firstBodyEvaluation(body, edited);
+    const message = "Unresolved Seams release boundary: fixture unavailable.";
+    const error = t.mock.method(console, "error", () => {});
+    const resolve = t.mock.fn(async () => {
+      throw new Error(message);
+    });
+    assert.equal(await run(resolve), 1);
+    assert.equal(resolve.mock.callCount(), 1);
+    assert.deepEqual(
+      error.mock.calls.map((call) => call.arguments),
+      [[message]],
+    );
+    assert.deepEqual(writes, []);
+  });
+}
+
+test("first intake and native contracts can be recorded without resolving the boundary", async (t) => {
+  for (const [kind, body, original] of [
+    ["feature request", featureBody, featureBody],
+    [
+      "specification",
+      `${specificationBody}\n\n## Agent Brief\n\nContext.`,
+      null,
+    ],
+    [
+      "implementation ticket",
+      `${ticketBody}\n\n## Agent Brief\n\nContext.`,
+      null,
+    ],
+  ]) {
+    await t.test(kind, async () => {
+      const { comments, files, run } = firstBodyEvaluation(body);
+      const resolve = t.mock.fn(async () => {
+        throw new Error("Unresolved Seams release boundary");
+      });
+      assert.equal(await run(resolve), 0);
+      assert.equal(resolve.mock.callCount(), 0);
+      const record = files.get("issues/42.json").value;
+      assert.equal(record.migrated, false);
+      assert.equal(record.intake?.original ?? null, original);
+      if (original === null) {
+        assert.equal(record.intake, null);
+        assert.equal(issueContractResult(comments).state.kind, kind);
+      }
+    });
+  }
+});
 
 test("body-only historical approval resolves its boundary and survives category removal", async () => {
   const fixture = JSON.parse(

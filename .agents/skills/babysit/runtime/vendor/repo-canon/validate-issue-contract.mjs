@@ -3283,7 +3283,34 @@ export async function runIssueContractValidation(
   const legacy = facts.receipt?.issues?.find(
     (entry) => entry.issue === snapshot.issue.node_id,
   )?.legacy;
-  const initialStructure = assessStructure(snapshot);
+  const canInitializeRecord =
+    facts.mode === "body" &&
+    !facts.record &&
+    !facts.receipt?.issues?.some((entry) => entry.issue === current.nodeId);
+  const captureIntake =
+    canInitializeRecord && !agentBriefHeading(issue.body ?? "");
+  const initialRecord =
+    canInitializeRecord &&
+    (captureIntake ||
+      directContractKinds.includes(identifyContractContent(issue.body)))
+      ? {
+          issue: current.nodeId,
+          cutoff: facts.cutoff,
+          migrated: false,
+          retired: false,
+          intake: null,
+        }
+      : null;
+  // Preflight with the decision's source selection, including the record that
+  // first-time intake and native contracts can initialize. Edit identities are
+  // not read yet: a selection that needs them holds, and a held selection is
+  // assessed as an Agent Brief, so the boundary is still resolved.
+  const initialStructure = assessStructure({
+    ...snapshot,
+    contractSources: initialRecord
+      ? { ...facts, record: initialRecord }
+      : facts,
+  });
   // Protected cutoff histories can retain Seams proof even when the first
   // structural probe cannot select their Agent Brief.
   if (
@@ -3321,32 +3348,24 @@ export async function runIssueContractValidation(
     snapshot.contractSources = facts;
     snapshot.sourceEdits = await sourceEditIdentities(connection, sourceIds);
     snapshot.bodyRevision.editId = snapshot.sourceEdits[current.nodeId].id;
-    const inventoried = facts.receipt?.issues?.some(
-      (entry) => entry.issue === current.nodeId,
-    );
-    if (!facts.record && !inventoried) {
-      if (!agentBriefHeading(issue.body ?? ""))
-        await captureContractIntake(
-          connection,
-          issueNumber,
-          triageResult,
-          facts,
-          current,
-          snapshot.sourceEdits,
-        );
-      else if (
-        directContractKinds.includes(identifyContractContent(issue.body))
-      )
-        // A native contract may mention Agent Brief as context. Preserve its
-        // native shape without certifying that text as original triage intake.
-        await saveContractSourceRecord(connection, issueNumber, facts, {
-          issue: current.nodeId,
-          cutoff: facts.cutoff,
-          migrated: false,
-          retired: false,
-          intake: null,
-        });
-    }
+    if (captureIntake)
+      await captureContractIntake(
+        connection,
+        issueNumber,
+        triageResult,
+        facts,
+        current,
+        snapshot.sourceEdits,
+      );
+    else if (initialRecord)
+      // A native contract may mention Agent Brief as context. Preserve its
+      // native shape without certifying that text as original triage intake.
+      await saveContractSourceRecord(
+        connection,
+        issueNumber,
+        facts,
+        initialRecord,
+      );
     const selected = selectedSource(snapshot);
     await saveContractSourceRecord(
       connection,
