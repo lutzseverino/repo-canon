@@ -238,20 +238,26 @@ test("a trusted creator limits declared names to its own commit statuses", () =>
     creator: login,
   });
   assert.equal(
-    requiredCheckStates([by(runner)], ["Test"], runner)[0].state,
+    requiredCheckStates([by(runner)], ["Test"], "Contract-Runner[BOT]")[0]
+      .state,
     "pass",
   );
-  for (const rollup of [
-    [by("someone-else")],
-    [by(null)],
-    [status()],
-    [run()],
-    [by(runner.toUpperCase())],
-  ])
-    assert.equal(
-      requiredCheckStates(rollup, ["Test"], runner)[0].state,
-      "pending",
-    );
+  for (const creator of [runner, "Contract-Runner[BOT]"])
+    for (const rollup of [
+      [by("contract-runner2[bot]")],
+      [by("contract-runner")],
+      [by(null)],
+      [status()],
+      [run()],
+    ])
+      assert.equal(
+        requiredCheckStates(rollup, ["Test"], creator)[0].state,
+        "pending",
+      );
+  assert.equal(
+    requiredCheckStates([by(runner)], ["Test"], "contract-runner")[0].state,
+    "pending",
+  );
   // Another creator's later failure cannot replace the runner's own result.
   assert.equal(
     requiredCheckStates(

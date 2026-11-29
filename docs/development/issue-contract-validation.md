@@ -330,7 +330,9 @@ validator never reads a repository variable.
 Readers resolve trust separately through `readTrustedResultAccount(connection)`.
 It reads the repository-variables endpoint for `REPO_CANON_RUNNER_ACCOUNT`:
 
-- Success trusts the variable's value, a REST account login.
+- Success trusts the variable's value, a REST account login, with surrounding
+  whitespace removed. Readers compare logins with it without regard to letter
+  case; an App account still needs its `[bot]` suffix.
 - Not found, HTTP 404 only, means unset and trusts `github-actions[bot]`.
 - Every other failure, including HTTP 403 and 410, trusts only
   `github-actions[bot]` and returns the failed-read diagnostic to the caller.

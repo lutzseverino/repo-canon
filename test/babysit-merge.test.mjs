@@ -3052,13 +3052,27 @@ const atRunner = {
 test("at runner, merge counts only commit statuses the trusted runner account created", (t) => {
   const installed = installedValidator(t, ".agents/skills/babysit/merge.mjs");
   for (const target of [undefined, installed]) {
-    const merged = run(t, atRunner, undefined, target);
-    assert.equal(merged.status, 0, merged.stderr);
-    assert.equal(merged.state.merge.expectedHead, head);
+    for (const runnerAccount of [
+      runnerLogin,
+      "Contract-Runner[bot]",
+      " contract-runner[bot] ",
+      "contract-runner[bot]\n",
+    ]) {
+      const merged = run(t, { ...atRunner, runnerAccount }, undefined, target);
+      assert.equal(merged.status, 0, merged.stderr);
+      assert.equal(merged.state.merge.expectedHead, head);
+    }
     for (const checks of [
       [
         runnerStatus("PR metadata"),
         runnerStatus("Runner checks", { __typename: "User", login: "someone" }),
+      ],
+      [
+        runnerStatus("PR metadata"),
+        runnerStatus("Runner checks", {
+          __typename: "Bot",
+          login: "contract-runner2",
+        }),
       ],
       [runnerStatus("PR metadata"), runnerStatus("Runner checks", null)],
       [
@@ -3079,7 +3093,12 @@ test("at runner, merge counts only commit statuses the trusted runner account cr
         runnerStatus("Runner checks"),
       ],
     ]) {
-      const refused = run(t, { ...atRunner, checks }, undefined, target);
+      const refused = run(
+        t,
+        { ...atRunner, runnerAccount: " Contract-Runner[bot]\n", checks },
+        undefined,
+        target,
+      );
       assert.equal(refused.status, 2, refused.stderr);
       assert.match(refused.stderr, /\((pending)\)/);
       assert.equal(refused.state.merge, undefined);

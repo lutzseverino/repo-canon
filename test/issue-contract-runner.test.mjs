@@ -57,6 +57,7 @@ test("runner notices survive its own removal and recognize its fallback after re
 
 test("body-mode runner results exclude their own feedback and retain the saved notice author", async () => {
   const world = createWorld({
+    runnerAccount: " Contract-Runner[bot]\n",
     sourceConfiguration: { mode: "body", cutoff: "a".repeat(40) },
   });
   world.editBody(ticketBody, "reporter");
@@ -76,7 +77,7 @@ test("body-mode runner results exclude their own feedback and retain the saved n
       issue,
       comments,
       events,
-      runner,
+      "Contract-Runner[bot]",
     ),
   );
   assert.notEqual(
@@ -119,21 +120,34 @@ test("body-mode runner results exclude their own feedback and retain the saved n
   const inspection = JSON.parse(output);
   assert.equal(inspection.result.current, true);
   assert.equal(inspection.result.state.revision, state.revision);
-  assert.equal(inspection.resultAccount.login, runner);
+  assert.deepEqual(inspection.resultAccount, {
+    login: "Contract-Runner[bot]",
+    configured: true,
+    error: null,
+  });
 });
 
 test("cutoff inventory retains only the trusted runner's legacy notice", async () => {
-  const world = contractWorld({
-    validatorLogin: runner,
-    runnerAccount: runner,
-  });
-  world.comment(completeAgentBrief, "reporter");
-  await world.deliver();
-  const ownNotice = world.comments.find(({ author }) => author === runner);
-  assert.ok(ownNotice);
-  world.comment(ownNotice.body, "github-actions[bot]");
-  const inventory = await contractCutoffInventory(
-    world.connectionAs("maintainer"),
-  );
-  assert.equal(inventory.issues[0].legacy.notice.id, ownNotice.id);
+  for (const [runnerAccount, login] of [
+    ["Contract-Runner[bot]", "Contract-Runner[bot]"],
+    [" contract-runner[bot] ", runner],
+    ["contract-runner[bot]\n", runner],
+  ]) {
+    const world = contractWorld({ validatorLogin: runner, runnerAccount });
+    world.comment(completeAgentBrief, "reporter");
+    await world.deliver();
+    const ownNotice = world.comments.find(({ author }) => author === runner);
+    assert.ok(ownNotice);
+    world.comment(ownNotice.body, "contract-runner2[bot]");
+    world.comment(ownNotice.body, "contract-runner");
+    const inventory = await contractCutoffInventory(
+      world.connectionAs("maintainer"),
+    );
+    assert.deepEqual(inventory.resultAccount, {
+      login,
+      configured: true,
+      error: null,
+    });
+    assert.equal(inventory.issues[0].legacy.notice.id, ownNotice.id);
+  }
 });

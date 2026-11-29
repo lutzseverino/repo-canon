@@ -13,6 +13,93 @@ import {
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import { ticketBody } from "./helpers/issue-contracts.mjs";
 
+function runnerInventoryConnection(author) {
+  const repository = "owner/repo";
+  const head = "a".repeat(40);
+  const tag = "b".repeat(40);
+  const blob = (value) => ({
+    __typename: "Blob",
+    text: JSON.stringify(value),
+    isTruncated: false,
+  });
+  return {
+    repository: { path: repository },
+    access: {
+      async request({ path, body }) {
+        const commit = { __typename: "Commit", oid: head };
+        if (body?.query.includes("PinnedFilesRevision"))
+          return {
+            data: {
+              data: {
+                repository: {
+                  nameWithOwner: repository,
+                  defaultBranchRef: { name: "main", target: commit },
+                },
+              },
+            },
+          };
+        if (body?.query.includes("query PinnedFiles("))
+          return {
+            data: {
+              data: {
+                repository: {
+                  commit,
+                  mode: null,
+                  factory: blob({ contractResult: { author } }),
+                  requiredChecks: blob({
+                    version: 1,
+                    checks: ["Runner checks"],
+                  }),
+                },
+              },
+            },
+          };
+        const responses = {
+          [`/repos/${repository}/actions/variables/REPO_CANON_RUNNER_ACCOUNT`]:
+            {
+              value: " Contract-Runner[bot]\n",
+            },
+          [`/repos/lutzseverino/repo-canon/releases/tags/${seamsReleaseTag}`]: {
+            tag_name: seamsReleaseTag,
+            draft: false,
+            prerelease: false,
+            published_at: "2026-11-01T00:00:00Z",
+          },
+          [`/repos/lutzseverino/repo-canon/git/ref/tags/${seamsReleaseTag}`]: {
+            ref: `refs/tags/${seamsReleaseTag}`,
+            object: { type: "tag", sha: tag },
+          },
+          [`/repos/lutzseverino/repo-canon/git/tags/${tag}`]: {
+            tag: seamsReleaseTag,
+            sha: tag,
+            object: { type: "commit", sha: head },
+          },
+        };
+        assert.ok(Object.hasOwn(responses, path), `Unexpected request ${path}`);
+        return { data: responses[path] };
+      },
+    },
+    issueTracker: {
+      labels: async () => [],
+      issues: async () => [],
+    },
+  };
+}
+
+test("source inventory accepts case variants of the same configured result author", async () => {
+  const captured = await captureSourceInventory(
+    runnerInventoryConnection("contract-runner[bot]"),
+  );
+  assert.equal(captured.complete, true);
+  assert.equal(captured.resultAccount.login, "Contract-Runner[bot]");
+  for (const author of ["contract-runner2[bot]", "contract-runner"]) {
+    await assert.rejects(
+      captureSourceInventory(runnerInventoryConnection(author)),
+      /disagrees with trusted configuration/,
+    );
+  }
+});
+
 const first = {
   id: "EDIT2",
   editedAt: "2026-11-01T00:00:02Z",

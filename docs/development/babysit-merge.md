@@ -111,8 +111,10 @@ means `self-reported`, and any other means `github`; the shared parser rejects
 one naming both. At `runner`, `trustedReviewConfiguration()` resolves the
 trusted result account through the issue-contract validator's
 `readTrustedResultAccount`, the reader readiness uses, from the
-`REPO_CANON_RUNNER_ACCOUNT` repository variable. Each declared name then
-counts only commit statuses that account created; the rollup reads each
+`REPO_CANON_RUNNER_ACCOUNT` repository variable. The reader trims surrounding
+whitespace from the variable. Use the REST login, including `[bot]` for an App
+account. Each declared name then counts only commit statuses that account
+created, compared without regard to letter case; the rollup reads each
 status's creator and restores the `[bot]` suffix GraphQL omits for an App.
 Check runs and other creators' statuses satisfy nothing. An unset variable, a
 blank value or a failed read (which trusts no account beyond

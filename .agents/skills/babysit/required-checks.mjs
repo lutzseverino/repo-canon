@@ -1,6 +1,7 @@
 // Repository-owned names, shared by validation, wait and merge.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { matchesResultAccount } from "./trusted-result-account.mjs";
 
 export const requiredChecksTarget = ".github/required-checks.json";
 
@@ -127,7 +128,8 @@ export function requiredCheckStates(
       (item) =>
         (item.name ?? item.context) === name &&
         (creator === null ||
-          (item.__typename === "StatusContext" && item.creator === creator)),
+          (item.__typename === "StatusContext" &&
+            matchesResultAccount(item.creator, creator))),
     );
     const statuses = matches.filter(
       (item) => item.__typename === "StatusContext",

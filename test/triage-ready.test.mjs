@@ -299,6 +299,7 @@ async function exercise(options = {}, command = main) {
                       labels,
                     },
                     comments: [],
+                    validatorLogin: options.resultAuthor,
                     sourceEdits: {
                       ISSUE_42: { id: "created:ISSUE_42", editedAt: null },
                     },
@@ -1507,13 +1508,20 @@ test("source and installed commands keep their refusals for approved readiness",
 });
 
 test("readiness accepts the runner's result when the repository variable names it", async () => {
-  const result = await exercise({
-    runnerAccount: "contract-runner[bot]",
-    resultAuthor: "contract-runner[bot]",
-    v2: true,
-  });
-  assert.equal(result.code, 0, result.error?.message);
-  assert.equal(result.error, undefined);
+  for (const runnerAccount of [
+    "Contract-Runner[bot]",
+    " contract-runner[bot] ",
+    "contract-runner[bot]\n",
+  ]) {
+    const result = await exercise({
+      runnerAccount,
+      resultAuthor: "contract-runner[bot]",
+      v2: true,
+      events: [event(100, label, "contract-runner[bot]", "unlabeled")],
+    });
+    assert.equal(result.code, 0, result.error?.message);
+    assert.equal(result.error, undefined);
+  }
 });
 
 for (const variableFailure of [404, 403, 410, 500]) {
@@ -1562,10 +1570,14 @@ test("a refusal after a parent's re-entry names the failed variable read once", 
   assert.equal(result.error.message.match(/Variables: read/g)?.length, 1);
 });
 
-for (const resultAuthor of ["github-actions[bot]", "worker[bot]"]) {
+for (const resultAuthor of [
+  "github-actions[bot]",
+  "contract-runner2[bot]",
+  "contract-runner",
+]) {
   test(`configured runner trust ignores a result by ${resultAuthor}`, async () => {
     const result = await exercise({
-      runnerAccount: "contract-runner[bot]",
+      runnerAccount: " Contract-Runner[bot]\n",
       resultAuthor,
     });
     assert.match(result.error.message, /notice is missing/);

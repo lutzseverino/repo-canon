@@ -1443,6 +1443,7 @@ test("adoption installs the model-invocable babysit skill in place of deliver", 
     "reviewer.mjs",
     "runtime",
     "runtime-module.mjs",
+    "trusted-result-account.mjs",
     "trusted-review-config.mjs",
     "wait.mjs",
   ]);

@@ -53,6 +53,13 @@ export function runtimeContents(root, path) {
     // Reuse the installed skill's connection and check interpretation in cycles.
     contents = contents.replaceAll("../.agents/skills/babysit/", "../../");
   }
+  if (path === "vendor/repo-canon/validate-issue-contract.mjs") {
+    // Share the installed skill's result-account matching with its own checks.
+    contents = contents.replace(
+      "../../.agents/skills/babysit/trusted-result-account.mjs",
+      "../../../trusted-result-account.mjs",
+    );
+  }
   if (path.endsWith(".mjs")) {
     // Explicit ESM extensions avoid a package manifest that discovery treats as a Project.
     contents = contents
