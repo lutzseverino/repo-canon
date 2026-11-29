@@ -1728,8 +1728,9 @@ test("review routes failed reruns to babysit's failing-check step", () => {
   const failedRerun = read(".agents/skills/review/SKILL.md")
     .replaceAll(/\s+/g, " ")
     .match(/\bfailed check\b[^.]*/);
-  assert.deepEqual(failedRerun?.[0].match(/\bsteps? \d+(?:[–-]\d+)?/g), [
-    `step ${failureStep[1]}`,
+  assert.deepEqual(failedRerun?.[0].match(/\bsteps?\b|\d+/g), [
+    "step",
+    failureStep[1],
   ]);
 });
 
