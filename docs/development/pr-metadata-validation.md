@@ -236,8 +236,12 @@ command from its development guide, and the caller's role:
 ```
 
 `checkout` is absolute or relative to the entry point's working directory.
-Its Git `HEAD` must equal `head`; a mismatch refuses before posting or running
-anything. The command runs through the system shell in that checkout, with
+The entry point reads Git state from that checkout without inherited Git
+environment variables. Its Git `HEAD` must equal `head`, and the checkout
+must be clean. The entry point exits 1 before posting any status or running the
+command if it finds a mismatch, staged or unstaged changes, or untracked files
+that Git does not ignore. Ignored files such as installed dependencies are
+allowed. The command runs through the system shell in that checkout, with
 its output inherited by the entry point. No command setting is added: the
 caller supplies the command documented by the adopting repository.
 

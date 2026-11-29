@@ -69,9 +69,10 @@ URL and `POSTERN_TOKEN` with **Commit statuses: write**; metadata also needs
 **Pull requests: read**. Metadata reads the current PR title, body and head and
 posts `PR metadata` success or failure. Check-command input names an exact head,
 its checkout, the command (`pnpm validate` here), and role: `runner` posts
-`Runner checks`, while `review` posts `Review rerun`. It refuses a checkout HEAD
-mismatch, posts pending before execution, and posts the exit verdict afterward,
-with token-valued environment variables removed from the command. The
+`Runner checks`, while `review` posts `Review rerun`. It refuses a checkout with
+a HEAD mismatch or uncommitted changes before posting or running the command.
+Ignored files are allowed. It posts pending before execution and the exit verdict
+afterward, with token-valued environment variables removed from the command. The
 [entry-point reference](pr-metadata-validation.md#entry-points-outside-actions)
 documents the JSON fields, permissions and snapshot input that posts nothing.
 Run `node --test test/validator-statuses.test.mjs test/validator-entrypoints.test.mjs`
