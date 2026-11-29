@@ -113,6 +113,33 @@ export async function requestData(connection, request) {
   return (await connection.access.request(request)).data;
 }
 
+export async function pullDestination(connection, pull) {
+  const [owner, name] = connection.repository.path.split("/");
+  const response = await requestData(connection, {
+    method: "POST",
+    path: "/graphql",
+    body: {
+      query: `query BabysitPullDestination($owner: String!, $name: String!, $number: Int!) {
+        repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+          headRefOid
+          baseRef { name target { __typename oid } }
+        } }
+      }`,
+      variables: { owner, name, number: pull.number },
+    },
+  });
+  const current = response?.data?.repository?.pullRequest;
+  const target = current?.baseRef?.target;
+  if (
+    response?.errors?.length ||
+    current?.headRefOid !== pull.headCommit ||
+    current?.baseRef?.name !== pull.baseBranch ||
+    target?.__typename !== "Commit"
+  )
+    throw new Error("Could not verify the current PR destination and head.");
+  return { base: target.oid, head: current.headRefOid };
+}
+
 // Paths are named by the caller. An existing snapshot keeps later reads at the
 // same immutable revision, including the merge guard's final configuration read.
 export async function pinnedFiles(connection, paths, snapshot) {

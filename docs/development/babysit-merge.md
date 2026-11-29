@@ -249,18 +249,18 @@ every other replacement repeats internal and external review too. The current-he
 internal review record cites the carried outcomes and the verified SHAs; designated
 owner approval and unresolved threads still apply to the current head.
 Request and wait accept `--updated-from <previous-base>:<previous-head>:<new-base>`
-and independently recompute the Git proof against the live head. Request suppresses
-a new review request only with completed previous-head review; wait can recognize that review
-while reading checks and workflow attempts exclusively for the replacement.
-An overlapping or changed patch with that flag fails, rather than waiving review.
+and recompute the Git proof against the live PR head and destination branch tip
+on each request invocation and each wait poll. A mismatched or unavailable tip,
+an overlapping advance, or a changed patch makes the proof fail.
+Request retains a completed previous-head review when the proof passes. Wait can
+recognize that review while reading checks and workflow attempts for the replacement.
 Without completed old-head review, normal reviewer handling remains. For multiple
 carried updates, the proof spans from the reviewed base/head pair to the newest
 base, while recovery uses the immediately previous update to decide the next advance.
-These decisions read no host-owned configuration or state.
 
 Run `node --test test/babysit-branch-update.test.mjs` for disposable Git repositories
 and installed-command fixtures covering the overlap decision, update bound,
-stable patch comparison and review carry with fresh required checks.
+stable patch comparison, destination binding and review carry with fresh required checks.
 
 Run `node --test test/babysit-merge.test.mjs` for the executable fixtures. They
 use the same injected Postern fetch transport as the wait tests and cover the explicit message,

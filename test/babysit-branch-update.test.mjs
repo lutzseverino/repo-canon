@@ -235,8 +235,9 @@ function command(t, repo, name, state, flags = []) {
   return { ...result, state: JSON.parse(readFileSync(statePath, "utf8")) };
 }
 
-test("installed wait carries an unchanged non-overlapping head's external review, with fresh checks", (t) => {
+function reviewedReplay(t) {
   const repo = repository(t);
+  repo.git("checkout", "-b", "release/fixture");
   const next = repo.commit("unrelated.txt", "base work\n");
   repo.git("checkout", "-b", "replacement");
   repo.git("cherry-pick", repo.head);
@@ -249,6 +250,8 @@ test("installed wait carries an unchanged non-overlapping head's external review
   );
   const state = {
     head: replacement,
+    baseCommit: next,
+    baseBranch: "release/fixture",
     reviewConfiguration: { reviewer },
     checks: [{ __typename: "StatusContext", context: "CI", state: "SUCCESS" }],
     reviews: [
@@ -260,12 +263,34 @@ test("installed wait carries an unchanged non-overlapping head's external review
       },
     ],
   };
-  const flags = [
-    "--updated-from",
-    `${repo.base}:${repo.head}:${next}`,
-    "--limit",
-    "0.001",
-  ];
+  return {
+    repo,
+    replacement,
+    state,
+    proof: ["--updated-from", `${repo.base}:${repo.head}:${next}`],
+  };
+}
+
+test("installed request and wait reject a proof for a different destination commit", (t) => {
+  const { repo, state, proof } = reviewedReplay(t);
+  for (const name of ["request", "wait"]) {
+    const result = command(
+      t,
+      repo,
+      name,
+      { ...state, baseBranch: "main", baseCommit: repo.base },
+      proof,
+    );
+    assert.equal(result.status, 1, result.stderr || result.stdout);
+    assert.match(result.stderr, /does not match the current PR destination/);
+    assert.equal(result.stdout, "");
+    assert.deepEqual(result.state.emitted ?? [], []);
+  }
+});
+
+test("installed wait carries an unchanged non-overlapping head's external review, with fresh checks", (t) => {
+  const { repo, replacement, state, proof } = reviewedReplay(t);
+  const flags = [...proof, "--limit", "0.001"];
   const result = command(t, repo, "wait", state, flags);
   assert.equal(result.status, 0, result.stderr);
   assert.match(
@@ -300,34 +325,8 @@ test("installed wait carries an unchanged non-overlapping head's external review
 });
 
 test("installed request verifies patch identity before suppressing a new external request", (t) => {
-  const repo = repository(t);
-  const next = repo.commit("unrelated.txt", "base work\n");
-  repo.git("checkout", "-b", "replacement");
-  repo.git("cherry-pick", repo.head);
-  const replacement = repo.git("rev-parse", "HEAD");
-  const reviewer = JSON.parse(
-    readFileSync(
-      new URL("./fixtures/reviewers/codex.json", import.meta.url),
-      "utf8",
-    ),
-  );
-  const state = {
-    head: replacement,
-    reviewConfiguration: { reviewer },
-    reviews: [
-      {
-        user: { login: reviewer.account },
-        commit_id: repo.head,
-        state: "APPROVED",
-        body: "Reviewed",
-      },
-    ],
-  };
-  const flags = [
-    "--updated-from",
-    `${repo.base}:${repo.head}:${next}`,
-    "--fixes-review",
-  ];
+  const { repo, state, proof } = reviewedReplay(t);
+  const flags = [...proof, "--fixes-review"];
   const result = command(t, repo, "request", state, flags);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.state.emitted ?? [], []);
@@ -351,4 +350,79 @@ test("installed request verifies patch identity before suppressing a new externa
   );
   assert.equal(refused.status, 1, refused.stderr);
   assert.deepEqual(refused.state.emitted ?? [], []);
+});
+
+test("installed request and wait carry the original review across successive destination advances", (t) => {
+  const { repo, state } = reviewedReplay(t);
+  repo.git("checkout", state.baseBranch);
+  const next = repo.commit("another-base-file.txt", "later base work\n");
+  repo.git("checkout", "replacement");
+  repo.git("rebase", next);
+  const replacement = repo.git("rev-parse", "HEAD");
+  const proof = ["--updated-from", `${repo.base}:${repo.head}:${next}`];
+  for (const name of ["request", "wait"]) {
+    const result = command(
+      t,
+      repo,
+      name,
+      { ...state, baseCommit: next, head: replacement },
+      proof,
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /retain review|reviewer reviewed/);
+    assert.deepEqual(result.state.emitted ?? [], []);
+  }
+});
+
+test("installed wait rejects a proof when its destination changes between polls", (t) => {
+  const { repo, state, proof } = reviewedReplay(t);
+  repo.git("checkout", state.baseBranch);
+  const next = repo.commit("another-base-file.txt", "later base work\n");
+  for (const destination of [
+    { baseCommit: next },
+    { baseBranch: "main", baseCommit: repo.base },
+  ]) {
+    const result = command(
+      t,
+      repo,
+      "wait",
+      {
+        ...state,
+        checks: [
+          { __typename: "StatusContext", context: "CI", state: "PENDING" },
+        ],
+        afterChecks: { ...destination, checks: state.checks },
+      },
+      [...proof, "--interval", "0.01", "--limit", "5"],
+    );
+    assert.equal(result.status, 1, result.stderr || result.stdout);
+    assert.match(result.stderr, /does not match the current PR destination/);
+    assert.equal(result.stdout, "");
+  }
+});
+
+test("installed request and wait fail closed when destination evidence is unavailable", (t) => {
+  const { repo, state, proof } = reviewedReplay(t);
+  for (const name of ["request", "wait"]) {
+    for (const { overrides, diagnostic } of [
+      {
+        overrides: { baseCommit: undefined },
+        diagnostic: /could not verify the current PR destination/i,
+      },
+      {
+        overrides: { baseCommit: "invalid" },
+        diagnostic: /could not verify the current PR destination/i,
+      },
+      {
+        overrides: { failPullDestination: 403 },
+        diagnostic: /destination read refused/,
+      },
+    ]) {
+      const result = command(t, repo, name, { ...state, ...overrides }, proof);
+      assert.equal(result.status, 1, result.stderr || result.stdout);
+      assert.match(result.stderr, diagnostic);
+      assert.equal(result.stdout, "");
+      assert.deepEqual(result.state.emitted ?? [], []);
+    }
+  }
 });

@@ -178,6 +178,26 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
       );
     }
     if (path === "/graphql") {
+      if (body.query.includes("BabysitPullDestination")) {
+        if (state.failPullDestination)
+          return json(
+            { message: "destination read refused" },
+            state.failPullDestination,
+          );
+        return json({
+          data: {
+            repository: {
+              pullRequest: {
+                headRefOid: state.head,
+                baseRef: {
+                  name: state.baseBranch ?? "main",
+                  target: { __typename: "Commit", oid: state.baseCommit },
+                },
+              },
+            },
+          },
+        });
+      }
       if (body.query.includes("BabysitClosingContracts")) {
         if (state.failContracts)
           return json({ message: "contract read failed" }, state.failContracts);

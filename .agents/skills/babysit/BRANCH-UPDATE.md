@@ -37,8 +37,9 @@ wait and merge retries do not reset the count.
    findings. Otherwise repeat internal and external review.
 6. For verified unchanged updates, pass
    `--updated-from <previous-base>:<previous-head>:<new-base>` to request and
-   wait. Across multiple updates, retain the reviewed pair for whole-advance
-   proof and the immediately previous pair for overlap and update counting.
+   wait. Both verify the live PR head and require the new base to match the
+   destination branch tip. Keep the original reviewed pair for proof and the
+   latest integrated pair for overlap and update counting.
 7. Renew designated owner approval for every replacement head. Run request
    and wait again under fresh trusted policy, then re-establish merge ownership.
    Complete this PR before refreshing the next waiting PR independently.
