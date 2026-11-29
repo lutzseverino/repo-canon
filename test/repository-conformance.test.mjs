@@ -1719,6 +1719,20 @@ test("babysit leaves merge eligibility to the GitHub rules", () => {
   );
 });
 
+test("review routes failed reruns to babysit's failing-check step", () => {
+  const failureStep = read(".agents/skills/babysit/SKILL.md").match(
+    /^(\d+)\. Verify failing checks\b/m,
+  );
+  assert.ok(failureStep, "babysit must number its failing-check step");
+
+  const failedRerun = read(".agents/skills/review/SKILL.md")
+    .replaceAll(/\s+/g, " ")
+    .match(/\bfailed check\b[^.]*/);
+  assert.deepEqual(failedRerun?.[0].match(/\bsteps? \d+(?:[–-]\d+)?/g), [
+    `step ${failureStep[1]}`,
+  ]);
+});
+
 test("readiness mechanics and brief syntax live only in the GitHub rules", () => {
   assert.doesNotMatch(
     read("CONTRIBUTING.md"),

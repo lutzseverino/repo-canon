@@ -65,8 +65,8 @@ standing reviews. `held` means the latest one holds on the current head.
    run [Self-reported reruns](references/self-reported-reruns.md) on each head
    without this run's reruns, including fixes/branch updates, before babysit
    waits on it; rerun its PR metadata step after each title/body edit. A
-   failure is a failed check that babysit's wait reports and babysit's steps
-   2–4 handle. Before each merge attempt rerun `round.mjs`. A gate stops at
+   failure is a failed check that babysit's wait reports and babysit's step
+   3 handles. Before each merge attempt rerun `round.mjs`. A gate stops at
    ready-to-merge under factory rules: leave the PR open, move its issue, if
    any, to `state:owner` and end the run, reporting the gate.
 
