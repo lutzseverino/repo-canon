@@ -3067,6 +3067,13 @@ test("at runner, merge counts only commit statuses the trusted runner account cr
         runnerStatus("PR metadata"),
         runnerStatus("Runner checks", { __typename: "User", login: "someone" }),
       ],
+      [
+        runnerStatus("PR metadata"),
+        runnerStatus("Runner checks", {
+          __typename: "Bot",
+          login: "contract-runner2",
+        }),
+      ],
       [runnerStatus("PR metadata"), runnerStatus("Runner checks", null)],
       [
         runnerStatus("PR metadata"),
@@ -3086,7 +3093,12 @@ test("at runner, merge counts only commit statuses the trusted runner account cr
         runnerStatus("Runner checks"),
       ],
     ]) {
-      const refused = run(t, { ...atRunner, checks }, undefined, target);
+      const refused = run(
+        t,
+        { ...atRunner, runnerAccount: " Contract-Runner[bot]\n", checks },
+        undefined,
+        target,
+      );
       assert.equal(refused.status, 2, refused.stderr);
       assert.match(refused.stderr, /\((pending)\)/);
       assert.equal(refused.state.merge, undefined);

@@ -3368,20 +3368,26 @@ test("at runner, wait settles only on the trusted runner account's statuses", as
       );
       assert.equal(settled.code, 0, settled.stderr);
     }
-    const other = await run(
-      {
-        ...atRunner,
-        checks: [
-          runnerStatus("PR metadata"),
-          runnerStatus("Runner checks", { __typename: "User", login: "x" }),
-        ],
-      },
-      ["12", "--limit", "1", "--interval", "1"],
-      null,
-      target,
-    );
-    assert.equal(other.code, 5, other.stderr);
-    assert.match(other.stdout, /still waiting on checks/);
+    for (const creator of [
+      { __typename: "User", login: "x" },
+      { __typename: "Bot", login: "contract-runner2" },
+    ]) {
+      const other = await run(
+        {
+          ...atRunner,
+          runnerAccount: " Contract-Runner[bot]\n",
+          checks: [
+            runnerStatus("PR metadata"),
+            runnerStatus("Runner checks", creator),
+          ],
+        },
+        ["12", "--limit", "1", "--interval", "1"],
+        null,
+        target,
+      );
+      assert.equal(other.code, 5, other.stderr);
+      assert.match(other.stdout, /still waiting on checks/);
+    }
   }
 });
 

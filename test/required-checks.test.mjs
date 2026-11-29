@@ -242,17 +242,18 @@ test("a trusted creator limits declared names to its own commit statuses", () =>
       .state,
     "pass",
   );
-  for (const rollup of [
-    [by("contract-runner2[bot]")],
-    [by("contract-runner")],
-    [by(null)],
-    [status()],
-    [run()],
-  ])
-    assert.equal(
-      requiredCheckStates(rollup, ["Test"], runner)[0].state,
-      "pending",
-    );
+  for (const creator of [runner, "Contract-Runner[BOT]"])
+    for (const rollup of [
+      [by("contract-runner2[bot]")],
+      [by("contract-runner")],
+      [by(null)],
+      [status()],
+      [run()],
+    ])
+      assert.equal(
+        requiredCheckStates(rollup, ["Test"], creator)[0].state,
+        "pending",
+      );
   assert.equal(
     requiredCheckStates([by(runner)], ["Test"], "contract-runner")[0].state,
     "pending",

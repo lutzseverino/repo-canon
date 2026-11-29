@@ -54,6 +54,7 @@ export function runtimeContents(root, path) {
     contents = contents.replaceAll("../.agents/skills/babysit/", "../../");
   }
   if (path === "vendor/repo-canon/validate-issue-contract.mjs") {
+    // Share the installed skill's result-account matching with its own checks.
     contents = contents.replace(
       "../../.agents/skills/babysit/trusted-result-account.mjs",
       "../../../trusted-result-account.mjs",

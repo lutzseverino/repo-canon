@@ -45,7 +45,9 @@ export const actionsValidatorLogin = "github-actions[bot]";
 
 // Seam (deferred): trusted result-account resolution; consumers: 3 (readiness, cutoff, babysit wait and merge); extraction proposed for the owner.
 // The repository owns the runner login. Readers share this resolution; the
-// validator never uses it to identify its own results.
+// validator never uses it to identify its own results. Its trimming and login
+// matching live in babysit's trusted-result-account.mjs, which the installed
+// required-checks check carries as a resource without this validator.
 export async function readTrustedResultAccount(connection) {
   let data;
   try {
