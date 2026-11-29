@@ -4,7 +4,7 @@
   "vendor/parse5/parse5.esm.js": "bdf861eb0bce411afe5fcc312c770c3fe18dac9b5296771d40217d52a6ae7a93",
   "vendor/repo-canon/validate-issue-contract.mjs": "4af28ec40ae094a64c6f030b0b00c294dc738a7fd5384c4aa4d1c086c44cbb35",
   "operations/lib/canonical-labels.mjs": "5cbff3cc62b3276823d787d269a4eaf5e9649920f54bb6d73dfffcc713b5147d",
-  "operations/lib/rendered-markdown.mjs": "b89f24c60f8ad3ad1ed45590629e87661337931e858b84acfac5296a057430c2",
+  "operations/lib/rendered-markdown.mjs": "e2293bc0757571ce74767abff2d2274fac67beac199ff32bef0842e58b8ffbd3",
   "scripts/issue-contract-sources.mjs": "75edba9b1ac66854ddd7775694c7f604c71dd90efa7e15838e6cb986015703ae",
   "scripts/issue-contract-store.mjs": "d5ea32de334eb641e62ad87279d44e54d8828034f64c3f726e8538cd59a7c300"
 }
