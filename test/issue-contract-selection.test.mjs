@@ -8,6 +8,7 @@ import {
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   bot,
+  briefRevision,
   bugBody,
   completeAgentBrief,
   ticketBody,
@@ -131,6 +132,34 @@ function approvedSnapshot() {
   notice(s, approved, "2026-11-09T01:00:12Z");
   return s;
 }
+
+test("a newer brief ending in an empty list item is selected and needs its own approval", () => {
+  const newer = {
+    ...brief,
+    id: 20,
+    node_id: "C20",
+    body: `${completeAgentBrief}\n\n- `,
+    created_at: "2026-11-09T01:00:20Z",
+    updated_at: "2026-11-09T01:00:20Z",
+  };
+
+  for (const { snapshot: s, removeLabels } of [
+    { snapshot: authenticatedSnapshot(), removeLabels: [] },
+    { snapshot: approvedSnapshot(), removeLabels: ["state:ready"] },
+  ]) {
+    s.comments.push(newer);
+    s.sourceEdits.C20 = { id: "created:C20", editedAt: null };
+    s.sourceHistory.C20 = { complete: true, edits: [] };
+    s.evaluatedAt = "2026-11-09T01:00:21Z";
+
+    const decision = decideIssueContract(s);
+    const selected = state(decision);
+    assert.equal(selected.source.id, "20");
+    assert.equal(selected.revision, briefRevision(newer));
+    assert.equal(selected.status, "awaiting-review");
+    assert.deepEqual(decision.removeLabels, removeLabels);
+  }
+});
 
 test("an authenticated edit-and-restore never inherits approval even when v1 hash bytes repeat", () => {
   const s = approvedSnapshot();
