@@ -87,8 +87,10 @@ Paths are relative to the repository root.
   round; without factory rules, gates stop delivery as step 5 says.
 - The `code-review` skill: both axes. If absent, review the merge-base diff against
   documented standards and the contract yourself, keeping the axes apart.
-- The `babysit` skill: delivery and `round.mjs` imports. If absent, stop and report
-  that the command needs it.
+- The `babysit` skill: delivery. If absent, hand off delivery. Copy this entire
+  skill with its runtime and notices for `round.mjs`. It uses Node.js, Git and
+  authenticated GitHub CLI. If startup fails, stop and report the error, the PR
+  and full head SHA left untouched, and the remedy to repair the runtime and rerun.
 - The `implement` skill: hand-backs. If absent, report the review link and stop.
 - `.github/required-checks.json` at the pinned trusted default-branch commit:
   check location. If missing or unreadable, run no reruns; babysit refuses

@@ -17,25 +17,24 @@ import { test } from "node:test";
 
 import {
   moduleDigestsFile,
-  runtimeFiles,
   runtimeContents,
-  runtimeDirectory,
   runtimeModuleDigests,
   runtimeModules,
   runtimePath,
+  skillRuntimeFiles,
 } from "../scripts/babysit-runtime.mjs";
 import { skillProblems } from "../scripts/owned-skill-reads.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
-const skillPath = ".agents/skills/babysit";
 
-function copiedInstallation(t) {
-  const directory = mkdtempSync(join(tmpdir(), "babysit-standalone-"));
+function copiedInstallation(t, name = "babysit") {
+  const directory = mkdtempSync(join(tmpdir(), `${name}-standalone-`));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", directory], { timeout: 15000 });
-  const skill = join(directory, skillPath);
-  cpSync(new URL(skillPath, root), skill, { recursive: true });
+  const path = `.agents/skills/${name}`;
+  const skill = join(directory, path);
+  cpSync(new URL(path, root), skill, { recursive: true });
   return { directory, skill };
 }
 
@@ -70,6 +69,147 @@ function assertCommandUsage(directory, skill) {
 test("a standalone babysit copy starts every command without adoption or npm", (t) => {
   const { directory, skill } = copiedInstallation(t);
   assertCommandUsage(directory, skill);
+});
+
+for (const [name, command] of [
+  ["triage", "ready"],
+  ["review", "round"],
+  ["orchestrate", "workbench"],
+]) {
+  test(`a standalone ${name} copy starts ${command} without adoption or npm`, (t) => {
+    const { directory, skill } = copiedInstallation(t, name);
+    const result = runNode(directory, [join(skill, `${command}.mjs`)]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /usage:/i);
+  });
+}
+
+function runCopiedCommand(directory, skill, command, script) {
+  const entry = pathToFileURL(join(skill, `${command}.mjs`));
+  const bundle = new URL("runtime/vendor/postern/postern.mjs", entry);
+  return runNode(directory, [
+    "--input-type=module",
+    "-e",
+    `import { main } from ${JSON.stringify(entry.href)};
+     import { connect } from ${JSON.stringify(bundle.href)};
+     ${script}`,
+  ]);
+}
+
+test("copied readiness stops before any label write when it cannot identify the acting account", (t) => {
+  const { directory, skill } = copiedInstallation(t, "triage");
+  const result = runCopiedCommand(
+    directory,
+    skill,
+    "ready",
+    `
+    import assert from "node:assert/strict";
+    const calls = [];
+    const connection = connect("https://github.com/example/repository", {
+      credential: "fixture-credential",
+      fetch: async (input, options) => {
+        const path = new URL(input).pathname;
+        calls.push(path);
+        if (path.endsWith("/variables/REPO_CANON_RUNNER_ACCOUNT"))
+          return Response.json({ message: "Not Found" }, { status: 404 });
+        assert.equal(path, "/graphql");
+        assert.match(JSON.parse(options.body).query, /TriageActingAccount/);
+        return Response.json({ data: { viewer: null } });
+      },
+    });
+    try {
+      await main(["5", "sha256:" + "a".repeat(64)], connection);
+      assert.fail("readiness did not refuse");
+    } catch (error) {
+      assert.equal(calls.length, 2);
+      assert.equal(error.message, "Could not identify the acting account.");
+      console.error(error.message);
+      process.exitCode = 1;
+    }
+  `,
+  );
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stderr.trim(), "Could not identify the acting account.");
+});
+
+test("copied review reports the current head and a closing issue's owner gate", (t) => {
+  const { directory, skill } = copiedInstallation(t, "review");
+  const fixture = new URL(
+    "./fixtures/postern-review-round.mjs",
+    import.meta.url,
+  );
+  const head = "a".repeat(40);
+  const result = runCopiedCommand(
+    directory,
+    skill,
+    "round",
+    `
+    import { roundConnection } from ${JSON.stringify(fixture.href)};
+    const state = {
+      pull: { number: 12, head: ${JSON.stringify(head)}, draft: true, closes: [5] },
+      issues: { 5: ["gate:owner-review"] },
+    };
+    process.exitCode = await main(["12"], roundConnection(state, connect));
+  `,
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, new RegExp(`^head ${head}$`, "m"));
+  assert.match(result.stdout, /^draft yes$/m);
+  assert.match(result.stdout, /^gates gate:owner-review on #5$/m);
+});
+
+test("copied review fails at startup when a required runtime module is missing", (t) => {
+  const { directory, skill } = copiedInstallation(t, "review");
+  rmSync(join(skill, "runtime/.agents/skills/babysit/owner-gates.mjs"));
+  const result = runCopiedCommand(
+    directory,
+    skill,
+    "round",
+    `
+    throw new Error("The review command started after a runtime failure.");
+  `,
+  );
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /ERR_MODULE_NOT_FOUND/);
+  assert.match(result.stderr, /owner-gates\.mjs/);
+  assert.doesNotMatch(result.stderr, /The review command started/);
+  assert.equal(result.stdout, "");
+});
+
+test("copied workbench status reads local records in an unadopted repository", (t) => {
+  const { directory, skill } = copiedInstallation(t, "orchestrate");
+  const stages = join(directory, "stages.md");
+  writeFileSync(
+    stages,
+    `# Rules
+
+## Canonical stages
+
+| Stage | Hand skill |
+| ----- | ---------- |
+| Grill | \`grill-with-docs\` |
+`,
+  );
+  writeFileSync(
+    join(directory, "index.md"),
+    "# Workbench\n\nOrchestrator: local-thread\n\n## Active\n\n## Closed\n",
+  );
+  writeFileSync(
+    join(directory, "inbox.md"),
+    "# Inbox\n\n## Open\n\n## Answered\n",
+  );
+  const result = runNode(directory, [
+    join(skill, "workbench.mjs"),
+    "status",
+    directory,
+    "--stale-after",
+    "60",
+    "--stages",
+    stages,
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^Orchestrator: local-thread$/m);
+  assert.match(result.stdout, /^My move$/m);
 });
 
 test("a standalone babysit copy starts every command beside a partial adoption", (t) => {
@@ -184,34 +324,41 @@ test("a changed canonical dependency outside vendor selects the shipped Postern 
   );
 });
 
-test("shipped runtime matches every canonical owner and retains all license notices", () => {
-  const directory = new URL(`${runtimeDirectory}/`, root);
-  const files = readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) =>
-      join(entry.parentPath, entry.name).slice(fileURLToPath(directory).length),
-    )
-    .sort();
-  assert.deepEqual(
-    files,
-    [...runtimeFiles.map(runtimePath), moduleDigestsFile].sort(),
-  );
-  assert.equal(
-    readFileSync(new URL(moduleDigestsFile, directory), "utf8"),
-    runtimeModuleDigests(fileURLToPath(root)),
-  );
-  assert.ok(
-    !files.some((path) => path.endsWith("package.json")),
-    "runtime must not introduce a discoverable Project manifest",
-  );
-  for (const path of runtimeFiles) {
-    assert.equal(
-      readFileSync(new URL(runtimePath(path), directory), "utf8"),
-      runtimeContents(fileURLToPath(root), path),
-      path,
+for (const [name, sources] of Object.entries(skillRuntimeFiles)) {
+  test(`${name} runtime matches every canonical owner and retains all license notices`, () => {
+    const directory = new URL(`.agents/skills/${name}/runtime/`, root);
+    const files = readdirSync(directory, {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter((entry) => entry.isFile())
+      .map((entry) =>
+        join(entry.parentPath, entry.name).slice(
+          fileURLToPath(directory).length,
+        ),
+      )
+      .sort();
+    assert.deepEqual(
+      files,
+      [...sources.map(runtimePath), moduleDigestsFile].sort(),
     );
-  }
-});
+    assert.equal(
+      readFileSync(new URL(moduleDigestsFile, directory), "utf8"),
+      runtimeModuleDigests(fileURLToPath(root), name),
+    );
+    assert.ok(
+      !files.some((path) => path.endsWith("package.json")),
+      "runtime must not introduce a discoverable Project manifest",
+    );
+    for (const path of sources) {
+      assert.equal(
+        readFileSync(new URL(runtimePath(path), directory), "utf8"),
+        runtimeContents(fileURLToPath(root), path, name),
+        path,
+      );
+    }
+  });
+}
 
 test("an edited runtime copy still undergoes standalone path checking", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "babysit-runtime-scan-"));

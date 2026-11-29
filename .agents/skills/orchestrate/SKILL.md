@@ -121,4 +121,6 @@ Paths are relative to each repository or the workbench.
 - Scriptorium status JSON: budget/model observations. When absent or unavailable,
   report missing facts and establish them before launching.
 - The `retro` skill: method and lesson routes. When missing, obtain it before closing the plan.
-- The `babysit` skill: the workbench script's GitHub CLI connection and merge continuation. When missing, re-read records each turn as [the wait step](#the-wait-step) says.
+- The `babysit` skill: merge continuation. If missing, hand off. On
+  `workbench.mjs` startup failure, stop, report the error and untouched PR/head,
+  repair runtime, rerun.

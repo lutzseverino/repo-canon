@@ -8,7 +8,7 @@
     "!vendor/repo-canon/**",
     ".repo-standards/**",
     ".agents/skills/**",
-    ".claude/skills/babysit/runtime/**"
+    ".claude/skills/*/runtime/**"
   ],
   "rules": {
     "no-case-declarations": "error",

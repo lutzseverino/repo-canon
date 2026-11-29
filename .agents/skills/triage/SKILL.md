@@ -128,9 +128,10 @@ Repository Standards' [rules reference](https://github.com/lutzseverino/repo-sta
 - `.out-of-scope/`, with `.out-of-scope/<concept>.md`: if absent, none recorded;
   create on first rejection under [OUT-OF-SCOPE.md](OUT-OF-SCOPE.md).
 - `vendor/repo-canon/validate-issue-contract.mjs`, `operations/lib/factory-labels.mjs`
-  and the `babysit` skill's GitHub connection: `ready.mjs` runtime; if missing,
-  report the startup failure and stop at acceptance as [ACCEPT.md](ACCEPT.md#accept-a-brief-that-holds)
-  says for credentials that cannot apply readiness; rerun once repaired.
+  and the `babysit` skill's GitHub connection: if missing, use the bundled runtime.
+  Copy this entire skill with its runtime and notices. Run `ready.mjs` with
+  Node.js, Git and authenticated GitHub CLI. If startup fails, report the error,
+  stop at acceptance, repair the runtime and rerun.
 - `.repo-standards/rules/factory-workflow.md` and `.scriptorium/config.json`
   at the destination default branch: `ready.mjs` model applicability/prefix;
   missing rules require no model label.

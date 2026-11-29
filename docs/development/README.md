@@ -180,14 +180,17 @@ contact GitHub or establish live remote setup. Run
 issue-contract group includes `test/planning-shape-rules.test.mjs`, which
 checks that the Agent Brief and Wayfinder shapes the GitHub rules state agree
 with the validator's accepted and rejected issues. Run
-`node --test test/babysit-runtime.test.mjs` for isolated standalone command
-startup and exact runtime-copy and license preservation. When a canonical
-runtime dependency changes, regenerate the mirror with
-`node scripts/babysit-runtime.mjs write`; the test refuses stale or extra files.
-The generator preserves upstream bundle bytes and rewrites only the contract
-store's imports back to the installed babysit connection and check helpers,
-and parser imports to explicit `.mjs` copies. No package manifest is shipped,
-so installation adds no project-discovery question. Run
+`node --test test/babysit-runtime.test.mjs` to exercise copied installations
+and detect stale, missing or extra runtime files. Regenerate all four runtimes
+with `node scripts/babysit-runtime.mjs write` when a canonical dependency changes.
+To install `babysit`, `triage`, `review` or `orchestrate` independently, copy the
+complete skill directory, including `runtime/` and all credits and licenses.
+The commands use the supported Node.js and Git versions. Hosted commands and
+workbench tracker reads also need an authenticated GitHub CLI. The copied
+commands use their shipped runtime without npm installation. Live operations
+still require their target repository's policy, authority and inputs.
+
+Run
 `node --test test/babysit-wait.test.mjs` for the `babysit` wait script's
 decision, driven by reviewer data fixtures (including real summary comments),
 and its silence, driven by

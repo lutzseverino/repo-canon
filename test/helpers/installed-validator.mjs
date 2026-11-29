@@ -1,8 +1,5 @@
 import "./temporary-directory.mjs";
-import {
-  runtimeDirectory,
-  runtimeModules,
-} from "../../scripts/babysit-runtime.mjs";
+import { canonicalModules } from "../../scripts/babysit-runtime.mjs";
 import { declarations } from "../../scripts/standards-declarations.mjs";
 import {
   cpSync,
@@ -64,12 +61,17 @@ export function installedValidator(t, target) {
     const destination = join(root, path);
     mkdirSync(dirname(destination), { recursive: true });
     cpSync(join(sourceRoot, source), destination);
-    if (path === ".agents/skills/babysit/runtime-module.mjs") {
+    const runtimeOwner =
+      /^\.agents\/skills\/(babysit|triage|review|orchestrate)\/(?:runtime\/)?runtime-module\.mjs$/.exec(
+        path,
+      )?.[1];
+    if (runtimeOwner) {
       // Adoption installs the entire skill and the canonical module set.
+      const runtimeDirectory = `.agents/skills/${runtimeOwner}/runtime`;
       cpSync(join(sourceRoot, runtimeDirectory), join(root, runtimeDirectory), {
         recursive: true,
       });
-      pending.push(...runtimeModules);
+      pending.push(...canonicalModules(runtimeOwner));
     }
     for (const [, specifier] of readFileSync(destination, "utf8").matchAll(
       /(?:\bfrom\s+|\bimport\(\s*)"(\.{1,2}\/[^"]+)"/g,
