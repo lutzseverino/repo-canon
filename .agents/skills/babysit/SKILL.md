@@ -86,6 +86,5 @@ Paths are relative to the repository root.
   missing at both is reported unchecked.
 - `.repo-standards/runtime/`: adoption-summary verification runtime; when
   missing, no link receives the summary exemption.
-- `vendor/`: canonical command dependencies in same-release adoptions. When
-  any module the runtime ships is absent or differs at the repository root,
+- `vendor/`: canonical command dependencies of a matching adoption. Otherwise
   the shipped runtime supplies them; missing runtime stops at Start.
