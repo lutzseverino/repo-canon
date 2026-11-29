@@ -79,13 +79,32 @@ async function runCheckCommand(input, connection, credential) {
       "Provide the posting credential to check-command validation.",
     );
   const context = checkContexts[input.role];
-  const head = execFileSync("git", ["rev-parse", "HEAD"], {
+  /** @type {import("node:child_process").ExecFileSyncOptionsWithStringEncoding} */
+  const gitOptions = {
     cwd: input.checkout,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
-  }).trim();
+    env: Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+    ),
+  };
+  const head = execFileSync("git", ["rev-parse", "HEAD"], gitOptions).trim();
   if (head !== input.head)
     throw new Error("Checkout HEAD differs from the requested head SHA.");
+  if (
+    execFileSync(
+      "git",
+      [
+        "--no-optional-locks",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all",
+        "--ignore-submodules=none",
+      ],
+      gitOptions,
+    )
+  )
+    throw new Error("Checkout has uncommitted changes.");
   await postStatus(connection, head, context, "pending");
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
