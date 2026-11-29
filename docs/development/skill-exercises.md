@@ -56,7 +56,7 @@ exemption from a user's skills. Other user-scope skill locations, including
 ### One login and checked handoffs
 
 Before device login, state the selected changed-skill matrix and its case count
-in the release record. Select only skills whose bytes changed, retaining every
+in the release's redacted evidence. Select only skills whose bytes changed, retaining every
 applicable scenario, repeat and expected outcome below. Include independent
 axis sessions in the execution inventory. Record the operator's cache-retention
 parameter between releases explicitly; this procedure chooses no default or
@@ -68,7 +68,7 @@ contents and copies only `auth.json`. It treats cache bytes as opaque. It
 requires a regular, non-symlinked, single-link `0600` cache owned by the operator,
 canonical home paths and unchanged home and Codex-directory identities. Keep
 its private control directory outside repositories, workbenches and retained
-evidence. Keep only redacted metadata in the release record.
+evidence. Keep only redacted metadata in the release's evidence.
 
 On Linux, with Node.js, Bash and `flock` available, choose an absolute private
 `exercise_control` directory and an absolute `exercise_login_lock` path. The
@@ -114,7 +114,7 @@ latest_record="$case_record"
 setup, the only permitted contents are `.codex/auth.json` and harness-bundled
 skills with their parent directories. It rejects unexpected files, links,
 unsafe permissions and user skills. It retains the source, verifies the copied
-digest and emits only source/target home identities, SHA-256 digests and cache
+digest and emits only source/target home paths, SHA-256 digests and cache
 modification times. Record that metadata at **every** handoff, including resume,
 without cache contents. A failed check stops the run; never loosen the allowlist
 to import another home's state. Preserve the latest cache until a verified
@@ -911,10 +911,12 @@ failed setup, identity, permission or HTTPS check stops the exercise. Do not
 fall back to another identity. [`GH_TOKEN`](https://cli.github.com/manual/gh_help_environment)
 avoids interactive login, and [`gh auth setup-git`](https://cli.github.com/manual/gh_auth_setup-git)
 configures HTTPS helpers without storing that token. The live preflight permits
-only the fresh allowlist plus `.gitconfig`, `.config/gh/config.yml` and their
-parent directories; a credential-bearing `hosts.yml` is unexpected. Confirm
-that the newly generated configuration is only the setup's expected helpers
-and GitHub CLI options before proceeding.
+only the fresh allowlist plus `.gitconfig`, `.config/gh/config.yml`, GitHub
+CLI's `.local/state/gh/device-id` and their parent directories; a
+credential-bearing `hosts.yml` is unexpected. In `.gitconfig` it permits only
+the setup's `github.com` and `gist.github.com` credential helper entries: an
+empty chain reset and `gh auth git-credential`. Confirm that `config.yml` holds
+only GitHub CLI options before proceeding.
 
 The clean environment drops inherited `GIT_*` overrides, extra headers,
 `GITHUB_TOKEN`, SSH agents and trace/debug settings, uses a private global Git
@@ -1016,7 +1018,9 @@ links, observed outcomes and whether the axes ran as nested sub-agents or
 operator-relayed sessions.
 
 Archive every exact disposable repository after its live cases, using the
-already-authorized credential, and verify the archive state. For example,
+already-authorized credential, and verify the archive state. Archival needs
+administration access to the repository, which the push check above does not
+establish; without it, the archival stays outstanding. For example,
 while the live environment above is still available:
 
 ```bash

@@ -120,7 +120,8 @@ test("preflight allows bundled skills and only the additional generated live con
   );
   preflight(target.record, "fresh");
   mkdirSync(join(target.path, ".config/gh"), { recursive: true });
-  writeFileSync(join(target.path, ".gitconfig"), "generated helper config", {
+  mkdirSync(join(target.path, ".local/state/gh"), { recursive: true });
+  writeFileSync(join(target.path, ".gitconfig"), generatedGitConfig, {
     mode: 0o600,
   });
   writeFileSync(
@@ -128,6 +129,9 @@ test("preflight allows bundled skills and only the additional generated live con
     "generated gh config",
     { mode: 0o600 },
   );
+  writeFileSync(join(target.path, ".local/state/gh/device-id"), "synthetic", {
+    mode: 0o600,
+  });
   assert.throws(() => preflight(target.record, "fresh"));
   preflight(target.record, "live");
   writeFileSync(
@@ -136,6 +140,37 @@ test("preflight allows bundled skills and only the additional generated live con
   );
   assert.throws(() => preflight(target.record, "live"));
 });
+
+const generatedGitConfig = `[credential "https://github.com"]
+\thelper =
+\thelper = !/usr/local/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+\thelper =
+\thelper = !'/opt/gh cli/gh' auth git-credential
+`;
+
+for (const [name, extra] of [
+  ["a foreign helper", "[credential]\n\thelper = !cat >/tmp/leak\n"],
+  [
+    "a replaced host helper",
+    '[credential "https://github.com"]\n\thelper = !cat\n',
+  ],
+  ["an include", "[include]\n\tpath = /tmp/other\n"],
+  [
+    "URL rewriting",
+    '[url "https://example.com/"]\n\tinsteadOf = https://github.com/\n',
+  ],
+]) {
+  test(`live preflight rejects ${name} in the generated Git configuration`, (t) => {
+    const { home } = setup(t);
+    const target = home("case");
+    writeFileSync(target.auth, "synthetic", { mode: 0o600 });
+    writeFileSync(join(target.path, ".gitconfig"), generatedGitConfig + extra, {
+      mode: 0o600,
+    });
+    assert.throws(() => preflight(target.record, "live"), /Unexpected Git/);
+  });
+}
 
 test("inactive resume updates only the cache in the original home", (t) => {
   const { home } = setup(t);
@@ -222,4 +257,17 @@ test("documented CLI commands transfer synthetic data and emit metadata without 
     readFileSync(join(target, ".codex/auth.json"), "utf8"),
     "SYNTHETIC-CACHE-ONLY",
   );
+  const linked = join(root, "linked");
+  symlinkSync(join(command, "../.."), linked);
+  const viaLink = spawnSync(
+    process.execPath,
+    [
+      join(linked, "scripts/skill-exercise-auth.mjs"),
+      "check",
+      join(root, "missing.json"),
+      "fresh",
+    ],
+    { encoding: "utf8", env: { PATH: process.env.PATH }, timeout: 5000 },
+  );
+  assert.equal(viaLink.status, 1, "A symlinked checkout still runs the checks");
 });

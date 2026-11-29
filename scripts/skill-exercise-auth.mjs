@@ -2,6 +2,7 @@
 // Value owners: operator (homes, credential, retention); harness (cache format).
 // Seam (deferred): alternate harness cache storage; consumers: 1; extract at 3.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   constants,
@@ -18,8 +19,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { basename, join, resolve } from "node:path";
+import { executedAsScript } from "../vendor/repo-canon/validate.mjs";
 
 function properties(path, directory = false) {
   const stat = lstatSync(path);
@@ -80,8 +81,20 @@ function inspect(record, phase, requireCache = true) {
   ]);
   const files = new Set([".codex/auth.json"]);
   if (phase === "live") {
-    for (const path of [".config", ".config/gh"]) directories.add(path);
-    for (const path of [".gitconfig", ".config/gh/config.yml"]) files.add(path);
+    for (const path of [
+      ".config",
+      ".config/gh",
+      ".local",
+      ".local/state",
+      ".local/state/gh",
+    ])
+      directories.add(path);
+    for (const path of [
+      ".gitconfig",
+      ".config/gh/config.yml",
+      ".local/state/gh/device-id",
+    ])
+      files.add(path);
   }
   function visit(relative = "") {
     for (const name of readdirSync(join(home.path, relative))) {
@@ -105,8 +118,35 @@ function inspect(record, phase, requireCache = true) {
     }
   }
   visit();
+  if (phase === "live") generatedGitConfig(join(home.path, ".gitconfig"));
   if (requireCache) properties(join(codex.path, "auth.json"));
   return { home, codex };
+}
+
+// Only the helpers `gh auth setup-git` writes: a chain reset, then gh itself.
+function generatedGitConfig(path) {
+  if (!existsSync(path)) return;
+  const entries = execFileSync(
+    "git",
+    ["config", "--file", path, "--null", "--list"],
+    {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: "1" },
+    },
+  );
+  for (const entry of entries.split("\0").filter(Boolean)) {
+    const [key, value = ""] = entry.split(/\n(.*)/s);
+    assert(
+      /^credential\.https:\/\/(gist\.)?github\.com\.helper$/.test(key),
+      `Unexpected Git configuration: ${key}`,
+    );
+    const helper = /^!(?:'([^']+)'|(\S+)) auth git-credential$/.exec(value);
+    assert(
+      value === "" ||
+        ["gh", "gh.exe"].includes(basename(helper?.[1] ?? helper?.[2] ?? "")),
+      `Unexpected Git credential helper: ${key}`,
+    );
+  }
 }
 
 export function preflight(record, phase) {
@@ -193,10 +233,7 @@ export function handoff(sourceRecord, targetRecord, phase, inactive) {
   }
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
-) {
+if (executedAsScript(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2);
   try {
     if (command === "create" && args.length === 2) createHome(args[0], args[1]);
