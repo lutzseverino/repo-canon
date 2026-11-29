@@ -99,8 +99,7 @@ export async function captureSourceInventory(
   const byNumber = new Map(listed.map((issue) => [issue.number, issue]));
   const repository = connection.repository.path.toLowerCase();
 
-  // Seam (deferred): resolve a full issue reference through Postern;
-  // consumers: 2 (validator and inventory); extract at 3.
+  // Seam (deferred): full issue-reference resolution across repositories, a Postern read; consumers: 2 (validator and inventory); extract at 3.
   async function resolveParent(reference) {
     const { repository: parentRepository, number } = reference;
     try {
