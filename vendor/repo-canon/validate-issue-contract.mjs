@@ -547,10 +547,9 @@ export async function supersededWithoutFate({
   return unfated;
 }
 
-// The result's footprint line for a direct contract: adds against deletes
-// over the contract and, for a specification, its tickets, which
-// `snapshot.tickets` holds as `{ repository, number, body }`. Shown, never
-// gated; a contract without the three fields is listed as unknown.
+// The result's footprint line shows the adds and deletes tally over a direct
+// contract and its tickets, any unknown footprints, and any refusal of a new
+// readiness grant for the contract itself.
 function footprintTally(snapshot, result) {
   if (!directContractKinds.includes(result.kind)) return null;
   const { repository } = snapshot;
@@ -567,8 +566,14 @@ function footprintTally(snapshot, result) {
   const known = contracts.filter(({ footprint }) => footprint.known);
   const unknown = contracts.filter(({ footprint }) => !footprint.known);
   const fields = "`Supersedes:`, `Adds:` and `Deletes:`";
+  const refusal = footprintRefusal(
+    result.kind,
+    result.contract.body,
+    repository,
+  );
+  const errorNote = refusal ? ` ${refusal}` : "";
   if (contracts.length === 1 && !known.length)
-    return `Footprint: unknown, without ${fields} lines.`;
+    return `Footprint: unknown, without ${fields} lines.${errorNote}`;
   const count = (number, noun) => `${number} ${noun}${number === 1 ? "" : "s"}`;
   const adds = known.flatMap(({ footprint }) => footprint.adds).length;
   const deletes = known.flatMap(({ footprint }) => footprint.deletes).length;
@@ -580,12 +585,6 @@ function footprintTally(snapshot, result) {
   const unknownNote = unknown.length
     ? ` Unknown footprint, without ${fields} lines: ${unknown.map(({ name }) => name).join(", ")}.`
     : "";
-  const refusal = footprintRefusal(
-    result.kind,
-    result.contract.body,
-    repository,
-  );
-  const errorNote = refusal ? ` ${refusal}` : "";
   return `Footprint: ${count(adds, "add")} against ${count(deletes, "delete")}${scope}, shown and never gated.${unknownNote}${errorNote}`;
 }
 

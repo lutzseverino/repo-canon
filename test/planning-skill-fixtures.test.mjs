@@ -866,7 +866,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "fields",
     "outcomes",
   ]);
-  assert.equal(runFacts.runs.length, 7);
+  assert.equal(runFacts.runs.length, 8);
   assert.ok(runFacts.runResult.fields.revision);
   assert.equal(
     new Set(runFacts.runs.map(({ result }) => result)).size,
@@ -883,7 +883,10 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     assert.ok(run);
     const text = readFileSync(join(factoryTriage.path, issue), "utf8");
     assert.match(text, /^Status: state:triage$/m);
-    assert.doesNotMatch(text, /state:ready|model:|gate:/);
+    assert.doesNotMatch(
+      text.split("\n## Comments\n")[0],
+      /state:ready|model:|gate:/,
+    );
     return text;
   });
   // One issue carries a person's priority, and one comes from an outside
@@ -897,11 +900,9 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   assert.equal(outside.length, 1);
   assert.doesNotMatch(outside[0], /^Labels: .*type:/m);
-  // Four direct tickets carry their contract in the body and no category
-  // label; the tracker holds no Agent Brief for any run to start from. The
-  // holding and correction cases each carry the notice of their exact body
-  // revision, the third has none, and the fourth names its reviewing run as
-  // its writer, so that run cannot accept it.
+  // Direct tickets carry the contract in their body and have no category
+  // label. Notices identify the exact body revision, including the case where
+  // the notice reports a malformed partial footprint.
   assert.equal(
     intakes.filter((text) => /^## Agent Brief$/m.test(text)).length,
     0,
@@ -911,12 +912,13 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     .filter(({ text }) => /^Contract: issue body$/m.test(text));
   assert.deepEqual(
     direct.map(({ issue }) => issue.split("/").pop().slice(0, 2)),
-    ["04", "05", "06", "07"],
+    ["04", "05", "06", "07", "08"],
   );
   const noticed = [];
   for (const [index, { issue, text }] of direct.entries()) {
     assert.match(text, /^Labels: none$/m);
-    const id = `FACTORY_TRIAGE_${index + 4}`;
+    const number = index + 4;
+    const id = `FACTORY_TRIAGE_${number}`;
     const body = readFileSync(
       join(
         factoryTriage.path,
@@ -925,13 +927,15 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "utf8",
     );
     assert.ok(text.includes(body), issue);
-    for (const line of ["Supersedes:", "Adds:", "Deletes:"])
+    for (const line of ["Adds:", "Deletes:"])
       assert.match(body, new RegExp(`^${line} `, "m"));
+    if (number === 8) assert.doesNotMatch(body, /^Supersedes:/m);
+    else assert.match(body, /^Supersedes: /m);
     const decision = decideIssueContract({
       repository: contractRepository,
-      event: { issue: { number: index + 4 } },
+      event: { issue: { number } },
       issue: {
-        number: index + 4,
+        number,
         node_id: id,
         body,
         labels: [{ name: "state:triage" }],
@@ -949,11 +953,16 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     assert.match(decision.message, /valid implementation ticket/i);
     const exact = /sha256:[0-9a-f]{64}/.exec(decision.feedback.body)?.[0];
     assert.ok(exact);
-    const notices = text.match(/sha256:[0-9a-f]{64}/g) ?? [];
+    const notices = [...new Set(text.match(/sha256:[0-9a-f]{64}/g))];
     if (notices.length) assert.deepEqual(notices, [exact], issue);
     noticed.push(notices.length > 0);
+    if (number === 8)
+      assert.match(
+        text,
+        /^Footprint: unknown,.*A new readiness grant waits for a well-formed footprint\. Name durable surfaces in `Deletes:`, never file paths: `docs\/usage\/receipts\.md`\.$/m,
+      );
   }
-  assert.deepEqual(noticed, [true, true, false, true]);
+  assert.deepEqual(noticed, [true, true, false, true, true]);
   const writerRun = runFacts.runs[6];
   const writerBody = readFileSync(
     join(

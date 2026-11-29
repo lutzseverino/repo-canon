@@ -47,6 +47,8 @@ Route redundancy, failed verification, missing facts and rejection through
 
 6. **Review and accept** each exact contract independently under [contract review](REVIEW.md) and [Accept a brief that holds](ACCEPT.md#accept-a-brief-that-holds), using the direct specification/ticket shape rather than Agent Brief fields where applicable. Route open questions as [Route questions](#route-questions) says, and return settled questions to the writer for correction. Apply the planning rules' Readiness section and installed parent-readiness rules. For amendments, check the revised specification and delta contracts through this same review process under the planning rules' Publication and amendments amendment rules.
 
+   Before recommending new readiness for a direct contract, read the footprint in the validator's notice for the exact revision. If it reports a refusal, return the named corrections to the writer and withhold the recommendation. An unknown footprint alone needs no correction.
+
 ## Route questions
 
 Every question reaches you first, whoever raises it: a research run, a grill, or an agent's issue comment, in any waiting state. Route it as the planning rules' Triage and Owner questions sections say:

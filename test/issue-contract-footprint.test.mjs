@@ -196,11 +196,44 @@ test("the result shows adds against deletes and lists unknown footprints", () =>
     ticket.feedback.body,
     /\nFootprint: 2 adds against 1 delete, shown and never gated\.$/m,
   );
-  const unknown = decideIssueContract(snapshot(ticketBody));
-  assert.match(
-    unknown.feedback.body,
-    /\nFootprint: unknown, without `Supersedes:`, `Adds:` and `Deletes:` lines\.$/m,
-  );
+  for (const suffix of ["", "\n\nAdds: label `state:carried`"]) {
+    const unknown = decideIssueContract(snapshot(`${ticketBody}${suffix}`));
+    assert.match(
+      unknown.feedback.body,
+      /\nFootprint: unknown, without `Supersedes:`, `Adds:` and `Deletes:` lines\.$/m,
+    );
+  }
+  for (const { suffix, tally, correction } of [
+    {
+      suffix: fields("none", "none", "`docs/old.md`"),
+      tally: "0 adds against 1 delete",
+      correction: /`docs\/old\.md`/,
+    },
+    {
+      suffix: fields("none", "none", ""),
+      tally: "0 adds against 0 deletes",
+      correction: /Complete `Deletes:`/,
+    },
+    {
+      suffix: "\n\nDeletes: `docs/old.md`",
+      tally: "unknown",
+      correction: /`docs\/old\.md`/,
+    },
+    { suffix: "\n\nAdds:", tally: "unknown", correction: /Complete `Adds:`/ },
+  ]) {
+    const decision = decideIssueContract(snapshot(`${ticketBody}${suffix}`));
+    assert.equal(decision.exitCode, 0, decision.message);
+    const state = publishedState(decision.feedback.body);
+    assert.equal(state.status, "awaiting-review");
+    assert.equal(state.rejectionReason, null);
+    const diagnostic = /^Footprint: .+$/m.exec(decision.feedback.body)?.[0];
+    assert.ok(diagnostic?.startsWith(`Footprint: ${tally}`), diagnostic);
+    assert.match(
+      diagnostic,
+      /A new readiness grant waits for a well-formed footprint\./,
+    );
+    assert.match(diagnostic, correction);
+  }
   const specification = decideIssueContract(
     snapshot(`${specificationBody}${fields("none", "a", "b; c")}`, [
       { repository, number: 7, body: `${ticketBody}${fields("none", "d")}` },
