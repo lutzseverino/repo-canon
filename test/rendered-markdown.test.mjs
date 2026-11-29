@@ -214,6 +214,53 @@ test("exports the Markdown token-span and inline-text helpers", () => {
   );
 });
 
+test("trailing empty list items keep their source offsets and render normally", () => {
+  /** @type {[string, number[]][]} */
+  const examples = [
+    ["Hello.\n\n- ", [0, 6, 8]],
+    ["- a\n- ", [0]],
+    ["- a\n  - ", [0]],
+    ["- a\r\n- ", [0]],
+    ["* ", [0]],
+    ["+ ", [0]],
+    ["1. ", [0]],
+    ["1) ", [0]],
+    ["- [ ] ", [0]],
+    ["- [x] ", [0]],
+    ["- a\n  -\t", [0]],
+  ];
+  for (const [markdown, indexes] of examples) {
+    const tokens = lexer(markdown);
+    const spans = markdownTokenSpans(markdown, tokens);
+    assert.deepEqual(
+      spans.map(({ token }) => token),
+      [...tokens],
+      markdown,
+    );
+    assert.deepEqual(
+      spans.map(({ index }) => index),
+      indexes,
+      markdown,
+    );
+    assert.equal(spans.at(-1).token.type, "list", markdown);
+
+    const actual = interpretMarkdown(markdown);
+    const expected = interpretMarkdown(`${markdown}\n`);
+    assert.deepEqual(
+      actual.content.elements,
+      expected.content.elements,
+      markdown,
+    );
+    assert.equal(
+      actual.content.hasContent,
+      expected.content.hasContent,
+      markdown,
+    );
+    assert.deepEqual(actual.content.text(), expected.content.text(), markdown);
+    assert.deepEqual(actual.blocks, expected.blocks, markdown);
+  }
+});
+
 test("blocks and linked images expose centering without changing title policy", () => {
   const document = interpretMarkdown(`<div align="CENTER">
 <h1>Harbor</h1><p>A delivery service for operators.</p>

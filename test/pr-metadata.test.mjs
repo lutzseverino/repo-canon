@@ -78,6 +78,12 @@ test("passes valid metadata and fails invalid metadata", () => {
   assert.match(invalid.stderr, /Add a Summary section/);
 });
 
+test("passes valid metadata whose body ends in an empty list item", () => {
+  const result = runEvent({ body: validBody("\n- ") });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /validation passed/);
+});
+
 test("requires meaningful content in all four PR sections", () => {
   for (const section of [
     "Summary",
