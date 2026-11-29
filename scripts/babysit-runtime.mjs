@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 // Generate the standalone installation from the canonical runtime owners.
-// Seam (deferred): standalone runtime packaging; consumers: 1 (babysit); extract at 3.
+// Seam (deferred): runtime packaging and canonical module digests; consumers: 1 (babysit); extract at 3.
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +26,22 @@ export const runtimeFiles = [
   "scripts/issue-contract-store.mjs",
 ];
 export const runtimeDirectory = ".agents/skills/babysit/runtime";
+export const moduleDigestsFile = "module-digests.json";
+export const runtimeModules = runtimeFiles.filter((path) =>
+  /\.m?js$/.test(path),
+);
+
+export function runtimeModuleDigests(root) {
+  const digests = Object.fromEntries(
+    runtimeModules.map((path) => [
+      path,
+      createHash("sha256")
+        .update(readFileSync(join(root, path)))
+        .digest("hex"),
+    ]),
+  );
+  return `${JSON.stringify(digests, null, 2)}\n`;
+}
 
 export function runtimePath(path) {
   return path.replace(/\.js$/, ".mjs");
@@ -57,4 +74,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(dirname(destination), { recursive: true });
     writeFileSync(destination, runtimeContents(root, path));
   }
+  writeFileSync(
+    join(root, runtimeDirectory, moduleDigestsFile),
+    runtimeModuleDigests(root),
+  );
 }
