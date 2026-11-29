@@ -318,7 +318,7 @@ test("source edit identity detects restored/same-second edits and unavailable hi
     /incomplete/,
   );
 });
-test("source content history follows every page and refuses incomplete authenticated content", async () => {
+test("source content history reports redacted edits and rejects malformed or changing pages", async () => {
   const edits = [
     {
       id: "E2",
@@ -367,11 +367,42 @@ test("source content history follows every page and refuses incomplete authentic
     { id: "I42", after: null },
     { id: "I42", after: "next" },
   ]);
+  edits[1] = { ...edits[1], deletedAt: edits[0].editedAt, diff: null };
+  assert.deepEqual(await sourceContentHistories(connection, ["I42"]), {
+    I42: { complete: false, edits },
+  });
+  for (const mutate of [
+    (response) => {
+      response.data.data.node.userContentEdits.nodes = [edits[0]];
+    },
+    (response) => {
+      response.data.data.node.userContentEdits.totalCount += 1;
+    },
+    (response) => {
+      Object.assign(response.data, {
+        errors: [{ message: "Partial response" }],
+      });
+    },
+  ]) {
+    const unstable = {
+      access: {
+        async request(input) {
+          const response = await connection.access.request(input);
+          if (input.body.variables.after) mutate(response);
+          return response;
+        },
+      },
+    };
+    await assert.rejects(
+      () => sourceContentHistories(unstable, ["I42"]),
+      /unavailable|repeats|changed/,
+    );
+  }
   for (const invalid of [
     { nodes: [null], pageInfo: { hasNextPage: false } },
     { nodes: [{ ...edits[0], diff: null }], pageInfo: { hasNextPage: false } },
     {
-      nodes: [{ ...edits[0], deletedAt: edits[0].editedAt }],
+      nodes: [{ ...edits[0], deletedAt: "not a timestamp" }],
       pageInfo: { hasNextPage: false },
     },
     { nodes: [], pageInfo: { hasNextPage: true, endCursor: null } },

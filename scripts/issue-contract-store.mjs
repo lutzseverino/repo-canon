@@ -140,9 +140,9 @@ export async function sourceEditIdentities(connection, ids) {
   return result;
 }
 
-// Complete resulting-content history is needed when an edit temporarily made
-// an intake body a direct contract, or a newer discussion comment a Brief.
-// Latest edit identity alone proves an own-source edit, not those transitions.
+// Complete resulting-content history can prove that an edit never temporarily
+// made an intake body a direct contract or a newer discussion comment a Brief.
+// Retain redacted edit identities for integrity checks and report the gap.
 export async function sourceContentHistories(connection, ids) {
   const histories = {};
   for (const id of new Set(ids.filter(Boolean))) {
@@ -177,8 +177,11 @@ export async function sourceContentHistories(connection, ids) {
           (edit) =>
             !edit?.id ||
             !Number.isFinite(Date.parse(edit.editedAt)) ||
-            edit.deletedAt ||
-            typeof edit.diff !== "string",
+            (edit.deletedAt !== null &&
+              (typeof edit.deletedAt !== "string" ||
+                !Number.isFinite(Date.parse(edit.deletedAt)))) ||
+            (typeof edit.diff !== "string" &&
+              (edit.deletedAt === null || edit.diff !== null)),
         )
       )
         throw new Error(
@@ -203,7 +206,10 @@ export async function sourceContentHistories(connection, ids) {
       throw new Error(
         "Complete authenticated source content history is unavailable; recover every edit before reviewing.",
       );
-    histories[id] = { complete: true, edits };
+    histories[id] = {
+      complete: edits.every((edit) => edit.deletedAt === null),
+      edits,
+    };
   }
   return histories;
 }

@@ -115,6 +115,10 @@ export async function captureSourceInventory(
     for (const source of [issue, ...comments]) {
       const history = sourceHistory[source.nodeId];
       const identity = sourceEdits[source.nodeId];
+      if (!history.complete)
+        throw new Error(
+          `Complete authenticated source content history is unavailable for ${source.nodeId}.`,
+        );
       if (
         identity.id !== (history.edits[0]?.id ?? `created:${source.nodeId}`) ||
         (history.edits.length && history.edits[0].diff !== source.body)
