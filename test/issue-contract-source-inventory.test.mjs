@@ -76,6 +76,176 @@ test("the history reader refuses truncated and changing edit histories", async (
   }
 });
 
+function inventoryIssue(repository, number, parent = null) {
+  return {
+    number,
+    parent,
+    nodeId: `${repository}#${number}`,
+    url: `https://github.com/${repository}/issues/${number}`,
+    body: "Issue context.",
+    bodyEditTime: null,
+    blockedBy: [],
+  };
+}
+
+function inventoryConnection(listed) {
+  const path = "owner/repo";
+  const commit = { __typename: "Commit", oid: "a".repeat(40) };
+  const tagObject = "b".repeat(40);
+  const ref = `refs/tags/${seamsReleaseTag}`;
+  const releases = "/repos/lutzseverino/repo-canon";
+  const reads = {
+    [`${releases}/releases/tags/${seamsReleaseTag}`]: {
+      tag_name: seamsReleaseTag,
+      draft: false,
+      prerelease: false,
+      published_at: "2026-11-10T00:00:00Z",
+    },
+    [`${releases}/git/ref/tags/${seamsReleaseTag}`]: {
+      ref,
+      object: { type: "tag", sha: tagObject },
+    },
+    [`${releases}/git/tags/${tagObject}`]: {
+      tag: seamsReleaseTag,
+      sha: tagObject,
+      object: { type: "commit", sha: commit.oid },
+    },
+  };
+  const repositories = {
+    PinnedFilesRevision: {
+      nameWithOwner: path,
+      defaultBranchRef: { name: "main", target: commit },
+    },
+    PinnedFiles: {
+      commit,
+      mode: null,
+      factory: null,
+      requiredChecks: {
+        __typename: "Blob",
+        isTruncated: false,
+        text: '{"version":1,"checks":["Test"]}',
+      },
+    },
+  };
+  return {
+    repository: { path, host: "github.com" },
+    issueTracker: {
+      issues: async () => listed,
+      labels: async () => [],
+      comments: async () => [],
+      labelChanges: async () => [],
+      /** @returns {Promise<ReturnType<typeof inventoryIssue>>} */
+      issue: async (number) => {
+        throw new Error(`Unexpected lookup of ${path}#${number}.`);
+      },
+    },
+    access: {
+      async request(request) {
+        if (Object.hasOwn(reads, request.path))
+          return { data: reads[request.path] };
+        const operation = /^query (\w+)/.exec(request.body?.query)?.[1];
+        if (Object.hasOwn(repositories, operation))
+          return { data: { data: { repository: repositories[operation] } } };
+        if (operation === "ContractSourceEdits") {
+          const nodes = request.body.variables.ids.map((id) => ({
+            id,
+            lastEditedAt: null,
+            userContentEdits: { nodes: [] },
+          }));
+          return { data: { data: { nodes } } };
+        }
+        assert.fail(`Unexpected request to ${request.path}: ${operation}.`);
+      },
+    },
+  };
+}
+
+const resultAccount = async () => ({
+  login: "github-actions[bot]",
+  configured: false,
+  error: null,
+});
+const externalParent = {
+  repository: "other/project",
+  number: 42,
+  state: "open",
+};
+
+async function readExternalParent(reference) {
+  assert.deepEqual(reference, externalParent);
+  return inventoryIssue("other/project", 42);
+}
+
+test("inventory captures a cross-repository parent whose number is absent locally", async () => {
+  const child = inventoryIssue("owner/repo", 1, externalParent);
+  const capture = await captureSourceInventory(
+    inventoryConnection([child]),
+    resultAccount,
+    readExternalParent,
+  );
+  assert.equal(capture.snapshots[0].parent.node_id, "other/project#42");
+});
+
+test("inventory captures the cross-repository parent when the same number exists locally", async () => {
+  const child = inventoryIssue("owner/repo", 1, externalParent);
+  const sameNumber = inventoryIssue("owner/repo", 42);
+  const capture = await captureSourceInventory(
+    inventoryConnection([child, sameNumber]),
+    resultAccount,
+    readExternalParent,
+  );
+  assert.equal(capture.snapshots[0].parent.node_id, "other/project#42");
+});
+
+for (const repository of ["owner/repo", "Owner/Repo"]) {
+  test(`inventory reuses the listed local parent referenced as ${repository}`, async () => {
+    const child = inventoryIssue("owner/repo", 1, {
+      ...externalParent,
+      repository,
+    });
+    const parent = inventoryIssue("owner/repo", 42);
+    const capture = await captureSourceInventory(
+      inventoryConnection([child, parent]),
+      resultAccount,
+      async () => assert.fail("Unexpected cross-repository lookup."),
+    );
+    assert.equal(capture.snapshots[0].parent.node_id, "owner/repo#42");
+  });
+}
+
+test("inventory reads an unlisted local parent from the captured repository", async () => {
+  const child = inventoryIssue("owner/repo", 1, {
+    ...externalParent,
+    repository: "owner/repo",
+    state: "closed",
+  });
+  const connection = inventoryConnection([child]);
+  connection.issueTracker.issue = async (number) => {
+    assert.equal(number, 42);
+    return inventoryIssue("owner/repo", 42);
+  };
+  const capture = await captureSourceInventory(
+    connection,
+    resultAccount,
+    async () => assert.fail("Unexpected cross-repository lookup."),
+  );
+  assert.equal(capture.snapshots[0].parent.node_id, "owner/repo#42");
+});
+
+test("inventory rejects an unreadable cross-repository parent and names it", async () => {
+  const child = inventoryIssue("owner/repo", 1, externalParent);
+  await assert.rejects(
+    captureSourceInventory(
+      inventoryConnection([child]),
+      resultAccount,
+      async () => {
+        throw new Error("Issue unavailable.");
+      },
+    ),
+    /other\/project#42: Issue unavailable\./,
+  );
+});
+
 function capture() {
   const snapshots = [
     {

@@ -58,6 +58,10 @@ const legacyEvent = (change) => ({
 export async function captureSourceInventory(
   connection,
   resolveResultAccount = readTrustedResultAccount,
+  resolveIssue = ({ repository, number }) =>
+    connectionFor(
+      `${connection.repository.host}/${repository}`,
+    ).issueTracker.issue(number),
 ) {
   const tracker = connection.issueTracker;
   const paths = {
@@ -93,6 +97,23 @@ export async function captureSourceInventory(
   const repositoryLabels = (await tracker.labels()).map(({ name }) => name);
   const listed = await tracker.issues({ state: "open" });
   const byNumber = new Map(listed.map((issue) => [issue.number, issue]));
+  const repository = connection.repository.path.toLowerCase();
+
+  // Seam (deferred): full issue-reference resolution across repositories, a Postern read; consumers: 2 (validator and inventory); extract at 3.
+  async function resolveParent(reference) {
+    const { repository: parentRepository, number } = reference;
+    try {
+      if (parentRepository.toLowerCase() === repository)
+        return byNumber.get(number) ?? (await tracker.issue(number));
+      return await resolveIssue(reference);
+    } catch (error) {
+      throw new Error(
+        `Could not read parent ${parentRepository}#${number}: ${error.message}`,
+        { cause: error },
+      );
+    }
+  }
+
   const snapshots = [];
   const permissions = {};
   const captures = [];
@@ -132,10 +153,7 @@ export async function captureSourceInventory(
       issue.number,
       configuration,
     );
-    const parent = issue.parent
-      ? (byNumber.get(issue.parent.number) ??
-        (await tracker.issue(issue.parent.number)))
-      : null;
+    const parent = issue.parent ? await resolveParent(issue.parent) : null;
     const { state: recorded } = issueContractResult(
       comments,
       resultAccount.login,
