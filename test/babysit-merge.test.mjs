@@ -3052,9 +3052,16 @@ const atRunner = {
 test("at runner, merge counts only commit statuses the trusted runner account created", (t) => {
   const installed = installedValidator(t, ".agents/skills/babysit/merge.mjs");
   for (const target of [undefined, installed]) {
-    const merged = run(t, atRunner, undefined, target);
-    assert.equal(merged.status, 0, merged.stderr);
-    assert.equal(merged.state.merge.expectedHead, head);
+    for (const runnerAccount of [
+      runnerLogin,
+      "Contract-Runner[bot]",
+      " contract-runner[bot] ",
+      "contract-runner[bot]\n",
+    ]) {
+      const merged = run(t, { ...atRunner, runnerAccount }, undefined, target);
+      assert.equal(merged.status, 0, merged.stderr);
+      assert.equal(merged.state.merge.expectedHead, head);
+    }
     for (const checks of [
       [
         runnerStatus("PR metadata"),

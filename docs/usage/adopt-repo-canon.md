@@ -64,6 +64,8 @@ Configure the repository before using runner results:
 
 1. Set the GitHub repository variable `REPO_CANON_RUNNER_ACCOUNT` to the runner's
    dedicated account's REST login, including `[bot]` for an App account.
+   Repo Canon trims surrounding whitespace from the variable and compares
+   logins without regard to letter case.
 2. Set Scriptorium's `contractResult.author` to that same login.
 3. Give each credential that runs readiness, wait or merge **Variables: read**
    on the repository. The validator itself never reads the variable: it identifies

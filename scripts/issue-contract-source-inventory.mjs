@@ -13,6 +13,7 @@ import {
   parseRequiredChecks,
   requiredChecksTarget,
 } from "../.agents/skills/babysit/required-checks.mjs";
+import { matchesResultAccount } from "../.agents/skills/babysit/trusted-result-account.mjs";
 import {
   actionsValidatorLogin,
   decideIssueContract,
@@ -83,10 +84,11 @@ export async function captureSourceInventory(
   );
   const resultAccount = await resolveResultAccount(connection);
   if (
-    (location === "github" && resultAccount.login !== actionsValidatorLogin) ||
+    (location === "github" &&
+      !matchesResultAccount(resultAccount.login, actionsValidatorLogin)) ||
     (location === "runner" && !resultAccount.configured) ||
     (factory?.contractResult?.author &&
-      factory.contractResult.author !== resultAccount.login)
+      !matchesResultAccount(factory.contractResult.author, resultAccount.login))
   )
     throw new Error(
       `Result account ${resultAccount.login} disagrees with trusted configuration at ${pinned.revision}. ${resultAccount.error ?? ""}`,

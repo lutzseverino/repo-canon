@@ -5,6 +5,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { PlatformError } from "../postern/postern.mjs";
 import { lexer } from "../marked/marked.esm.js";
+import {
+  configuredResultLogin,
+  matchesResultAccount,
+} from "../../.agents/skills/babysit/trusted-result-account.mjs";
 import { canonicalLabelName } from "../../operations/lib/canonical-labels.mjs";
 import {
   interpretMarkdown,
@@ -58,13 +62,14 @@ export async function readTrustedResultAccount(connection) {
       error: `Could not read REPO_CANON_RUNNER_ACCOUNT; the caller's credential needs "Variables: read" on the repository. ${error.message}`,
     };
   }
-  if (typeof data?.value !== "string" || !data.value.trim())
+  const login = configuredResultLogin(data?.value);
+  if (!login)
     return {
       login: actionsValidatorLogin,
       configured: false,
       error: "REPO_CANON_RUNNER_ACCOUNT is set but names no account login.",
     };
-  return { login: data.value, configured: true, error: null };
+  return { login, configured: true, error: null };
 }
 
 // /user excludes App installation tokens. GraphQL's Bot login omits the
@@ -1158,7 +1163,7 @@ export function readinessTriggerUnrecorded(snapshot) {
     event.kind !== "labeled" ||
     !trigger ||
     !sender ||
-    sender === validatorLogin
+    matchesResultAccount(sender, validatorLogin)
   ) {
     return false;
   }
@@ -2428,7 +2433,8 @@ function stateAppliedAfterReview(labels, reviewEventId, timeline) {
 // The validator's own removal of a label, which cleans up a recorded decision.
 function isValidatorRemoval(candidate, validatorLogin) {
   return (
-    candidate.event === "unlabeled" && candidate.actor?.login === validatorLogin
+    candidate.event === "unlabeled" &&
+    matchesResultAccount(candidate.actor?.login, validatorLogin)
   );
 }
 
@@ -2685,7 +2691,10 @@ function issueTimeline({
       return (
         label === fallbackState &&
         latestChangeIsApplication(label) &&
-        lastApplication(label)?.event.actor?.login === validatorLogin
+        matchesResultAccount(
+          lastApplication(label)?.event.actor?.login,
+          validatorLogin,
+        )
       );
     },
 
@@ -2917,7 +2926,10 @@ function findFeedback(comments, validatorLogin = actionsValidatorLogin) {
     .find(
       (comment) =>
         comment.body?.includes(feedbackMarker) &&
-        (comment.user ?? comment.author)?.login === validatorLogin,
+        matchesResultAccount(
+          (comment.user ?? comment.author)?.login,
+          validatorLogin,
+        ),
     );
 }
 
@@ -3601,8 +3613,10 @@ function observationComments(comments, validatorLogin = actionsValidatorLogin) {
   return comments.filter(
     (comment) =>
       !(
-        (comment.user ?? comment.author)?.login === validatorLogin &&
-        comment.body?.includes(feedbackMarker)
+        matchesResultAccount(
+          (comment.user ?? comment.author)?.login,
+          validatorLogin,
+        ) && comment.body?.includes(feedbackMarker)
       ),
   );
 }
