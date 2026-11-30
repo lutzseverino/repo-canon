@@ -31,6 +31,7 @@ import {
   executedAsScript,
   pages,
   currentHeadCheckEvidence,
+  pullDestination,
   reviewComments,
   pushTime,
   conversationComments,
@@ -223,7 +224,9 @@ const look = async (
     );
   const pull = await connection.pullRequests.pullRequest(Number(number));
   const reviewHead =
-    unchangedUpdate(updatedFrom, pull.headCommit) ?? pull.headCommit;
+    updatedFrom === undefined
+      ? pull.headCommit
+      : unchangedUpdate(updatedFrom, await pullDestination(connection, pull));
   const [validation, comments, reviews, reviewCommentPages, push, readyAt] =
     await Promise.all([
       currentHeadCheckEvidence(connection, pull.headCommit).then((checks) =>
