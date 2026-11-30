@@ -33,7 +33,12 @@ import {
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
-import { connectionFor, executedAsScript, requestTimeoutMs } from "../babysit/platform.mjs";
+import { runtimeModule } from "./runtime/runtime-module.mjs";
+
+const { connectionFor, executedAsScript, requestTimeoutMs } =
+  /** @type {typeof import("../babysit/platform.mjs")} */ (
+    await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
+  );
 
 class UsageError extends Error {}
 class TrackerPaused extends Error {

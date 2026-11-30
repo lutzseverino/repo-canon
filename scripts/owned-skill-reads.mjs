@@ -10,9 +10,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  runtimeFiles,
+  skillRuntimeFiles,
   runtimeContents,
+  runtimeModuleDigests,
   runtimePath,
+  moduleDigestsFile,
 } from "./babysit-runtime.mjs";
 import { files, ownedSkills } from "./upstream-bases.mjs";
 
@@ -160,6 +162,8 @@ export function skillProblems(directory, name) {
   const reads = readsSection(skillText) ?? [];
   const entries = reads.flatMap(({ paths }) => paths);
   const skills = reads.flatMap(({ skills }) => skills);
+  const runtime = skillRuntimeFiles[name] ?? [];
+  const canonicalRoot = fileURLToPath(new URL("..", import.meta.url));
   for (const { text } of reads)
     if (!/\b(?:missing|absent)\b/i.test(text))
       problems.push(
@@ -170,19 +174,20 @@ export function skillProblems(directory, name) {
     const text = readFileSync(join(directory, file), "utf8");
     // Generated installation copies retain their owners' text, not agent instructions.
     // Skip only byte-verified mirrors; edited copies still undergo every scan.
-    const runtimeSource =
-      name === "babysit" && file.startsWith("runtime/")
-        ? runtimeFiles.find(
-            (path) => runtimePath(path) === file.slice("runtime/".length),
-          )
-        : undefined;
+    const runtimeSource = file.startsWith("runtime/")
+      ? runtime.find(
+          (path) => runtimePath(path) === file.slice("runtime/".length),
+        )
+      : undefined;
     if (
       runtimeSource &&
-      text ===
-        runtimeContents(
-          fileURLToPath(new URL("..", import.meta.url)),
-          runtimeSource,
-        )
+      text === runtimeContents(canonicalRoot, runtimeSource, name)
+    )
+      continue;
+    if (
+      runtime.length &&
+      file === `runtime/${moduleDigestsFile}` &&
+      text === runtimeModuleDigests(canonicalRoot, name)
     )
       continue;
     const host = hostNames.exec(text) ?? cursorHost.exec(text);
@@ -217,6 +222,8 @@ export function skillProblems(directory, name) {
       const relativeToFile = posix.normalize(
         posix.join(posix.dirname(file), path.replace(/\/$/, "")),
       );
+      if (runtime.includes(path) && inside.has(`runtime/${runtimePath(path)}`))
+        continue;
       if (inside.has(path) || inside.has(relativeToFile)) continue;
       if (!path.includes("/") && [...inside].some((p) => basename(p) === path))
         continue;

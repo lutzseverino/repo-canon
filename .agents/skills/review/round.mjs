@@ -23,18 +23,20 @@
 // 3: the current head already has this account's review (--post), or there is
 // no latest non-holding complete review of this head to update (--reassess).
 import { readFileSync } from "node:fs";
-import {
-  connectionFor,
-  executedAsScript,
-  requestData,
-} from "../babysit/platform.mjs";
-import {
-  completeReview,
-  readReview,
-  reviewsSection,
-} from "../babysit/review-outcome.mjs";
+import { runtimeModule } from "./runtime/runtime-module.mjs";
 
-import { ownerGates } from "../babysit/owner-gates.mjs";
+const { connectionFor, executedAsScript, requestData } =
+  /** @type {typeof import("../babysit/platform.mjs")} */ (
+    await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
+  );
+const { completeReview, readReview, reviewsSection } =
+  /** @type {typeof import("../babysit/review-outcome.mjs")} */ (
+    await import(runtimeModule(".agents/skills/babysit/review-outcome.mjs"))
+  );
+const { ownerGates } =
+  /** @type {typeof import("../babysit/owner-gates.mjs")} */ (
+    await import(runtimeModule(".agents/skills/babysit/owner-gates.mjs"))
+  );
 
 const usage =
   "Usage: round.mjs <number> [--issue <number>]... [--post <file> | --reassess <file> | --ready] [--repo <owner/name>]";

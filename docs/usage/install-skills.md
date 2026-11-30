@@ -44,17 +44,18 @@ does when the file is missing, so the skill works in a repository that lacks
 it. A skill that invokes another names it, as `grill-with-docs` does
 `grilling` and `domain-modeling`; install the skills it names with it.
 
-`babysit` ships its command runtime and license notices inside its complete
-skill directory. A standalone copy needs Node.js 24 or 26, Git 2.38 or newer
-and an authenticated GitHub CLI, with no adoption or npm install. Copy the
-whole directory, including `runtime/`. If a command cannot start, stop and
-report the startup error, the PR and head left untouched, and the remedy:
-repair the runtime, then rerun. There is no alternate merge path.
+`babysit`, `triage`, `review` and `orchestrate` ship their command runtimes
+and license notices in their own directories. Copy the complete skill directory,
+including `runtime/` and its notices. The commands use Node.js 24 or 26 and
+Git 2.38 or newer. Supply an authenticated GitHub CLI for hosted operations.
+The bundled runtime requires neither adoption nor an npm install. Follow each
+skill's Reads section for the policy and authority its commands require.
 
-Adopted installations share the canonical modules under `vendor/` with other
-skills. `triage`'s `ready.mjs`, `orchestrate`'s wait command and `review`'s
-`round.mjs` still need their adoption-installed dependencies; their standalone
-runtime contracts belong to their own trims. Follow each skill's Reads section.
+If a command cannot start, stop and report the startup error, the untouched PR
+and head when applicable, and the remedy to repair the runtime and rerun. In a
+Repo Canon source checkout, regenerate all four runtimes with
+`node scripts/babysit-runtime.mjs write` and check the copies with
+`node --test test/babysit-runtime.test.mjs`.
 
 Each skill taken from Matt Pocock's skills keeps the upstream MIT License
 notice in its `CREDITS.md`, and `pr` also keeps HumanLayer's, so a copy

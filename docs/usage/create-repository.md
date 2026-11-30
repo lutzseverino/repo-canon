@@ -75,10 +75,9 @@ capabilities. Supply the hosting platform's authenticated tool if you want a
 remote. Repository Standards acquires public GitHub standards sources only;
 Canon's project remote setup supports github.com with its documented GitHub
 CLI versions and permissions, even though repository creation itself assumes
-no host. Standalone commands keep their existing limits: installing a skill
-does not install the runtime imports for `babysit`, `triage` or `orchestrate`.
-Use the fallbacks in their Reads sections and the
-[standalone command limits](install-skills.md#what-a-skill-needs-on-its-own).
+no host. Complete copies of `babysit`, `triage`, `review` and `orchestrate`
+include their command runtimes. Follow each skill's Reads section and the
+[standalone installation requirements](install-skills.md#what-a-skill-needs-on-its-own).
 
 ## Interview and founding commit
 

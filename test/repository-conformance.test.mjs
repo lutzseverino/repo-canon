@@ -164,8 +164,9 @@ test("no source input names a label that ADR 0031 renamed or removed", () => {
       path.startsWith("vendor/") ||
       path.endsWith("/CREDITS.md") ||
       path === "operations/lib/canonical-labels.mjs" ||
-      path ===
-        ".agents/skills/babysit/runtime/operations/lib/canonical-labels.mjs"
+      /^\.agents\/skills\/(?:babysit|triage)\/runtime\/operations\/lib\/canonical-labels\.mjs$/.test(
+        path,
+      )
     )
       continue;
     let text = readFileSync(join(root, path), "utf8");
@@ -1455,18 +1456,23 @@ test("adoption installs Repo Canon's own triage, with its retained files", () =>
     { name: "triage", source: ".agents/skills/triage" },
   );
   const owned = join(root, ".agents/skills/triage");
-  assert.deepEqual(snapshotFiles(owned).sort(), [
-    "ACCEPT.md",
-    "AGENT-BRIEF.md",
-    "CREDITS.md",
-    "FACTORY.md",
-    "ORCHESTRATING.md",
-    "OUT-OF-SCOPE.md",
-    "REVIEW.md",
-    "SKILL.md",
-    "agents/openai.yaml",
-    "ready.mjs",
-  ]);
+  assert.deepEqual(
+    snapshotFiles(owned)
+      .filter((path) => !path.startsWith("runtime/"))
+      .sort(),
+    [
+      "ACCEPT.md",
+      "AGENT-BRIEF.md",
+      "CREDITS.md",
+      "FACTORY.md",
+      "ORCHESTRATING.md",
+      "OUT-OF-SCOPE.md",
+      "REVIEW.md",
+      "SKILL.md",
+      "agents/openai.yaml",
+      "ready.mjs",
+    ],
+  );
   assert.ok(
     existsSync(join(snapshotRoot, "skills/engineering/triage/SKILL.md")),
     "the vendored snapshot keeps triage's upstream base",
@@ -1508,16 +1514,21 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
     { name: "orchestrate", source: ".agents/skills/orchestrate" },
   );
   const directory = join(root, ".agents/skills/orchestrate");
-  assert.deepEqual(snapshotFiles(directory).sort(), [
-    "CREDITS.md",
-    "SKILL.md",
-    "agents/openai.yaml",
-    "references/close.md",
-    "references/intake.md",
-    "references/launches.md",
-    "references/templates.md",
-    "workbench.mjs",
-  ]);
+  assert.deepEqual(
+    snapshotFiles(directory)
+      .filter((path) => !path.startsWith("runtime/"))
+      .sort(),
+    [
+      "CREDITS.md",
+      "SKILL.md",
+      "agents/openai.yaml",
+      "references/close.md",
+      "references/intake.md",
+      "references/launches.md",
+      "references/templates.md",
+      "workbench.mjs",
+    ],
+  );
   const frontmatter =
     /^---\n([\s\S]*?)\n---\n/.exec(
       readFileSync(join(directory, "SKILL.md"), "utf8"),
