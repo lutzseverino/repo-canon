@@ -327,6 +327,58 @@ test("installed merge accepts the shipped configuration and version 1 on the def
   }
 });
 
+test("the bridge merges against pinned pre-R1 holds even with conflicting candidate roles", (t) => {
+  const installed = installedValidator(t, ".agents/skills/babysit/merge.mjs");
+  const revision = "b".repeat(40);
+  for (const command of [undefined, installed]) {
+    for (const { labels, status } of [
+      {
+        labels: ["factory:hold", "factory:release-hold", "candidate:release"],
+        status: 0,
+      },
+      { labels: ["ops:hold"], status: 9 },
+    ]) {
+      const result = run(
+        t,
+        {
+          factorySnapshots: {
+            [revision]: { version: 3, labels: { hold: "ops:hold" } },
+          },
+          localReviewConfiguration: {
+            labelRoles: {
+              version: 1,
+              repositoryHold: false,
+              releaseHold: "candidate:release",
+            },
+          },
+          releaseIssues: [releaseIssue(24, "open", labels)],
+          traceReviewConfiguration: true,
+          traceRequests: true,
+        },
+        undefined,
+        command,
+      );
+      assert.equal(result.status, status, result.stderr);
+      assert.equal(Boolean(result.state.merge), status === 0);
+      const reads = result.state.configurationReads.filter(
+        ({ kind }) => kind === "factory",
+      );
+      assert.ok(reads.length);
+      assert.ok(
+        reads.every(
+          ({ factory }) => factory === `${revision}:.scriptorium/config.json`,
+        ),
+      );
+      assert.equal(
+        result.state.requests.some((request) =>
+          request.includes("/git/trees/"),
+        ),
+        false,
+      );
+    }
+  }
+});
+
 test("repository holds cover issues and other PRs, exempt only this PR, and resume after removal", (t) => {
   const target = installedValidator(t, ".agents/skills/babysit/merge.mjs");
   const shipped = JSON.parse(
@@ -1207,19 +1259,17 @@ function run(
     );
   }
   if (state.localReviewConfiguration) {
+    const paths = {
+      policy: "factory-review-policy.json",
+      requiredChecks: "required-checks.json",
+      labelRoles: "factory-label-roles.json",
+      reviewer: "pull-request-reviewer.json",
+    };
     mkdirSync(join(directory, ".github"));
     for (const [key, value] of Object.entries(state.localReviewConfiguration)) {
       if (key === "factory") continue;
       writeFileSync(
-        join(
-          directory,
-          ".github",
-          key === "policy"
-            ? "factory-review-policy.json"
-            : key === "requiredChecks"
-              ? "required-checks.json"
-              : "pull-request-reviewer.json",
-        ),
+        join(directory, ".github", paths[key]),
         JSON.stringify(value),
       );
     }

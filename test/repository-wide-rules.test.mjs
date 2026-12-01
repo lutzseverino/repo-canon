@@ -259,6 +259,8 @@ for (const [
     "factory",
     {
       ".github/factory-model-policy.json": "repository-owned policy bytes\r\n",
+      ".github/factory-label-roles.json":
+        '{ "version": 1, "repositoryHold": "ops:hold", "modelLabelPrefix": false }\r\n',
     },
   ],
   [
@@ -345,7 +347,7 @@ for (const [
               operation.prerequisite.version,
             );
       }
-    assert.equal(prerequisites.size, 17);
+    assert.equal(prerequisites.size, 18);
     for (const [script, range] of prerequisites)
       assert.equal(range, ">=24.0.0 <25.0.0 || >=26.0.0 <27.0.0", script);
 
@@ -1018,10 +1020,24 @@ for (const [
       );
     const checks = invoke("check").report.checks;
     assert.deepEqual(
-      checks.filter(({ declaration }) => declaration === "factory-workflow"),
-      [],
-      `${label} runs no factory model policy validation`,
+      checks
+        .filter(({ declaration }) => declaration === "factory-workflow")
+        .map(({ id, status }) => [id, status]),
+      profile === "factory" ? [["factory-label-roles", "passed"]] : [],
+      `${label} validates Canon label roles only for the factory profile`,
     );
+    const labelRoles = ".github/factory-label-roles.json";
+    if (Object.hasOwn(extraFiles, labelRoles))
+      assert.equal(
+        readFileSync(join(project, labelRoles), "utf8"),
+        extraFiles[labelRoles],
+      );
+    else
+      assert.equal(
+        existsSync(join(project, labelRoles)),
+        false,
+        `${label} needs no role declaration`,
+      );
     // Exercise no scope and covered checks/rules for all stacks in both profiles,
     // including updates from a source that did not ship web declarations.
     const rules = invoke("rules", "package.json").report.rules;

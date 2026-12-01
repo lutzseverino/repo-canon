@@ -145,6 +145,24 @@ Before merging, record that no open issue or pull request carries either hold
 label from the legacy config; the migration guidance explains the trusted-base
 window and the exact-file confirmation.
 
+### Adopt the label-role bridge before switching
+
+R1 is the published standards bridge carrying Canon label-role policy and
+both existing delivery readers. Adopt and merge R1 through the ordinary
+review route. On the destination's pinned default-branch revision, verify
+that the installed factory rules carry the bridge policy. Check any
+`.github/factory-label-roles.json` at the same revision and reconcile
+effective names, disabled roles and live labels with the serving factory.
+Standard mappings need no override file. A release tag, candidate update or
+earlier installed rules alone supplies no evidence that the policy is active.
+[Canon label-role rules](../../rules/factory-workflow.md#canon-label-roles)
+
+R2 later ships the switched commands. If an updater retargets an unmerged
+bridge PR to R2, recover with `adopt --standards-version <R1>`, deliver the
+bridge adoption and then update to R2. A later published bridge with the
+policy and both old readers also qualifies. Verify normal delivery and this
+skipped-R1 recovery separately from acquiring the previous release.
+
 ## Prepare caller compatibility
 
 Read the target release's notes before updating. If your repository's own tests

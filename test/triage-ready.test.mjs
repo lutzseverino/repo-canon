@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { connect } from "../vendor/postern/postern.mjs";
 import { pathToFileURL } from "node:url";
@@ -720,6 +721,89 @@ async function readinessCommands(t) {
   const target = installedValidator(t, ".agents/skills/triage/ready.mjs");
   return [main, (await import(pathToFileURL(target).href)).main];
 }
+
+test("the bridge still applies readiness using pre-R1 model applicability", async (t) => {
+  const blob = (text) => ({ __typename: "Blob", text, isTruncated: false });
+  const bridgeRules = readFileSync(
+    new URL("../rules/factory-workflow.md", import.meta.url),
+    "utf8",
+  );
+  const companion = "ops-model:fast";
+  for (const command of await readinessCommands(t)) {
+    const options = {
+      configuration: {
+        labels: { ready: label },
+        modelLabelPrefix: "ops-model:",
+      },
+      repositoryLabels: [
+        { name: companion, color: "5319e7", description: "Existing model" },
+      ],
+    };
+    const approved = await exercise(
+      { ...options, argv: ["42", revision, companion] },
+      command,
+    );
+    assert.equal(approved.error, undefined);
+    assert.deepEqual(
+      writes(approved).map(({ body }) => body.labels),
+      [[companion, label]],
+    );
+
+    const refused = await exercise(
+      {
+        ...options,
+        policyFiles: {
+          rules: blob(bridgeRules),
+          roleOverrides: blob('{"version":1,"modelLabelPrefix":false}'),
+        },
+        argv: ["42", revision],
+      },
+      command,
+    );
+    assert.match(refused.error?.message ?? "", /exactly one ops-model: label/);
+    assert.deepEqual(writes(refused), []);
+
+    for (const exempt of [
+      {
+        configuration: {
+          labels: { ready: "ops-ready" },
+          modelLabelPrefix: "ops-model:",
+        },
+      },
+      {
+        factory: false,
+        policyFiles: {
+          configuration: blob(JSON.stringify(options.configuration)),
+        },
+      },
+    ]) {
+      const result = await exercise(
+        { ...exempt, argv: ["42", revision] },
+        command,
+      );
+      assert.equal(result.error, undefined);
+      assert.deepEqual(
+        writes(result).map(({ body }) => body.labels),
+        [[label]],
+      );
+    }
+
+    for (const { requests } of [approved, refused]) {
+      assert.equal(
+        requests.some(
+          ({ path, body }) =>
+            path.includes("/git/trees/") ||
+            Object.values(body?.variables ?? {}).some(
+              (value) =>
+                typeof value === "string" &&
+                value.endsWith(":.github/factory-label-roles.json"),
+            ),
+        ),
+        false,
+      );
+    }
+  }
+});
 
 test("source and installed skip routes provision both missing labels before readiness", async (t) => {
   for (const command of await readinessCommands(t)) {
