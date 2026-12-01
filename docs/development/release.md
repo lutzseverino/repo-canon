@@ -444,8 +444,9 @@ switching delivery. R2 is the subsequent standards release carrying the switch.
 [Policy ticket](https://github.com/lutzseverino/repo-canon/issues/1338)
 [Switch ticket](https://github.com/lutzseverino/repo-canon/issues/1333)
 
-Before distributing switched commands through either the standards-source
-or independent general-skill channel, complete the six-adopter bridge gate.
+Complete the six-adopter bridge gate before pushing any tag that exposes
+switched commands through the standards-source or independent general-skill
+channel.
 For Repo Canon, Scriptorium, Repo Standards, Postern, Hemiciclo and Homelab,
 record the merged bridge PR, pinned default revision, installed rules carrying
 the policy, any valid repository override, serving-factory agreement and

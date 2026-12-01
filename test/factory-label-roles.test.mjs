@@ -82,4 +82,13 @@ test("the factory check refuses malformed declarations and unreadable supplied p
     assert.equal(result.status, "failed");
     assert.match(result.message, /regular file/);
   }
+
+  const project = fixture({
+    ".policies/factory-label-roles.json": '{"version":1,"releaseHold":false}',
+  });
+  t.after(project.close);
+  symlinkSync(".policies", join(project.root, ".github"));
+  const result = check(project.root, executable);
+  assert.equal(result.status, "failed");
+  assert.match(result.message, /\.github to be a directory/);
 });

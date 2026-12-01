@@ -1,5 +1,5 @@
 import { lstatSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   factoryLabelRolesPath,
   parseFactoryLabelRoles,
@@ -22,7 +22,10 @@ try {
   let status = "passed";
   let message = "No factory label-role overrides are configured.";
   try {
-    const entry = lstatSync(path, { throwIfNoEntry: false });
+    const directory = lstatSync(dirname(path), { throwIfNoEntry: false });
+    if (directory && !directory.isDirectory())
+      throw new Error("expected .github to be a directory");
+    const entry = directory && lstatSync(path, { throwIfNoEntry: false });
     if (entry) {
       if (!entry.isFile()) throw new Error("expected a regular file");
       parseFactoryLabelRoles(

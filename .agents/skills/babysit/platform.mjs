@@ -271,6 +271,7 @@ export async function legacyFactoryInputPresent(
         name === "." ||
         name === ".." ||
         !isOid(entry.sha) ||
+        typeof entry.mode !== "string" ||
         !Object.hasOwn(types, entry.mode) ||
         types[entry.mode] !== entry.type ||
         byName.has(name)

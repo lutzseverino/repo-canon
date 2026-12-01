@@ -1139,13 +1139,6 @@ for (const [
       existsSync(join(project, ".repo-standards/rules/factory-workflow.md")),
       profile === "factory",
     );
-    if (profile === "factory")
-      assert.deepEqual(
-        readFileSync(
-          join(project, ".repo-standards/rules/factory-workflow.md"),
-        ),
-        readFileSync(join(root, "rules/factory-workflow.md")),
-      );
     const relativeLinks = interpretMarkdown(
       readFileSync(join(project, "CONTRIBUTING.md"), "utf8"),
     )

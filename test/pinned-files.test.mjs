@@ -190,6 +190,11 @@ test("unobservable, partial or malformed metadata cannot prove absence", async (
     [`/git/trees/${rootTree}`, tree(rootTree, [{}]), /tree entry/],
     [
       `/git/trees/${rootTree}`,
+      tree(rootTree, [{ ...configEntry, mode: 100644 }]),
+      /tree entry/,
+    ],
+    [
+      `/git/trees/${rootTree}`,
       tree(rootTree, [treeEntry, treeEntry]),
       /tree entry/,
     ],
