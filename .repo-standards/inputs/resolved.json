@@ -137,9 +137,14 @@
           "docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md",
           "docs/adr/0047-read-nothing-scriptorium-owns.md",
           "docs/adr/0048-budget-the-computed-read-set.md",
+          "docs/adr/0049-show-one-way-changes-as-animatics.md",
           "docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md",
           "docs/adr/0051-carry-a-request-whose-fate-a-record-settles.md",
           "docs/adr/0052-update-a-non-overlapping-stale-base-within-the-attempt.md",
+          "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md",
+          "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md",
+          "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md",
+          "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md",
           "docs/adr/README.md",
           "docs/development/README.md",
           "docs/development/adoption-compatibility.md",
@@ -214,7 +219,18 @@
       }
     },
     {
+      "id": "factory-sandbox-image-command",
+      "checks": [],
+      "fixes": [],
+      "kind": "file",
+      "target": "vendor/repo-canon/sandbox-image.mjs",
+      "exact": "vendor/repo-canon/sandbox-image.mjs"
+    },
+    {
       "id": "factory-sandbox-image-workflow",
+      "check-locations": [
+        "github"
+      ],
       "checks": [],
       "fixes": [],
       "kind": "file",
@@ -259,7 +275,8 @@
             "executable": "node",
             "script": "operations/check-required-checks.mjs",
             "resources": [
-              ".agents/skills/babysit/required-checks.mjs"
+              ".agents/skills/babysit/required-checks.mjs",
+              ".agents/skills/babysit/trusted-result-account.mjs"
             ],
             "arguments": []
           },
@@ -471,6 +488,9 @@
     },
     {
       "id": "issue-contract-workflow",
+      "check-locations": [
+        "github"
+      ],
       "checks": [],
       "fixes": [],
       "kind": "file",
@@ -550,6 +570,18 @@
       "exact": "vendor/parse5/README.md"
     },
     {
+      "id": "planning",
+      "checks": [],
+      "fixes": [],
+      "kind": "repository",
+      "guidance": "guidance/planning.md",
+      "rules": "rules/planning.md",
+      "targets": {
+        "paths": [],
+        "directories": []
+      }
+    },
+    {
       "id": "postern-bundle",
       "checks": [],
       "fixes": [],
@@ -583,6 +615,9 @@
     },
     {
       "id": "pr-metadata-workflow",
+      "check-locations": [
+        "github"
+      ],
       "checks": [],
       "fixes": [],
       "kind": "file",
@@ -790,6 +825,14 @@
       "source": ".agents/skills/prototype"
     },
     {
+      "id": "skill-release",
+      "checks": [],
+      "fixes": [],
+      "kind": "skill",
+      "name": "release",
+      "source": ".agents/skills/release"
+    },
+    {
       "id": "skill-research",
       "checks": [],
       "fixes": [],
@@ -863,6 +906,9 @@
     },
     {
       "id": "standards-update-workflow",
+      "check-locations": [
+        "github"
+      ],
       "checks": [],
       "fixes": [],
       "kind": "file",

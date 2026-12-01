@@ -1,6 +1,6 @@
 # Installed rules
 
-These rules come from https://github.com/lutzseverino/repo-canon v0.29.0, profile factory.
+These rules come from https://github.com/lutzseverino/repo-canon v0.33.0, profile factory.
 Repo Standards installs and verifies them; adopt again to change them.
 Run `repo-standards rules <path>` to print the rules that cover a path.
 
@@ -57,9 +57,14 @@ Run `repo-standards rules <path>` to print the rules that cover a path.
   - `docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md`
   - `docs/adr/0047-read-nothing-scriptorium-owns.md`
   - `docs/adr/0048-budget-the-computed-read-set.md`
+  - `docs/adr/0049-show-one-way-changes-as-animatics.md`
   - `docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md`
   - `docs/adr/0051-carry-a-request-whose-fate-a-record-settles.md`
   - `docs/adr/0052-update-a-non-overlapping-stale-base-within-the-attempt.md`
+  - `docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md`
+  - `docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md`
+  - `docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md`
+  - `docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md`
   - `docs/adr/README.md`
   - `docs/development/README.md`
   - `docs/development/adoption-compatibility.md`
@@ -97,6 +102,7 @@ Run `repo-standards rules <path>` to print the rules that cover a path.
 - [`git-attributes`](git-attributes.md) covers:
   - `.gitattributes`
 - [`github-repository-configuration`](github-repository-configuration.md) covers the whole repository.
+- [`planning`](planning.md) covers the whole repository.
 - [`project-agent-guidance`](project-agent-guidance.md) covers:
   - `docs/agents/project.md`
 - [`project-readmes`](project-readmes.md) covers the whole repository.

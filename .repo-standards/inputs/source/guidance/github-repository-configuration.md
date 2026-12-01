@@ -12,12 +12,51 @@ freshness, rollback, or an ownership baseline.
 When the repository's plan offers neither branch protection nor rulesets, the
 `pull-request-integration` fix completes without requiring the `PR metadata`
 check, and the next adoption or update requires it once GitHub offers either.
-Until the PR metadata validation workflow is on the default branch, requiring
-the check is deferred, and the next adoption or update after the workflow
-merges requires it.
+The fix reads the check location from Repository Standards' operation request.
+At `github`, until the PR metadata validation workflow is on the default
+branch, requiring the check is deferred, and the next adoption or update after
+the workflow merges requires it. At `runner` and `self-reported`, no workflow
+reports the check, so the fix requires it without reading or waiting for one;
+where GitHub offers neither protection mechanism, its result reports that
+merge's trusted required-check declaration enforces the gate.
 
-For a first adoption that installs the workflow absent from default, deliver
-through the owner, including when both protection mechanisms are proven
+For a public repository at `github`, the fix establishes the active
+`Repo Canon PR metadata events` repository Actions policy alongside that check,
+allowing `pull_request_target` for `.github/workflows/pr-metadata.yml` after
+GitHub's default block. The policy uses `conditions.workflow_path.include`
+and a `restrict_action_events` rule with `allowed_events` containing
+`pull_request_target`. It creates a missing policy, matches its name without
+case sensitivity, and blocks duplicate managed names. Differences in existing
+enforcement, targeting or event rules require confirmation before any writes;
+confirmed reconciliation keeps other conditions, rules and allowed events
+and leaves other policies untouched. Final readback confirms active workflow
+targeting and the event allowance. Matching configuration needs no writes.
+
+Unsupported or refused policy requests return `blocked` with the missing
+capability or permission and credential-redacted platform status and message,
+confirmed partial effects and remaining work; no further mutation follows.
+There is no trigger fallback. Private and internal repositories, and every
+repository at `runner` and `self-reported`, receive no policy requests. At
+`github`, an absent workflow on default defers the policy with the
+check until the next adoption or update. Enterprise or organization Actions
+policies can still block execution; repository-level readback cannot detect
+that. See the [setup policy documentation](../docs/development/github-pr-integration-setup.md#public-repository-actions-event-policy)
+for API and reconciliation details.
+
+## Adoption delivery
+
+Once a run starts, use its pinned runtime for completion and recovery. Before
+committing each completed run, preserve that runtime's `status --summary`
+output and `status` ready-to-commit verdict.
+
+For a remote project, deliver one completed run per adoption PR under the new
+`CONTRIBUTING.md`: adoption branch, complete adoption record, separate review
+and squash merge. The standard profile has no configured PR reviewer by
+default; follow its contribution-guide delivery without imposing factory
+review-agent configuration.
+
+For a first remote project adoption that installs the PR metadata validation
+workflow absent from default, deliver through the owner, including when both protection mechanisms are proven
 unavailable on the private plan. After separate review, leave the PR open and
 stop with its exact reviewed head, pre-commit ready-to-commit summary and
 verdict, validation outcomes, missing prerequisites and owner action. Record
@@ -26,15 +65,42 @@ merge exception and changes no wait or merge refusal. Once owner delivery or
 correction is confirmed, continue from clean updated default with the next
 full adoption, preserving its own pre-commit evidence and ordinary gates.
 
-The fix establishes and reads back strict required-check freshness through
+For local-only project adoption, commit the completed run on its adoption
+branch and leave it ready to push and open its adoption PR once a remote
+exists. Report that branch, saved pre-commit evidence, remaining review/merge
+steps and the later `adopt` continuation. Keep the adopted tree for vision
+work on a separate deliverable branch if needed; a remote PR waits for a
+remote.
+
+A workbench commits each completed adoption directly on its default branch,
+including local-only adoption. It installs no project remote setup.
+
+After remote adoption is delivered, return to the clean, updated default
+branch and run `adopt` again without a source. Inspect its actual selection:
+it may propose a newer CLI or standards release. This is a fresh full adoption
+run, including scope and contextual assessment; even an unchanged selection
+can write adoption bookkeeping. Complete it, apply available remote setup or
+record the documented deferral, and preserve its own pinned pre-commit summary
+and verdict before committing changed files. Deliver those files as another
+adoption PR, or a direct workbench commit.
+
+## Required-check freshness
+
+The `pull-request-integration` fix establishes and reads back strict
+required-check freshness through
 classic protection or its managed ruleset when it establishes the required
 check, preserving other checks, rules and bypass settings. Changes to existing
 policy require confirmation. Adoption deferrals do not authorize unattended
-merging. Only positively established private-plan limitations covering both
-classic protection and rulesets permit immediate merging-agent freshness
-verification under the rules, with the accepted residual concurrent-base race.
-Strict GitHub enforcement remains required wherever available; ordinary
-permission refusals, unreadable evidence and unconfirmed freshness stop delivery.
+merging. On a confirmed private repository, immediate merging-agent freshness
+verification under the rules requires recognized plan-limit 403 responses on
+the branch-rules and rulesets-list reads. The classic-protection read must
+return either the recognized plan-limit 403 or HTTP 403 with the platform
+message `Resource not accessible by integration`; this integration refusal
+qualifies only on that protection probe after the plan-limited branch-rules
+read. The residual concurrent-base race is accepted only on this proven
+plan-limited path. Strict GitHub enforcement remains required wherever
+available; every other permission refusal, unreadable or missing evidence and
+unconfirmed freshness stop delivery.
 
 ## Remote setup
 
@@ -73,8 +139,18 @@ get `state:triage` and go back to triage.
 The required repository-owned `.github/required-checks.json` follows the rules'
 Required-check authority and merge gate schema. The declaration owns no file or
 names and adoption never creates or rewrites it. Its read-only check fails on
-absence, malformed data or an empty list. Establish repository-chosen names before starting adoption, in
-a separate repository-policy change outside the adoption commit and PR.
+absence, malformed data, an empty list or a list naming both `Runner checks`
+and `Review rerun`. At `runner`, declare `PR metadata` and `Runner checks`; at
+`self-reported`, `PR metadata` and `Review rerun`. For remote GitHub project
+adoption, have the owner establish repository-chosen exact names on the
+destination default branch before starting adoption, in a separate
+repository-policy change outside the adoption commit and PR; for a new
+repository, after its founding commit. A local or proposed declaration cannot
+satisfy this trusted-default prerequisite. If it is missing or invalid, stop
+before adoption, report that owner action and retain the repository and any
+gathered answers for continuation. Local-only and workbench adoption use their
+delivery paths above without this remote prerequisite.
+
 An absent trusted declaration stops wait and merge: correct it on the destination
 default branch through the applicable owner procedure, then invoke again.
 Do not infer names from observed results or GitHub settings, or bypass the gate
@@ -126,16 +202,29 @@ declarations, including plain human logins, and file-read failures fail with
 a correction identifying the policy and the requirement from the rules. The
 check never rewrites the file or treats invalid content as absence.
 
-## Installed workflow runners
+## Check location
 
-Assess the repository's visibility and the repository-level
-`REPO_CANON_RUNS_ON` variable as unset, valid with its labels, or invalid,
-following the
-[discovery guidance](../discovery/github-repository-configuration.md), against
-the runner rules. Disclose uncertainty about an organization-level value the
-run cannot read. Report parsed falsy JSON such as `false`, `0`, `null`, or `""`
-as invalid, even though it selects the hosted default.
+Assess against the selection's check location, following the
+[discovery guidance](../discovery/github-repository-configuration.md) and the
+runner rules. At `github`, Repo Canon's workflows install and every job runs
+on `ubuntu-latest`; disclose when a private repository's jobs consume its
+account's hosted Actions minutes. At `runner` (a repository-named machine
+posting commit statuses, independent of the Actions scheduler) or
+`self-reported` (the authoring agent's own sandbox, identified as such and
+repeated by the separate review run), Repo Canon installs no workflow file.
+Every location runs the one required check command the repository's
+development guide names; the repository owns that command.
 
-The adoption or update run reports this setting but never sets, changes, or
-deletes the variable. Setting it without matching runners would strand every
-installed job. The assessment changes nothing remotely.
+At `runner`, the runner posts issue-contract results, `PR metadata` and
+`Runner checks` through Repo Canon's neutral entry point, and wait and merge
+count only statuses from the account `REPO_CANON_RUNNER_ACCOUNT` names. At
+`self-reported`, the worker and the separate review run post `PR metadata`,
+the review run posts `Review rerun`, and nobody posts issue-contract results,
+so the owner applies readiness. At both locations, the standards update
+command in the rules' **Automated standards updates** section keeps the
+repository current. The runner or maintainer schedules it. Merge gates
+require the declared results.
+
+The `REPO_CANON_RUNS_ON` variable is retired: the run neither reads nor sets,
+changes, or deletes it, and repository-owned workflows that read it keep their
+own behavior. The assessment changes nothing remotely.
