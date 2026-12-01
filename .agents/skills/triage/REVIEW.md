@@ -10,7 +10,10 @@ Read the published brief as a reviewer who did not write it. Check it against th
 - **Seams**: assess the writer's result under `codebase-design`'s [Ownership check](../codebase-design/OWNERSHIP.md), including its honesty, Value owner, consumers, reversibility and cost read.
 - **Open questions**: none remain, including missing required inputs. Route unavailable material as [Route questions](ORCHESTRATING.md#route-questions) says. An open intent question means the request is intent-bound; switch paths.
 
-Passing the issue-contract check proves the shape, never that the brief holds. When it does not hold, send the research run the specific corrections; it edits the brief, and you review the new revision from the top.
+Passing the issue-contract check proves the shape, never that the brief holds. Return the assessment to [Accept mode](ACCEPT.md#accept-mode) for a separate
+exact-revision verdict before readiness, correction or switching paths. When it does not hold,
+the published failing verdict is the writer's correction list; review the new
+revision from the top after it is published.
 
 ## Fix proposals
 

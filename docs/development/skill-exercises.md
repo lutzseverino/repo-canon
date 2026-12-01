@@ -490,6 +490,43 @@ documentation. Fixture regression checks verify these inputs and their
 revision associations; they do not establish that an agent performed the
 exercise.
 
+### Focused hand posting flow
+
+Use the planning builder's `triage-routing` repository for a changed comment
+method. Invoke the candidate `triage` research and Accept-mode skills in actual
+agent sessions; fixture construction or a script editing example summaries
+does not exercise those paths. Keep one operator responsible for a local hand
+summary, with a stable comment identity and an established participant relay.
+Use local Markdown comment resources throughout, with separate files and IDs
+for contract evidence and verdicts. Retain the supplied and corrected exact
+contract texts and compute their simulated notices with `docs/revision-notice.mjs`.
+
+Exercise a question and evidence-backed answer, a dated decision superseding an
+earlier entry, and a stop followed by its answered resume. Read back the same
+summary after each edit, checking attribution, history and both supersession
+links. Have an independent Accept-mode session assess the seeded first revision
+and the researcher's corrected revision. Observe both the failing and passing
+verdict publication before correction or simulated readiness. Give that reviewer
+no summary edit authority: it must deliver each verdict permalink to the owning
+operator, who links both unchanged records from the summary. Retain the relay
+and readback outcomes alongside the artifacts.
+
+Repeat question placement with no operator and with an owned summary but no
+route to its recipient; observe the necessary separate communication. Exercise
+the legacy installed-policy case and the qualifying case separately. For the
+latter, supply explicit simulated compatibility, staffed-route and live-gate
+facts; withdraw each gate and observe that the affected deployment stays
+legacy. These participant facts exercise conditional policy, not production
+qualification or receipt. No host frame parser or factory state is needed.
+
+For an essential embedded example, execute the candidate posting method's
+reader command against supported older/current readers, and exercise its
+link-only route when a reader or complete input is unavailable. Record commands,
+session roles, candidate digests and observed resource identities in the PR or
+release evidence. Keep real staffed-handoff/reporter-pointer receipt, fresh
+reply pickup and pilot recovery explicitly unverified until their live ticket
+records them.
+
 The `factory-triage` scenario runs `triage` as the factory's triage run in
 fresh sessions, each given only one entry of
 `.scratch/factory-triage/run-facts.json`: its issue, run, run-result path, the

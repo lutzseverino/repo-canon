@@ -68,9 +68,11 @@ rows tracked; log an owner drop and source before `dropped (owner)`. Invent no d
 Before other work on an owner message, apply this sequence only to decisions it
 answers (identify each in bulk replies); preserve every unanswered entry:
 
-1. Comment on each affected issue with decision, date, quoted words and a
-   repository citation when available; copy private decisions without a private
-   reference, following installed `.repo-standards/rules/comments.md#disclaimers`.
+1. Record each affected issue's decision through
+   [Posting](../../writing-for-agents/POSTING.md) under installed
+   `.repo-standards/rules/comments.md#hand-summaries`, with dated quotes and available
+   repository citations; copy private decisions without a private
+   reference.
 2. Append decision, date, source and issue links to the plan's `log.md`.
 3. Move the entry under Answered, retaining question, answer, date and source.
 4. Commit workbench writes and push when it has a remote under [Workbench](../SKILL.md#workbench).

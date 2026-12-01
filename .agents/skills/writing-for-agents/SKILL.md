@@ -89,6 +89,10 @@ You win twice: fewer tokens, and a sharper hook for the agent to hang its thinki
 
 ## Reads
 
+- `vendor/repo-canon/validate-issue-contract.mjs` at supported reader revisions,
+  and supplied `<before>.json` / `<after>.json` contract snapshots: optional
+  embedded-example verification in `POSTING-CHECK.md`. If a reader or complete
+  authenticated snapshot is missing or unavailable, use evidence links instead of examples.
 - `.repo-standards/rules/comments.md`: posting policy. If missing, preserve
   the repository's existing publication and disclosure requirements.
 

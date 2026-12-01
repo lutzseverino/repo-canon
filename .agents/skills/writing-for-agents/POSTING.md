@@ -10,7 +10,10 @@ occasions. In a factory run, return the result to the host for publication.
    never use an accepted body for progress. A prepared Brief, validator notice,
    exact-body proof or exact-revision Accept verdict takes the separate-evidence
    route, not the ordinary-summary route.
-2. **Choose the publisher.** For hand work, identify the operator responsible
+2. **Choose the publisher and delivery route.** Before choosing a summary for a
+   question, establish how the recipient will receive its permalink. Use the
+   installed rules' separate-question route when an edit cannot reach them;
+   leave factory pointer delivery to the host. For hand work, identify the operator responsible
    for future updates and find their existing summary by its issue
    link and ownership statement. Verify its author and edit authority. Reuse
    its permalink; create one summary only when none exists and you own updates.
@@ -28,17 +31,21 @@ occasions. In a factory run, return the result to the host for publication.
 4. **Check containment before publishing.** Link evidence. For an essential
    embedded example, escape `&` first, then `<`, `>` and `#` to their HTML
    entities. Use a fence longer than any delimiter run in the payload. Check
-   the draft with the supported selection and authentication readers. Publish
-   the ordinary record only after the check. Read it back to verify the
+   an embedded draft through [Reader verification](POSTING-CHECK.md) before
+   publication. When a supported reader or its inputs are unavailable, replace
+   the example with an evidence link. Link-only updates need no reader run.
+   Read the published record back to verify the
    comment ID, retained history and rendered links.
 5. **Publish evidence separately.** Follow the existing writer/Accept-mode or
    validator publication step for its selected route. Keep its required lead,
    disclosure, fields and markers reader-compatible. A passing or failing review
    names the exact revision and its findings. Use the ordinary update steps
-   to add its permalink to a hand summary. A later revision gets its own
-   verdict.
+   to add its permalink to a hand summary. When the reviewer cannot edit that
+   summary, hand the permalink to its operator and report any delivery gap.
+   A later revision gets its own verdict.
 6. **Reach the recipient.** Record the question, recipient and exact answer
    path. For a factory question, include these in the result for host delivery.
    For a hand question, follow the installed Owner questions rules and use the
-   established staffed handoff for a summary update. Preserve the answer source
+   route established in step 2 for a summary update, or publish the necessary
+   separate question. Preserve the answer source
    on resume. Report any delivery gap.

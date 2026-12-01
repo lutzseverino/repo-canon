@@ -302,9 +302,11 @@ independently reviewed exact revision's separate Accept-mode verdict, passing
 or failing; never overwrite a verdict to describe another revision.
 
 Hand content belongs in neither a factory-owned comment nor an accepted issue
-body. Without an operator who owns ongoing updates, retain the separate
-ordinary communication occasions above; do not assume an operator exists or
-silently suppress a necessary question. The hand method lives in the writing-for-agents
+body. Before placing a question in the summary, establish a delivery route to
+its recipient. Use an explicit staffed handoff carrying the summary permalink
+when that route exists; an edited mention alone establishes none. Without an
+operator who owns ongoing updates, or when an edit cannot reach the recipient,
+retain the necessary separate ordinary communication occasions above. The hand method lives in the writing-for-agents
 skill's `POSTING.md`, not in another policy home.
 
 ## Separate evidence
@@ -335,10 +337,15 @@ posting constraint, not a new evidence protocol or a factory-state parser.
 
 ## Factory comments
 
-The following consolidated path applies only after the deployment meets the
-compatibility and live gates in Canon's adoption guide, under Comment-model
-compatibility window.
-Until then, retain the legacy path below. Canon owns comment occasions, shapes
+The consolidated path applies only when installed rules support it, the
+deployment preserves the documented observable semantics of `{result}`, `{link}`,
+`comments.action` and `results --author` v1 for its consumers, an established
+staffed handoff route exists, and live acceptance verifies both that handoff and
+reporter-pointer receipt, fresh-reply pickup and pilot recovery before rollout.
+Until every predicate holds, retain the legacy path below; incompatible
+templates or readers keep the affected deployment legacy. An outside-consumer
+breaking change requires its own owner decision before release. Canon's adoption
+guide describes verification and leaving this compatibility window. Canon owns comment occasions, shapes
 and evidence authority; Scriptorium owns its run frame, publication, recovery,
 delivery and deduplication. Canon reads no factory state.
 
@@ -356,7 +363,7 @@ A question names its recipient and exact existing answer path in the run.
 Owner/maintainer requests require an explicit established staffed handoff
 carrying the run permalink, including question edits with unchanged labels.
 An edited mention is supplementary, never proof of delivery. For an outside
-reporter without an established route, permit one fresh one-line pointer to
+reporter without an established route, deliver one fresh one-line pointer to
 the run per distinct request, addressed to the verified human issue author and
 deduplicated by pass, action and recipient, without mention-history tracking.
 The reporter's fresh reply remains the trigger; consolidation changes no

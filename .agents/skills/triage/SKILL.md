@@ -82,7 +82,8 @@ answers or qualifying inferences can settle it.
 
 When reviewing a published brief or direct contract, read
 [REVIEW.md](REVIEW.md); review against the issue and evidence yourself.
-When it holds, use [Accept a brief that holds](ACCEPT.md#accept-a-brief-that-holds).
+Publish both passing and failing assessments through
+[Accept mode](ACCEPT.md#accept-mode) before readiness or correction.
 
 ## Other outcomes
 

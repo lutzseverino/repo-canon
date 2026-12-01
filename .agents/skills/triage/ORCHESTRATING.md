@@ -28,10 +28,12 @@ Route redundancy, failed verification, missing facts and rejection through
 
 ### Code-bound path
 
-1. **Research.** Start the research run with the issue link, its path, [AGENT-BRIEF.md](AGENT-BRIEF.md), [the two checks](SKILL.md#gather-context), and this task: when the claim is confirmed, publish the agent brief through [Publication mode](SKILL.md#publication-mode), with triage notes and
-   the installed comment rules' disclosure, and report any question it could not answer from code or logs instead of guessing at it.
+1. **Research.** Start the research run with the issue link, its path, [AGENT-BRIEF.md](AGENT-BRIEF.md), [the two checks](SKILL.md#gather-context), and this task: when the claim is confirmed, publish the agent brief through [Publication mode](SKILL.md#publication-mode), with contract fields and
+   the installed comment rules' disclosure; publish ordinary notes through
+   [Posting](../writing-for-agents/POSTING.md), and report any question it could not answer from code or logs instead of guessing at it.
 
-2. Review under [REVIEW.md](REVIEW.md), then [accept](ACCEPT.md#accept-a-brief-that-holds).
+2. Run [Accept mode](ACCEPT.md#accept-mode): independently review, publish the
+   exact revision's passing or failing verdict, then accept only a holding revision.
 
 ### Intent-bound path
 
@@ -45,7 +47,7 @@ Route redundancy, failed verification, missing facts and rejection through
 
 5. **Check publication** against the planning rules' Publication and amendments section. Inspect bodies, native links and copied decisions. The original intake's revised contract follows [Publication mode](SKILL.md#publication-mode); keep one authoritative contract for the work.
 
-6. **Review and accept** each exact contract independently under [contract review](REVIEW.md) and [Accept a brief that holds](ACCEPT.md#accept-a-brief-that-holds), using the direct specification/ticket shape rather than Agent Brief fields where applicable. Route open questions as [Route questions](#route-questions) says, and return settled questions to the writer for correction. Apply the planning rules' Readiness section and installed parent-readiness rules. For amendments, check the revised specification and delta contracts through this same review process under the planning rules' Publication and amendments amendment rules.
+6. **Review and accept** each exact contract through [Accept mode](ACCEPT.md#accept-mode), publishing its passing or failing verdict before readiness, using the direct specification/ticket shape rather than Agent Brief fields where applicable. Route open questions as [Route questions](#route-questions) says, and return settled questions to the writer for correction. Apply the planning rules' Readiness section and installed parent-readiness rules. For amendments, check the revised specification and delta contracts through this same review process under the planning rules' Publication and amendments amendment rules.
 
    Before recommending new readiness for a direct contract, read the footprint in the validator's notice for the exact revision. If it reports a refusal, return the named corrections to the writer and withhold the recommendation. An unknown footprint alone needs no correction.
 
