@@ -1,7 +1,7 @@
 {
   "format": "repo-standards/scope-history/v7",
   "evidence": "historical",
-  "inspection": "sha256:9d9ff7f988d286d3482beecff7945c155c75bdfa185869e6b164fb070ca48062",
+  "inspection": "sha256:158edc39e9704f67a764e1c326fe4852cb650b58f48057c92e58deaba3b86df9",
   "resolved": {
     "description": "The standard profile plus the factory's repository files and workflow rules, for a repository a factory serves",
     "declarations": [
@@ -141,9 +141,14 @@
             "docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md",
             "docs/adr/0047-read-nothing-scriptorium-owns.md",
             "docs/adr/0048-budget-the-computed-read-set.md",
+            "docs/adr/0049-show-one-way-changes-as-animatics.md",
             "docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md",
             "docs/adr/0051-carry-a-request-whose-fate-a-record-settles.md",
             "docs/adr/0052-update-a-non-overlapping-stale-base-within-the-attempt.md",
+            "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md",
+            "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md",
+            "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md",
+            "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md",
             "docs/adr/README.md",
             "docs/development/README.md",
             "docs/development/adoption-compatibility.md",
@@ -218,7 +223,18 @@
         }
       },
       {
+        "id": "factory-sandbox-image-command",
+        "checks": [],
+        "fixes": [],
+        "kind": "file",
+        "target": "vendor/repo-canon/sandbox-image.mjs",
+        "exact": "vendor/repo-canon/sandbox-image.mjs"
+      },
+      {
         "id": "factory-sandbox-image-workflow",
+        "check-locations": [
+          "github"
+        ],
         "checks": [],
         "fixes": [],
         "kind": "file",
@@ -263,7 +279,8 @@
               "executable": "node",
               "script": "operations/check-required-checks.mjs",
               "resources": [
-                ".agents/skills/babysit/required-checks.mjs"
+                ".agents/skills/babysit/required-checks.mjs",
+                ".agents/skills/babysit/trusted-result-account.mjs"
               ],
               "arguments": []
             },
@@ -475,6 +492,9 @@
       },
       {
         "id": "issue-contract-workflow",
+        "check-locations": [
+          "github"
+        ],
         "checks": [],
         "fixes": [],
         "kind": "file",
@@ -554,6 +574,18 @@
         "exact": "vendor/parse5/README.md"
       },
       {
+        "id": "planning",
+        "checks": [],
+        "fixes": [],
+        "kind": "repository",
+        "guidance": "guidance/planning.md",
+        "rules": "rules/planning.md",
+        "targets": {
+          "paths": [],
+          "directories": []
+        }
+      },
+      {
         "id": "postern-bundle",
         "checks": [],
         "fixes": [],
@@ -587,6 +619,9 @@
       },
       {
         "id": "pr-metadata-workflow",
+        "check-locations": [
+          "github"
+        ],
         "checks": [],
         "fixes": [],
         "kind": "file",
@@ -794,6 +829,14 @@
         "source": ".agents/skills/prototype"
       },
       {
+        "id": "skill-release",
+        "checks": [],
+        "fixes": [],
+        "kind": "skill",
+        "name": "release",
+        "source": ".agents/skills/release"
+      },
+      {
         "id": "skill-research",
         "checks": [],
         "fixes": [],
@@ -867,6 +910,9 @@
       },
       {
         "id": "standards-update-workflow",
+        "check-locations": [
+          "github"
+        ],
         "checks": [],
         "fixes": [],
         "kind": "file",
@@ -1098,7 +1144,18 @@
         }
       },
       {
+        "id": "factory-sandbox-image-command",
+        "checks": [],
+        "fixes": [],
+        "kind": "file",
+        "target": "vendor/repo-canon/sandbox-image.mjs",
+        "exact": "vendor/repo-canon/sandbox-image.mjs"
+      },
+      {
         "id": "factory-sandbox-image-workflow",
+        "check-locations": [
+          "github"
+        ],
         "checks": [],
         "fixes": [],
         "kind": "file",
@@ -1140,7 +1197,8 @@
               "executable": "node",
               "script": "operations/check-required-checks.mjs",
               "resources": [
-                ".agents/skills/babysit/required-checks.mjs"
+                ".agents/skills/babysit/required-checks.mjs",
+                ".agents/skills/babysit/trusted-result-account.mjs"
               ],
               "arguments": []
             },
@@ -1349,6 +1407,9 @@
       },
       {
         "id": "issue-contract-workflow",
+        "check-locations": [
+          "github"
+        ],
         "checks": [],
         "fixes": [],
         "kind": "file",
@@ -1428,6 +1489,15 @@
         "exact": "vendor/parse5/README.md"
       },
       {
+        "id": "planning",
+        "checks": [],
+        "fixes": [],
+        "kind": "repository",
+        "guidance": "guidance/planning.md",
+        "rules": "rules/planning.md",
+        "discovery": "discovery/planning.md"
+      },
+      {
         "id": "postern-bundle",
         "checks": [],
         "fixes": [],
@@ -1461,6 +1531,9 @@
       },
       {
         "id": "pr-metadata-workflow",
+        "check-locations": [
+          "github"
+        ],
         "checks": [],
         "fixes": [],
         "kind": "file",
@@ -1665,6 +1738,14 @@
         "source": ".agents/skills/prototype"
       },
       {
+        "id": "skill-release",
+        "checks": [],
+        "fixes": [],
+        "kind": "skill",
+        "name": "release",
+        "source": ".agents/skills/release"
+      },
+      {
         "id": "skill-research",
         "checks": [],
         "fixes": [],
@@ -1738,6 +1819,9 @@
       },
       {
         "id": "standards-update-workflow",
+        "check-locations": [
+          "github"
+        ],
         "checks": [],
         "fixes": [],
         "kind": "file",
@@ -1922,7 +2006,7 @@
     ]
   },
   "discovery": {
-    "identity": "sha256:d0027619c108861be743244e02bc1f2e99521153ee0ac17b2fe086760c2c6fb1",
+    "identity": "sha256:6f5ba1e7bb00d18b52945c53e5f7dbd6e0895d08ac899f77a0d8ecd3aac70167",
     "proposal": {
       "format": "repo-standards/scope/v2",
       "declarations": [
@@ -1934,7 +2018,7 @@
         },
         {
           "id": "documentation",
-          "coverage": "Drafted from the repository tree by `discovery/draft-documentation-scope.mjs`: every file Git keeps under the documentation root `docs`, a new index for each of its directories without one, the development guide, and the domain glossaries and context maps the rules identify. Paths other declarations own are left out, and so is each README.md outside the documentation roots. Link-repair files and move destinations enter when the work needs them. Carried from the previous confirmed scope: authoring-notes.md stays included and THIRD_PARTY_NOTICES.md excluded; Markdown under discovery/, guidance/, rules/, scripts/support/ and vendor/ stays excluded as source authoring or pinned upstream material, and the Canon-authored skills outside this selection under .agents/skills/ are excluded as source authoring. Nothing is moved or deleted as repository documentation.",
+          "coverage": "Drafted from the repository tree by `discovery/draft-documentation-scope.mjs`: every file Git keeps under the documentation root `docs`, a new index for each of its directories without one, the development guide, and the domain glossaries and context maps the rules identify. Paths other declarations own are left out, and so is each README.md outside the documentation roots. Link-repair files and move destinations enter when the work needs them.",
           "candidates": [
             {
               "path": ".agents/skills/create-adopted-repo/CREDITS.md",
@@ -2037,6 +2121,30 @@
               ]
             },
             {
+              "path": ".agents/skills/orchestrate/runtime/vendor/postern/README.md",
+              "decision": "exclude",
+              "reason": "A README.md outside the documentation roots, which the documentation check would read as a documentation root's index. If it is a Project README, the `project-readmes` declaration's proposal covers it.",
+              "evidence": [
+                ".agents/skills/orchestrate/runtime/vendor/postern/README.md"
+              ]
+            },
+            {
+              "path": ".agents/skills/release/CREDITS.md",
+              "decision": "exclude",
+              "reason": "Repo Canon authored skill and credits, covered by the previous documentation scope’s exclusion of source skills.",
+              "evidence": [
+                ".agents/skills/release/CREDITS.md"
+              ]
+            },
+            {
+              "path": ".agents/skills/release/SKILL.md",
+              "decision": "exclude",
+              "reason": "Repo Canon authored skill and credits, covered by the previous documentation scope’s exclusion of source skills.",
+              "evidence": [
+                ".agents/skills/release/SKILL.md"
+              ]
+            },
+            {
               "path": ".agents/skills/retro/CREDITS.md",
               "decision": "exclude",
               "reason": "Source authoring, not repository documentation: a Canon-authored skill outside this profile's selection (the workbench-only creation skills, retro, and the retired orchestrate installation, whose whole source stays in place), which \"Canon's self-adoption\" in docs/development/authoring-and-publication.md says to exclude as source authoring and never move or delete. Preserve it in place.",
@@ -2114,6 +2222,15 @@
               "reason": "Source authoring, not repository documentation: Canon authors its skills, rules, guidance and discovery files, and keeps vendored upstream material, in its source layout, as \"Canon's self-adoption\" in docs/development/authoring-and-publication.md describes. The previous confirmed scope excluded discovery/, guidance/, rules/, scripts/support/ and vendor/ Markdown as authored adoption material or pinned third-party content. Preserve it in place; nothing moves.",
               "evidence": [
                 "discovery/github-repository-configuration.md",
+                "docs/development/authoring-and-publication.md"
+              ]
+            },
+            {
+              "path": "discovery/planning.md",
+              "decision": "exclude",
+              "reason": "Preserve the authored standards material alongside its related source under the documented self-adoption layout.",
+              "evidence": [
+                "discovery/planning.md",
                 "docs/development/authoring-and-publication.md"
               ]
             },
@@ -2546,6 +2663,14 @@
               ]
             },
             {
+              "path": "docs/adr/0049-show-one-way-changes-as-animatics.md",
+              "decision": "include",
+              "reason": "A file under the documentation root `docs`.",
+              "evidence": [
+                "docs/adr/0049-show-one-way-changes-as-animatics.md"
+              ]
+            },
+            {
               "path": "docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md",
               "decision": "include",
               "reason": "A file under the documentation root `docs`.",
@@ -2567,6 +2692,38 @@
               "reason": "A file under the documentation root `docs`.",
               "evidence": [
                 "docs/adr/0052-update-a-non-overlapping-stale-base-within-the-attempt.md"
+              ]
+            },
+            {
+              "path": "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md",
+              "decision": "include",
+              "reason": "A file under the documentation root `docs`.",
+              "evidence": [
+                "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md"
+              ]
+            },
+            {
+              "path": "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md",
+              "decision": "include",
+              "reason": "A file under the documentation root `docs`.",
+              "evidence": [
+                "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md"
+              ]
+            },
+            {
+              "path": "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md",
+              "decision": "include",
+              "reason": "A file under the documentation root `docs`.",
+              "evidence": [
+                "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md"
+              ]
+            },
+            {
+              "path": "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md",
+              "decision": "include",
+              "reason": "A file under the documentation root `docs`.",
+              "evidence": [
+                "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md"
               ]
             },
             {
@@ -2896,6 +3053,15 @@
               ]
             },
             {
+              "path": "guidance/planning.md",
+              "decision": "exclude",
+              "reason": "Preserve the authored standards material alongside its related source under the documented self-adoption layout.",
+              "evidence": [
+                "docs/development/authoring-and-publication.md",
+                "guidance/planning.md"
+              ]
+            },
+            {
               "path": "guidance/project-agent-guidance.md",
               "decision": "exclude",
               "reason": "Source authoring, not repository documentation: Canon authors its skills, rules, guidance and discovery files, and keeps vendored upstream material, in its source layout, as \"Canon's self-adoption\" in docs/development/authoring-and-publication.md describes. The previous confirmed scope excluded discovery/, guidance/, rules/, scripts/support/ and vendor/ Markdown as authored adoption material or pinned third-party content. Preserve it in place; nothing moves.",
@@ -3010,6 +3176,15 @@
               "evidence": [
                 "docs/development/authoring-and-publication.md",
                 "rules/github-repository-configuration.md"
+              ]
+            },
+            {
+              "path": "rules/planning.md",
+              "decision": "exclude",
+              "reason": "Preserve the authored standards material alongside its related source under the documented self-adoption layout.",
+              "evidence": [
+                "docs/development/authoring-and-publication.md",
+                "rules/planning.md"
               ]
             },
             {
@@ -3401,7 +3576,13 @@
         },
         {
           "id": "github-repository-configuration",
-          "coverage": "Intentionally empty content scope: this declaration changes remote GitHub settings only through its canonical-labels and pull-request-integration fixes, both deferred in this run, and its checks read the optional repository-owned .github/pull-request-reviewer.json and .github/factory-review-policy.json without writing them. The origin remote identifies one github.com repository, lutzseverino/repo-canon, whose visibility is public. This unattended run writes no remote configuration. The repository-level REPO_CANON_RUNS_ON variable could not be read: GET /repos/lutzseverino/repo-canon/actions/variables was refused with HTTP 403 (Resource not accessible by integration) for this run's App credential. Observed instead: the installed Issue contracts job on main ran on a hosted runner with the label ubuntu-latest, so the effective value selects the hosted default; whether the variable is absent, empty or a falsy JSON value, and any organization-level value, remain unverified.",
+          "coverage": "Intentionally empty content scope: the origin identifies the public lutzseverino/repo-canon repository, and this factory selection uses GitHub-hosted checks. Optional reviewer configuration is read-only. Both remote setup fixes are deferred under this update’s contract.",
+          "candidates": [],
+          "unresolved": []
+        },
+        {
+          "id": "planning",
+          "coverage": "Intentionally empty content scope: repository-wide planning rules govern the planning roles without changing project files.",
           "candidates": [],
           "unresolved": []
         },
@@ -3466,12 +3647,12 @@
       "targets": {
         "GLOSSARY.md": {
           "type": "file",
-          "sha256": "7eaf959114d9046e62badeeec0032ef4862042efb6d5a7197c2eeb395fbeb92d",
+          "sha256": "1c1e51dbfc7049f0fd6f34d0e35405ed2586bd3581b70718a6966f4fd05e0ea3",
           "executable": false
         },
         "authoring-notes.md": {
           "type": "file",
-          "sha256": "e4f77fa59a2eb31f1ac8d8c4fae1ac2e4d60ce16085a9e78053354f326355577",
+          "sha256": "06e77f7e4f7126d2729104ea10f836316f7454ee391a1216bdef98e5558ffbc4",
           "executable": false
         },
         "docs/README.md": {
@@ -3501,7 +3682,7 @@
         },
         "docs/adr/0005-require-an-open-ended-minimum-cli-version.md": {
           "type": "file",
-          "sha256": "4507317fd22c85a380a16aa84823947904a42cadc12ab393a4b95431320a5708",
+          "sha256": "8812e75949afdee60f1c423ad53d37f91ac7375f75b6fc2a2e94668c41a4c7da",
           "executable": false
         },
         "docs/adr/0006-keep-point-in-time-records-with-their-event.md": {
@@ -3616,17 +3797,17 @@
         },
         "docs/adr/0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md": {
           "type": "file",
-          "sha256": "6e87fe388198fc43cf8bc88871e2d306264af48b4739319ed2a6b794fc7d0606",
+          "sha256": "3f1a620f9ac9737e79c19e12a461cfc4fcb28e100fad89b996cb33cee7d512f2",
           "executable": false
         },
         "docs/adr/0029-make-the-validators-posted-result-the-only-contract-decision.md": {
           "type": "file",
-          "sha256": "6272043d16ba7d0fdebf60f51dc179d6c2618a223578393eaab79f89b469ecbf",
+          "sha256": "cfa7b808f2eb9286b6b6b46efc3b87573680ad3039e7b90f5942f7959fb34779",
           "executable": false
         },
         "docs/adr/0030-let-factory-triage-accept-its-own-brief.md": {
           "type": "file",
-          "sha256": "61f78db8cef7b84d5b8bb14ea8eb29fc9eff0985c6a9a4d1bfbe279615e71f8d",
+          "sha256": "7836ce3726d46a422ddd4a1a9676044311cf29532103a63d6119333957e6454d",
           "executable": false
         },
         "docs/adr/0031-name-labels-by-family.md": {
@@ -3646,12 +3827,12 @@
         },
         "docs/adr/0034-choose-where-checks-run-at-adoption.md": {
           "type": "file",
-          "sha256": "9126a2d811c59618490a0570756bfc8fe5e9c0d63cd6f5c465a3dd43375e99fd",
+          "sha256": "30e37e915b0c8fe4920540d8e8301cef5bc3982f440f0d60c2d4857edb082858",
           "executable": false
         },
         "docs/adr/0035-keep-the-implementation-contract-in-the-issue-body.md": {
           "type": "file",
-          "sha256": "6809451156200f236ccc99a01de258cd78b2a7860e88dfbe15cd72b2042dd3c4",
+          "sha256": "0896b6505a620e333a511107a4e0829bc7a4dafe8947e49ad486b5f221c317ff",
           "executable": false
         },
         "docs/adr/0036-launch-hand-stages-with-identifiers-only.md": {
@@ -3676,17 +3857,17 @@
         },
         "docs/adr/0040-watch-instead-of-launching.md": {
           "type": "file",
-          "sha256": "8fa01aaae3a2422712300c707d477da658ffd6d10911b208c2a974832a3a592d",
+          "sha256": "60592902863facfb29450f9ac4d0b2443988a98f781a55385f52a69f31012e25",
           "executable": false
         },
         "docs/adr/0041-answer-in-the-owners-place-except-reserved-decisions.md": {
           "type": "file",
-          "sha256": "d22bf568f7f21fba71749390106841675f1ec1408c5ad3d32ab5c27f1879a36a",
+          "sha256": "8064d64db3f92815baeed2cee39db6de80dbd8a53e8401516c950065a4180895",
           "executable": false
         },
         "docs/adr/0042-keep-agent-guidance-a-stable-map.md": {
           "type": "file",
-          "sha256": "612925371bcf06a17693e3da52def2f09474d3414dd056b5d54f69ce1997c880",
+          "sha256": "6c5fe8e800fb3321bf53bce1774c6bcb89af2c86f589702f24a0562d3498cb78",
           "executable": false
         },
         "docs/adr/0043-keep-the-contribution-guide-for-contributors.md": {
@@ -3706,7 +3887,7 @@
         },
         "docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md": {
           "type": "file",
-          "sha256": "940c4e251f7393f21b83cdade574588eb9eb6c5ed34cd4cb98b5b235fe2b8193",
+          "sha256": "2d21972b10063a91b283fbb32b251bf2a06ec46f2d15fbc9ccfc6c0da8871cc4",
           "executable": false
         },
         "docs/adr/0047-read-nothing-scriptorium-owns.md": {
@@ -3716,7 +3897,12 @@
         },
         "docs/adr/0048-budget-the-computed-read-set.md": {
           "type": "file",
-          "sha256": "7fe9a278fc19415afd19099e7e45e360f2bff4f8854e7966e10804ad9f71d1a1",
+          "sha256": "2a9440eeb53c90d649fa93a5cbae8ef3aaef2825beed3e8800df125730dbba3a",
+          "executable": false
+        },
+        "docs/adr/0049-show-one-way-changes-as-animatics.md": {
+          "type": "file",
+          "sha256": "2c334cdca0a13eda26fec1afac60879da00e81a87c7dbf656caf50ae67b379eb",
           "executable": false
         },
         "docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md": {
@@ -3734,29 +3920,49 @@
           "sha256": "f7625f8c78d8c957a4821b0b2c69b9bd9a97bd0a5c1b5466280fb6821d84283e",
           "executable": false
         },
+        "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md": {
+          "type": "file",
+          "sha256": "76cd2f960e488f8bac23c1b6732cf61f90b8fe4fe773e1682d535b4035d87f7e",
+          "executable": false
+        },
+        "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md": {
+          "type": "file",
+          "sha256": "c19020d21deb3b1415aa2e96cbe936339b27203c2c60f0b0a36c26fff5b8b0af",
+          "executable": false
+        },
+        "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md": {
+          "type": "file",
+          "sha256": "53bdeb3aa95ec0fc9b73569e8d6cd36985cac6953458ce9eb3a666db77738738",
+          "executable": false
+        },
+        "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md": {
+          "type": "file",
+          "sha256": "1053f63fd61e010495dd97b3e9caa23d752b9e55908d6c179e2ce98410a83976",
+          "executable": false
+        },
         "docs/adr/README.md": {
           "type": "file",
-          "sha256": "e19a4a8b28a2646f234f69b85ce3cdb62e8c10e6d7aab0b19bcaf09944497779",
+          "sha256": "0de47b9cc900a1e64c355f6337821e3ec5cd1a3a908d36feb9e78deb78733feb",
           "executable": false
         },
         "docs/development/README.md": {
           "type": "file",
-          "sha256": "8b3568d6c62bb1cd5e24791b533e62d0d617779d5ebeb293b3ec323cd336d8a6",
+          "sha256": "87e361bc2407365bc01bd8d60d6c2a7b5ed9c4bd449ca816f10b41603a1f870a",
           "executable": false
         },
         "docs/development/adoption-compatibility.md": {
           "type": "file",
-          "sha256": "ab2d379aa7f0ec66afaea9d7b7f3b1015c6e5a3e486fe88b2ef8bcf261fc4c0b",
+          "sha256": "1237aa9fa4fc75c6d15306c222b9c71cc2f9fe7b8e88158a00e291899d2ff377",
           "executable": false
         },
         "docs/development/authoring-and-publication.md": {
           "type": "file",
-          "sha256": "a3e07db2187534ae1f33978511cb6e5adfb04ababf488c8c81973fca33a848d9",
+          "sha256": "1f4a8d39e10956a6a79dccd327548d5697329e573934a992dce265828e1d5451",
           "executable": false
         },
         "docs/development/babysit-merge.md": {
           "type": "file",
-          "sha256": "ada4253c4a576a8acd3e1388bf23073eeda6e6c4ec548349f84e21a2cfb9499b",
+          "sha256": "7294446a6ed1fd6c10b8ea9dbae0437f7e3f67fd51d5a077b66ff8a19d8a5960",
           "executable": false
         },
         "docs/development/documentation-check.md": {
@@ -3776,27 +3982,27 @@
         },
         "docs/development/github-pr-integration-setup.md": {
           "type": "file",
-          "sha256": "dd2535bc43fa6fd99bade2a9dd098f65e0f653ffdeb9a960ff42dfae0d5ff29e",
+          "sha256": "422d625ff75a6d7830f40ebc71b03f314f04b6abd59b67df2bfcd9ed20feda46",
           "executable": false
         },
         "docs/development/issue-contract-v2.md": {
           "type": "file",
-          "sha256": "2cd523df87ed13eed6d57cdcffb296bcd60389a0391575f21372b8e1f1dd4117",
+          "sha256": "e1f07343a26d65fbaa804d58d15784ab2b318891b17449c9f353976ab03734b3",
           "executable": false
         },
         "docs/development/issue-contract-validation.md": {
           "type": "file",
-          "sha256": "f45f995d6f1ac03e5faf93c6801129abeb2d775b16462d541b9739a0c96514b5",
+          "sha256": "fd146806439a90ee95e9c9a0515b733c937a60eabc9cba0573226509ed56a05d",
           "executable": false
         },
         "docs/development/pr-metadata-validation.md": {
           "type": "file",
-          "sha256": "04cc958cf2e6b119700eea0e82c73a8bd3b9ea9c89c7069899d7568c69bde16b",
+          "sha256": "38cb0394f2cb7750407c9e94b75e39a840d6bd9e7ae3eecfb417534d1f5fee46",
           "executable": false
         },
         "docs/development/release.md": {
           "type": "file",
-          "sha256": "724d039aa643babb972f6f22df6323d818ab06482bfbb7c41adab82006976a39",
+          "sha256": "e1066ae8f73caa2cde0f59d593e0eea835327515c953062a981f70bd55baad90",
           "executable": false
         },
         "docs/development/repository-readme-check.md": {
@@ -3806,22 +4012,22 @@
         },
         "docs/development/sandbox-image-workflow.md": {
           "type": "file",
-          "sha256": "6ff2647a14ba6c8d98a493f633bebafab6dacf46bc8a47706da498dc5742f501",
+          "sha256": "f710a364e226e7770c94bf18aa1bb18c92b00fb90f6770cf71203185340f82a6",
           "executable": false
         },
         "docs/development/skill-exercises.md": {
           "type": "file",
-          "sha256": "a8232ba89a9adaf22414c9cf701d333e3624a8b28ea3648ba04019076d29450e",
+          "sha256": "311d1612b23a644ff53aa1b92ad4fa19a116a609abfde60fb37f7cb5bc4fba2a",
           "executable": false
         },
         "docs/development/source-profile.md": {
           "type": "file",
-          "sha256": "8b1bdaa12e55ffe6d8b39e1c921de2336a804deb54c0f7fac2db35c730ab1341",
+          "sha256": "1ee5210895996b12c4c122e111b6978c7e0b4fd07d79b7e9b87da5583b88be8f",
           "executable": false
         },
         "docs/development/standards-update-workflow.md": {
           "type": "file",
-          "sha256": "f2be5897a8f0b3bc4bd354a948860730261af5b26956692a0bb6d2bbb731a0b9",
+          "sha256": "2ffd494718ff8195595c9ae4468af9220c582b651d48e7a1a62f4c3b48d23c56",
           "executable": false
         },
         "docs/development/typescript-node-stack-check.md": {
@@ -3836,7 +4042,7 @@
         },
         "docs/development/typescript-web-stack-check.md": {
           "type": "file",
-          "sha256": "76a19b7ffe01cafeabb23c36ba623711ebaeecd8206970daa656b8f8133bcdd4",
+          "sha256": "15131d85e06fc2504db63653a6733683c295c8c7aad763a866792bfba7549867",
           "executable": false
         },
         "docs/development/typescript-web-stack-scope-drafter.md": {
@@ -3846,7 +4052,7 @@
         },
         "docs/development/upstream-compatibility.md": {
           "type": "file",
-          "sha256": "1dda2943488d2a5014f8142ce35baa3995cdbec9e083723922cc5d50d15bef4e",
+          "sha256": "f4cb2fd46ac0f663bda62c94bf96df8d7ad36e5d2cdb843435e28bcf06e78e07",
           "executable": false
         },
         "docs/usage/README.md": {
@@ -3856,17 +4062,17 @@
         },
         "docs/usage/adopt-repo-canon.md": {
           "type": "file",
-          "sha256": "1bbe36d5cb0b9f5b7fc46a0b3aea57d9f9356d3191d054fb357da3314e3e7013",
+          "sha256": "9c42218faa50768c2c3e33893c136b6f31aa3353c31dc0db3529cabb64312e12",
           "executable": false
         },
         "docs/usage/create-repository.md": {
           "type": "file",
-          "sha256": "c9f12a386b310b811f666cbd533ca11b7fa5179b9fef4902601a324f15ec3439",
+          "sha256": "2eaf1600e97679368566c53f7f1a2d0d09577ace1608098bad06964b82d45a38",
           "executable": false
         },
         "docs/usage/install-skills.md": {
           "type": "file",
-          "sha256": "ccfd92acb2b1a1694a46a2ebd8262f19103770162adcccff9f087b22443a6b4d",
+          "sha256": "2e044e9b8bf06dfada84669a5866055c380edaad486b6f99e8f794e59ed4b934",
           "executable": false
         },
         "docs/usage/stacks.md": {
@@ -3876,12 +4082,12 @@
         },
         "docs/usage/versioning.md": {
           "type": "file",
-          "sha256": "63f5c66b126c3da3c79ed1c39c8b107ffe50fb3dacfea8dbc84298a6d1fb3880",
+          "sha256": "bab76cf1f6c05a8c56624d06609d906a83f69dae4f3086abbc6c3b8c2fbb3d12",
           "executable": false
         },
         "package.json": {
           "type": "file",
-          "sha256": "8a0a1192c621d3835adac5fd711fd45d116cd871a14bc7e15a517ffc3e021fda",
+          "sha256": "55d741e9ea0b09dc8b9140a832521c90e49f2d959f0f5e360ae650e9d3280df0",
           "executable": false
         }
       }
@@ -3891,6 +4097,14 @@
         "id": "documentation",
         "coverage": "Drafted from the repository tree by `discovery/draft-documentation-scope.mjs`: every file Git keeps under the documentation root `docs`, a new index for each of its directories without one, the development guide, and the domain glossaries and context maps the rules identify. Paths other declarations own are left out, and so is each README.md outside the documentation roots. Link-repair files and move destinations enter when the work needs them.",
         "candidates": [
+          {
+            "path": ".agents/skills/orchestrate/runtime/vendor/postern/README.md",
+            "decision": "exclude",
+            "reason": "A README.md outside the documentation roots, which the documentation check would read as a documentation root's index. If it is a Project README, the `project-readmes` declaration's proposal covers it.",
+            "evidence": [
+              ".agents/skills/orchestrate/runtime/vendor/postern/README.md"
+            ]
+          },
           {
             "path": "GLOSSARY.md",
             "decision": "include",
@@ -4292,6 +4506,14 @@
             ]
           },
           {
+            "path": "docs/adr/0049-show-one-way-changes-as-animatics.md",
+            "decision": "include",
+            "reason": "A file under the documentation root `docs`.",
+            "evidence": [
+              "docs/adr/0049-show-one-way-changes-as-animatics.md"
+            ]
+          },
+          {
             "path": "docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md",
             "decision": "include",
             "reason": "A file under the documentation root `docs`.",
@@ -4313,6 +4535,38 @@
             "reason": "A file under the documentation root `docs`.",
             "evidence": [
               "docs/adr/0052-update-a-non-overlapping-stale-base-within-the-attempt.md"
+            ]
+          },
+          {
+            "path": "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md",
+            "decision": "include",
+            "reason": "A file under the documentation root `docs`.",
+            "evidence": [
+              "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md"
+            ]
+          },
+          {
+            "path": "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md",
+            "decision": "include",
+            "reason": "A file under the documentation root `docs`.",
+            "evidence": [
+              "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md"
+            ]
+          },
+          {
+            "path": "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md",
+            "decision": "include",
+            "reason": "A file under the documentation root `docs`.",
+            "evidence": [
+              "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md"
+            ]
+          },
+          {
+            "path": "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md",
+            "decision": "include",
+            "reason": "A file under the documentation root `docs`.",
+            "evidence": [
+              "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md"
             ]
           },
           {
@@ -4591,9 +4845,9 @@
         "unresolved": [
           "Which of these Markdown files at the repository root are documentation this scope must cover, such as a document to move into a documentation category: `THIRD_PARTY_NOTICES.md` and `authoring-notes.md`? Include each one, with its destination when it moves.",
           "Which of these Markdown files under `.agents` are documentation this scope must cover, such as a document to move into a documentation category: `.agents/skills/create-adopted-repo/CREDITS.md`, `.agents/skills/create-adopted-repo/SKILL.md`, `.agents/skills/create-repository/CREDITS.md`, `.agents/skills/create-repository/SKILL.md`, `.agents/skills/orchestrate/CREDITS.md`, `.agents/skills/orchestrate/SKILL.md`, `.agents/skills/orchestrate/references/close.md`, `.agents/skills/orchestrate/references/intake.md`, `.agents/skills/orchestrate/references/launches.md`, `.agents/skills/orchestrate/references/templates.md`, `.agents/skills/retro/CREDITS.md`, and `.agents/skills/retro/SKILL.md`? Include each one, with its destination when it moves.",
-          "Which of these Markdown files under `discovery` are documentation this scope must cover, such as a document to move into a documentation category: `discovery/comments.md`, `discovery/documentation.md`, `discovery/factory-workflow.md`, `discovery/github-repository-configuration.md`, `discovery/project-readmes.md`, `discovery/typescript-astro-stack.md`, `discovery/typescript-node-stack.md`, and `discovery/typescript-vite-stack.md`? Include each one, with its destination when it moves.",
-          "Which of these Markdown files under `guidance` are documentation this scope must cover, such as a document to move into a documentation category: `guidance/comments.md`, `guidance/documentation.md`, `guidance/factory-sandbox-image.md`, `guidance/factory-workflow.md`, `guidance/git-attributes.md`, `guidance/github-repository-configuration.md`, `guidance/project-agent-guidance.md`, `guidance/project-readmes.md`, `guidance/repository-license.md`, `guidance/repository-readme.md`, `guidance/typescript-astro-stack.md`, `guidance/typescript-node-stack.md`, and `guidance/typescript-vite-stack.md`? Include each one, with its destination when it moves.",
-          "Which of these Markdown files under `rules` are documentation this scope must cover, such as a document to move into a documentation category: `rules/comments.md`, `rules/documentation.md`, `rules/factory-sandbox-image.md`, `rules/factory-workflow.md`, `rules/git-attributes.md`, `rules/github-repository-configuration.md`, `rules/project-agent-guidance.md`, `rules/project-readmes.md`, `rules/repository-license.md`, `rules/repository-readme.md`, `rules/typescript-node-stack.md`, and `rules/typescript-web-stacks.md`? Include each one, with its destination when it moves.",
+          "Which of these Markdown files under `discovery` are documentation this scope must cover, such as a document to move into a documentation category: `discovery/comments.md`, `discovery/documentation.md`, `discovery/factory-workflow.md`, `discovery/github-repository-configuration.md`, `discovery/planning.md`, `discovery/project-readmes.md`, `discovery/typescript-astro-stack.md`, `discovery/typescript-node-stack.md`, and `discovery/typescript-vite-stack.md`? Include each one, with its destination when it moves.",
+          "Which of these Markdown files under `guidance` are documentation this scope must cover, such as a document to move into a documentation category: `guidance/comments.md`, `guidance/documentation.md`, `guidance/factory-sandbox-image.md`, `guidance/factory-workflow.md`, `guidance/git-attributes.md`, `guidance/github-repository-configuration.md`, `guidance/planning.md`, `guidance/project-agent-guidance.md`, `guidance/project-readmes.md`, `guidance/repository-license.md`, `guidance/repository-readme.md`, `guidance/typescript-astro-stack.md`, `guidance/typescript-node-stack.md`, and `guidance/typescript-vite-stack.md`? Include each one, with its destination when it moves.",
+          "Which of these Markdown files under `rules` are documentation this scope must cover, such as a document to move into a documentation category: `rules/comments.md`, `rules/documentation.md`, `rules/factory-sandbox-image.md`, `rules/factory-workflow.md`, `rules/git-attributes.md`, `rules/github-repository-configuration.md`, `rules/planning.md`, `rules/project-agent-guidance.md`, `rules/project-readmes.md`, `rules/repository-license.md`, `rules/repository-readme.md`, `rules/typescript-node-stack.md`, and `rules/typescript-web-stacks.md`? Include each one, with its destination when it moves.",
           "Which of these Markdown files under `scripts` are documentation this scope must cover, such as a document to move into a documentation category: `scripts/support/repository-standards/SKILL.md`? Include each one, with its destination when it moves.",
           "Which of these Markdown files under `vendor` are documentation this scope must cover, such as a document to move into a documentation category: `vendor/mattpocock-skills/skills/engineering/code-review/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/codebase-design/DEEPENING.md`, `vendor/mattpocock-skills/skills/engineering/codebase-design/DESIGN-IT-TWICE.md`, `vendor/mattpocock-skills/skills/engineering/codebase-design/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/diagnosing-bugs/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/domain-modeling/ADR-FORMAT.md`, `vendor/mattpocock-skills/skills/engineering/domain-modeling/GLOSSARY-FORMAT.md`, `vendor/mattpocock-skills/skills/engineering/domain-modeling/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/grill-with-docs/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/implement/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/improve-codebase-architecture/HTML-REPORT.md`, `vendor/mattpocock-skills/skills/engineering/improve-codebase-architecture/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/pr/CREDITS.md`, `vendor/mattpocock-skills/skills/engineering/pr/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/prototype/LOGIC.md`, `vendor/mattpocock-skills/skills/engineering/prototype/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/prototype/UI.md`, `vendor/mattpocock-skills/skills/engineering/research/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills/domain.md`, `vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills/issue-tracker-github.md`, `vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills/issue-tracker-gitlab.md`, `vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md`, `vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills/triage-labels.md`, `vendor/mattpocock-skills/skills/engineering/tdd/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/tdd/mocking.md`, `vendor/mattpocock-skills/skills/engineering/tdd/tests.md`, `vendor/mattpocock-skills/skills/engineering/to-spec/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/to-tickets/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/triage/AGENT-BRIEF.md`, `vendor/mattpocock-skills/skills/engineering/triage/OUT-OF-SCOPE.md`, `vendor/mattpocock-skills/skills/engineering/triage/SKILL.md`, `vendor/mattpocock-skills/skills/engineering/wayfinder/SKILL.md`, `vendor/mattpocock-skills/skills/productivity/grilling/SKILL.md`, `vendor/mattpocock-skills/skills/productivity/writing-for-agents/SKILL-MECHANICS.md`, and `vendor/mattpocock-skills/skills/productivity/writing-for-agents/SKILL.md`? Include each one, with its destination when it moves."
         ]
@@ -4669,7 +4923,13 @@
       {
         "id": "github-repository-configuration",
         "source": "discovery/github-repository-configuration.md",
-        "sha256": "05f27e38f22870239eac4f15f63d9ff758c87ff3c8c5098dc7b8cd66a5685616",
+        "sha256": "c76ba654f007222e7c7e0ad555ed0ce214ed7ff55bd4647e585b541d071b8e59",
+        "executable": false
+      },
+      {
+        "id": "planning",
+        "source": "discovery/planning.md",
+        "sha256": "f44726e7df16c52e3ac784ca0a85f2450b7ae8c76f6bfc0a2e50f57316918395",
         "executable": false
       },
       {
@@ -4709,24 +4969,44 @@
           "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
           "executable": false
         },
+        ".agents/skills/babysit/BRANCH-UPDATE.md": {
+          "type": "file",
+          "sha256": "6eb015d7fe21064f9d0f7c0bd76320a1e5491cfe9ba32235becc1110a2a6f7e7",
+          "executable": false
+        },
+        ".agents/skills/babysit/COMMANDS.md": {
+          "type": "file",
+          "sha256": "0665f50627b5ab34873585cbd82a6820d11b1dbc583c4d21b4821a2003b9caa7",
+          "executable": false
+        },
         ".agents/skills/babysit/CREDITS.md": {
           "type": "file",
-          "sha256": "407cbf3f51699040bf0006e3c9722a8a2b9a867bedf52f60c2d734db5103d09e",
+          "sha256": "13654c5f668303db13fe0033c83a5b2f89e36f41be5c873474edbc9864cdcd75",
           "executable": false
         },
         ".agents/skills/babysit/SKILL.md": {
           "type": "file",
-          "sha256": "eacf6fe48d52cb49562e9302e822f13b95694793766d40fb767fca9052e38fe8",
+          "sha256": "9af4aefd39cd6f2ce33a66d3b4a73ed8cbc75b3a6f185e29bdca4eb43edc66bf",
           "executable": false
         },
         ".agents/skills/babysit/body-links.mjs": {
           "type": "file",
-          "sha256": "01c984d07a0e1395daa6a111634f8a222b498c5dcb75ce20969699a0f0f7641e",
+          "sha256": "a0acd2f5cc97aa493c2b4865c81495efc17c990c3b7acd158b5e90493893849f",
+          "executable": false
+        },
+        ".agents/skills/babysit/branch-update.mjs": {
+          "type": "file",
+          "sha256": "720f2a881930486f0efb62943a95f1342fc4cd3e6f067a54f05509d6070289b9",
+          "executable": false
+        },
+        ".agents/skills/babysit/declared-deletions.mjs": {
+          "type": "file",
+          "sha256": "c0b5c230441317839e29ca37d3c54be449cc2c996f08343d600bc91c65d330fc",
           "executable": false
         },
         ".agents/skills/babysit/merge.mjs": {
           "type": "file",
-          "sha256": "6bc63ad548d5360554280b1e31c7c1e746a630e7ef68c29831f1b1a0fe6ca540",
+          "sha256": "6bb74430ad8357e87fadb3a80868b63ff6e4cc849ed6f0d95b4f79b9cee38d2a",
           "executable": false
         },
         ".agents/skills/babysit/owner-gates.mjs": {
@@ -4736,7 +5016,7 @@
         },
         ".agents/skills/babysit/platform.mjs": {
           "type": "file",
-          "sha256": "dc7f37a59b6ce753871a4423a9e2a9e00d577cc15024f4203c0764f87d97dc34",
+          "sha256": "f9d741bf37b346919502584cd1be2cdfcbd8e7b6a84cab860b8d66eec123d8a0",
           "executable": false
         },
         ".agents/skills/babysit/pull-request-reviewer.mjs": {
@@ -4746,17 +5026,17 @@
         },
         ".agents/skills/babysit/request.mjs": {
           "type": "file",
-          "sha256": "859748cea839f995d20f31886818f7ca5176f916fd992bb9b3d5a9afa94e9535",
+          "sha256": "fb2ce884f5e57a7d8097b0ccd0afb35874f765aabb39883e3a45ee8859e83662",
           "executable": false
         },
         ".agents/skills/babysit/required-checks.mjs": {
           "type": "file",
-          "sha256": "bde82ec3b4520fe625bb61401436dce526fe8e04914baf5ffbe4aa6ddd914bf1",
+          "sha256": "c6575e5f752ed254d5fe8912c817db52ab71e74e284eb27c0c7566891af98db3",
           "executable": false
         },
         ".agents/skills/babysit/review-outcome.mjs": {
           "type": "file",
-          "sha256": "a3213bb3983f56a1df1b498157105cfd591b4e6a4afbcf9d47b6bf2429feceba",
+          "sha256": "e6c8895b261ce779ab0e3cceb439d7fe289561e00ce5dd9000b2d23ecd71b845",
           "executable": false
         },
         ".agents/skills/babysit/review-policy.mjs": {
@@ -4769,24 +5049,119 @@
           "sha256": "1bb1964291f043d5eea4f54247bfaa12f05201458ef5a1fdac38ded3efde3564",
           "executable": false
         },
+        ".agents/skills/babysit/runtime-module.mjs": {
+          "type": "file",
+          "sha256": "0592ebc0a71ec14e31e94a8d77ac9a19725ba37ae6ca967a8a7d593c32304b81",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/LICENSE": {
+          "type": "file",
+          "sha256": "c5bc99cbf0340755fec02d57c955e76b591ce83e5b4cb323a54038f4cd4152b4",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/module-digests.json": {
+          "type": "file",
+          "sha256": "5ede1a46cbd108df4ba1c5c814e30acc274e428d8ba111b10f1cc01bcabd4abc",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/operations/lib/canonical-labels.mjs": {
+          "type": "file",
+          "sha256": "5cbff3cc62b3276823d787d269a4eaf5e9649920f54bb6d73dfffcc713b5147d",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/operations/lib/rendered-markdown.mjs": {
+          "type": "file",
+          "sha256": "15436c60a94db2886ffc2e4d64bee0d5a94428f1f96bdb33096e1a58888a6808",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/scripts/issue-contract-sources.mjs": {
+          "type": "file",
+          "sha256": "75edba9b1ac66854ddd7775694c7f604c71dd90efa7e15838e6cb986015703ae",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/scripts/issue-contract-store.mjs": {
+          "type": "file",
+          "sha256": "e1c54676a05fb4dbce2ab2116088d2fcbf60ec7c8f4d5fb0b33c6af8df41ee34",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/marked/LICENSE": {
+          "type": "file",
+          "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/marked/README.md": {
+          "type": "file",
+          "sha256": "c1f9e95c649e297b482a842c72814efa04b0277f1a3a3c181e637d949b5bedc7",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/marked/marked.esm.mjs": {
+          "type": "file",
+          "sha256": "2e70fea3ee49f98ab67ee395e5af51cc6bee4fafed15910da9ccb7f650df8014",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/parse5/LICENSE.entities": {
+          "type": "file",
+          "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/parse5/LICENSE.parse5": {
+          "type": "file",
+          "sha256": "8c535800331e1e4439835555b3f9edc7fe9dee2fab0d8bbbd5a982e8b8343d4d",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/parse5/README.md": {
+          "type": "file",
+          "sha256": "bb5904a74bace3cfbcf0f7f817f2a3f808a21f4d60c1b1b118e1464d6d096855",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/parse5/parse5.esm.mjs": {
+          "type": "file",
+          "sha256": "bdf861eb0bce411afe5fcc312c770c3fe18dac9b5296771d40217d52a6ae7a93",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/postern/LICENSE": {
+          "type": "file",
+          "sha256": "a4b5f0efcfeb828c1b344150f3c93af8031174df6147219e00b6a0bd995db6ef",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/postern/README.md": {
+          "type": "file",
+          "sha256": "08844d40cc709ee193871cefb2d92aed29c26f3e08654458ff6621f9b2715fe8",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/postern/postern.mjs": {
+          "type": "file",
+          "sha256": "5203c7e825a065c33aaa02ea4b6dbe776704ccd55b220aee75eb82427a8b83d5",
+          "executable": false
+        },
+        ".agents/skills/babysit/runtime/vendor/repo-canon/validate-issue-contract.mjs": {
+          "type": "file",
+          "sha256": "c33440ffd19132c725ae6b36dcadb2129192b3e96c815b3ed758449fdb11ad12",
+          "executable": false
+        },
+        ".agents/skills/babysit/trusted-result-account.mjs": {
+          "type": "file",
+          "sha256": "f42855a89729e726810a4b5ea63ae3cf3d4cd7f036a110cef62457830291dfaa",
+          "executable": false
+        },
         ".agents/skills/babysit/trusted-review-config.mjs": {
           "type": "file",
-          "sha256": "0ac7daa9f12cc8d646849e7f550730d83ecbda2beac6106ee4545f756a04705e",
+          "sha256": "d3c679da0700bcd6a648aef7daa3f0afa576eebc3518b28b871de15fa7d45fd6",
           "executable": false
         },
         ".agents/skills/babysit/wait.mjs": {
           "type": "file",
-          "sha256": "c4aa0514411a924001d9c4d28f242256db8d3d61e3ff543bf79fd542a7697681",
+          "sha256": "d49820e016334413a2c5057170e3835081b9c117889305cec34efce49beaf0d4",
           "executable": false
         },
         ".agents/skills/code-review/CREDITS.md": {
           "type": "file",
-          "sha256": "34b37f6a6bf25894a3f87ec1bbaf332f2947dcc3d88488fdd3c275a531c1d244",
+          "sha256": "6efa88d810375630daf437cbb50adf66072582979feda10823408b966316afc8",
           "executable": false
         },
         ".agents/skills/code-review/SKILL.md": {
           "type": "file",
-          "sha256": "77eae9f8d2bd383c1decfd8aab8b902e2b258915a60b4f86755610e8c91e8a2c",
+          "sha256": "26b4f295a12a23706a420606312204dc0071fa5092fb33d36a1bc460a6105619",
           "executable": false
         },
         ".agents/skills/code-review/agents/openai.yaml": {
@@ -4796,12 +5171,12 @@
         },
         ".agents/skills/code-review/ownership-facts.mjs": {
           "type": "file",
-          "sha256": "906fdcf6301db6188c79c550d9f2e43c704a9bdda0bcb9eb67d5e1f5ea353b1f",
+          "sha256": "e5f19cb4be6fd10c2a42a330314ba257517e3826e01b23b556dbbd1ea28c24f2",
           "executable": false
         },
         ".agents/skills/codebase-design/CREDITS.md": {
           "type": "file",
-          "sha256": "8b96c332a632287d74a45715680b1683da910e2e219bd15a7af4fd375161190e",
+          "sha256": "6c09ad321018bb993987510c6b607136fc20f5ba609a665eca3eeb55274af01b",
           "executable": false
         },
         ".agents/skills/codebase-design/DEEPENING.md": {
@@ -4814,9 +5189,14 @@
           "sha256": "52b52e75655a27aea59c6966b410bac82448968ad46ef1ebb9f07c274e3ae010",
           "executable": false
         },
+        ".agents/skills/codebase-design/OWNERSHIP.md": {
+          "type": "file",
+          "sha256": "81a00b64ee61be8896efb63b15fd2f2c2eb84e74fb671579ed48628ffb628c5a",
+          "executable": false
+        },
         ".agents/skills/codebase-design/SKILL.md": {
           "type": "file",
-          "sha256": "b44990fe0a3e4c2c911908c95602deb85032b24293295092d241688820e71c94",
+          "sha256": "e65eda7e952966a580b9782dea7dd6ca2ca56686fd23cb6cd77e42ee4d46188b",
           "executable": false
         },
         ".agents/skills/codebase-design/agents/openai.yaml": {
@@ -4846,7 +5226,7 @@
         },
         ".agents/skills/create-repository/SKILL.md": {
           "type": "file",
-          "sha256": "f4a4e596c273bf785991d2e1f19e1b7d1bc9b3e5eb1887256820bba775421cbc",
+          "sha256": "0f506c004ca1894cbf4feb4dd7eb1d90263981dd62d122fbb447f3008d54ac37",
           "executable": false
         },
         ".agents/skills/create-repository/agents/openai.yaml": {
@@ -4906,17 +5286,17 @@
         },
         ".agents/skills/factory/SKILL.md": {
           "type": "file",
-          "sha256": "8631c2e2c100b6e2bb842a7c70cc2990b55e7c1982a1e92e4df9c423615ffbb9",
+          "sha256": "36a259bf4f0641136ef5827fc2d7af265e5fa724aec7f9c3c1c1116de603145b",
           "executable": false
         },
         ".agents/skills/grill-with-docs/CREDITS.md": {
           "type": "file",
-          "sha256": "5beab341239f89a8e49b9e82f0b39856c4d3cd2d3d5cd9ea136bd25d4e6574b0",
+          "sha256": "9486c9bce7561b800608267d917ada2b0f089587c05ada0ef1d6b0932417ff01",
           "executable": false
         },
         ".agents/skills/grill-with-docs/SKILL.md": {
           "type": "file",
-          "sha256": "4e2d5978170c5cf499ce063a7ea4fea657779268f7677681fb575862613ce866",
+          "sha256": "6ffaac4eac73c1971445d7641700ff18c10b92b55cd5219436220578dba35502",
           "executable": false
         },
         ".agents/skills/grill-with-docs/agents/openai.yaml": {
@@ -4926,12 +5306,12 @@
         },
         ".agents/skills/grilling/CREDITS.md": {
           "type": "file",
-          "sha256": "fe3846dbb144a20a941c89b2d81282ff15b41b82c7bb4848fa12f99e26024e84",
+          "sha256": "31deed33ed92d87478385a0fa7c2f869079de73d242188411535de6010feca03",
           "executable": false
         },
         ".agents/skills/grilling/SKILL.md": {
           "type": "file",
-          "sha256": "760732f8269c80cda86d4ec977bcb99564e7728924b07a19ce94d7e43cd940e7",
+          "sha256": "b08b6832147c8e5e0f423819f10a2e6b9e36df55b9ee13a327519da40fa62149",
           "executable": false
         },
         ".agents/skills/grilling/agents/openai.yaml": {
@@ -4941,12 +5321,17 @@
         },
         ".agents/skills/implement/CREDITS.md": {
           "type": "file",
-          "sha256": "b6b3df15545ee616281f80b2fde9c8eb96354491059ba13e23bf13c8373958fb",
+          "sha256": "b63dbcff4bd7d283c8111cfc7a998f64fa8e7abb7a29aadcf8e590b0d8853f95",
+          "executable": false
+        },
+        ".agents/skills/implement/DELEGATION.md": {
+          "type": "file",
+          "sha256": "230579d37f50fa94be61b8104147dc99861da5980382b421ad734b9485488fbb",
           "executable": false
         },
         ".agents/skills/implement/SKILL.md": {
           "type": "file",
-          "sha256": "4d10c26aa5c87054db9eb6abca3471a7babf4e3561ea2c16f67ed22d0d106be5",
+          "sha256": "81e2e46c693983c5fc68ea5b83791b6ee9b184690eac3d4fc2cb817915f281d7",
           "executable": false
         },
         ".agents/skills/implement/agents/openai.yaml": {
@@ -4966,7 +5351,7 @@
         },
         ".agents/skills/improve-codebase-architecture/SKILL.md": {
           "type": "file",
-          "sha256": "05178cd78133cd251d1051bc699ea7f8c38aed31f8cf24d584d7f2320d3823c5",
+          "sha256": "27960b042ec6548294aaee78f073007130f25947f15761945dfd068d379ce657",
           "executable": false
         },
         ".agents/skills/improve-codebase-architecture/agents/openai.yaml": {
@@ -4981,7 +5366,7 @@
         },
         ".agents/skills/orchestrate/SKILL.md": {
           "type": "file",
-          "sha256": "78e245d281aafa14523dc679587029b48c0a5420086bd0797f0d4bc45c008c40",
+          "sha256": "8038cab1110765086447ea29e9642494c636ec71dce441bca14ee813e473ed0f",
           "executable": false
         },
         ".agents/skills/orchestrate/agents/openai.yaml": {
@@ -4989,34 +5374,64 @@
           "sha256": "8fa9f8f0710336e9e9a32915436647c3f5c3bfa9a2acdbdcaf613daba800bf6c",
           "executable": false
         },
-        ".agents/skills/orchestrate/records.mjs": {
-          "type": "file",
-          "sha256": "f26b39bddb9c402d5171a6db93837415925d8c7daf8e872a3dceef1c9f5b9fcc",
-          "executable": false
-        },
         ".agents/skills/orchestrate/references/close.md": {
           "type": "file",
-          "sha256": "a5d68a45af1889ce477992051b38bd8225fb95e635b99aa633aadcfa6e11bb13",
+          "sha256": "6298697a256ec12db8bbe858c88d8de19cb309339855d247a083c739d4396eb6",
           "executable": false
         },
         ".agents/skills/orchestrate/references/intake.md": {
           "type": "file",
-          "sha256": "d094539764263d8990e84c7f449d71c7bcc3818906eca9a9a2925d50c8e0b646",
+          "sha256": "b8d0ecae14b2b05c8d15879ad10ad00b5c81616a2c57247bec4ca0cad209a2f8",
           "executable": false
         },
         ".agents/skills/orchestrate/references/launches.md": {
           "type": "file",
-          "sha256": "aaa3c2c63efdc434311bdbe46cc15d7fabaf214c9ee5f26d84e350c6e085b34c",
+          "sha256": "b26e0c23c9bdb7145d700a116331d6ca0d122ed10f9d54aa512a98efea19b687",
           "executable": false
         },
         ".agents/skills/orchestrate/references/templates.md": {
           "type": "file",
-          "sha256": "1aedce98f736c766b46571eb494ccd3bc903349ea67f3be74155c0faa46889d1",
+          "sha256": "fb8751568a46872081c695583df090e118433c01f3b3849982fbf071408cfd87",
           "executable": false
         },
-        ".agents/skills/orchestrate/wait.mjs": {
+        ".agents/skills/orchestrate/runtime/.agents/skills/babysit/platform.mjs": {
           "type": "file",
-          "sha256": "2aa8c17afb85c3309e13e46a65c34a2ca76bb091dc199adcde0765cbd151bae9",
+          "sha256": "717dbee6d68d0ea33b33b0dc69edc8eda507cfc28a501c73f18580979a69615e",
+          "executable": false
+        },
+        ".agents/skills/orchestrate/runtime/LICENSE": {
+          "type": "file",
+          "sha256": "c5bc99cbf0340755fec02d57c955e76b591ce83e5b4cb323a54038f4cd4152b4",
+          "executable": false
+        },
+        ".agents/skills/orchestrate/runtime/module-digests.json": {
+          "type": "file",
+          "sha256": "851b54c1735e87fea152a8f61d3e5a17e01275618f1849df49aefc9ca55a796d",
+          "executable": false
+        },
+        ".agents/skills/orchestrate/runtime/runtime-module.mjs": {
+          "type": "file",
+          "sha256": "c66dea599656c62cd49b295b588cf9b845f1f914e70a9fb50077e91906008cbe",
+          "executable": false
+        },
+        ".agents/skills/orchestrate/runtime/vendor/postern/LICENSE": {
+          "type": "file",
+          "sha256": "a4b5f0efcfeb828c1b344150f3c93af8031174df6147219e00b6a0bd995db6ef",
+          "executable": false
+        },
+        ".agents/skills/orchestrate/runtime/vendor/postern/README.md": {
+          "type": "file",
+          "sha256": "08844d40cc709ee193871cefb2d92aed29c26f3e08654458ff6621f9b2715fe8",
+          "executable": false
+        },
+        ".agents/skills/orchestrate/runtime/vendor/postern/postern.mjs": {
+          "type": "file",
+          "sha256": "5203c7e825a065c33aaa02ea4b6dbe776704ccd55b220aee75eb82427a8b83d5",
+          "executable": false
+        },
+        ".agents/skills/orchestrate/workbench.mjs": {
+          "type": "file",
+          "sha256": "083b96ecb7ee52c74ae9be0e95708b101006dcf0861e6c6bb060d07f4da572da",
           "executable": false
         },
         ".agents/skills/pr/CREDITS.md": {
@@ -5059,6 +5474,16 @@
           "sha256": "5af65e43ab41a350436697b81e27b7f848d36782043b73c322bb2c9fa9cc55dc",
           "executable": false
         },
+        ".agents/skills/release/CREDITS.md": {
+          "type": "file",
+          "sha256": "84f85448b6dbe4baeb6ff2761a1069c598dfba5fddab41ece9acd4bab74fab5d",
+          "executable": false
+        },
+        ".agents/skills/release/SKILL.md": {
+          "type": "file",
+          "sha256": "870a3c221bf2a30db0e4589aeef0823e236d58088022d043d67ea1275e0fd788",
+          "executable": false
+        },
         ".agents/skills/repository-standards/SKILL.md": {
           "type": "file",
           "sha256": "4e331d32a27f003027cfbcfce376f49c8e0743142dc6cd653fe7e31052f61450",
@@ -5091,7 +5516,7 @@
         },
         ".agents/skills/retro/SKILL.md": {
           "type": "file",
-          "sha256": "f8f95d6a834449bcb8567b84323b7a0de89d0a7f443a764f061a20bff0d611f4",
+          "sha256": "887bec355f7d3d9c6906a2937bb4b4cbc06b84db90e5e7bfcf83b61b5d0a3e4e",
           "executable": false
         },
         ".agents/skills/review/CREDITS.md": {
@@ -5101,12 +5526,82 @@
         },
         ".agents/skills/review/SKILL.md": {
           "type": "file",
-          "sha256": "a459001f1f52246dc4233c4220a719a7115468df7cdb9c57d19cc188d8e987be",
+          "sha256": "a7f7a0fe1239b3ef425a4336fa3c48cc219b96117fde66337e38e4710389f781",
+          "executable": false
+        },
+        ".agents/skills/review/references/resumption.md": {
+          "type": "file",
+          "sha256": "9459ae384b6bf2c3bb093e8d77fbea7eb8dffea096d0369c25eec35bc1b1da90",
+          "executable": false
+        },
+        ".agents/skills/review/references/self-reported-reruns.md": {
+          "type": "file",
+          "sha256": "ce1fee06e0dd7e1f6b7d2e2940417912450884588ec48081b89338b6ecd042b4",
           "executable": false
         },
         ".agents/skills/review/round.mjs": {
           "type": "file",
-          "sha256": "471a5f3a382cdef765454deda61f2b472ace58244678b5e2ff82a9812e0baddc",
+          "sha256": "44d532fdf6f0b43e64fad321498972f39ebef3c9416f2e90784daee87c0c4200",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/.agents/skills/babysit/owner-gates.mjs": {
+          "type": "file",
+          "sha256": "2d0beceaf2c1a39c52f9dc046240483a2383941fac0e14ec528d9e9d52f344e1",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/.agents/skills/babysit/platform.mjs": {
+          "type": "file",
+          "sha256": "717dbee6d68d0ea33b33b0dc69edc8eda507cfc28a501c73f18580979a69615e",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/.agents/skills/babysit/review-outcome.mjs": {
+          "type": "file",
+          "sha256": "ce49d75d3de2b774a76d61b1ebf73e5b0768139d747bf527b45139616993642c",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/LICENSE": {
+          "type": "file",
+          "sha256": "c5bc99cbf0340755fec02d57c955e76b591ce83e5b4cb323a54038f4cd4152b4",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/module-digests.json": {
+          "type": "file",
+          "sha256": "678e36ee8945a5bc1f8752578a625fab280aa611636310e8566dbb56d84fd51e",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/runtime-module.mjs": {
+          "type": "file",
+          "sha256": "c66dea599656c62cd49b295b588cf9b845f1f914e70a9fb50077e91906008cbe",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/vendor/marked/LICENSE": {
+          "type": "file",
+          "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/vendor/marked/README.md": {
+          "type": "file",
+          "sha256": "c1f9e95c649e297b482a842c72814efa04b0277f1a3a3c181e637d949b5bedc7",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/vendor/marked/marked.esm.mjs": {
+          "type": "file",
+          "sha256": "2e70fea3ee49f98ab67ee395e5af51cc6bee4fafed15910da9ccb7f650df8014",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/vendor/postern/LICENSE": {
+          "type": "file",
+          "sha256": "a4b5f0efcfeb828c1b344150f3c93af8031174df6147219e00b6a0bd995db6ef",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/vendor/postern/README.md": {
+          "type": "file",
+          "sha256": "08844d40cc709ee193871cefb2d92aed29c26f3e08654458ff6621f9b2715fe8",
+          "executable": false
+        },
+        ".agents/skills/review/runtime/vendor/postern/postern.mjs": {
+          "type": "file",
+          "sha256": "5203c7e825a065c33aaa02ea4b6dbe776704ccd55b220aee75eb82427a8b83d5",
           "executable": false
         },
         ".agents/skills/tdd/CREDITS.md": {
@@ -5136,12 +5631,12 @@
         },
         ".agents/skills/to-spec/CREDITS.md": {
           "type": "file",
-          "sha256": "ae7522625cbe55c09ff06187833c882a8b13c448f590957cc0ff707deb3c9fac",
+          "sha256": "44f2b28357c0bd13172cd0ed819e02f96c7646e53437e8d99354ed03abb4600e",
           "executable": false
         },
         ".agents/skills/to-spec/SKILL.md": {
           "type": "file",
-          "sha256": "b1dcebf4e4928e042c2aef15e562c41973769ca90d0be16948586cced1a840dd",
+          "sha256": "628e01b52b43e024b99f96ae4409a73fa9f738c66b283e2fc6b62ee4e9411844",
           "executable": false
         },
         ".agents/skills/to-spec/agents/openai.yaml": {
@@ -5151,12 +5646,12 @@
         },
         ".agents/skills/to-tickets/CREDITS.md": {
           "type": "file",
-          "sha256": "ddb3ec22b0de7c4e071a890fa72e7abc17145c49c48c4bf2724a212c9663e79b",
+          "sha256": "f8dd327ebf11a340da2e07fb916b59a2d11c935e668a915faa3f0aab6ced7390",
           "executable": false
         },
         ".agents/skills/to-tickets/SKILL.md": {
           "type": "file",
-          "sha256": "e07e532190ec55a7749238e0f2b66b48f8e9dd7f315b4f11e3961ad45e052d66",
+          "sha256": "a667748850c2272fad402367f243f211205b63ff3a4f4b9ffdff0e934b093a34",
           "executable": false
         },
         ".agents/skills/to-tickets/agents/openai.yaml": {
@@ -5164,14 +5659,39 @@
           "sha256": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
           "executable": false
         },
+        ".agents/skills/to-tickets/publication.md": {
+          "type": "file",
+          "sha256": "6ecddc6ae1ab161a1ddaec20a1b5923b617cb9c83c315ab8aaf0106a850f49c7",
+          "executable": false
+        },
+        ".agents/skills/to-tickets/special-slices.md": {
+          "type": "file",
+          "sha256": "072ff9159e81a71fad2257f59a8ed71630eafd7768836ff04035906088a30d93",
+          "executable": false
+        },
+        ".agents/skills/triage/ACCEPT.md": {
+          "type": "file",
+          "sha256": "65e8606a63e9bbfb3874bbc74e421f7496ec7cd9d4e381536e6e2c8393b328c5",
+          "executable": false
+        },
         ".agents/skills/triage/AGENT-BRIEF.md": {
           "type": "file",
-          "sha256": "3e3f4fcc784acc1d8de456eda8d39f603ebf7997d6d27284d13c14a0d6398aa1",
+          "sha256": "1a90cb779cdeb952cc17707e2e54a29d43a3d583a251747dc43943f0bdac4180",
           "executable": false
         },
         ".agents/skills/triage/CREDITS.md": {
           "type": "file",
-          "sha256": "2a81c614cc02b8e600ffce05364c486caaaab31684c3cb02ae049782d0fa7709",
+          "sha256": "41d584e62a060225811e5a566745be600c1e73ed80ffb49e50885a44f1d336d6",
+          "executable": false
+        },
+        ".agents/skills/triage/FACTORY.md": {
+          "type": "file",
+          "sha256": "3cde3d06efbdbbe5229afe0ba87205a388010b9f1c78b525af07465d0cabfb10",
+          "executable": false
+        },
+        ".agents/skills/triage/ORCHESTRATING.md": {
+          "type": "file",
+          "sha256": "5f8ee19c8484bb3fdde35d9899cd6665be073a8b97e8828944ec4216c3694f9d",
           "executable": false
         },
         ".agents/skills/triage/OUT-OF-SCOPE.md": {
@@ -5179,9 +5699,14 @@
           "sha256": "1fbf9b432130c6380aa65813b55553cfda150309b27c595e183f8e335b8a190d",
           "executable": false
         },
+        ".agents/skills/triage/REVIEW.md": {
+          "type": "file",
+          "sha256": "38f36db47cc7104b6966910c121f7401f177d018fa6f043cb96cdc1b7cf56103",
+          "executable": false
+        },
         ".agents/skills/triage/SKILL.md": {
           "type": "file",
-          "sha256": "8c4e192ee30957283a3b5453c290023c4c0dcc98ef9aee5dcf0a072260431ba2",
+          "sha256": "717e25621c7f6c43e70e30889e2a45e0385a334a5e931a4ea056a1fc51614a6d",
           "executable": false
         },
         ".agents/skills/triage/agents/openai.yaml": {
@@ -5191,7 +5716,117 @@
         },
         ".agents/skills/triage/ready.mjs": {
           "type": "file",
-          "sha256": "884a09c9dd9381c88e1a53c505171aa0eaa42f87b77e7f5730711616b289cdb9",
+          "sha256": "6b623e024be3403766665581cd0bd068866d5e5cde01d771f027ac1282ba6c46",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/.agents/skills/babysit/platform.mjs": {
+          "type": "file",
+          "sha256": "717dbee6d68d0ea33b33b0dc69edc8eda507cfc28a501c73f18580979a69615e",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/.agents/skills/babysit/required-checks.mjs": {
+          "type": "file",
+          "sha256": "c6575e5f752ed254d5fe8912c817db52ab71e74e284eb27c0c7566891af98db3",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/.agents/skills/babysit/trusted-result-account.mjs": {
+          "type": "file",
+          "sha256": "f42855a89729e726810a4b5ea63ae3cf3d4cd7f036a110cef62457830291dfaa",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/LICENSE": {
+          "type": "file",
+          "sha256": "c5bc99cbf0340755fec02d57c955e76b591ce83e5b4cb323a54038f4cd4152b4",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/module-digests.json": {
+          "type": "file",
+          "sha256": "5a8209f8d406044da6aae657ac8d88567796f4ecd61f3db2e47a93ffb298279b",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/operations/lib/canonical-labels.mjs": {
+          "type": "file",
+          "sha256": "5cbff3cc62b3276823d787d269a4eaf5e9649920f54bb6d73dfffcc713b5147d",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/operations/lib/factory-labels.mjs": {
+          "type": "file",
+          "sha256": "5205c0558cab9568a910ad34621eae4d80871a4c2cd994134364b88d56924cec",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/operations/lib/rendered-markdown.mjs": {
+          "type": "file",
+          "sha256": "15436c60a94db2886ffc2e4d64bee0d5a94428f1f96bdb33096e1a58888a6808",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/runtime-module.mjs": {
+          "type": "file",
+          "sha256": "c66dea599656c62cd49b295b588cf9b845f1f914e70a9fb50077e91906008cbe",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/scripts/issue-contract-sources.mjs": {
+          "type": "file",
+          "sha256": "75edba9b1ac66854ddd7775694c7f604c71dd90efa7e15838e6cb986015703ae",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/scripts/issue-contract-store.mjs": {
+          "type": "file",
+          "sha256": "c10b8f9ca2464b0bb9b7671fb9664a9e2f12499aa1347bd2acff3c3f7601c37c",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/marked/LICENSE": {
+          "type": "file",
+          "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/marked/README.md": {
+          "type": "file",
+          "sha256": "c1f9e95c649e297b482a842c72814efa04b0277f1a3a3c181e637d949b5bedc7",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/marked/marked.esm.mjs": {
+          "type": "file",
+          "sha256": "2e70fea3ee49f98ab67ee395e5af51cc6bee4fafed15910da9ccb7f650df8014",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/parse5/LICENSE.entities": {
+          "type": "file",
+          "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/parse5/LICENSE.parse5": {
+          "type": "file",
+          "sha256": "8c535800331e1e4439835555b3f9edc7fe9dee2fab0d8bbbd5a982e8b8343d4d",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/parse5/README.md": {
+          "type": "file",
+          "sha256": "bb5904a74bace3cfbcf0f7f817f2a3f808a21f4d60c1b1b118e1464d6d096855",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/parse5/parse5.esm.mjs": {
+          "type": "file",
+          "sha256": "bdf861eb0bce411afe5fcc312c770c3fe18dac9b5296771d40217d52a6ae7a93",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/postern/LICENSE": {
+          "type": "file",
+          "sha256": "a4b5f0efcfeb828c1b344150f3c93af8031174df6147219e00b6a0bd995db6ef",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/postern/README.md": {
+          "type": "file",
+          "sha256": "08844d40cc709ee193871cefb2d92aed29c26f3e08654458ff6621f9b2715fe8",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/postern/postern.mjs": {
+          "type": "file",
+          "sha256": "5203c7e825a065c33aaa02ea4b6dbe776704ccd55b220aee75eb82427a8b83d5",
+          "executable": false
+        },
+        ".agents/skills/triage/runtime/vendor/repo-canon/validate-issue-contract.mjs": {
+          "type": "file",
+          "sha256": "8491687313c2269be58f4a8f6bf2ec69f88ae42c38af9007d7720b91082329c6",
           "executable": false
         },
         ".agents/skills/wayfinder/CREDITS.md": {
@@ -5211,17 +5846,17 @@
         },
         ".agents/skills/writing-for-agents/CREDITS.md": {
           "type": "file",
-          "sha256": "1653c6d6471ab2a5f674c8f4813c81d7bd2325c069db8d21b3442c01b67f43b3",
+          "sha256": "49176b65d59f01ca7da9c7c31d9fbe283859b5c7d5ea8507a6cdfc8d39f0bb67",
           "executable": false
         },
         ".agents/skills/writing-for-agents/SKILL-MECHANICS.md": {
           "type": "file",
-          "sha256": "c768e6307c7c10728c401c213f2c4ba71c542127eeb7ad2956aabd15a0fa0059",
+          "sha256": "97e350a3dbcf06bfe958fdf0764369ff373761a8b5c3056dbd10b6478ecee51d",
           "executable": false
         },
         ".agents/skills/writing-for-agents/SKILL.md": {
           "type": "file",
-          "sha256": "1fc09f935cc73c873ee164d400517a182c5c51b187716758993aaf3b66fc09af",
+          "sha256": "5d01eb3faec9a4d076bd2efb2128079b066ff4242b8822f38380244678d34e4f",
           "executable": false
         },
         ".agents/skills/writing-for-agents/agents/openai.yaml": {
@@ -5248,6 +5883,10 @@
         ".claude/skills/domain-modeling": {
           "type": "symlink",
           "target": "../../.agents/skills/domain-modeling"
+        },
+        ".claude/skills/factory": {
+          "type": "symlink",
+          "target": "../../.agents/skills/factory"
         },
         ".claude/skills/grill-with-docs": {
           "type": "symlink",
@@ -5365,22 +6004,22 @@
         },
         ".github/scripts/validate.mjs": {
           "type": "file",
-          "sha256": "ba298cfed877e125c274808a16aa33d3ab8939a7a96c6a8a50acb366a34d4a56",
+          "sha256": "f5b9338289af784eab46acf2cb47c9836ea59e6c832713e038af4c271cab6cd8",
           "executable": false
         },
         ".github/workflows/ci.yml": {
           "type": "file",
-          "sha256": "35c7c562fdc9a5bad333b1969115470a6dc6236b13e7a7a9d4c59feac2c8de1f",
+          "sha256": "70f71957dc5b83383756f6c73d56f32cde4c43eb68c5e2567e266b8635758b76",
           "executable": false
         },
         ".github/workflows/issue-contracts.yml": {
           "type": "file",
-          "sha256": "12259993d462dc9e0f7915a4142b68ab16dcbef0b70e8de2b47d2a650d42ae8a",
+          "sha256": "d7633de46b96cb7c8086c881a0be67d523e1134caa14420e2025afe2f8820931",
           "executable": false
         },
         ".github/workflows/pr-metadata.yml": {
           "type": "file",
-          "sha256": "4b39ef848f5aaf887d0fa2f4e154534b247318fe8b81b413baca2a58b0122dc1",
+          "sha256": "fb3629bf7df1ecb16607247e75287a148cbe54f72944ad5f71f1e2f38a887791",
           "executable": false
         },
         ".github/workflows/read-set.yml": {
@@ -5390,12 +6029,12 @@
         },
         ".github/workflows/sandbox-image.yml": {
           "type": "file",
-          "sha256": "0078387a573507d5c8b97adb5d53c5fd13e33fd2c640ab8870c06bf02c5dff69",
+          "sha256": "12513400538ae82e383def28fd757a231fb71e0467433cac24fdabd0d6e79038",
           "executable": false
         },
         ".github/workflows/standards-update.yml": {
           "type": "file",
-          "sha256": "0a83bd932b528b37f817acfeae56cfc35728a95ecd373e868bc8dceecfbb1226",
+          "sha256": "41aaca436dda1e7c63d69cbb649dfc8d2956a0ab34e736cdb473c1b4b7e48af5",
           "executable": false
         },
         ".gitignore": {
@@ -5405,7 +6044,7 @@
         },
         ".oxlintrc.json": {
           "type": "file",
-          "sha256": "7e18bb48f17f2f3591c524ffb720d0924244865f41bbf87cef727f5f2bdf80f9",
+          "sha256": "582fbeff10afc6c7203c87c7dbda5a83dfb02500262c7dc4faa6acd26d3c6226",
           "executable": false
         },
         ".prettierignore": {
@@ -5415,27 +6054,27 @@
         },
         ".scriptorium/Dockerfile": {
           "type": "file",
-          "sha256": "57e7390d1d2369419485b85b88a2080db9c5f9d74509d6d81b2c999923fbf01d",
+          "sha256": "76a04e95dd78e510e6356e2f1bde287e9eb6aa0a25b00b43b518a39f1f1897f5",
           "executable": false
         },
         ".scriptorium/config.json": {
           "type": "file",
-          "sha256": "5229d7eb8c3077471691aae4ed0a1fba8ac6910553d67754cfcfdd2e4c1293c8",
+          "sha256": "8754cf4cda0209ecaf1ea221525c5b0383dd8a9bbc2b538fc85c72fae8c9b0de",
           "executable": false
         },
         "AGENTS.md": {
           "type": "file",
-          "sha256": "5ca7e2b78cedb385fe2e06b9c1bb46fc5204f66399b38c46f1dc4ed2f9ded32d",
+          "sha256": "669fcd901c5bd1048e5dfe179c30348ef60642bac9053e8c425a78d91f44f235",
           "executable": false
         },
         "CONTRIBUTING.md": {
           "type": "file",
-          "sha256": "1827dc79bef54fc21abec1a44adde1946683e1299de82809a20718d9f0641156",
+          "sha256": "7bc23221191218cde1682a4b259bfb86bbe1625d68f2331aa5a12c7b783bc38c",
           "executable": false
         },
         "GLOSSARY.md": {
           "type": "file",
-          "sha256": "7eaf959114d9046e62badeeec0032ef4862042efb6d5a7197c2eeb395fbeb92d",
+          "sha256": "1c1e51dbfc7049f0fd6f34d0e35405ed2586bd3581b70718a6966f4fd05e0ea3",
           "executable": false
         },
         "LICENSE": {
@@ -5445,17 +6084,17 @@
         },
         "README.md": {
           "type": "file",
-          "sha256": "3c72c402cdd213fae6470099b27567f0346d4ad047b2e45a40f58b073fd64419",
+          "sha256": "72a1b82d5ea461f8653b71f3d901ddb956b59f0cf45d88f829f3da6bc42477f9",
           "executable": false
         },
         "THIRD_PARTY_NOTICES.md": {
           "type": "file",
-          "sha256": "dc308d61e55d9bcaa436ef3c21ea4563835a1bdc6b05f4e331b69e9e43a171f4",
+          "sha256": "30089e22b0c081dac6e29146cf19f74550183be58bca3ab73e7c6bbc3c453ce3",
           "executable": false
         },
         "authoring-notes.md": {
           "type": "file",
-          "sha256": "e4f77fa59a2eb31f1ac8d8c4fae1ac2e4d60ce16085a9e78053354f326355577",
+          "sha256": "06e77f7e4f7126d2729104ea10f836316f7454ee391a1216bdef98e5558ffbc4",
           "executable": false
         },
         "discovery/comments.md": {
@@ -5495,7 +6134,12 @@
         },
         "discovery/github-repository-configuration.md": {
           "type": "file",
-          "sha256": "05f27e38f22870239eac4f15f63d9ff758c87ff3c8c5098dc7b8cd66a5685616",
+          "sha256": "c76ba654f007222e7c7e0ad555ed0ce214ed7ff55bd4647e585b541d071b8e59",
+          "executable": false
+        },
+        "discovery/planning.md": {
+          "type": "file",
+          "sha256": "f44726e7df16c52e3ac784ca0a85f2450b7ae8c76f6bfc0a2e50f57316918395",
           "executable": false
         },
         "discovery/project-readmes.md": {
@@ -5545,7 +6189,7 @@
         },
         "docs/adr/0005-require-an-open-ended-minimum-cli-version.md": {
           "type": "file",
-          "sha256": "4507317fd22c85a380a16aa84823947904a42cadc12ab393a4b95431320a5708",
+          "sha256": "8812e75949afdee60f1c423ad53d37f91ac7375f75b6fc2a2e94668c41a4c7da",
           "executable": false
         },
         "docs/adr/0006-keep-point-in-time-records-with-their-event.md": {
@@ -5660,17 +6304,17 @@
         },
         "docs/adr/0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md": {
           "type": "file",
-          "sha256": "6e87fe388198fc43cf8bc88871e2d306264af48b4739319ed2a6b794fc7d0606",
+          "sha256": "3f1a620f9ac9737e79c19e12a461cfc4fcb28e100fad89b996cb33cee7d512f2",
           "executable": false
         },
         "docs/adr/0029-make-the-validators-posted-result-the-only-contract-decision.md": {
           "type": "file",
-          "sha256": "6272043d16ba7d0fdebf60f51dc179d6c2618a223578393eaab79f89b469ecbf",
+          "sha256": "cfa7b808f2eb9286b6b6b46efc3b87573680ad3039e7b90f5942f7959fb34779",
           "executable": false
         },
         "docs/adr/0030-let-factory-triage-accept-its-own-brief.md": {
           "type": "file",
-          "sha256": "61f78db8cef7b84d5b8bb14ea8eb29fc9eff0985c6a9a4d1bfbe279615e71f8d",
+          "sha256": "7836ce3726d46a422ddd4a1a9676044311cf29532103a63d6119333957e6454d",
           "executable": false
         },
         "docs/adr/0031-name-labels-by-family.md": {
@@ -5690,12 +6334,12 @@
         },
         "docs/adr/0034-choose-where-checks-run-at-adoption.md": {
           "type": "file",
-          "sha256": "9126a2d811c59618490a0570756bfc8fe5e9c0d63cd6f5c465a3dd43375e99fd",
+          "sha256": "30e37e915b0c8fe4920540d8e8301cef5bc3982f440f0d60c2d4857edb082858",
           "executable": false
         },
         "docs/adr/0035-keep-the-implementation-contract-in-the-issue-body.md": {
           "type": "file",
-          "sha256": "6809451156200f236ccc99a01de258cd78b2a7860e88dfbe15cd72b2042dd3c4",
+          "sha256": "0896b6505a620e333a511107a4e0829bc7a4dafe8947e49ad486b5f221c317ff",
           "executable": false
         },
         "docs/adr/0036-launch-hand-stages-with-identifiers-only.md": {
@@ -5720,17 +6364,17 @@
         },
         "docs/adr/0040-watch-instead-of-launching.md": {
           "type": "file",
-          "sha256": "8fa01aaae3a2422712300c707d477da658ffd6d10911b208c2a974832a3a592d",
+          "sha256": "60592902863facfb29450f9ac4d0b2443988a98f781a55385f52a69f31012e25",
           "executable": false
         },
         "docs/adr/0041-answer-in-the-owners-place-except-reserved-decisions.md": {
           "type": "file",
-          "sha256": "d22bf568f7f21fba71749390106841675f1ec1408c5ad3d32ab5c27f1879a36a",
+          "sha256": "8064d64db3f92815baeed2cee39db6de80dbd8a53e8401516c950065a4180895",
           "executable": false
         },
         "docs/adr/0042-keep-agent-guidance-a-stable-map.md": {
           "type": "file",
-          "sha256": "612925371bcf06a17693e3da52def2f09474d3414dd056b5d54f69ce1997c880",
+          "sha256": "6c5fe8e800fb3321bf53bce1774c6bcb89af2c86f589702f24a0562d3498cb78",
           "executable": false
         },
         "docs/adr/0043-keep-the-contribution-guide-for-contributors.md": {
@@ -5750,7 +6394,7 @@
         },
         "docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md": {
           "type": "file",
-          "sha256": "940c4e251f7393f21b83cdade574588eb9eb6c5ed34cd4cb98b5b235fe2b8193",
+          "sha256": "2d21972b10063a91b283fbb32b251bf2a06ec46f2d15fbc9ccfc6c0da8871cc4",
           "executable": false
         },
         "docs/adr/0047-read-nothing-scriptorium-owns.md": {
@@ -5760,7 +6404,12 @@
         },
         "docs/adr/0048-budget-the-computed-read-set.md": {
           "type": "file",
-          "sha256": "7fe9a278fc19415afd19099e7e45e360f2bff4f8854e7966e10804ad9f71d1a1",
+          "sha256": "2a9440eeb53c90d649fa93a5cbae8ef3aaef2825beed3e8800df125730dbba3a",
+          "executable": false
+        },
+        "docs/adr/0049-show-one-way-changes-as-animatics.md": {
+          "type": "file",
+          "sha256": "2c334cdca0a13eda26fec1afac60879da00e81a87c7dbf656caf50ae67b379eb",
           "executable": false
         },
         "docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md": {
@@ -5778,9 +6427,29 @@
           "sha256": "f7625f8c78d8c957a4821b0b2c69b9bd9a97bd0a5c1b5466280fb6821d84283e",
           "executable": false
         },
+        "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md": {
+          "type": "file",
+          "sha256": "76cd2f960e488f8bac23c1b6732cf61f90b8fe4fe773e1682d535b4035d87f7e",
+          "executable": false
+        },
+        "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md": {
+          "type": "file",
+          "sha256": "c19020d21deb3b1415aa2e96cbe936339b27203c2c60f0b0a36c26fff5b8b0af",
+          "executable": false
+        },
+        "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md": {
+          "type": "file",
+          "sha256": "53bdeb3aa95ec0fc9b73569e8d6cd36985cac6953458ce9eb3a666db77738738",
+          "executable": false
+        },
+        "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md": {
+          "type": "file",
+          "sha256": "1053f63fd61e010495dd97b3e9caa23d752b9e55908d6c179e2ce98410a83976",
+          "executable": false
+        },
         "docs/adr/README.md": {
           "type": "file",
-          "sha256": "e19a4a8b28a2646f234f69b85ce3cdb62e8c10e6d7aab0b19bcaf09944497779",
+          "sha256": "0de47b9cc900a1e64c355f6337821e3ec5cd1a3a908d36feb9e78deb78733feb",
           "executable": false
         },
         "docs/agents/README.md": {
@@ -5795,7 +6464,7 @@
         },
         "docs/agents/issue-tracker.md": {
           "type": "file",
-          "sha256": "5b850cbe40cf2f4493c87b559a8c1f7aadaac000dcccae55409307d0ff9df57c",
+          "sha256": "330905b26bf0cb4b63561241831cc360c69c6ef358ee0570460446151306345c",
           "executable": false
         },
         "docs/agents/project.md": {
@@ -5805,27 +6474,27 @@
         },
         "docs/agents/triage-labels.md": {
           "type": "file",
-          "sha256": "6dcd641788dcf3fba088e082d2ced46fb0731befb071f3c3a572a7e9f8257998",
+          "sha256": "97f7592e861ab22b48fc613b244da1aabf9fca3a4b253037483d02a3933932a0",
           "executable": false
         },
         "docs/development/README.md": {
           "type": "file",
-          "sha256": "8b3568d6c62bb1cd5e24791b533e62d0d617779d5ebeb293b3ec323cd336d8a6",
+          "sha256": "87e361bc2407365bc01bd8d60d6c2a7b5ed9c4bd449ca816f10b41603a1f870a",
           "executable": false
         },
         "docs/development/adoption-compatibility.md": {
           "type": "file",
-          "sha256": "ab2d379aa7f0ec66afaea9d7b7f3b1015c6e5a3e486fe88b2ef8bcf261fc4c0b",
+          "sha256": "1237aa9fa4fc75c6d15306c222b9c71cc2f9fe7b8e88158a00e291899d2ff377",
           "executable": false
         },
         "docs/development/authoring-and-publication.md": {
           "type": "file",
-          "sha256": "a3e07db2187534ae1f33978511cb6e5adfb04ababf488c8c81973fca33a848d9",
+          "sha256": "1f4a8d39e10956a6a79dccd327548d5697329e573934a992dce265828e1d5451",
           "executable": false
         },
         "docs/development/babysit-merge.md": {
           "type": "file",
-          "sha256": "ada4253c4a576a8acd3e1388bf23073eeda6e6c4ec548349f84e21a2cfb9499b",
+          "sha256": "7294446a6ed1fd6c10b8ea9dbae0437f7e3f67fd51d5a077b66ff8a19d8a5960",
           "executable": false
         },
         "docs/development/documentation-check.md": {
@@ -5845,27 +6514,27 @@
         },
         "docs/development/github-pr-integration-setup.md": {
           "type": "file",
-          "sha256": "dd2535bc43fa6fd99bade2a9dd098f65e0f653ffdeb9a960ff42dfae0d5ff29e",
+          "sha256": "422d625ff75a6d7830f40ebc71b03f314f04b6abd59b67df2bfcd9ed20feda46",
           "executable": false
         },
         "docs/development/issue-contract-v2.md": {
           "type": "file",
-          "sha256": "2cd523df87ed13eed6d57cdcffb296bcd60389a0391575f21372b8e1f1dd4117",
+          "sha256": "e1f07343a26d65fbaa804d58d15784ab2b318891b17449c9f353976ab03734b3",
           "executable": false
         },
         "docs/development/issue-contract-validation.md": {
           "type": "file",
-          "sha256": "f45f995d6f1ac03e5faf93c6801129abeb2d775b16462d541b9739a0c96514b5",
+          "sha256": "fd146806439a90ee95e9c9a0515b733c937a60eabc9cba0573226509ed56a05d",
           "executable": false
         },
         "docs/development/pr-metadata-validation.md": {
           "type": "file",
-          "sha256": "04cc958cf2e6b119700eea0e82c73a8bd3b9ea9c89c7069899d7568c69bde16b",
+          "sha256": "38cb0394f2cb7750407c9e94b75e39a840d6bd9e7ae3eecfb417534d1f5fee46",
           "executable": false
         },
         "docs/development/release.md": {
           "type": "file",
-          "sha256": "724d039aa643babb972f6f22df6323d818ab06482bfbb7c41adab82006976a39",
+          "sha256": "e1066ae8f73caa2cde0f59d593e0eea835327515c953062a981f70bd55baad90",
           "executable": false
         },
         "docs/development/repository-readme-check.md": {
@@ -5875,22 +6544,22 @@
         },
         "docs/development/sandbox-image-workflow.md": {
           "type": "file",
-          "sha256": "6ff2647a14ba6c8d98a493f633bebafab6dacf46bc8a47706da498dc5742f501",
+          "sha256": "f710a364e226e7770c94bf18aa1bb18c92b00fb90f6770cf71203185340f82a6",
           "executable": false
         },
         "docs/development/skill-exercises.md": {
           "type": "file",
-          "sha256": "a8232ba89a9adaf22414c9cf701d333e3624a8b28ea3648ba04019076d29450e",
+          "sha256": "311d1612b23a644ff53aa1b92ad4fa19a116a609abfde60fb37f7cb5bc4fba2a",
           "executable": false
         },
         "docs/development/source-profile.md": {
           "type": "file",
-          "sha256": "8b1bdaa12e55ffe6d8b39e1c921de2336a804deb54c0f7fac2db35c730ab1341",
+          "sha256": "1ee5210895996b12c4c122e111b6978c7e0b4fd07d79b7e9b87da5583b88be8f",
           "executable": false
         },
         "docs/development/standards-update-workflow.md": {
           "type": "file",
-          "sha256": "f2be5897a8f0b3bc4bd354a948860730261af5b26956692a0bb6d2bbb731a0b9",
+          "sha256": "2ffd494718ff8195595c9ae4468af9220c582b651d48e7a1a62f4c3b48d23c56",
           "executable": false
         },
         "docs/development/typescript-node-stack-check.md": {
@@ -5905,7 +6574,7 @@
         },
         "docs/development/typescript-web-stack-check.md": {
           "type": "file",
-          "sha256": "76a19b7ffe01cafeabb23c36ba623711ebaeecd8206970daa656b8f8133bcdd4",
+          "sha256": "15131d85e06fc2504db63653a6733683c295c8c7aad763a866792bfba7549867",
           "executable": false
         },
         "docs/development/typescript-web-stack-scope-drafter.md": {
@@ -5915,7 +6584,7 @@
         },
         "docs/development/upstream-compatibility.md": {
           "type": "file",
-          "sha256": "1dda2943488d2a5014f8142ce35baa3995cdbec9e083723922cc5d50d15bef4e",
+          "sha256": "f4cb2fd46ac0f663bda62c94bf96df8d7ad36e5d2cdb843435e28bcf06e78e07",
           "executable": false
         },
         "docs/usage/README.md": {
@@ -5925,17 +6594,17 @@
         },
         "docs/usage/adopt-repo-canon.md": {
           "type": "file",
-          "sha256": "1bbe36d5cb0b9f5b7fc46a0b3aea57d9f9356d3191d054fb357da3314e3e7013",
+          "sha256": "9c42218faa50768c2c3e33893c136b6f31aa3353c31dc0db3529cabb64312e12",
           "executable": false
         },
         "docs/usage/create-repository.md": {
           "type": "file",
-          "sha256": "c9f12a386b310b811f666cbd533ca11b7fa5179b9fef4902601a324f15ec3439",
+          "sha256": "2eaf1600e97679368566c53f7f1a2d0d09577ace1608098bad06964b82d45a38",
           "executable": false
         },
         "docs/usage/install-skills.md": {
           "type": "file",
-          "sha256": "ccfd92acb2b1a1694a46a2ebd8262f19103770162adcccff9f087b22443a6b4d",
+          "sha256": "2e044e9b8bf06dfada84669a5866055c380edaad486b6f99e8f794e59ed4b934",
           "executable": false
         },
         "docs/usage/stacks.md": {
@@ -5945,7 +6614,7 @@
         },
         "docs/usage/versioning.md": {
           "type": "file",
-          "sha256": "63f5c66b126c3da3c79ed1c39c8b107ffe50fb3dacfea8dbc84298a6d1fb3880",
+          "sha256": "bab76cf1f6c05a8c56624d06609d906a83f69dae4f3086abbc6c3b8c2fbb3d12",
           "executable": false
         },
         "guidance/comments.md": {
@@ -5965,7 +6634,7 @@
         },
         "guidance/factory-workflow.md": {
           "type": "file",
-          "sha256": "546662dd80f9c9ff9f0aa3a05fe61ac0f40d618bdd1ff9099b09eee0d7daeeab",
+          "sha256": "6df8f8593dcd2e4c46907830e5296b0baa2f7963e54c265716b82a98f874fc9d",
           "executable": false
         },
         "guidance/git-attributes.md": {
@@ -5975,7 +6644,12 @@
         },
         "guidance/github-repository-configuration.md": {
           "type": "file",
-          "sha256": "19330827ead5220227bcb1fb73640533d811060110e996c4e2bc1c87fec9df70",
+          "sha256": "38b82e6261405304a8fedf97e56dfb3abe5865f67039b4990d2dfc71e98a3241",
+          "executable": false
+        },
+        "guidance/planning.md": {
+          "type": "file",
+          "sha256": "7594ff661119b4c18d86e37ff57c999d0e23a55a96e49a7eeb0bf0b3fc4b2242",
           "executable": false
         },
         "guidance/project-agent-guidance.md": {
@@ -6010,7 +6684,7 @@
         },
         "guidance/typescript-vite-stack.md": {
           "type": "file",
-          "sha256": "ec868a03d2b2589e56e55fd7e3b2075bba4827abd99b25232c6163ba9bf034e2",
+          "sha256": "bdfbb9c42dd0a84b4a191e5fb5d654ab89303bd24ba7a6ecf11dc7aada732017",
           "executable": false
         },
         "operations/check-documentation.mjs": {
@@ -6060,7 +6734,7 @@
         },
         "operations/lib/canonical-labels.mjs": {
           "type": "file",
-          "sha256": "811395a0625754735c2b2e9533d335f769d7610d24fb9dcf19ff0c95a8facf6a",
+          "sha256": "5cbff3cc62b3276823d787d269a4eaf5e9649920f54bb6d73dfffcc713b5147d",
           "executable": false
         },
         "operations/lib/documentation-model.mjs": {
@@ -6090,7 +6764,7 @@
         },
         "operations/lib/rendered-markdown.mjs": {
           "type": "file",
-          "sha256": "b89f24c60f8ad3ad1ed45590629e87661337931e858b84acfac5296a057430c2",
+          "sha256": "e2293bc0757571ce74767abff2d2274fac67beac199ff32bef0842e58b8ffbd3",
           "executable": false
         },
         "operations/lib/stack-check.mjs": {
@@ -6115,7 +6789,7 @@
         },
         "operations/lib/typescript-web-stack.mjs": {
           "type": "file",
-          "sha256": "704b1b949dc40f4df0013fec2a5d80dc78160981cd49ea9feaea054c442a535e",
+          "sha256": "7765966b61dbec973b8cdb647d06671678f5fc31fa6a590703e2d250a16672c8",
           "executable": false
         },
         "operations/probe-github-labels.mjs": {
@@ -6135,12 +6809,12 @@
         },
         "operations/setup-github-pr-integration.mjs": {
           "type": "file",
-          "sha256": "249dfcc007e0da27d80557b264a77a122861cb11a6483017fc534a8544253748",
+          "sha256": "2dc0f04bd11ed4c1c88f0e9869cd252e46bdec568a7e6001437002e1d5f2abe0",
           "executable": false
         },
         "package.json": {
           "type": "file",
-          "sha256": "8a0a1192c621d3835adac5fd711fd45d116cd871a14bc7e15a517ffc3e021fda",
+          "sha256": "55d741e9ea0b09dc8b9140a832521c90e49f2d959f0f5e360ae650e9d3280df0",
           "executable": false
         },
         "pnpm-lock.yaml": {
@@ -6150,7 +6824,7 @@
         },
         "rules/comments.md": {
           "type": "file",
-          "sha256": "19a6d3185bd274deeaf1ef0c5ba377964e16f97164aba4254472b3982179de83",
+          "sha256": "34315810e6df2f1b9d4b60d22ecc65144d7ccf7bdfe767ea1555135df518ffe0",
           "executable": false
         },
         "rules/documentation.md": {
@@ -6160,27 +6834,32 @@
         },
         "rules/factory-sandbox-image.md": {
           "type": "file",
-          "sha256": "ed5d998c9d473e90b967654af9a479a7e5af25de39bfee6dcc0dbcc4bde46c5d",
+          "sha256": "1ae98cc4905fb486c71e10f4da049c200ea5b12a112ac462bb8dcbeda26e6cb1",
           "executable": false
         },
         "rules/factory-workflow.md": {
           "type": "file",
-          "sha256": "dd9a9c19f309d966a7190a8042f7aeef928d53e3933e468013c3f94d25a465d6",
+          "sha256": "517129efd0c3111d463adeb8037adbb4726e3281cb5fb1d4a540e86bc7cbe286",
           "executable": false
         },
         "rules/git-attributes.md": {
           "type": "file",
-          "sha256": "ca689445fb224cba1205cdb52ff2b9c6c64fbdd6c68c7c5886331063ca73bb4e",
+          "sha256": "7f6c4abe63a0f2eba738f093a6d90a7302b7c7849dffadc0daf54b3c0a9599e5",
           "executable": false
         },
         "rules/github-repository-configuration.md": {
           "type": "file",
-          "sha256": "47f60c92801dc4f7e745a831764ede4efcac42a7069796635f0bf0d989dfd022",
+          "sha256": "6279eea66b6222a27f3d3e09a8a5b34875247d814338b89f3f48e47134b8e23e",
+          "executable": false
+        },
+        "rules/planning.md": {
+          "type": "file",
+          "sha256": "0e0041e779b5b7700500a07014cac1baa4529650761c348b822c7aa871d3b19d",
           "executable": false
         },
         "rules/project-agent-guidance.md": {
           "type": "file",
-          "sha256": "d28524380c291296b805f43440d09b437bc60edd390068bfbf552cdb8b982a25",
+          "sha256": "78aedd689f3d336705aa89b1e40c305c14c4eff714e51de8aac10a3a9a3547bb",
           "executable": false
         },
         "rules/project-readmes.md": {
@@ -6208,54 +6887,64 @@
           "sha256": "ef7f2b9a05d59cb8dda6ca41e58a4b09c841f117f592c678473c83894fc0910f",
           "executable": false
         },
+        "scripts/babysit-runtime.mjs": {
+          "type": "file",
+          "sha256": "3a2511a686f605d04c5ffe668e29de28be9e8e244e942552a0a771a7c7a7f00e",
+          "executable": false
+        },
         "scripts/create-engineering-skill-fixtures.mjs": {
           "type": "file",
-          "sha256": "a7becc09e7644b4319c00d9a0394ecc7ec73dcc5875782775728297d12ce7d1c",
+          "sha256": "74ae5e748a0b4c1b989a6f3bc0a0a4cfba99a3aced28310faf7b84ce214206a3",
           "executable": false
         },
         "scripts/create-planning-skill-fixtures.mjs": {
           "type": "file",
-          "sha256": "b94d94b5f054ccd4b953ac7128ff916736c2ad9ebff60adc7181a78d6240ce4e",
+          "sha256": "d9d50471bcc37917ed0bae42ecaa3ad0458b6a3320bb16efb0bc0b5f0535ecf0",
           "executable": false
         },
         "scripts/create-productivity-skill-fixtures.mjs": {
           "type": "file",
-          "sha256": "a88340459ceba8e0987a900f5791f8fe5b2c25fa093a6f0be7f9e066b6a9016b",
+          "sha256": "6cef3c76e517df0ab7f610cc1f29fee5d691c2a44bba439aa16a592d98b96f4f",
           "executable": false
         },
         "scripts/issue-contract-cutoff.mjs": {
           "type": "file",
-          "sha256": "66544ba7309a2139ef5d2d55fefa40304b987a3873b779e83b6fe21b9712b13a",
+          "sha256": "15945aa6cfdf75ed724987641bc32bf44fcef11b5577c0e4eedf4a42c832882f",
+          "executable": false
+        },
+        "scripts/issue-contract-source-inventory.mjs": {
+          "type": "file",
+          "sha256": "092c762874c07d17a437f33207781522fd542f0574cf7d7372bdb56c712af4c5",
           "executable": false
         },
         "scripts/issue-contract-sources.mjs": {
           "type": "file",
-          "sha256": "c42a91c91491bb74a6053aa290f73aba67a4768b6048a0d056b1c22c523473fd",
+          "sha256": "75edba9b1ac66854ddd7775694c7f604c71dd90efa7e15838e6cb986015703ae",
           "executable": false
         },
         "scripts/issue-contract-store.mjs": {
           "type": "file",
-          "sha256": "1e15c9b40cfcbfcbd2186e7ec3d080bbf2fa10e576bcd8ee43a01b5adb1fb49e",
+          "sha256": "c10b8f9ca2464b0bb9b7671fb9664a9e2f12499aa1347bd2acff3c3f7601c37c",
           "executable": false
         },
         "scripts/owned-skill-reads.mjs": {
           "type": "file",
-          "sha256": "3da61ecd516a685cf87e67ab9086aba027496c5c161f71cce58732a1708566c5",
+          "sha256": "aa23e986feb89e8e7dd9ad73c0be7972e36b49e44251d9a1f8c16c4f5df1c561",
           "executable": false
         },
         "scripts/read-set.mjs": {
           "type": "file",
-          "sha256": "49fa52f14c0de7fa5aa0b7ea600197ffb0ce80d006d90dc23a29227321e30204",
+          "sha256": "b58ce1a199a26319e8ca8e8c5421a3e37c48224c1b2ff41bd7b7b7134f5e7bf8",
           "executable": false
         },
         "scripts/release/adoption-fixture.mjs": {
           "type": "file",
-          "sha256": "1205a877777eb9e12678acedcca6007f3dbf0d638544bad33d31fbf481958c14",
+          "sha256": "43417827a118472d297d41275da4f9fd07747c9bdc601453dadbe938bcde732b",
           "executable": false
         },
         "scripts/release/adoption.mjs": {
           "type": "file",
-          "sha256": "2f8ea4b35e2c90d7b2c042d444965a82279e99160f15ddb7b0cc562182f89ed7",
+          "sha256": "95d1cdbed89fd0c6ef668f8cf59c672e043e17fd997d40f3ebeeb28b52ad89b4",
           "executable": false
         },
         "scripts/release/check-merge.mjs": {
@@ -6290,12 +6979,22 @@
         },
         "scripts/release/update.mjs": {
           "type": "file",
-          "sha256": "1c684a4e104229ed497dfbef24ef95414bc99bd6e73ae105ad9ef1c65cca3967",
+          "sha256": "2c4616dbc69f3e28ef10ba25cf112bc43da9bbe7ec9c9a1fd6ce014a99f1724d",
           "executable": false
         },
         "scripts/release/verify.mjs": {
           "type": "file",
-          "sha256": "9af866820fd628ab3c5ddd4fbe2b34ba463157069d007220586309e76f915eb5",
+          "sha256": "b9da2f3fdbf0c03312d1518c17e0d5a7ab9fa0cd28eebf03cdd3588dfc4e8fba",
+          "executable": false
+        },
+        "scripts/skill-exercise-auth.mjs": {
+          "type": "file",
+          "sha256": "8243563ef0be7ed980b3db4771e4c40ac76836e2435ed3d5de2065a90d2622d7",
+          "executable": false
+        },
+        "scripts/skill-word-exceptions.json": {
+          "type": "file",
+          "sha256": "fd4b8198ba8e490a721c83cf4d9fd854c511013edd1c3e21ec4ff37f563ec7fa",
           "executable": false
         },
         "scripts/standards-declarations.mjs": {
@@ -6305,7 +7004,7 @@
         },
         "scripts/support/fixture-authoring.mjs": {
           "type": "file",
-          "sha256": "e8e0898bae542ae740938ba20eeafe5d57c873a76134e1502d929de730aa21a5",
+          "sha256": "27dee7c88dfe2b682ec962df8f20954b90b2ccda4c054b6c60893c0e847c0181",
           "executable": false
         },
         "scripts/support/fixture-git.mjs": {
@@ -6345,7 +7044,7 @@
         },
         "standards.yaml": {
           "type": "file",
-          "sha256": "b0344d93bf8e6bb3323ff195fc58053f839a18efcbdc63ab76d150d827e5a3e9",
+          "sha256": "02f1673e0105f868e70b9ab3ae7262653bad1942e05c788bc5e58d41fb131636",
           "executable": false
         },
         "test/babysit-arguments.test.mjs": {
@@ -6355,42 +7054,62 @@
         },
         "test/babysit-body-links.test.mjs": {
           "type": "file",
-          "sha256": "b0c71d4b1d80885082b5a244cc1ef81f2724fc267511094d7d6c46fac4f068d1",
+          "sha256": "f90e25d24b110926a0cf744c13e192b4a31f12e3d5a713997d7b2a741bac46ed",
+          "executable": false
+        },
+        "test/babysit-branch-update.test.mjs": {
+          "type": "file",
+          "sha256": "f7addfdc402db56d026c5aa678c1f4e07ac55bc7dce2f93e6dfcf137a6f13b53",
           "executable": false
         },
         "test/babysit-destination.test.mjs": {
           "type": "file",
-          "sha256": "2ab37d5c10c8a3bd25ba230da6ae793f23ca895e0a4fef55b640bd111a902ceb",
+          "sha256": "f187a8b785bf6f07787e62c4f1cd463781c8111e561356a279966dc8f8053eef",
           "executable": false
         },
         "test/babysit-merge.test.mjs": {
           "type": "file",
-          "sha256": "735845b3f3c41e66296c5b0f37fb02da5c0a016952fcd3803c1e0c423d35417a",
+          "sha256": "dbc43a70d8267cc493bb1ff18ea6099ef7bb09953fd7db6d1beda07061e357bf",
           "executable": false
         },
         "test/babysit-request.test.mjs": {
           "type": "file",
-          "sha256": "75dd037ed1020733cc28d9ffdbf1d578a98c10620cf61b2c782c2c36d6eccda4",
+          "sha256": "a9d1d1c9a86b0054aeb4fbe09cc72e3df993971fb4a260579aac157aa5a9c846",
           "executable": false
         },
         "test/babysit-reviewer-config.test.mjs": {
           "type": "file",
-          "sha256": "44702cbc3cae2f9d46cfef348804f6b929cb79c1c34f8dfe4f784db57c898f16",
+          "sha256": "982224056d5629571b510542393a7eb3399fca3e096a47e03900c3b1ecca0281",
+          "executable": false
+        },
+        "test/babysit-runtime.test.mjs": {
+          "type": "file",
+          "sha256": "4ac5a0a3fd4caa035ad6e87bb3e170913c697ef05b588bc292a59196de465f61",
           "executable": false
         },
         "test/babysit-trusted-config.test.mjs": {
           "type": "file",
-          "sha256": "0fc97585ec24c180e7318b0db38a6aadcb20aedbd31cbe86aea487fae290802d",
+          "sha256": "74624026f796b574a0029057d56f5f9647ccd98269a042848c7a64ac4c6a57d3",
           "executable": false
         },
         "test/babysit-wait.test.mjs": {
           "type": "file",
-          "sha256": "6a2d28a7453a6610d356bda40c030537a86f9cf2a8ac2a13be68dda3bfeca0b2",
+          "sha256": "801f42231ca30a6c8ff726e9762483de2031e93cc52850bfb8f82f8de6fd6ce5",
+          "executable": false
+        },
+        "test/check-location-updates.test.mjs": {
+          "type": "file",
+          "sha256": "9e07d4e6111038b2a789b56838aacbdc1dcde92c59bfa445eb7e3067981e4dde",
+          "executable": false
+        },
+        "test/check-locations.test.mjs": {
+          "type": "file",
+          "sha256": "3a07ec9062190a97f0d8a548c92a8de5aef1bc80ebea13e29ad38ec3ff1d6152",
           "executable": false
         },
         "test/child-runner.test.mjs": {
           "type": "file",
-          "sha256": "4e20bfa04aace616fc30f8a51d4d781bfcf129c4041d3cf1cd0f6907bdaa25ac",
+          "sha256": "e287ad1daf7c45da3e2db36ee7bf7cf59887542111f0d23d61c4d11fef82cfeb",
           "executable": false
         },
         "test/documentation-check.test.mjs": {
@@ -6405,12 +7124,12 @@
         },
         "test/documentation-scope-drafter.test.mjs": {
           "type": "file",
-          "sha256": "031dd31bae237adb1c183927e28076273608c58aa458078e3d4eefb27b3f2898",
+          "sha256": "d466c42ee4828b2163e0cde26155c2ec8f28b7ac130b735bcfa2ae57f9c6cf88",
           "executable": false
         },
         "test/engineering-skill-fixtures.test.mjs": {
           "type": "file",
-          "sha256": "7840771d73899740729fbb106af3ce3a30aac8719ed762e491de36b1fa2f47dd",
+          "sha256": "05bfcdddd33eff6545b6bce5e41579d750e58a3315978a9072b40ace0c1802b2",
           "executable": false
         },
         "test/factory-review-policy-check.test.mjs": {
@@ -6420,12 +7139,12 @@
         },
         "test/fixture-builder-provenance.test.mjs": {
           "type": "file",
-          "sha256": "933934bcb31e1f28bc2a771296892188dfe3229c76bb9305c99284a6b871afa0",
+          "sha256": "f51ae4c5c6094ee3abf0448c642d3c7032c71d6d2566de76b52c3e49086e9586",
           "executable": false
         },
         "test/fixture-git.test.mjs": {
           "type": "file",
-          "sha256": "b00fb9606f3d926d50cd8c50c9780118d37197be1159d66d48a8ffa273ebec38",
+          "sha256": "3bf8b590575c6a1bf0966a12afa6b3b1c1191adbdf907a4412bb1ec411ee27ec",
           "executable": false
         },
         "test/fixtures/adoption-record.mjs": {
@@ -6436,6 +7155,11 @@
         "test/fixtures/cli-6-standards-updates.json": {
           "type": "file",
           "sha256": "eaa959f8aa86e69a20066ae6d7c6ccf986742dadcf6fca896f3f06d16746c8af",
+          "executable": false
+        },
+        "test/fixtures/contract-grant-continuity.json": {
+          "type": "file",
+          "sha256": "96e4a602ce421abd6be38521b2c89e36b0cd4df1a385528d17b3a6266baa32f4",
           "executable": false
         },
         "test/fixtures/entry-document-descriptions.json": {
@@ -6455,7 +7179,7 @@
         },
         "test/fixtures/fake-repo-standards-adopt.mjs": {
           "type": "file",
-          "sha256": "bdf240d22a3381d78c5b5bb5939825b809c7a74ecc591defa406bfc3dd61ebed",
+          "sha256": "9fb3acae2803f576f6fdc31c63939c368a446175239ea4f08303eae825bfd523",
           "executable": false
         },
         "test/fixtures/github-operation.mjs": {
@@ -6466,6 +7190,11 @@
         "test/fixtures/github-source.mjs": {
           "type": "file",
           "sha256": "33e9030b7be6bbc3ff28680e4bfeaaf873807be5ad7e20edb4c387b4f3bfc6ab",
+          "executable": false
+        },
+        "test/fixtures/issue-contract-review-attestation.json": {
+          "type": "file",
+          "sha256": "1b2e7d15814798a721c9ed19c61b9aaa5d074f18cf6ec525f269697d4358e767",
           "executable": false
         },
         "test/fixtures/issue-contract-v2.json": {
@@ -6483,6 +7212,11 @@
           "sha256": "0ed0c1db5a412da24a1aa27ab8fc3ed174e0ac2ceac4a86867cdd969d8928457",
           "executable": false
         },
+        "test/fixtures/issue-contract-v4.schema.json": {
+          "type": "file",
+          "sha256": "babe6269ed2bb037f5d9f0abb0be63d2ef50ef87327615b7a22b95c4e0d38c33",
+          "executable": false
+        },
         "test/fixtures/mattpocock-v1.3.1.json": {
           "type": "file",
           "sha256": "92decb3e0fcf83a9bf18cb9379c4403e74608f91094238119fda8aa1385cf6bc",
@@ -6490,7 +7224,7 @@
         },
         "test/fixtures/postern-babysit.mjs": {
           "type": "file",
-          "sha256": "6df226864cd5161e7a7fcc4a1fe61880ce377992ee65340192b036d2d4c9ccdb",
+          "sha256": "412f44f502c499b31ed6f39726b949956679d4188e3255f31d60be7653aaa2fc",
           "executable": false
         },
         "test/fixtures/postern-review-round.mjs": {
@@ -6500,7 +7234,7 @@
         },
         "test/fixtures/postern-setup.mjs": {
           "type": "file",
-          "sha256": "ab54972c1730ada08289919a773c8b03c2cb0e927c2c265048ed2a3049bdd850",
+          "sha256": "a608f9367c877c3e04f4440cc8ae885608b5b2e1c646d90f88d47f86f8417bfb",
           "executable": false
         },
         "test/fixtures/reviewers/codex.json": {
@@ -6530,12 +7264,17 @@
         },
         "test/github-pr-integration-setup.test.mjs": {
           "type": "file",
-          "sha256": "c623547afb359ca38f585eb0559b8bf08d4cb8af42f76a641d91c25231120d3d",
+          "sha256": "7a03482b09a374ae896c9579b2738af8ee97142b3f61982106f1a824e0c7fa25",
           "executable": false
         },
         "test/github-setup-probes.test.mjs": {
           "type": "file",
           "sha256": "be8d3e96440b8140fd2132e9b0eb626130e40a95170dad8363c512b0735380da",
+          "executable": false
+        },
+        "test/helpers/check-locations.mjs": {
+          "type": "file",
+          "sha256": "193af7fb0dff02cadd08ee8f5b39bab67d77f087c3da6d0958feacee71fb2601",
           "executable": false
         },
         "test/helpers/child-progress-reporter.mjs": {
@@ -6545,17 +7284,17 @@
         },
         "test/helpers/child-runner.mjs": {
           "type": "file",
-          "sha256": "0575f36a37b82cb0c25be5b1d74dbbf698267473ea880947c9b6f7daaf70d50f",
+          "sha256": "2ae0332246f7ceecd282d362149b454aaca629f616f80318518c25316fc2aace",
           "executable": false
         },
         "test/helpers/contract-decision.mjs": {
           "type": "file",
-          "sha256": "0a5d458abb23f93c8d992c97122cfc8d52a3fb4dbcd9d40ed4ad52ff58269aa6",
+          "sha256": "2e14f809d1c08ae2a4462493663dab8d031ebc74dfb1ed5a72910f0ee1929175",
           "executable": false
         },
         "test/helpers/contract-world.mjs": {
           "type": "file",
-          "sha256": "7e708dc25d10bec8d8bca1e6efee515da1dd44f514dff6284b0244ecfdfbaf92",
+          "sha256": "ff747642e4d09fa6044f400764c52303012e39ecc6ffc7cd04f7d821222c2eee",
           "executable": false
         },
         "test/helpers/documentation.mjs": {
@@ -6570,27 +7309,27 @@
         },
         "test/helpers/fixture-source.mjs": {
           "type": "file",
-          "sha256": "58b4ca1903fd944cad8b6bf352a581bbeeb0ecb752a6e9ead54e3ee646bbb4b0",
+          "sha256": "3ea5ddba9f1dfeea35ff0c423b119dba43f6f64ac2641664e8f2138fefefdac2",
           "executable": false
         },
         "test/helpers/github-setup.mjs": {
           "type": "file",
-          "sha256": "cab59b775d6d438e623db892c39ca72134b59a05361d07a46ec8336eab7b89aa",
+          "sha256": "0a22ad3191a93e4afaba9a482d6c71f1f0faaf734c0562cfeecd8aa958d5008a",
           "executable": false
         },
         "test/helpers/installed-validator.mjs": {
           "type": "file",
-          "sha256": "5d754936c3dbdaedb47790e168a82ea6665ed5651932d685f2e47bea559f5aee",
+          "sha256": "97c9b6a69efd6729bd62c749c797a843b590d470dd7a6e3c3760aa3e02269e22",
           "executable": false
         },
         "test/helpers/issue-contracts.mjs": {
           "type": "file",
-          "sha256": "633e4731f3a6af02988d648aaca87b0f164ca8d5c46860ce617a0f8d62277536",
+          "sha256": "74c712132509ce37a001fdd2f80173f2de29fda43971784fd8ff736351ae4e75",
           "executable": false
         },
         "test/helpers/operation.mjs": {
           "type": "file",
-          "sha256": "ba96c9397b1797858f583d03737cde86556026d031bcd0c1afdbe86db8c7f575",
+          "sha256": "0b28eaa194ec8adca45a2088eb4983ea12880432314e2deebfcdab084fbe82c2",
           "executable": false
         },
         "test/helpers/stack-yaml.mjs": {
@@ -6598,54 +7337,99 @@
           "sha256": "67da471613dff415e121149961787de4ab8a92f1d396807d528801f48518c0c1",
           "executable": false
         },
+        "test/helpers/temporary-directory-cleanup.mjs": {
+          "type": "file",
+          "sha256": "c9b1731d0af10724d8e7b8c05ebf5c3cce1640d5ef5328c3546d8b8c3843b446",
+          "executable": false
+        },
+        "test/helpers/temporary-directory-guard.mjs": {
+          "type": "file",
+          "sha256": "f2dcddb732d0d46604b4501a84b4d5f13aa643a45601a8805e6bc9dec979ec2b",
+          "executable": false
+        },
+        "test/helpers/temporary-directory.mjs": {
+          "type": "file",
+          "sha256": "6bdad79a61b9c29ee7c84e84620497060be81e90ea06a20a195f1b38d4109470",
+          "executable": false
+        },
         "test/issue-contract-adapter.test.mjs": {
           "type": "file",
-          "sha256": "c085217f19659bdd003bb8659dfc90b854e8f0f43e963b265f74a1ccbd8d7ac6",
+          "sha256": "65590789b3fb1aa533cc23c10a7663c66db633b155e2f406a469f1a7c3d40c5b",
           "executable": false
         },
         "test/issue-contract-body.test.mjs": {
           "type": "file",
-          "sha256": "1f27f2b7e7dd736ddbc56e1760a64015a02a9202329d05d828b213e1d1340ebf",
+          "sha256": "27aea598a551b059cd98b9140498a98b5052e646d94909ad39178c3bcc0618e8",
+          "executable": false
+        },
+        "test/issue-contract-feedback.test.mjs": {
+          "type": "file",
+          "sha256": "f0d32080fea88fe9e984d3c9a055c2b73a8abe1c8fe0d04d52045ac1a37259f9",
+          "executable": false
+        },
+        "test/issue-contract-footprint.test.mjs": {
+          "type": "file",
+          "sha256": "f7bc9ebf37fa0388c9506f98f905184c9aacfbc137c6c5183f4ac546a530f9bf",
           "executable": false
         },
         "test/issue-contract-result.test.mjs": {
           "type": "file",
-          "sha256": "86ec49e301263c08a139ef1fe801550f877bc385f7fa996dce1bb84d09a1a2da",
+          "sha256": "b577beff8f086130ef118e41bc983892a8108e54400dd2396bc306eb4cc615f6",
+          "executable": false
+        },
+        "test/issue-contract-review-attestation.test.mjs": {
+          "type": "file",
+          "sha256": "0ab02879712630bb0cdd1798323e85a0e725720f2a0437b1c95f04891887f2b8",
+          "executable": false
+        },
+        "test/issue-contract-runner.test.mjs": {
+          "type": "file",
+          "sha256": "757cfc45086deffe2944d87d683689d05bf2e7be764324d40fa6200e4e79e8d1",
           "executable": false
         },
         "test/issue-contract-seams.test.mjs": {
           "type": "file",
-          "sha256": "e7de42b4f162dbb0ee10d2ca28405a40a9bef96fac64ad106275b757341c62c4",
+          "sha256": "0723d2ed541f24cd3083d6d3bc44568fd762b8b367983339f135898a7a4d1eda",
+          "executable": false
+        },
+        "test/issue-contract-selection.test.mjs": {
+          "type": "file",
+          "sha256": "8d7560ee85169edd8f5cc0436cf11efb1f72306df50ef183f2c46bb0850b17ac",
+          "executable": false
+        },
+        "test/issue-contract-source-inventory.test.mjs": {
+          "type": "file",
+          "sha256": "6503e93d9baf960eae42be7c9afd3a234ead1cadc53def6dc5c255be1ec5d446",
           "executable": false
         },
         "test/issue-contract-store.test.mjs": {
           "type": "file",
-          "sha256": "4b3d5d241331a9fd79dce12df74cf68d460883872877da1513bb07b288d55954",
+          "sha256": "58e1bfe918175945798157877eb4e7bdeb7fe68c0d0979e3f85029feb52d11a6",
           "executable": false
         },
         "test/issue-contract-triage-readiness.test.mjs": {
           "type": "file",
-          "sha256": "411ebc2f270512d80b451d60c976e2610cf00084a872c503ecb4eb96461c6c5e",
+          "sha256": "0a20e04dae8612074cc7760ffebcb4351a48af9bdfa2c9d8b8914bf9945ae3e7",
           "executable": false
         },
         "test/issue-contracts.test.mjs": {
           "type": "file",
-          "sha256": "925deafe3fdcda1bf0f73fb1a82d7a43afb6d4e70b43977eafc56b9837eaa100",
+          "sha256": "e480782fe6b757ad02996c5f59eb830f2846d65ee92a8d63e931be7b59b7da3f",
           "executable": false
         },
-        "test/orchestrate-wait.test.mjs": {
+        "test/orchestrate-workbench.test.mjs": {
           "type": "file",
-          "sha256": "98b6d1b3e3883e401fa4806c10e997d091921d29297fb4c0de57f11e3b8d1446",
+          "sha256": "f3f271067247c12704a7c728b19f590e3b0a476c24fd2c98f5c8b5c55ea851cb",
           "executable": false
         },
         "test/owned-skill-reads.test.mjs": {
           "type": "file",
-          "sha256": "261a33a297a4c316dd0c021557d4921b9e1475bd6752e1e5c12653f85c24ac7b",
+          "sha256": "ea9c64bafbc750e2086a7cca8b8e6db2e56b2426f7e9f17cd0fb851ca7c41be2",
           "executable": false
         },
         "test/ownership-facts.test.mjs": {
           "type": "file",
-          "sha256": "e0eb6a8f7a5dc3b00ae111fc565ccc9c3765479f718fc23f0233aceec0a7947c",
+          "sha256": "dc90851a260b0d8098c7bd2895860c7cd8bdc2bb896faefe83d310ac13dccd01",
           "executable": false
         },
         "test/pinned-files.test.mjs": {
@@ -6655,27 +7439,27 @@
         },
         "test/planning-shape-rules.test.mjs": {
           "type": "file",
-          "sha256": "40ac3d25c4150bbd6eb985510f5605f21ff87b49d8b5934e19391a3cc648adb0",
+          "sha256": "a02b0cb5b6fa08d4011601a5baa38df5c7aa35b15db9647bdbfda24c792ea269",
           "executable": false
         },
         "test/planning-skill-fixtures.test.mjs": {
           "type": "file",
-          "sha256": "2839edf6998f7d0c452c073f58885318662d1c269da53cac3ae5b6c90214b78c",
+          "sha256": "432c5ac374267b0436ec26b0d2e75e4a8c8af28cee64b7bfe6e5a33956d41b9c",
           "executable": false
         },
         "test/postern-consumers.test.mjs": {
           "type": "file",
-          "sha256": "4e4de9858cbd468e86d0968453efb63ea079c9a75617154f542369dbca6dcc56",
+          "sha256": "6e84dfcb92cfe04e4ad553c72ba0382662620f99bfb029a76a1856bb7517287f",
           "executable": false
         },
         "test/pr-metadata.test.mjs": {
           "type": "file",
-          "sha256": "7cc711b2b4271d960f9c0660712fff8e244f36cb57c1d3e1fb67710da06e6e18",
+          "sha256": "1d2556261b5817b13e11a76d0ff0f7111f90827d1a0e25d35653ce93b267ec5e",
           "executable": false
         },
         "test/productivity-skill-fixtures.test.mjs": {
           "type": "file",
-          "sha256": "1435fa781689a1688aad73533262ad9e3e3cbd1d7936952ade3b587635e2a860",
+          "sha256": "f555e51d90ef7309783a657f7bff0258caf0d9b9db2cb95ee135d541415c5e1e",
           "executable": false
         },
         "test/project-readme-check.test.mjs": {
@@ -6690,12 +7474,12 @@
         },
         "test/read-set.test.mjs": {
           "type": "file",
-          "sha256": "2b0742e4a309fb2d29864d0e28f09502e41043a6a0c0d56a09b3009864bfcad5",
+          "sha256": "6ce198c94a7f8d749bce3ddb692aeebecd8e1c7b9ec24b5b6de14f08fe459b02",
           "executable": false
         },
         "test/release-scripts.test.mjs": {
           "type": "file",
-          "sha256": "f424dba548019f663daa1b3524d1425ed1f77bc77489a647d399b8e6e6a17ef1",
+          "sha256": "c68488fd2ab50d52c3e7abf7478de77cfddf372a2b9724176c34695341c88b43",
           "executable": false
         },
         "test/release-version-agreement.test.mjs": {
@@ -6705,12 +7489,12 @@
         },
         "test/rendered-markdown.test.mjs": {
           "type": "file",
-          "sha256": "84951e9587b75ff801fc57c2a8f80e0a25b1d4e400276b72e598c9f48eadf8c9",
+          "sha256": "767a4ec76da6af5d60cdc6216fd934cae0315f2f0f32a1ff828a9fbdd3a15dc9",
           "executable": false
         },
         "test/repository-conformance.test.mjs": {
           "type": "file",
-          "sha256": "93f2273475f5ab723f41ff65454b95d55db806d9f0291efcf10dd8124ebf7d90",
+          "sha256": "97f0dd181078e7dd186d61ea81b11760f67a9c48137b52cc13511c8a16e39927",
           "executable": false
         },
         "test/repository-license.test.mjs": {
@@ -6730,32 +7514,47 @@
         },
         "test/repository-wide-rules.test.mjs": {
           "type": "file",
-          "sha256": "65870610e8d3d82dc2f67dcbfc3dc8622dc201edc9dd4f624351b12277c1795e",
+          "sha256": "231969630221869fe1b8c38bcefe9a4beb1d9d56e8d67ec0f1c39ccdcf8e95fb",
           "executable": false
         },
         "test/required-checks.test.mjs": {
           "type": "file",
-          "sha256": "085a0405c10407c94ea29494323c03363b6077fbc36389adfbb2946e5f2dc80f",
+          "sha256": "4f057b513f583b6b04009e2f0c509eb4f19f55ccceffba6957e8cd0f39205b9e",
+          "executable": false
+        },
+        "test/review-outcome.test.mjs": {
+          "type": "file",
+          "sha256": "1c9d20899fcb63865b31c48c0d8d4825d8a7e3f838a435c69f5bfdcd33ef1b3e",
           "executable": false
         },
         "test/review-round.test.mjs": {
           "type": "file",
-          "sha256": "76e951f2bf5f4e38114b6d73f88d90e7e82893dc97903e2d6e43f6a2f1f0c54e",
+          "sha256": "3150b93439899120a9c83398e6de18a38ae2fccb7229d9006ff71bd84c4f5fad",
           "executable": false
         },
         "test/sandbox-image-workflow.test.mjs": {
           "type": "file",
-          "sha256": "01198e89389766ba74b7d21d7f3c50636642f4b05385dbd0a26059a4ee1be4d7",
+          "sha256": "86395c6e82819fd29da00ebe116698b327ff5cc17cb54a08f626c1b216c67731",
           "executable": false
         },
         "test/shared-workflows.test.mjs": {
           "type": "file",
-          "sha256": "e0db3590b3346e16fbabd3e7ec6409505a06405fc7296a66906c6f08b6e57cf8",
+          "sha256": "668bfb55862aa89a56a0e0b425b80dc415261d03491b50c93c3a062bb687a08f",
+          "executable": false
+        },
+        "test/skill-exercise-auth.test.mjs": {
+          "type": "file",
+          "sha256": "19a2ed3da9901fa7aae74463290a6dc2310e8549fb2d854122bcb72ba5c35f56",
           "executable": false
         },
         "test/standards-declarations.test.mjs": {
           "type": "file",
-          "sha256": "5fce160d1c86fccab2397575cd848e8006ccbe4c4d52ee4bbac7c3131b95fe03",
+          "sha256": "ca83a62e768749fc9140bbb2316d23f3b646d936be167ceb09c4ffa69c3a1ef6",
+          "executable": false
+        },
+        "test/standards-update-command.test.mjs": {
+          "type": "file",
+          "sha256": "e7a8b2fee766f6db7a1eea97d91467857288ffdcf5c9486be9aecf1ec9a4e8f0",
           "executable": false
         },
         "test/sweep-closed-issue-labels.test.mjs": {
@@ -6763,9 +7562,14 @@
           "sha256": "7807d48e767d13cc8f043589e16fc2537b1ff3505f2b24b0285da84e80eda264",
           "executable": false
         },
+        "test/temporary-directory.test.mjs": {
+          "type": "file",
+          "sha256": "b330929f182815208a6554a4fe4be8bfedc7b82263d6f5836176b29654f4e145",
+          "executable": false
+        },
         "test/triage-ready.test.mjs": {
           "type": "file",
-          "sha256": "1c76c8bd931069435b55c1471621cffc4c95ac7bb800fe13d89f88ef0a2928d7",
+          "sha256": "b792409352a5304537747120b65aa736c12199104f7385caaff2bf8f760280ed",
           "executable": false
         },
         "test/typecheck.test.mjs": {
@@ -6775,7 +7579,7 @@
         },
         "test/typescript-node-stack-check.test.mjs": {
           "type": "file",
-          "sha256": "350426d1d098523bd650c3b4db69820b1150434f0a90b6dc5fd7ce4164df0b8d",
+          "sha256": "ed45079890b96dab0df5f35fc16718a47a3bf831d6e100fb819873dc251dbc53",
           "executable": false
         },
         "test/typescript-node-stack-scope-drafter.test.mjs": {
@@ -6790,32 +7594,37 @@
         },
         "test/typescript-web-stack.test.mjs": {
           "type": "file",
-          "sha256": "b61f3a411502a812b97635ffd174929101dbf8f3a84c7397ef727a7634736e48",
+          "sha256": "41bd2f5609c0f2914955b7d1628986325b0a9d8d687e1a165f1e7f553d090151",
           "executable": false
         },
         "test/upstream-bases.test.mjs": {
           "type": "file",
-          "sha256": "970fcfbc011a562349f5cbee359317658440a1751635b51df9f105e8ee4f68be",
+          "sha256": "c08c4765e4a2fd50b681ccb6e5dbfd5edb3676778f6856142f50b21cdd1ee890",
           "executable": false
         },
         "test/validator-entrypoints.test.mjs": {
           "type": "file",
-          "sha256": "7f1643c74da38f8156c320d55d041e150e52092e4c61f0f28796787763f10239",
+          "sha256": "03978c51d33967fa2b5297856cc16ec83c579a6a4c1547854d6862fcea1e8f01",
           "executable": false
         },
         "test/validator-layout.test.mjs": {
           "type": "file",
-          "sha256": "234ca79fb092437358a8cc0ddacdab487acba0246b8049977c34961e6f4ca780",
+          "sha256": "e2c52a79993a1d1cd0fff69242a6298727a3254d2e03ea2870b645d859a4522f",
+          "executable": false
+        },
+        "test/validator-statuses.test.mjs": {
+          "type": "file",
+          "sha256": "c2a2d6d24c94e908b77a769b13b764ecb8735a15c9924f891fafd1a325ba13c0",
           "executable": false
         },
         "test/validator-tooling.test.mjs": {
           "type": "file",
-          "sha256": "512e725c55d6e1620b946004e6e02a6bf8097fc941a1387a05a31262de29e54f",
+          "sha256": "df579564a7943ca11706ec630c0c0694bf3fd67c7b8ac776712695f9352a6b6e",
           "executable": false
         },
         "test/workbench-profile.test.mjs": {
           "type": "file",
-          "sha256": "490cf3aab40c3a1d43e32c4c0cbf255a4242f06a2a27b1cd8a869da7f4c4a983",
+          "sha256": "57cfd2c0885e8a2f05950599f59ce99bd0dee84925b53aa5b235b7f67c0acb48",
           "executable": false
         },
         "tsconfig.json": {
@@ -6825,7 +7634,7 @@
         },
         "upstream-bases.json": {
           "type": "file",
-          "sha256": "686ede8ab33b67e77b325127331fd734fe2867cb24dd98c6f4f63368bafb8f9e",
+          "sha256": "150c025076d2e43d53640477861cfee76c1e4e581b2c5d59771d86d4e7564842",
           "executable": false
         },
         "vendor/humanlayer-skills/LICENSE": {
@@ -7168,14 +7977,19 @@
           "sha256": "5203c7e825a065c33aaa02ea4b6dbe776704ccd55b220aee75eb82427a8b83d5",
           "executable": false
         },
+        "vendor/repo-canon/sandbox-image.mjs": {
+          "type": "file",
+          "sha256": "2ef774aa355fded98efdaf7882429f0089d05e082b3980d71467614b6cdd9b5c",
+          "executable": false
+        },
         "vendor/repo-canon/validate-issue-contract.mjs": {
           "type": "file",
-          "sha256": "8269294034982636fe70ae352e4066074d27f31f2c25f6062a11f449d342fd8a",
+          "sha256": "4836539f681b57af2631a2b540748fbebdb9f377d96f799b966dd3f2a58e85bf",
           "executable": false
         },
         "vendor/repo-canon/validate.mjs": {
           "type": "file",
-          "sha256": "4e200a90252579cad398b74cbe56e3588f98dcdc36e71de59c38941cfeba986e",
+          "sha256": "297230e994e22c0a5f53fe9ad337ed33e2ab242ce704cca20e05fb8ce776e71f",
           "executable": false
         }
       },
@@ -7230,6 +8044,7 @@
           ".agents/skills/orchestrate",
           ".agents/skills/pr",
           ".agents/skills/prototype",
+          ".agents/skills/release",
           ".agents/skills/repository-standards",
           ".agents/skills/research",
           ".agents/skills/retro",
@@ -7242,9 +8057,13 @@
           ".agents/skills/writing-for-agents"
         ],
         ".agents/skills/babysit": [
+          ".agents/skills/babysit/BRANCH-UPDATE.md",
+          ".agents/skills/babysit/COMMANDS.md",
           ".agents/skills/babysit/CREDITS.md",
           ".agents/skills/babysit/SKILL.md",
           ".agents/skills/babysit/body-links.mjs",
+          ".agents/skills/babysit/branch-update.mjs",
+          ".agents/skills/babysit/declared-deletions.mjs",
           ".agents/skills/babysit/merge.mjs",
           ".agents/skills/babysit/owner-gates.mjs",
           ".agents/skills/babysit/platform.mjs",
@@ -7254,8 +8073,54 @@
           ".agents/skills/babysit/review-outcome.mjs",
           ".agents/skills/babysit/review-policy.mjs",
           ".agents/skills/babysit/reviewer.mjs",
+          ".agents/skills/babysit/runtime",
+          ".agents/skills/babysit/runtime-module.mjs",
+          ".agents/skills/babysit/trusted-result-account.mjs",
           ".agents/skills/babysit/trusted-review-config.mjs",
           ".agents/skills/babysit/wait.mjs"
+        ],
+        ".agents/skills/babysit/runtime": [
+          ".agents/skills/babysit/runtime/LICENSE",
+          ".agents/skills/babysit/runtime/module-digests.json",
+          ".agents/skills/babysit/runtime/operations",
+          ".agents/skills/babysit/runtime/scripts",
+          ".agents/skills/babysit/runtime/vendor"
+        ],
+        ".agents/skills/babysit/runtime/operations": [
+          ".agents/skills/babysit/runtime/operations/lib"
+        ],
+        ".agents/skills/babysit/runtime/operations/lib": [
+          ".agents/skills/babysit/runtime/operations/lib/canonical-labels.mjs",
+          ".agents/skills/babysit/runtime/operations/lib/rendered-markdown.mjs"
+        ],
+        ".agents/skills/babysit/runtime/scripts": [
+          ".agents/skills/babysit/runtime/scripts/issue-contract-sources.mjs",
+          ".agents/skills/babysit/runtime/scripts/issue-contract-store.mjs"
+        ],
+        ".agents/skills/babysit/runtime/vendor": [
+          ".agents/skills/babysit/runtime/vendor/marked",
+          ".agents/skills/babysit/runtime/vendor/parse5",
+          ".agents/skills/babysit/runtime/vendor/postern",
+          ".agents/skills/babysit/runtime/vendor/repo-canon"
+        ],
+        ".agents/skills/babysit/runtime/vendor/marked": [
+          ".agents/skills/babysit/runtime/vendor/marked/LICENSE",
+          ".agents/skills/babysit/runtime/vendor/marked/README.md",
+          ".agents/skills/babysit/runtime/vendor/marked/marked.esm.mjs"
+        ],
+        ".agents/skills/babysit/runtime/vendor/parse5": [
+          ".agents/skills/babysit/runtime/vendor/parse5/LICENSE.entities",
+          ".agents/skills/babysit/runtime/vendor/parse5/LICENSE.parse5",
+          ".agents/skills/babysit/runtime/vendor/parse5/README.md",
+          ".agents/skills/babysit/runtime/vendor/parse5/parse5.esm.mjs"
+        ],
+        ".agents/skills/babysit/runtime/vendor/postern": [
+          ".agents/skills/babysit/runtime/vendor/postern/LICENSE",
+          ".agents/skills/babysit/runtime/vendor/postern/README.md",
+          ".agents/skills/babysit/runtime/vendor/postern/postern.mjs"
+        ],
+        ".agents/skills/babysit/runtime/vendor/repo-canon": [
+          ".agents/skills/babysit/runtime/vendor/repo-canon/validate-issue-contract.mjs"
         ],
         ".agents/skills/code-review": [
           ".agents/skills/code-review/CREDITS.md",
@@ -7270,6 +8135,7 @@
           ".agents/skills/codebase-design/CREDITS.md",
           ".agents/skills/codebase-design/DEEPENING.md",
           ".agents/skills/codebase-design/DESIGN-IT-TWICE.md",
+          ".agents/skills/codebase-design/OWNERSHIP.md",
           ".agents/skills/codebase-design/SKILL.md",
           ".agents/skills/codebase-design/agents"
         ],
@@ -7336,6 +8202,7 @@
         ],
         ".agents/skills/implement": [
           ".agents/skills/implement/CREDITS.md",
+          ".agents/skills/implement/DELEGATION.md",
           ".agents/skills/implement/SKILL.md",
           ".agents/skills/implement/agents"
         ],
@@ -7355,9 +8222,9 @@
           ".agents/skills/orchestrate/CREDITS.md",
           ".agents/skills/orchestrate/SKILL.md",
           ".agents/skills/orchestrate/agents",
-          ".agents/skills/orchestrate/records.mjs",
           ".agents/skills/orchestrate/references",
-          ".agents/skills/orchestrate/wait.mjs"
+          ".agents/skills/orchestrate/runtime",
+          ".agents/skills/orchestrate/workbench.mjs"
         ],
         ".agents/skills/orchestrate/agents": [
           ".agents/skills/orchestrate/agents/openai.yaml"
@@ -7367,6 +8234,30 @@
           ".agents/skills/orchestrate/references/intake.md",
           ".agents/skills/orchestrate/references/launches.md",
           ".agents/skills/orchestrate/references/templates.md"
+        ],
+        ".agents/skills/orchestrate/runtime": [
+          ".agents/skills/orchestrate/runtime/.agents",
+          ".agents/skills/orchestrate/runtime/LICENSE",
+          ".agents/skills/orchestrate/runtime/module-digests.json",
+          ".agents/skills/orchestrate/runtime/runtime-module.mjs",
+          ".agents/skills/orchestrate/runtime/vendor"
+        ],
+        ".agents/skills/orchestrate/runtime/.agents": [
+          ".agents/skills/orchestrate/runtime/.agents/skills"
+        ],
+        ".agents/skills/orchestrate/runtime/.agents/skills": [
+          ".agents/skills/orchestrate/runtime/.agents/skills/babysit"
+        ],
+        ".agents/skills/orchestrate/runtime/.agents/skills/babysit": [
+          ".agents/skills/orchestrate/runtime/.agents/skills/babysit/platform.mjs"
+        ],
+        ".agents/skills/orchestrate/runtime/vendor": [
+          ".agents/skills/orchestrate/runtime/vendor/postern"
+        ],
+        ".agents/skills/orchestrate/runtime/vendor/postern": [
+          ".agents/skills/orchestrate/runtime/vendor/postern/LICENSE",
+          ".agents/skills/orchestrate/runtime/vendor/postern/README.md",
+          ".agents/skills/orchestrate/runtime/vendor/postern/postern.mjs"
         ],
         ".agents/skills/pr": [
           ".agents/skills/pr/CREDITS.md",
@@ -7385,6 +8276,10 @@
         ],
         ".agents/skills/prototype/agents": [
           ".agents/skills/prototype/agents/openai.yaml"
+        ],
+        ".agents/skills/release": [
+          ".agents/skills/release/CREDITS.md",
+          ".agents/skills/release/SKILL.md"
         ],
         ".agents/skills/repository-standards": [
           ".agents/skills/repository-standards/SKILL.md",
@@ -7408,7 +8303,45 @@
         ".agents/skills/review": [
           ".agents/skills/review/CREDITS.md",
           ".agents/skills/review/SKILL.md",
-          ".agents/skills/review/round.mjs"
+          ".agents/skills/review/references",
+          ".agents/skills/review/round.mjs",
+          ".agents/skills/review/runtime"
+        ],
+        ".agents/skills/review/references": [
+          ".agents/skills/review/references/resumption.md",
+          ".agents/skills/review/references/self-reported-reruns.md"
+        ],
+        ".agents/skills/review/runtime": [
+          ".agents/skills/review/runtime/.agents",
+          ".agents/skills/review/runtime/LICENSE",
+          ".agents/skills/review/runtime/module-digests.json",
+          ".agents/skills/review/runtime/runtime-module.mjs",
+          ".agents/skills/review/runtime/vendor"
+        ],
+        ".agents/skills/review/runtime/.agents": [
+          ".agents/skills/review/runtime/.agents/skills"
+        ],
+        ".agents/skills/review/runtime/.agents/skills": [
+          ".agents/skills/review/runtime/.agents/skills/babysit"
+        ],
+        ".agents/skills/review/runtime/.agents/skills/babysit": [
+          ".agents/skills/review/runtime/.agents/skills/babysit/owner-gates.mjs",
+          ".agents/skills/review/runtime/.agents/skills/babysit/platform.mjs",
+          ".agents/skills/review/runtime/.agents/skills/babysit/review-outcome.mjs"
+        ],
+        ".agents/skills/review/runtime/vendor": [
+          ".agents/skills/review/runtime/vendor/marked",
+          ".agents/skills/review/runtime/vendor/postern"
+        ],
+        ".agents/skills/review/runtime/vendor/marked": [
+          ".agents/skills/review/runtime/vendor/marked/LICENSE",
+          ".agents/skills/review/runtime/vendor/marked/README.md",
+          ".agents/skills/review/runtime/vendor/marked/marked.esm.mjs"
+        ],
+        ".agents/skills/review/runtime/vendor/postern": [
+          ".agents/skills/review/runtime/vendor/postern/LICENSE",
+          ".agents/skills/review/runtime/vendor/postern/README.md",
+          ".agents/skills/review/runtime/vendor/postern/postern.mjs"
         ],
         ".agents/skills/tdd": [
           ".agents/skills/tdd/CREDITS.md",
@@ -7431,21 +8364,85 @@
         ".agents/skills/to-tickets": [
           ".agents/skills/to-tickets/CREDITS.md",
           ".agents/skills/to-tickets/SKILL.md",
-          ".agents/skills/to-tickets/agents"
+          ".agents/skills/to-tickets/agents",
+          ".agents/skills/to-tickets/publication.md",
+          ".agents/skills/to-tickets/special-slices.md"
         ],
         ".agents/skills/to-tickets/agents": [
           ".agents/skills/to-tickets/agents/openai.yaml"
         ],
         ".agents/skills/triage": [
+          ".agents/skills/triage/ACCEPT.md",
           ".agents/skills/triage/AGENT-BRIEF.md",
           ".agents/skills/triage/CREDITS.md",
+          ".agents/skills/triage/FACTORY.md",
+          ".agents/skills/triage/ORCHESTRATING.md",
           ".agents/skills/triage/OUT-OF-SCOPE.md",
+          ".agents/skills/triage/REVIEW.md",
           ".agents/skills/triage/SKILL.md",
           ".agents/skills/triage/agents",
-          ".agents/skills/triage/ready.mjs"
+          ".agents/skills/triage/ready.mjs",
+          ".agents/skills/triage/runtime"
         ],
         ".agents/skills/triage/agents": [
           ".agents/skills/triage/agents/openai.yaml"
+        ],
+        ".agents/skills/triage/runtime": [
+          ".agents/skills/triage/runtime/.agents",
+          ".agents/skills/triage/runtime/LICENSE",
+          ".agents/skills/triage/runtime/module-digests.json",
+          ".agents/skills/triage/runtime/operations",
+          ".agents/skills/triage/runtime/runtime-module.mjs",
+          ".agents/skills/triage/runtime/scripts",
+          ".agents/skills/triage/runtime/vendor"
+        ],
+        ".agents/skills/triage/runtime/.agents": [
+          ".agents/skills/triage/runtime/.agents/skills"
+        ],
+        ".agents/skills/triage/runtime/.agents/skills": [
+          ".agents/skills/triage/runtime/.agents/skills/babysit"
+        ],
+        ".agents/skills/triage/runtime/.agents/skills/babysit": [
+          ".agents/skills/triage/runtime/.agents/skills/babysit/platform.mjs",
+          ".agents/skills/triage/runtime/.agents/skills/babysit/required-checks.mjs",
+          ".agents/skills/triage/runtime/.agents/skills/babysit/trusted-result-account.mjs"
+        ],
+        ".agents/skills/triage/runtime/operations": [
+          ".agents/skills/triage/runtime/operations/lib"
+        ],
+        ".agents/skills/triage/runtime/operations/lib": [
+          ".agents/skills/triage/runtime/operations/lib/canonical-labels.mjs",
+          ".agents/skills/triage/runtime/operations/lib/factory-labels.mjs",
+          ".agents/skills/triage/runtime/operations/lib/rendered-markdown.mjs"
+        ],
+        ".agents/skills/triage/runtime/scripts": [
+          ".agents/skills/triage/runtime/scripts/issue-contract-sources.mjs",
+          ".agents/skills/triage/runtime/scripts/issue-contract-store.mjs"
+        ],
+        ".agents/skills/triage/runtime/vendor": [
+          ".agents/skills/triage/runtime/vendor/marked",
+          ".agents/skills/triage/runtime/vendor/parse5",
+          ".agents/skills/triage/runtime/vendor/postern",
+          ".agents/skills/triage/runtime/vendor/repo-canon"
+        ],
+        ".agents/skills/triage/runtime/vendor/marked": [
+          ".agents/skills/triage/runtime/vendor/marked/LICENSE",
+          ".agents/skills/triage/runtime/vendor/marked/README.md",
+          ".agents/skills/triage/runtime/vendor/marked/marked.esm.mjs"
+        ],
+        ".agents/skills/triage/runtime/vendor/parse5": [
+          ".agents/skills/triage/runtime/vendor/parse5/LICENSE.entities",
+          ".agents/skills/triage/runtime/vendor/parse5/LICENSE.parse5",
+          ".agents/skills/triage/runtime/vendor/parse5/README.md",
+          ".agents/skills/triage/runtime/vendor/parse5/parse5.esm.mjs"
+        ],
+        ".agents/skills/triage/runtime/vendor/postern": [
+          ".agents/skills/triage/runtime/vendor/postern/LICENSE",
+          ".agents/skills/triage/runtime/vendor/postern/README.md",
+          ".agents/skills/triage/runtime/vendor/postern/postern.mjs"
+        ],
+        ".agents/skills/triage/runtime/vendor/repo-canon": [
+          ".agents/skills/triage/runtime/vendor/repo-canon/validate-issue-contract.mjs"
         ],
         ".agents/skills/wayfinder": [
           ".agents/skills/wayfinder/CREDITS.md",
@@ -7473,6 +8470,7 @@
           ".claude/skills/codebase-design",
           ".claude/skills/diagnosing-bugs",
           ".claude/skills/domain-modeling",
+          ".claude/skills/factory",
           ".claude/skills/grill-with-docs",
           ".claude/skills/grilling",
           ".claude/skills/implement",
@@ -7531,6 +8529,7 @@
           "discovery/draft-typescript-vite-stack-scope.mjs",
           "discovery/factory-workflow.md",
           "discovery/github-repository-configuration.md",
+          "discovery/planning.md",
           "discovery/project-readmes.md",
           "discovery/typescript-astro-stack.md",
           "discovery/typescript-node-stack.md",
@@ -7592,9 +8591,14 @@
           "docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md",
           "docs/adr/0047-read-nothing-scriptorium-owns.md",
           "docs/adr/0048-budget-the-computed-read-set.md",
+          "docs/adr/0049-show-one-way-changes-as-animatics.md",
           "docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md",
           "docs/adr/0051-carry-a-request-whose-fate-a-record-settles.md",
           "docs/adr/0052-update-a-non-overlapping-stale-base-within-the-attempt.md",
+          "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md",
+          "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md",
+          "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md",
+          "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md",
           "docs/adr/README.md"
         ],
         "docs/agents": [
@@ -7643,6 +8647,7 @@
           "guidance/factory-workflow.md",
           "guidance/git-attributes.md",
           "guidance/github-repository-configuration.md",
+          "guidance/planning.md",
           "guidance/project-agent-guidance.md",
           "guidance/project-readmes.md",
           "guidance/repository-license.md",
@@ -7688,6 +8693,7 @@
           "rules/factory-workflow.md",
           "rules/git-attributes.md",
           "rules/github-repository-configuration.md",
+          "rules/planning.md",
           "rules/project-agent-guidance.md",
           "rules/project-readmes.md",
           "rules/repository-license.md",
@@ -7696,15 +8702,19 @@
           "rules/typescript-web-stacks.md"
         ],
         "scripts": [
+          "scripts/babysit-runtime.mjs",
           "scripts/create-engineering-skill-fixtures.mjs",
           "scripts/create-planning-skill-fixtures.mjs",
           "scripts/create-productivity-skill-fixtures.mjs",
           "scripts/issue-contract-cutoff.mjs",
+          "scripts/issue-contract-source-inventory.mjs",
           "scripts/issue-contract-sources.mjs",
           "scripts/issue-contract-store.mjs",
           "scripts/owned-skill-reads.mjs",
           "scripts/read-set.mjs",
           "scripts/release",
+          "scripts/skill-exercise-auth.mjs",
+          "scripts/skill-word-exceptions.json",
           "scripts/standards-declarations.mjs",
           "scripts/support",
           "scripts/sweep-closed-issue-labels.mjs",
@@ -7736,12 +8746,16 @@
         "test": [
           "test/babysit-arguments.test.mjs",
           "test/babysit-body-links.test.mjs",
+          "test/babysit-branch-update.test.mjs",
           "test/babysit-destination.test.mjs",
           "test/babysit-merge.test.mjs",
           "test/babysit-request.test.mjs",
           "test/babysit-reviewer-config.test.mjs",
+          "test/babysit-runtime.test.mjs",
           "test/babysit-trusted-config.test.mjs",
           "test/babysit-wait.test.mjs",
+          "test/check-location-updates.test.mjs",
+          "test/check-locations.test.mjs",
           "test/child-runner.test.mjs",
           "test/documentation-check.test.mjs",
           "test/documentation-model.test.mjs",
@@ -7758,12 +8772,18 @@
           "test/helpers",
           "test/issue-contract-adapter.test.mjs",
           "test/issue-contract-body.test.mjs",
+          "test/issue-contract-feedback.test.mjs",
+          "test/issue-contract-footprint.test.mjs",
           "test/issue-contract-result.test.mjs",
+          "test/issue-contract-review-attestation.test.mjs",
+          "test/issue-contract-runner.test.mjs",
           "test/issue-contract-seams.test.mjs",
+          "test/issue-contract-selection.test.mjs",
+          "test/issue-contract-source-inventory.test.mjs",
           "test/issue-contract-store.test.mjs",
           "test/issue-contract-triage-readiness.test.mjs",
           "test/issue-contracts.test.mjs",
-          "test/orchestrate-wait.test.mjs",
+          "test/orchestrate-workbench.test.mjs",
           "test/owned-skill-reads.test.mjs",
           "test/ownership-facts.test.mjs",
           "test/pinned-files.test.mjs",
@@ -7784,11 +8804,15 @@
           "test/repository-readme-check.test.mjs",
           "test/repository-wide-rules.test.mjs",
           "test/required-checks.test.mjs",
+          "test/review-outcome.test.mjs",
           "test/review-round.test.mjs",
           "test/sandbox-image-workflow.test.mjs",
           "test/shared-workflows.test.mjs",
+          "test/skill-exercise-auth.test.mjs",
           "test/standards-declarations.test.mjs",
+          "test/standards-update-command.test.mjs",
           "test/sweep-closed-issue-labels.test.mjs",
+          "test/temporary-directory.test.mjs",
           "test/triage-ready.test.mjs",
           "test/typecheck.test.mjs",
           "test/typescript-node-stack-check.test.mjs",
@@ -7798,21 +8822,25 @@
           "test/upstream-bases.test.mjs",
           "test/validator-entrypoints.test.mjs",
           "test/validator-layout.test.mjs",
+          "test/validator-statuses.test.mjs",
           "test/validator-tooling.test.mjs",
           "test/workbench-profile.test.mjs"
         ],
         "test/fixtures": [
           "test/fixtures/adoption-record.mjs",
           "test/fixtures/cli-6-standards-updates.json",
+          "test/fixtures/contract-grant-continuity.json",
           "test/fixtures/entry-document-descriptions.json",
           "test/fixtures/fake-gh.mjs",
           "test/fixtures/fake-node-version.mjs",
           "test/fixtures/fake-repo-standards-adopt.mjs",
           "test/fixtures/github-operation.mjs",
           "test/fixtures/github-source.mjs",
+          "test/fixtures/issue-contract-review-attestation.json",
           "test/fixtures/issue-contract-v2.json",
           "test/fixtures/issue-contract-v2.schema.json",
           "test/fixtures/issue-contract-v3.schema.json",
+          "test/fixtures/issue-contract-v4.schema.json",
           "test/fixtures/mattpocock-v1.3.1.json",
           "test/fixtures/postern-babysit.mjs",
           "test/fixtures/postern-review-round.mjs",
@@ -7825,6 +8853,7 @@
           "test/fixtures/reviewers/github-review.json"
         ],
         "test/helpers": [
+          "test/helpers/check-locations.mjs",
           "test/helpers/child-progress-reporter.mjs",
           "test/helpers/child-runner.mjs",
           "test/helpers/contract-decision.mjs",
@@ -7836,7 +8865,10 @@
           "test/helpers/installed-validator.mjs",
           "test/helpers/issue-contracts.mjs",
           "test/helpers/operation.mjs",
-          "test/helpers/stack-yaml.mjs"
+          "test/helpers/stack-yaml.mjs",
+          "test/helpers/temporary-directory-cleanup.mjs",
+          "test/helpers/temporary-directory-guard.mjs",
+          "test/helpers/temporary-directory.mjs"
         ],
         "vendor": [
           "vendor/humanlayer-skills",
@@ -8045,6 +9077,7 @@
           "vendor/postern/postern.mjs"
         ],
         "vendor/repo-canon": [
+          "vendor/repo-canon/sandbox-image.mjs",
           "vendor/repo-canon/validate-issue-contract.mjs",
           "vendor/repo-canon/validate.mjs"
         ]
@@ -8057,6 +9090,33 @@
           "type": "directory"
         },
         ".agents/skills/babysit": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime/operations": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime/operations/lib": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime/scripts": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime/vendor": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime/vendor/marked": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime/vendor/parse5": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime/vendor/postern": {
+          "type": "directory"
+        },
+        ".agents/skills/babysit/runtime/vendor/repo-canon": {
           "type": "directory"
         },
         ".agents/skills/code-review": {
@@ -8134,6 +9194,24 @@
         ".agents/skills/orchestrate/references": {
           "type": "directory"
         },
+        ".agents/skills/orchestrate/runtime": {
+          "type": "directory"
+        },
+        ".agents/skills/orchestrate/runtime/.agents": {
+          "type": "directory"
+        },
+        ".agents/skills/orchestrate/runtime/.agents/skills": {
+          "type": "directory"
+        },
+        ".agents/skills/orchestrate/runtime/.agents/skills/babysit": {
+          "type": "directory"
+        },
+        ".agents/skills/orchestrate/runtime/vendor": {
+          "type": "directory"
+        },
+        ".agents/skills/orchestrate/runtime/vendor/postern": {
+          "type": "directory"
+        },
         ".agents/skills/pr": {
           "type": "directory"
         },
@@ -8144,6 +9222,9 @@
           "type": "directory"
         },
         ".agents/skills/prototype/agents": {
+          "type": "directory"
+        },
+        ".agents/skills/release": {
           "type": "directory"
         },
         ".agents/skills/repository-standards": {
@@ -8162,6 +9243,30 @@
           "type": "directory"
         },
         ".agents/skills/review": {
+          "type": "directory"
+        },
+        ".agents/skills/review/references": {
+          "type": "directory"
+        },
+        ".agents/skills/review/runtime": {
+          "type": "directory"
+        },
+        ".agents/skills/review/runtime/.agents": {
+          "type": "directory"
+        },
+        ".agents/skills/review/runtime/.agents/skills": {
+          "type": "directory"
+        },
+        ".agents/skills/review/runtime/.agents/skills/babysit": {
+          "type": "directory"
+        },
+        ".agents/skills/review/runtime/vendor": {
+          "type": "directory"
+        },
+        ".agents/skills/review/runtime/vendor/marked": {
+          "type": "directory"
+        },
+        ".agents/skills/review/runtime/vendor/postern": {
           "type": "directory"
         },
         ".agents/skills/tdd": {
@@ -8186,6 +9291,42 @@
           "type": "directory"
         },
         ".agents/skills/triage/agents": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/.agents": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/.agents/skills": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/.agents/skills/babysit": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/operations": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/operations/lib": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/scripts": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/vendor": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/vendor/marked": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/vendor/parse5": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/vendor/postern": {
+          "type": "directory"
+        },
+        ".agents/skills/triage/runtime/vendor/repo-canon": {
           "type": "directory"
         },
         ".agents/skills/wayfinder": {
@@ -8432,7 +9573,7 @@
         },
         "info": {
           "type": "file",
-          "sha256": "6e662a9785c07fb3b9b0fef9a834aab1f1f693b5348d90720d3b7464c498fcfe",
+          "sha256": "321dffcb77a68a6c079d35da12944866b895b4cc9fb3b1fae72fe9468c7eafeb",
           "executable": false
         },
         ".gitignore": {
@@ -8447,6 +9588,33 @@
           "type": "missing"
         },
         ".agents/skills/babysit/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/operations/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/operations/lib/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/scripts/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/vendor/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/vendor/marked/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/vendor/parse5/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/vendor/postern/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/babysit/runtime/vendor/repo-canon/.gitignore": {
           "type": "missing"
         },
         ".agents/skills/code-review/.gitignore": {
@@ -8524,6 +9692,24 @@
         ".agents/skills/orchestrate/references/.gitignore": {
           "type": "missing"
         },
+        ".agents/skills/orchestrate/runtime/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/orchestrate/runtime/.agents/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/orchestrate/runtime/.agents/skills/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/orchestrate/runtime/.agents/skills/babysit/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/orchestrate/runtime/vendor/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/orchestrate/runtime/vendor/postern/.gitignore": {
+          "type": "missing"
+        },
         ".agents/skills/pr/.gitignore": {
           "type": "missing"
         },
@@ -8534,6 +9720,9 @@
           "type": "missing"
         },
         ".agents/skills/prototype/agents/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/release/.gitignore": {
           "type": "missing"
         },
         ".agents/skills/repository-standards/.gitignore": {
@@ -8552,6 +9741,30 @@
           "type": "missing"
         },
         ".agents/skills/review/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/review/references/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/review/runtime/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/review/runtime/.agents/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/review/runtime/.agents/skills/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/review/runtime/.agents/skills/babysit/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/review/runtime/vendor/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/review/runtime/vendor/marked/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/review/runtime/vendor/postern/.gitignore": {
           "type": "missing"
         },
         ".agents/skills/tdd/.gitignore": {
@@ -8576,6 +9789,42 @@
           "type": "missing"
         },
         ".agents/skills/triage/agents/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/.agents/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/.agents/skills/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/.agents/skills/babysit/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/operations/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/operations/lib/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/scripts/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/vendor/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/vendor/marked/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/vendor/parse5/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/vendor/postern/.gitignore": {
+          "type": "missing"
+        },
+        ".agents/skills/triage/runtime/vendor/repo-canon/.gitignore": {
           "type": "missing"
         },
         ".agents/skills/wayfinder/.gitignore": {
@@ -8819,37 +10068,11 @@
     {
       "id": "documentation",
       "additions": [
-        "docs/adr/0026-add-the-typescript-astro-and-typescript-vite-stacks.md",
-        "docs/adr/0027-give-the-workbench-its-own-profile.md",
-        "docs/adr/0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md",
-        "docs/adr/0029-make-the-validators-posted-result-the-only-contract-decision.md",
-        "docs/adr/0030-let-factory-triage-accept-its-own-brief.md",
-        "docs/adr/0031-name-labels-by-family.md",
-        "docs/adr/0032-test-behaviour-and-structure-not-wording.md",
-        "docs/adr/0033-give-every-value-one-value-owner.md",
-        "docs/adr/0034-choose-where-checks-run-at-adoption.md",
-        "docs/adr/0035-keep-the-implementation-contract-in-the-issue-body.md",
-        "docs/adr/0036-launch-hand-stages-with-identifiers-only.md",
-        "docs/adr/0037-act-in-repositories-only-through-launches.md",
-        "docs/adr/0038-exempt-genuine-dependabot-pull-requests-from-body-sections.md",
-        "docs/adr/0039-own-pull-request-text-checks-and-retire-others-before-adoption.md",
-        "docs/adr/0040-watch-instead-of-launching.md",
-        "docs/adr/0041-answer-in-the-owners-place-except-reserved-decisions.md",
-        "docs/adr/0042-keep-agent-guidance-a-stable-map.md",
-        "docs/adr/0043-keep-the-contribution-guide-for-contributors.md",
-        "docs/adr/0044-lead-every-message-with-its-outcome.md",
-        "docs/adr/0045-check-supersession-and-footprint-at-readiness.md",
-        "docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md",
-        "docs/adr/0047-read-nothing-scriptorium-owns.md",
-        "docs/adr/0048-budget-the-computed-read-set.md",
-        "docs/adr/0050-answer-a-stop-by-applying-the-issues-next-state.md",
-        "docs/adr/0051-carry-a-request-whose-fate-a-record-settles.md",
-        "docs/adr/0052-update-a-non-overlapping-stale-base-within-the-attempt.md",
-        "docs/development/issue-contract-v2.md",
-        "docs/development/typescript-web-stack-check.md",
-        "docs/development/typescript-web-stack-scope-drafter.md",
-        "docs/usage/create-repository.md",
-        "docs/usage/install-skills.md"
+        "docs/adr/0049-show-one-way-changes-as-animatics.md",
+        "docs/adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md",
+        "docs/adr/0054-trust-the-runner-account-a-repository-variable-names.md",
+        "docs/adr/0055-delegate-downstream-decisions-with-five-maintainer-escalations.md",
+        "docs/adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md"
       ],
       "removals": []
     }
