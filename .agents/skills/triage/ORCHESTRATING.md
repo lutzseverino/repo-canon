@@ -47,9 +47,7 @@ Route redundancy, failed verification, missing facts and rejection through
 
 5. **Check publication** against the planning rules' Publication and amendments section. Inspect bodies, native links and copied decisions. The original intake's revised contract follows [Publication mode](SKILL.md#publication-mode); keep one authoritative contract for the work.
 
-6. **Review and accept** each exact contract through [Accept mode](ACCEPT.md#accept-mode), publishing its passing or failing verdict before readiness, using the direct specification/ticket shape rather than Agent Brief fields where applicable. Route open questions as [Route questions](#route-questions) says, and return settled questions to the writer for correction. Apply the planning rules' Readiness section and installed parent-readiness rules. For amendments, check the revised specification and delta contracts through this same review process under the planning rules' Publication and amendments amendment rules.
-
-   Before recommending new readiness for a direct contract, read the footprint in the validator's notice for the exact revision. If it reports a refusal, return the named corrections to the writer and withhold the recommendation. An unknown footprint alone needs no correction.
+6. **Review and accept** each exact contract through [Accept mode](ACCEPT.md#accept-mode). After publishing its verdict, [route open questions](#route-questions) and return settled corrections to the writer. Apply the planning rules' Readiness section and installed parent-readiness rules. For amendments, review the revised specification and delta contracts under the planning rules' Publication and amendments section.
 
 ## Route questions
 
