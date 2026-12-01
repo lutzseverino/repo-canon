@@ -135,6 +135,69 @@ appears in the parent's timeline. Readiness recorded in the same second as that
 link holds the tickets. A platform reporting no link times skips the link
 check; contract-review and authorization gates still apply.
 
+## Canon label roles
+
+The factory profile installs this policy in
+`.repo-standards/rules/factory-workflow.md`. These are Repo Canon's defaults
+where each role applies:
+
+| Role            | Default                | Applicability                                                                                                                                                       |
+| --------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository hold | `factory:hold`         | Open issues and PRs. The merging PR is exempt from its own hold.                                                                                                    |
+| Release hold    | `factory:release-hold` | Open PRs. The merging PR is exempt from its own hold.                                                                                                               |
+| Model companion | `model:`               | Readiness for implementation work in destinations with installed factory rules where the serving factory uses `state:ready`. Parents and specifications are exempt. |
+
+Standard mappings require no repository declaration. For custom mappings or a
+disabled role, the repository may supply `.github/factory-label-roles.json`.
+
+```json
+{
+  "version": 1,
+  "repositoryHold": "ops:hold",
+  "releaseHold": false,
+  "modelLabelPrefix": "llm:"
+}
+```
+
+The object requires `version: 1` and accepts only the three optional role
+fields shown. Each field takes a nonempty, trimmed string or `false`.
+Omission uses the default where applicability has been established.
+`false` disables only its role. An already inapplicable model role stays
+inapplicable. The `factory-label-roles` check validates
+the optional declaration during adoption and standalone checks. A supplied
+malformed or unreadable declaration fails validation.
+
+### Delivery during the transition
+
+The R1 bridge carries this policy, its declaration check and a detector for
+`.scriptorium/config.json` at a pinned destination revision. The detector
+reads tree metadata only and distinguishes verified absence from a failed,
+incomplete or malformed observation. R1 leaves it disconnected from
+delivery. Merge still reads its holds from `.scriptorium/config.json` as
+Repository and release holds describes. The readiness command still
+checks for installed factory rules and uses the ready label and model prefix
+from that configuration.
+
+The switch comes after Repo Canon adopts R1. The switched commands use
+effective policy from the installed factory rules at the pinned destination
+default revision, plus the valid repository declaration there when supplied.
+Verify agreement with the serving factory. Installed rules without this
+policy, a source merge, a release version or a candidate adoption alone
+cannot establish the effective policy.
+[Repo Canon #1333](https://github.com/lutzseverino/repo-canon/issues/1333)
+
+For switched merge, a destination with legacy input but without installed
+factory rules needs separately established, trusted Canon hold policy that
+agrees with the serving factory. Until then, merge refuses and names the
+bridge adoption. In that case the model role remains inapplicable because
+the factory rules are absent. When the rules are installed but lack this
+policy, the switched merge and readiness commands refuse. A verified plain
+destination has no applicable Canon factory policy, installed factory rules
+or legacy factory input. Failed observations never establish plain status.
+Both commands retain their existing contract, review, authorization and
+delivery gates. Retire the detector only when supported destinations have
+migrated or equivalent trusted applicability evidence replaces it.
+
 ## Model selection
 
 The factory runs each ready ticket on its own. Whoever applies `state:ready`
@@ -344,10 +407,10 @@ immediately before every merge write, including mid-run release openings,
 orchestrator recovery and handed-off worker PRs. The labelled PR is exempt
 from its own hold; merges outside babysit are unaffected by its check.
 
-Babysit reads the hold configuration from the destination default branch at
-the same pinned revision as trusted review configuration; proposed PR changes
-cannot remove their own hold. Missing configuration or an absent label key
-adds no corresponding hold; unreadable or invalid configuration permits no
+Through R1, babysit reads the hold configuration from the destination default
+branch at the same pinned revision as trusted review configuration. Proposed
+PR changes cannot remove their own hold. A missing configuration or label key
+adds no corresponding hold. Unreadable or invalid configuration permits no
 merge. The check accepts configuration versions 1, 2 and 3.
 
 ## External review of factory pull requests

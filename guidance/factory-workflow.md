@@ -36,14 +36,25 @@ factory's triage result, which the issue-contract validator reads to approve
 readiness the triage run applies. There is no factory configuration
 compatibility layer.
 
-The `babysit` merge check reads labels only from `.scriptorium/config.json` on
-the destination default branch, the trusted base, and accepts versions 1, 2
+Through R1, the `babysit` merge check reads labels from `.scriptorium/config.json`
+on the destination default branch, the trusted base, and accepts versions 1, 2
 and 3 there. A configuration found only at the legacy `.factory/config.json`
 supplies no holds. For the update window, follow the
 [factory toolchain image guidance](factory-sandbox-image.md)'s pre-merge check
 that no open issue or pull request carries a legacy hold label. The factory
 profile installs the `factory` skill for ongoing operations, including pause
 and resume through the repository hold.
+
+## Canon label roles
+
+The R1 bridge installs Canon label-role policy while merge and readiness use
+their pre-switch inputs. Standard mappings need no repository file. For an
+existing custom or disabled role, preserve its value in
+`.github/factory-label-roles.json` and verify it against the serving factory.
+The profile's read-only check validates the optional declaration. Treat the
+installed rules at the merged default-branch revision, together with any
+valid override there, as the evidence for the later switch.
+[Canon label-role rules](../rules/factory-workflow.md#canon-label-roles)
 
 ## App-author policy opt-in
 

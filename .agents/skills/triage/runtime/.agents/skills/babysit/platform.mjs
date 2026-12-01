@@ -226,6 +226,71 @@ export async function pinnedFiles(connection, paths, snapshot) {
   }
 }
 
+// Transition evidence only. Callers must supply the destination's trusted
+// commit pin. A complete Git tree can prove absence without reading a blob.
+export async function legacyFactoryInputPresent(
+  connection,
+  { revision, evidence },
+) {
+  const isOid = (value) =>
+    typeof value === "string" && /^[0-9a-f]{40}$/i.test(value);
+  const getGit = (path) =>
+    requestData(connection, {
+      path: `/repos/${connection.repository.path}/git/${path}`,
+    });
+  const fail = (message) => {
+    throw new Error(`${evidence}: ${message}`);
+  };
+  if (!isOid(revision)) fail("Could not verify the pinned commit ID.");
+  const commit = await getGit(`commits/${revision}`);
+  if (commit?.sha !== revision || !isOid(commit.tree?.sha))
+    fail("Could not read the pinned commit and its tree.");
+
+  const entries = async (sha) => {
+    const tree = await getGit(`trees/${sha}`);
+    if (
+      tree?.sha !== sha ||
+      tree.truncated !== false ||
+      !Array.isArray(tree.tree)
+    )
+      fail(`Could not read complete tree ${sha}.`);
+    const byName = new Map();
+    const types = {
+      "040000": "tree",
+      100644: "blob",
+      100755: "blob",
+      120000: "blob",
+      160000: "commit",
+    };
+    for (const entry of tree.tree) {
+      const name = entry?.path;
+      if (
+        typeof name !== "string" ||
+        !name ||
+        /[/\0]/.test(name) ||
+        name === "." ||
+        name === ".." ||
+        !isOid(entry.sha) ||
+        !Object.hasOwn(types, entry.mode) ||
+        types[entry.mode] !== entry.type ||
+        byName.has(name)
+      )
+        fail(`Could not verify a tree entry in ${sha}.`);
+      byName.set(name, entry);
+    }
+    return byName;
+  };
+  const directory = (await entries(commit.tree.sha)).get(".scriptorium");
+  if (!directory) return false;
+  if (directory.type !== "tree")
+    fail("Expected .scriptorium to be a directory.");
+  const configuration = (await entries(directory.sha)).get("config.json");
+  if (!configuration) return false;
+  if (!["100644", "100755"].includes(configuration.mode))
+    fail("Expected .scriptorium/config.json to be a regular file.");
+  return true;
+}
+
 export async function pages(connection, path) {
   return (await connection.access.requestPages({ path })).map(
     (page) => page.data,

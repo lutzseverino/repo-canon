@@ -283,6 +283,22 @@ test("the standard profile installs no factory file, and the factory profile add
         rules: "rules/factory-workflow.md",
         guidance: "guidance/factory-workflow.md",
         discovery: "discovery/factory-workflow.md",
+        checks: [
+          {
+            id: "factory-label-roles",
+            run: {
+              executable: "node",
+              script: "operations/check-factory-label-roles.mjs",
+              resources: ["operations/lib/factory-label-roles.mjs"],
+              arguments: [],
+            },
+            prerequisite: {
+              "version-arguments": ["--version"],
+              version: ">=24.0.0 <25.0.0 || >=26.0.0 <27.0.0",
+            },
+            "timeout-seconds": 30,
+          },
+        ],
       },
       {
         id: "factory-sandbox-image",

@@ -433,6 +433,33 @@ change no repository or GitHub state: the fixture adoptions and updates run in
 temporary directories and have no remote to change. The tag, the release, and
 its notes are published only by the commands written out above.
 
+### Stage the Canon label-role switch
+
+The policy source change can merge and close independently after the fix
+release and its self-adoption. R1 is the later standards bridge release.
+The Release operator verifies that its published artifact carries the
+policy, optional declaration check and both old readers. Repo Canon then
+merges its R1 self-adoption and records the effective installed policy before
+switching delivery. R2 is the subsequent standards release carrying the switch.
+[Policy ticket](https://github.com/lutzseverino/repo-canon/issues/1338)
+[Switch ticket](https://github.com/lutzseverino/repo-canon/issues/1333)
+
+Before distributing switched commands through either the standards-source
+or independent general-skill channel, complete the six-adopter bridge gate.
+For Repo Canon, Scriptorium, Repo Standards, Postern, Hemiciclo and Homelab,
+record the merged bridge PR, pinned default revision, installed rules carrying
+the policy, any valid repository override, serving-factory agreement and
+reconciled live labels. Verify normal delivery and skipped-R1 recovery
+separately from previous-release acquisition.
+[Bridge acceptance ticket](https://github.com/lutzseverino/repo-canon/issues/1343)
+[Skipped-R1 recovery](../usage/adopt-repo-canon.md#adopt-the-label-role-bridge-before-switching)
+
+Assess R2's compatibility for outside adopters before publication. If the
+required bridge breaks a previously working update workflow, obtain the
+owner's recorded case-3 decision before the tag push. R1 can qualify for
+existing compatible-release approval when both readers preserve delivery.
+The source merge supplies no publication, adoption or live evidence.
+
 ### Account for tracked adopters
 
 After publication and verification, post a comment on the release PR under
