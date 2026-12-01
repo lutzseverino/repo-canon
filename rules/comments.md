@@ -23,6 +23,7 @@ these rules say what the post holds:
 | Occasion                                         | Where                                       | Shape                                                               |
 | ------------------------------------------------ | ------------------------------------------- | ------------------------------------------------------------------- |
 | Agent Brief, triage notes and reporter questions | The issue or external PR being triaged      | [Disclaimers](#disclaimers)                                         |
+| Specification or ticket publication notice       | Its intake issue or parent specification    | [Hand summaries](#hand-summaries) and [Disclaimers](#disclaimers)   |
 | A question only the owner can answer             | Its issue, or its PR for work without one   | [Owner questions](#owner-questions)                                 |
 | An answer, or a recorded owner decision          | The issue the question or decision concerns | [Owner questions](#owner-questions) and [Disclaimers](#disclaimers) |
 | A contract-review verdict                        | The contract's issue                        | [Disclaimers](#disclaimers)                                         |
@@ -290,10 +291,12 @@ a [Filed row](#reviews), and a factory-filed issue's body cites its filing run.
 ## Hand summaries
 
 Where an orchestrator or identified hand operator owns updates, keep one
-separate hand summary per issue for ordinary hand questions, answers, decisions
-and stops. Its lead shows the current question/action, recipient and exact
-answer path. Keep dated, attributed entries, stable entry links and links from
-superseded entries to their replacements; cite a repository decision record
+separate hand summary per issue for ordinary hand questions, answers, decisions,
+stops, triage notes and publication notices. Link the published contract from
+any existing publication notice. The summary's lead shows the current action,
+including the recipient and exact answer path for a question. Keep dated,
+attributed entries, stable entry links and links from superseded entries to
+their replacements. Cite a repository decision record
 when one exists. A resume retains the stop and its answer as history. Link each
 independently reviewed exact revision's separate Accept-mode verdict, passing
 or failing; never overwrite a verdict to describe another revision.

@@ -98,7 +98,9 @@ there is partial progress.
 
 ## Reporter template
 
-Post `## Triage Notes` with **What we've established so far:** listing resolved
+Record `## Triage Notes` through [Posting](../writing-for-agents/POSTING.md),
+using the applicable hand summary or separate question. Under
+**What we've established so far:** list resolved
 points, each relevant recorded fix or documented behavior with its version,
 and the reproduction result on current code. Then **What we still need from
 you (@reporter):** asks actionable questions; when a record covers the symptom,
