@@ -16,7 +16,9 @@ next-update veto requirements. Reuse dated recorded answers
 and investigate missing facts; the triager's inference test does not limit the
 delegated agent's reviewed grill.
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the frontier in rounds: number each question and give your recommended answer. Keep each round short: when the frontier holds more questions than the decision maker can weigh at once, ask the ones that unblock the most and leave the rest for the next round. Record their answers before the next round.
+Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the frontier in rounds: number each question and give your recommended answer. Keep each round short: when the frontier holds more questions than the decision maker can weigh at once, ask the ones that unblock the most and leave the rest for the next round. Record their answers before the next round. For issue-facing questions,
+answers, decisions and stops, follow [Posting](../triage/POSTING.md); keep the
+dated decision sources and supersession links in the ordinary hand record.
 
 Format a round like so:
 

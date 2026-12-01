@@ -75,7 +75,8 @@ through the planning rules' Publication and amendments and Readiness route.
 Work the **frontier**: ready tickets whose blockers are done. Follow the
 contribution guide's Implementation contracts rule for progress and closure;
 keep the parent open, changing its contract only for an authorized amendment.
-Record publication progress in comments and native sub-issue states.
+Record publication outcomes through [Posting](../triage/POSTING.md) and native
+sub-issue states.
 
 ## Reads
 

@@ -163,6 +163,47 @@ bridge adoption and then update to R2. A later published bridge with the
 policy and both old readers also qualifies. Verify normal delivery and this
 skipped-R1 recovery separately from acquiring the previous release.
 
+### Comment-model compatibility window
+
+The [comment rules](../../rules/comments.md#factory-comments) define a
+conditional consolidated path, not a host upgrade or deployment grant. Canon
+owns policy and evidence authority; Scriptorium owns publication, recovery and
+question delivery. Older hosts with either old or new rules continue the legacy
+path. A new host with old rules can also remain legacy. Hand summaries require
+an identified operator; installing guidance does not staff that role.
+
+Before switching an affected deployment, its operator records:
+
+- Installed rules supporting the consolidated path, and old/current reader and
+  publisher evidence across a complete pass, stops/resumes, restart and partial
+  writes. Selected prepared Briefs, trusted notices, unedited review attestations
+  and applicable exact-body proof must remain separate and authentic. Ordinary
+  embedded content must not become evidence; collapse alone proves nothing.
+- Compatibility of custom templates and consumers: `{result}` still supplies
+  the latest result body with its documented read-back containment; phase
+  `{link}` still reaches that phase's result; action `{link}` reaches the run;
+  `comments.action` stays valid and usable on the legacy path. The documented
+  `results --author` v1 output keeps trusted-author matching, complete current
+  observations, opaque identities, outcomes, deduplication/order, retained and
+  withdrawn results, conflict/error behavior and exit statuses. Its output
+  grants no answer, readiness or continuation authority.
+- An established staffed handoff carrying the run permalink for owner/maintainer
+  questions, including question edits without label changes, and recorded live
+  receipt of that handoff and of the deduplicated fresh reporter pointer,
+  fresh-reply pickup and pilot recovery. Edited mentions alone prove no delivery.
+
+[Scriptorium #331](https://github.com/lutzseverino/scriptorium/issues/331) owns
+host implementation and compatibility fixtures;
+[live acceptance #332](https://github.com/lutzseverino/scriptorium/issues/332)
+owns receipt, reply and pilot evidence before rollout. Record that deployment's
+route and evidence with its adoption/delivery record. A source merge or fixture
+pass establishes neither live acceptance nor activation. Keep an affected
+deployment legacy while any installed rule, template, reader, staffed route or
+live gate is incompatible or unverified. There is no calendar expiry, release
+deadline or synchronized release requirement; an outside-consumer breaking
+change needs its own owner decision before release. Body-mode activation stays
+on its separate recorded path; this window changes no contract authority.
+
 ## Prepare caller compatibility
 
 Read the target release's notes before updating. If your repository's own tests

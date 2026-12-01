@@ -1483,6 +1483,7 @@ test("adoption installs Repo Canon's own triage, with its retained files", () =>
       "FACTORY.md",
       "ORCHESTRATING.md",
       "OUT-OF-SCOPE.md",
+      "POSTING.md",
       "REVIEW.md",
       "SKILL.md",
       "agents/openai.yaml",

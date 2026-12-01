@@ -768,3 +768,30 @@ test("through the platform, the factory attests, waits for the notice and applie
   assert.match(edited.factoryReview.refusal, /edited after posting/);
   assert.equal(world.issue.labels.includes("state:ready"), false);
 });
+
+test("ordinary summary beside genuine Accept evidence neither manufactures nor preserves edited authority", () => {
+  const s = accepted();
+  const proof = s.comments.find((comment) => comment.id === 20);
+  const encoded = proof.body
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll("#", "&#35;");
+  const summary = {
+    id: 30,
+    node_id: "COMMENT_30",
+    user: { login: factory },
+    body: `✅ **Hand summary**\n\n<details>\n<summary>Quoted evidence</summary>\n\n\`\`\`text\n${encoded}\n\`\`\`\n\n</details>`,
+    created_at: "2026-11-17T10:00:08Z",
+    updated_at: "2026-11-17T10:00:08Z",
+  };
+  s.comments.push(summary);
+  Object.assign(s.sourceEdits, unedited(summary));
+  Object.assign(s.sourceHistory, { COMMENT_30: { complete: true, edits: [] } });
+  assertApproved(decideIssueContract(s));
+  s.sourceEdits.COMMENT_20 = {
+    id: "EDIT_20",
+    editedAt: "2026-11-17T10:00:09Z",
+  };
+  assertRefused(decideIssueContract(s), /edited after posting/);
+});

@@ -12,8 +12,8 @@ Resolve bare issue/PR numbers and external-PR scope from
 `docs/agents/issue-tracker.md`; a PR is an issue with attached code.
 The target's installed planning rules own routing, inference, acceptance,
 readiness and owner questions; use its contribution guide when absent.
-Before posting, read the installed comment rules' Lead line and Disclaimers
-sections. Use [AGENT-BRIEF.md](AGENT-BRIEF.md) when writing a brief or notes.
+Before posting, follow [Posting](POSTING.md) to choose ordinary summary or
+separate evidence, with the installed comment rules' lead and disclosure. Use [AGENT-BRIEF.md](AGENT-BRIEF.md) when writing a brief or notes.
 
 ## Modes and roles
 
@@ -48,7 +48,7 @@ and, for factory publication,
 Those sections own the body-contract, legacy-cutoff and exact-revision policy;
 use the selected route in every writer handoff. An unknown mode or missing or
 ambiguous original input holds publication and readiness. Research notes and
-questions remain comments.
+questions follow [Posting](POSTING.md); they never become contract progress.
 
 ## Gather context
 
