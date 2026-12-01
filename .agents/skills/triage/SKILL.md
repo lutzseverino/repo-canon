@@ -12,7 +12,7 @@ Resolve bare issue/PR numbers and external-PR scope from
 `docs/agents/issue-tracker.md`; a PR is an issue with attached code.
 The target's installed planning rules own routing, inference, acceptance,
 readiness and owner questions; use its contribution guide when absent.
-Before posting, follow [Posting](POSTING.md) to choose ordinary summary or
+Before posting, follow [Posting](../writing-for-agents/POSTING.md) to choose ordinary summary or
 separate evidence, with the installed comment rules' lead and disclosure. Use [AGENT-BRIEF.md](AGENT-BRIEF.md) when writing a brief or notes.
 
 ## Modes and roles
@@ -48,7 +48,7 @@ and, for factory publication,
 Those sections own the body-contract, legacy-cutoff and exact-revision policy;
 use the selected route in every writer handoff. An unknown mode or missing or
 ambiguous original input holds publication and readiness. Research notes and
-questions follow [Posting](POSTING.md); they never become contract progress.
+questions follow [Posting](../writing-for-agents/POSTING.md); they never become contract progress.
 
 ## Gather context
 
@@ -106,6 +106,9 @@ ask for the reporter's version and the steps that distinguish the recorded fix
 or documented use from a new bug.
 
 ## Reads
+
+- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
+  publication. If missing, use the target's installed comment rules.
 
 Paths are relative to the repository root. Installed rule paths follow
 Repository Standards' [rules reference](https://github.com/lutzseverino/repo-standards/blob/v10.0.0/docs/usage/rules.md).

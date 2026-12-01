@@ -35,7 +35,7 @@ Route redundancy, failed verification, missing facts and rejection through
 
 ### Intent-bound path
 
-1. **Fact-finding.** Start the research run with the issue link, its path, [the two checks](SKILL.md#gather-context), and this task: gather the code facts the owner's decision needs (current behavior, constraints, prior decisions in the issue, ADRs, and glossary, and the options with what each would cost), and write no brief yet. Record its findings through [Posting](POSTING.md) when the owner will read them on the issue.
+1. **Fact-finding.** Start the research run with the issue link, its path, [the two checks](SKILL.md#gather-context), and this task: gather the code facts the owner's decision needs (current behavior, constraints, prior decisions in the issue, ADRs, and glossary, and the options with what each would cost), and write no brief yet. Record its findings through [Posting](../writing-for-agents/POSTING.md) when the owner will read them on the issue.
 
 2. **Infer what you can cite.** Answer each intent question the planning rules' inference test lets you answer, and record it as that test says. When you infer every one, have the research run write the brief from the facts and your inferred answers, then go to step 6.
 
@@ -53,7 +53,7 @@ Route redundancy, failed verification, missing facts and rejection through
 
 Every question reaches you first, whoever raises it: a research run, a grill, or an agent's issue comment, in any waiting state. Route it as the planning rules' Triage and Owner questions sections say:
 
-- **An answer you can give**, from code, logs, or a reproduction, or under the inference test: record it through [Posting](POSTING.md).
+- **An answer you can give**, from code, logs, or a reproduction, or under the inference test: record it through [Posting](../writing-for-agents/POSTING.md).
 - **A fact only an outside reporter holds**: ask them with the [reporter template](SKILL.md#reporter-template), and move the issue to `state:reporter`.
 - **An owner-intent question**: move the issue to `state:grill` and route it to its grill session on the [intent-bound path](#intent-bound-path).
 - **Other owner-only questions**: put operational decisions and chores in your decision inbox with your recommendation, and move the issue to `state:owner`.

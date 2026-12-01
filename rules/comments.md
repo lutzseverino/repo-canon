@@ -301,7 +301,7 @@ or failing; never overwrite a verdict to describe another revision.
 Hand content belongs in neither a factory-owned comment nor an accepted issue
 body. Without an operator who owns ongoing updates, retain the separate
 ordinary communication occasions above; do not assume an operator exists or
-silently suppress a necessary question. The hand method lives in the triage
+silently suppress a necessary question. The hand method lives in the writing-for-agents
 skill's `POSTING.md`, not in another policy home.
 
 ## Separate evidence
