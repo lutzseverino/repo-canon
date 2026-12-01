@@ -11,7 +11,8 @@ Run each read-only check of live facts the contract names.
 - **Acceptance criteria**: each is concrete, testable, and independently verifiable, and together they cover the edge cases the request and the code expose.
 - **Dependencies**: work that must land first is named, so it can be recorded as a blocker.
 - **Seams**: assess the writer's result under `codebase-design`'s [Ownership check](../codebase-design/OWNERSHIP.md), including its honesty, Value owner, consumers, reversibility and cost read.
-- **Open questions**: none remain, including missing required inputs. Route unavailable material as [Route questions](ORCHESTRATING.md#route-questions) says. An open intent question means the request is intent-bound; switch paths.
+- **Open questions**: name any missing required input or unresolved intent in the
+  assessment so the caller can route it before readiness.
 
 For a direct contract, read the exact revision's footprint in the validator notice.
 Include a refusal and its named corrections in the assessment and withhold
