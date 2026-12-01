@@ -61,6 +61,9 @@ continue to publication.
 
 ## Reads
 
+- The `triage` skill's `POSTING.md`: ordinary and evidence publication. If
+  missing, use the target's installed comment rules.
+
 - `.repo-standards/rules/planning.md` in the target repository: planning policy
   named by this skill. If absent, use that repository's `CONTRIBUTING.md`;
   if both are absent, report the missing policy and stop the dependent step.

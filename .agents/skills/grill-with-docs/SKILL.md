@@ -29,6 +29,9 @@ requires.
 
 ## Reads
 
+- The `triage` skill's `POSTING.md`: ordinary and evidence publication. If
+  missing, use the target's installed comment rules.
+
 Paths are relative to each responsible repository root.
 
 - `.repo-standards/rules/planning.md` in the target repository: planning policy
