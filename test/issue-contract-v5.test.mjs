@@ -84,6 +84,31 @@ test("examples distinguish grant lifetime from live stops, applications and fres
   );
 });
 
+test("the current factory grant examples carry their proofs in the observation", () => {
+  for (const [name, field] of [
+    ["factory brief grant", "factoryTriage"],
+    ["factory independent review grant", "factoryReview"],
+  ]) {
+    const example = fixtures.examples.find((example) => example.name === name);
+    const state = stateOf(example.line);
+    const proof = state[field];
+    const comment = example.live.facts.comments.find(
+      ({ id }) => id === proof.attestation.id,
+    );
+    assert.ok(comment, name);
+    assert.equal(comment.author, state.grant.grantor);
+    assert.deepEqual(comment.edit, proof.attestation.edit);
+    assert.equal(
+      proof.attestation.revision,
+      `sha256:${createHash("sha256").update(comment.body).digest("hex")}`,
+    );
+    assert.deepEqual(
+      state.grant.attestation,
+      field === "factoryReview" ? proof.attestation : null,
+    );
+  }
+});
+
 test("live labels exclude readiness even when the last evaluation saw no stop", () => {
   const example = fixtures.examples[0];
   for (const stop of schema.properties.observedStops.items.enum) {
@@ -177,6 +202,7 @@ test("schema rejects malformed and incomplete grants, proofs and protocol varian
     },
     (s) => {
       s.grant.status = "refused";
+      s.grant.grantor = null;
       s.grant.reason = "The application actor has no grant authority.";
       s.grant.endedBy = {
         kind: "ready-removed",
@@ -190,6 +216,11 @@ test("schema rejects malformed and incomplete grants, proofs and protocol varian
     mutate(state);
     assert.equal(validate(state), false, JSON.stringify(state));
   }
+  const refused = stateOf(
+    fixtures.examples.find((example) => example.name === "refused grant").line,
+  );
+  refused.grant.grantor = refused.grant.application.actor;
+  assert.equal(validate(refused), false);
 });
 
 test("the Canon writer run line has one versioned, nonempty run identity", () => {
@@ -306,6 +337,18 @@ test("published observation examples use the existing canonical platform-fact di
                 action: "added",
                 label: "state:ready",
                 actor: { login: "maintainer" },
+              },
+              {
+                id: "99901",
+                action: "added",
+                label: "state:owner",
+                actor: { login: "maintainer" },
+              },
+              {
+                id: "99902",
+                action: "removed",
+                label: "state:ready",
+                actor: bot,
               },
             ],
     });

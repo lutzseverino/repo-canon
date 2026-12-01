@@ -674,10 +674,6 @@
               "source": {
                 "$ref": "#/$defs/source"
               },
-              "publishedAt": {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
-              },
               "rejectionReason": {
                 "type": "null"
               }
@@ -998,6 +994,9 @@
           },
           "then": {
             "properties": {
+              "grantor": {
+                "type": "null"
+              },
               "application": {
                 "$ref": "#/$defs/application"
               },

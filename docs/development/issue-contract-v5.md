@@ -44,9 +44,10 @@ required, using null where the schema permits an absent fact.
 valid contract from structure/selection failure and no selected contract. It
 never grants readiness. `kind` retains the validator's contract-kind string.
 A held body selector can report invalid selection without claiming a current
-revision/source. The first notice time belongs to the revision and must not
-move on republication. Rejected creation-label and rejection diagnostics retain
-the v1–v4 facts even when there is no grant.
+revision/source. The first verdict for a revision records `publishedAt: null`
+while its write time is unknown. Later verdicts for that revision retain the
+first notice's write time. Rejected creation-label and rejection diagnostics
+retain the v1–v4 facts even when there is no grant.
 
 A current source is `{type,id,edit:{id,editedAt}}`. Type is `issue-body` or
 `comment`; the source ID is the issue node ID for a body and decimal REST comment
@@ -74,9 +75,10 @@ body-mode cutoff.
 `{id,label:"state:ready",actor,at}`: its ID names the latest readiness
 application in the issue timeline, including the existing authenticated
 creation application representation. The grantor is the authenticated account
-whose authorized application grants readiness. An attestation reference, when
-used, retains its comment ID, complete-content revision and exact edit identity;
-it supplements the application and never replaces it.
+whose authorized application grants readiness. A refused application retains
+its actor in `application.actor` and has a null `grantor`. An attestation
+reference, when used, retains its comment ID, complete-content revision and
+exact edit identity; it supplements the application.
 
 | `grant.status` | Meaning                                                                                       |
 | -------------- | --------------------------------------------------------------------------------------------- |
@@ -140,8 +142,9 @@ Comments are sorted by numeric REST ID and each serializes
 is the comment's REST `updated_at` instant, never null, and `edit` is the exact
 edit identity. Only comments carrying the feedback marker by the trusted
 validator account are excluded. Reports and attestations have no exemption.
-`observedEventId` is the latest observed readiness/workflow-state transition
-identity under the existing observation interface. `bodyEdit` and
+`observedEventId` is the ID of the last `state:ready` application or removal in
+timeline order, excluding removals by the trusted validator account. It is
+null when no such transition is recorded. `bodyEdit` and
 `commentEdits` expose the identities included in the digest; the selected
 source also carries its own identity explicitly.
 
