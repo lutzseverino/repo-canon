@@ -24,7 +24,8 @@ Decision rights and Owner questions sections.
 3. Write the spec using the template below, following the target repository's
 planning rules' Publication and amendments section. Read
 `.repo-standards/rules/comments.md#disclaimers` before publishing on a hosted
-tracker. Return the published link, exact revision and factual/test-seam
+tracker. Use [Posting](../writing-for-agents/POSTING.md) for publication notices, questions
+and stops; the specification remains its own issue-body contract. Return the published link, exact revision and factual/test-seam
 evidence to the caller for the rules' split and acceptance route. For an
 amendment, consume its decisions and return the revised specification for the
 delta-ticket step.
@@ -86,6 +87,10 @@ Any further notes about the feature.
 </spec-template>
 
 ## Reads
+
+- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
+  publication. If missing, use the target's installed comment rules.
+
 
 Paths are relative to the repository root.
 

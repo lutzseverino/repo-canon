@@ -670,3 +670,31 @@ test("activation retains an unchanged legacy approval when its intake already co
   assert.equal(result(decision).source.type, "comment");
   assert.equal(decision.sourceRecord.migrated, false);
 });
+
+test("ordinary hand summary cannot replace body-mode exact-body publication proof", () => {
+  const s = bodySnapshot();
+  const proof = bodyProof(s);
+  const encoded = proof.body
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll("#", "&#35;");
+  const summary = {
+    id: 30,
+    node_id: "C30",
+    user: proof.user,
+    updated_at: "2026-11-09T00:50:00Z",
+    body: `✅ **Hand summary**\n\n<details>\n<summary>Quoted example</summary>\n\n\`\`\`text\n${encoded}\n\`\`\`\n\n</details>`,
+  };
+  s.comments.push(summary);
+  s.comments.push(noticeFor(result(decideIssueContract(s))));
+  ready(s, "factory[bot]");
+  const genuine = result(decideIssueContract(s));
+  assert.equal(genuine.status, "approved");
+  assert.equal(genuine.selection.state, "migrated");
+  s.comments = s.comments.filter((comment) => comment.id !== proof.id);
+  const missing = result(decideIssueContract(s));
+  assert.notEqual(missing.status, "approved");
+  assert.equal(missing.status, "awaiting-review");
+  assert.equal(missing.revision, genuine.revision);
+});

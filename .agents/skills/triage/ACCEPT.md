@@ -3,8 +3,12 @@
 ## Accept mode
 
 1. **Read the revision** in the validator's current notice; without one, stop as [Accept a brief that holds](#accept-a-brief-that-holds) step 1 says. If this session published it, refuse: post nothing, and report that another session must review it.
-2. **Review it** as the [contract review](REVIEW.md) says, or the [intent-bound path](ORCHESTRATING.md#intent-bound-path)'s step 6 for a direct contract, running each read-only check of live facts the contract names.
-3. **Post one verdict comment**: `**Verdict:**` holds or does not hold, `**Revision:**` the exact `sha256:` reviewed, and `**Findings:**`, one bullet each with its evidence, live checks' results included. Its lead line states the verdict, and it ends with the triage disclosure footer, as `.repo-standards/rules/comments.md#disclaimers` says. A failing verdict is the writer's correction list.
+2. **Review it** using the shared [contract assessment](REVIEW.md).
+3. **Publish separate revision evidence** through [Posting](../writing-for-agents/POSTING.md), then
+   link it from the hand summary when one has an operator. If you cannot edit
+   that summary, deliver the verdict permalink to its operator for the update;
+   retain the separate verdict and report any handoff gap. Post one verdict
+   comment for this exact revision, passing or failing: `**Verdict:**` holds or does not hold, `**Revision:**` the exact `sha256:` reviewed, and `**Findings:**`, one bullet each with its evidence, live checks' results included. Its lead line states the verdict, and it ends with the triage disclosure footer, as `.repo-standards/rules/comments.md#disclaimers` says. For a correction, give the writer the failing verdict and start again at step 1 once the new revision is published.
 4. **Accept** a holding revision as [Accept a brief that holds](#accept-a-brief-that-holds) says.
 
 ## Accept a brief that holds

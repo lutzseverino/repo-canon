@@ -8,9 +8,8 @@ A prompt or brief naming this skill is its invocation.
 
 # Orchestrate
 
-Follow each target repository's installed planning rules for planning, its
-`CONTRIBUTING.md` for delivery, and installed comment rules for posts. When
-planning rules are absent, use that target's contribution guide.
+Follow the target's installed planning rules (contribution-guide fallback),
+`CONTRIBUTING.md` for delivery and installed comment rules for posts.
 `triage` handles one request;
 `factory` delivers factory tickets and held, stopped or skipped work.
 
@@ -95,6 +94,9 @@ Launches hand back only through their current-turn report, final line `status: d
 Other sessions write to `incoming/`.
 
 ## Reads
+
+- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
+  publication; absent: comment rules.
 
 Paths are relative to each repository or the workbench.
 

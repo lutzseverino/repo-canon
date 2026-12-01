@@ -20,12 +20,18 @@ review is configured. Gather missing facts yourself and apply
 
 Follow the planning rules' publication route when the interview's gates are
 complete. Pass dated decisions and quoted words to the publication skills.
+Use [Posting](../writing-for-agents/POSTING.md) for issue-facing decisions, questions and
+stops, linking published contracts and separate revision verdicts.
 Return published links, revisions, native-link responses, inferences and open
 factual verification to the caller for the rules' split and acceptance route.
 For an amendment, pass the revised specification and delta as that section
 requires.
 
 ## Reads
+
+- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
+  publication. If missing, use the target's installed comment rules.
+
 
 Paths are relative to each responsible repository root.
 

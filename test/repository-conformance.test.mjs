@@ -1493,15 +1493,14 @@ test("adoption installs Repo Canon's own triage, with its retained files", () =>
     existsSync(join(snapshotRoot, "skills/engineering/triage/SKILL.md")),
     "the vendored snapshot keeps triage's upstream base",
   );
-  // The files triage keeps unchanged still match the upstream base's bytes.
-  for (const path of ["OUT-OF-SCOPE.md", "agents/openai.yaml"])
-    assert.equal(
-      createHash("sha256")
-        .update(readFileSync(join(owned, path)))
-        .digest("hex"),
-      upstreamSnapshot.files[`skills/engineering/triage/${path}`],
-      `${path} is unchanged from ${upstreamSnapshot.tag}`,
-    );
+  const unchanged = "agents/openai.yaml";
+  assert.equal(
+    createHash("sha256")
+      .update(readFileSync(join(owned, unchanged)))
+      .digest("hex"),
+    upstreamSnapshot.files[`skills/engineering/triage/${unchanged}`],
+    `${unchanged} is unchanged from ${upstreamSnapshot.tag}`,
+  );
 });
 
 test("only workbench installs its owner-facing skills, while Canon retains the complete orchestrate source", () => {

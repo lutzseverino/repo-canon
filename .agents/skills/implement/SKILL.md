@@ -14,6 +14,9 @@ Apply `codebase-design`'s [Ownership check](../codebase-design/OWNERSHIP.md) to 
 
 Before delegating, read [delegation and session naming](DELEGATION.md).
 
+For implementation questions and stops, follow [Posting](../writing-for-agents/POSTING.md);
+a factory run returns its result to the host. PR delivery stays below.
+
 Use /tdd where possible, at pre-agreed seams.
 
 Run typechecking regularly, single test files regularly, and the repository's
@@ -59,6 +62,10 @@ after it; the Delivery subsection holds the record. A factory run's result body
 is this report.
 
 ## Reads
+
+- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
+  publication. If missing, use the target's installed comment rules.
+
 
 Paths are relative to the repository root.
 

@@ -75,9 +75,13 @@ through the planning rules' Publication and amendments and Readiness route.
 Work the **frontier**: ready tickets whose blockers are done. Follow the
 contribution guide's Implementation contracts rule for progress and closure;
 keep the parent open, changing its contract only for an authorized amendment.
-Record publication progress in comments and native sub-issue states.
+Record publication outcomes through [Posting](../writing-for-agents/POSTING.md) and native
+sub-issue states.
 
 ## Reads
+
+- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
+  publication. If missing, use the target's installed comment rules.
 
 Paths are relative to the repository root.
 

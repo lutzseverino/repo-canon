@@ -5,11 +5,9 @@ description: Hand ready tickets to the factory, resolve holds, resume stopped wo
 
 A prompt or brief naming this skill is its invocation.
 
-In the served repository, read its planning rules (contribution guide if absent),
-`CONTRIBUTING.md`, installed `factory-workflow`, `github-repository-configuration`
-and `comments` rules, and `.scriptorium/config.json` before acting.
-Use configured label roles. Read the issue's authoritative contract, comments,
-blockers, and PR and handoff before choosing a path.
+Read `CONTRIBUTING.md`, installed planning (guide fallback), `factory-workflow`,
+`github-repository-configuration` and `comments` rules, and `.scriptorium/config.json`.
+Use configured label roles. Read the contract, comments, blockers and PR handoff.
 
 ## Hand a ready ticket to the factory
 
@@ -70,8 +68,8 @@ this route to record acceptance on its ticket under
 
 ## Resume stopped work
 
-Answer the question through the planning rules' owner-question route, posting as
-`.repo-standards/rules/comments.md#disclaimers` says, and meet the installed
+Answer the question through [Posting](../writing-for-agents/POSTING.md) under
+the planning rules' owner-question route, and meet the installed
 Questions and stops rule's conditions for a changed contract. Then apply the
 exact next state the stop names, or close the issue, as that rule says: never
 clear another label for it, and never merge the stopped PR by hand. For skipped work,
@@ -99,6 +97,9 @@ for pickup, merge and exemption semantics.
 <!-- Seam (deferred): Scriptorium configuration reads; consumers: 6; extraction proposed in https://github.com/lutzseverino/repo-canon/issues/967. -->
 
 ## Reads
+
+- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
+  publication. If missing, use the target's installed comment rules.
 
 Paths are relative to the repository root.
 
