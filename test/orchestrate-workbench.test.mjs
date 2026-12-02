@@ -2,6 +2,7 @@ import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -992,7 +993,7 @@ test("an armed wait adopts an overlapping status cooldown before its next tracke
           assert.equal(requests, 0, "wait must observe status's refusal");
           assert.equal(ms, 1000);
           now = 2000;
-          bench.write("review/log.md", "# Log\nA local answer.\n");
+          bench.write("inbox.md", `${emptyInbox}\n### An answer\n`);
         }
         return "event";
       },
@@ -1003,7 +1004,7 @@ test("an armed wait adopts an overlapping status cooldown before its next tracke
   assert.equal(requests, 0);
   assert.equal(observation(bench).cooldown.retryAt, "1970-01-01T00:00:20.000Z");
   assert.equal(observation(bench).trackerPollAt, 0);
-  assert.match(output.stdout, /review\/log.md: changed/);
+  assert.match(output.stdout, /inbox\.md: changed/);
 });
 
 test("a slow status preserves a newer full poll completed by an overlapping wait", async (t) => {
@@ -1221,7 +1222,7 @@ test("a failed wait retains unreported local record and launch-report changes fo
     output.stderr,
   );
   const saved = observation(bench).facts;
-  bench.write("review/log.md", "# Log\nAn answer.\n");
+  bench.write("inbox.md", `${emptyInbox}\n### An answer\n`);
   bench.write("review/report-01.md", "The findings.\n\nstatus: done\n");
   items.fail = true;
   output.stdout = "";
@@ -1240,7 +1241,7 @@ test("a failed wait retains unreported local record and launch-report changes fo
     0,
     output.stderr,
   );
-  assert.match(output.stdout, /review\/log.md: changed/);
+  assert.match(output.stdout, /inbox\.md: changed/);
   assert.match(output.stdout, /finished: read review\/report-01.md/);
 });
 
@@ -1491,7 +1492,7 @@ test("retryAt cooldown survives status and wait writes, preserves facts and keep
         assert.equal(requests.length, 0);
         assert.equal(ms, 9000);
         now += 1000;
-        bench.write("review/log.md", "# Log\n\n- A local answer.\n");
+        bench.write("inbox.md", `${emptyInbox}\n### An answer\n`);
         return "event";
       },
     }),
@@ -1500,7 +1501,7 @@ test("retryAt cooldown survives status and wait writes, preserves facts and keep
   );
   assert.equal(requests.length, 0);
   assert.match(output.stdout, /rate limited until/);
-  assert.match(output.stdout, /review\/log.md: changed/);
+  assert.match(output.stdout, /inbox\.md: changed/);
   assert.deepEqual(observation(bench).cooldown, cooldown);
   for (const [key, facts] of Object.entries(saved))
     if (key.startsWith("tracker:"))
@@ -2348,11 +2349,6 @@ test("record edits and incoming messages wake the wait; ended rows are not watch
       line: "review/plan.md: changed",
     },
     {
-      name: "log",
-      change: (bench) => bench.write("review/log.md", "# Log\n\n- entry\n"),
-      line: "review/log.md: changed",
-    },
-    {
       name: "inbox",
       change: (bench) =>
         bench.write("inbox.md", `${emptyInbox}\n### An answer\n`),
@@ -2537,36 +2533,67 @@ test("launch reports wake only at their exact final line until the plan's log ho
       0,
     );
     assert.equal(output.stdout, "finished: read review/report-01.md\n");
-    bench.write("review/log.md", "# Log\n\n- Consumed: report-01.md\n");
+    const log = bench.path("review/log.md");
+    appendFileSync(log, "- Consumed: report-01.md\n");
     output.stdout = "";
+    let elapsed = 0;
     assert.equal(
-      await main(waitArgs(bench.root), {
+      await main(waitArgs(bench.root, "1", "3"), {
         ...output.streams,
         connect: unreachable,
-        pause: unreachable,
+        now: () => elapsed,
+        pause: async (ms) => {
+          assert.equal(ms, 1000);
+          elapsed += ms;
+          appendFileSync(log, `- History at ${elapsed}\n`);
+        },
       }),
       0,
+      output.stderr,
     );
-    assert.equal(output.stdout, "review/log.md: changed\n");
+    assert.equal(elapsed, 3000);
+    assert.equal(
+      output.stdout,
+      "no item changed within the maximum duration of 3 seconds; arm the wait again\n",
+    );
   }
 });
 
-test("a receipt for another report leaves the launch unconsumed", async (t) => {
-  const bench = workbench(t);
+test("a receipt reloads during wait while a different finished report still wakes it", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), other: planText() },
+  });
   bench.write("review/brief-01.md", brief("report-01.md"));
-  bench.write("review/report-01.md", "status: done\n");
-  bench.write("review/log.md", "# Log\n\n- Consumed: grill-report-01.md\n");
+  bench.write("review/brief-02.md", brief("report-02.md"));
   const output = capture();
+  const dependencies = { ...output.streams, connect: unreachable };
   assert.equal(
     await main(waitArgs(bench.root), {
-      ...output.streams,
-      connect: unreachable,
-      pause: unreachable,
+      ...dependencies,
+      pause: async () => {
+        appendFileSync(
+          bench.path("review/log.md"),
+          "Consumed: ./report-01.md\n",
+        );
+        bench.write("review/report-01.md", "status: done\n");
+        bench.write("review/report-02.md", "status: done\n");
+      },
     }),
     0,
     output.stderr,
   );
-  assert.equal(output.stdout, "finished: read review/report-01.md\n");
+  assert.equal(output.stdout, "finished: read review/report-02.md\n");
+  appendFileSync(
+    bench.path("other/log.md"),
+    "Consumed: ../review/report-02.md\n",
+  );
+  output.stdout = "";
+  assert.equal(
+    await main(waitArgs(bench.root), { ...dependencies, pause: unreachable }),
+    0,
+    output.stderr,
+  );
+  assert.equal(output.stdout, "finished: read review/report-02.md\n");
 });
 
 test("explicit receipts accept optional log prefixes and delimited report paths", async (t) => {
@@ -2781,10 +2808,7 @@ test("reloading records watches new launches without restarting the deadline", a
     }),
     0,
   );
-  assert.equal(
-    output.stdout,
-    "review/log.md: changed\nfinished: read review/report-03.md\n",
-  );
+  assert.equal(output.stdout, "finished: read review/report-03.md\n");
   // Reloads keep the overall deadline.
   bench.write(
     "review/log.md",
