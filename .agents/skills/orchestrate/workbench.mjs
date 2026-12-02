@@ -6,10 +6,12 @@
 //        node workbench.mjs brief <stage> <target> --plan <plan directory> --row <row>
 //          --model <model>@<effort> --reason <one line> --stages <rules file> < <context>
 //        node workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
+//        node workbench.mjs wait-token <workbench>
+//        node workbench.mjs write <workbench> <record> < <new content>
 // Durations are required positive finite caller choices, without defaults.
 // Status and wait save observed facts in the workbench's Git directory; wait compares
-// against them, so a change after the last status or wait wakes it. A local plan-log
-// edit only reloads launches and receipts; other local record edits wake it at once.
+// against them. Local plan-log edits and writes attributed to the armed wait's
+// owner reload watches. Other record changes wake it.
 // Brief checks tracker targets live, then writes and prints a new launch brief.
 // Exit 0: status or brief printed, or a change, finished report or maximum duration
 // (re-arm); exit 1: usage, refusal, read or platform error.
@@ -21,21 +23,29 @@
 // a cooldown apart from saved facts. Wait keeps watching local records during
 // cooldown, using one interval after a refusal without retryAt.
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
+  closeSync,
   existsSync,
+  fstatSync,
+  linkSync,
   mkdirSync,
+  mkdtempSync,
+  openSync,
   readdirSync,
   readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
   statSync,
   watch,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
 import { runtimeModule } from "./runtime/runtime-module.mjs";
-import { checkAdmission, readExecution } from "./admission.mjs";
+import { checkAdmission, readExecution, workbenchOf } from "./admission.mjs";
 
 const { connectionFor, executedAsScript, requestTimeoutMs } =
   /** @type {typeof import("../babysit/platform.mjs")} */ (
@@ -150,7 +160,7 @@ const rateLimitLine = (item, cooldown, now) => {
 };
 
 const usage =
-  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>";
+  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds> | workbench.mjs wait-token <workbench> | workbench.mjs write <workbench> <record> < <new content>";
 const commands = {
   admission: { positional: ["stage", "target"], options: ["plan", "row", "stages"] },
   status: { positional: ["workbench"], options: ["stale-after", "stages"] },
@@ -159,6 +169,8 @@ const commands = {
     options: ["plan", "row", "model", "reason", "stages"],
   },
   wait: { positional: ["workbench"], options: ["interval", "max-duration"] },
+  "wait-token": { positional: ["workbench"], options: [] },
+  write: { positional: ["workbench", "record"], options: [] },
 };
 
 // Durations are seconds; stage rules and brief options are text.
@@ -375,14 +387,20 @@ function readRecords(workbench) {
       }
       if (!clauses.length) throw new Error("no numbered Done means");
     });
+    const entries = new Map();
+    local("briefs", directory, { entries });
     record(name, () => {
       const log = readText(join(directory, "log.md")) ?? "";
       for (const entry of readdirSync(directory, { withFileTypes: true })) {
         if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
         if (["plan.md", "log.md"].includes(entry.name)) continue;
-        const brief = readFileSync(join(directory, entry.name), "utf8");
+        const snapshot = readRecord(join(directory, entry.name));
+        if (!snapshot) continue;
+        const brief = snapshot.body.toString("utf8");
         const named = reportOf(brief);
         if (!named) continue;
+        const { digest, revision } = snapshot;
+        entries.set(entry.name, { digest, revision });
         const path = resolve(directory, named);
         const known = records.launches.some((launch) => launch.path === path);
         if (known || consumed(log, directory, path)) continue;
@@ -435,12 +453,37 @@ const incomingNames = (path) => {
 };
 
 // The file's content digest, or null when it does not exist.
+const digestOf = (value) => createHash("sha256").update(value).digest("hex");
+
 const fileDigest = (path) => {
   try {
-    return createHash("sha256").update(readFileSync(path)).digest("hex");
+    return digestOf(readFileSync(path));
   } catch (error) {
     if (error.code === "ENOENT") return null;
     throw error;
+  }
+};
+
+// Match the exact file the writer published. A rename preserves its inode and
+// mtime, and reading through a descriptor keeps the bytes and identity paired.
+const readRecord = (path) => {
+  let descriptor;
+  try {
+    descriptor = openSync(path, "r");
+    const body = readFileSync(descriptor);
+    const { dev, ino, mtimeNs, mode } = fstatSync(descriptor, { bigint: true });
+    const digest = digestOf(body);
+    return {
+      body,
+      digest,
+      revision: digestOf(`${dev}:${ino}:${mtimeNs}:${digest}`),
+      mode: Number(mode & 0o777n),
+    };
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  } finally {
+    if (descriptor !== undefined) closeSync(descriptor);
   }
 };
 
@@ -733,6 +776,87 @@ const observationPath = async (workbench) => {
   return resolve(workbench, path.trim());
 };
 
+// Seam (deferred): owning-session record attribution; consumers: 1 (wait);
+// extract at 3. The caller supplies its private token; receipts live only in
+// this checkout's Git directory for the lifetime of the armed wait.
+const editReceipts = async (workbench, token) =>
+  join(dirname(await observationPath(workbench)), `workbench-wait-${digestOf(token)}`);
+
+const publishRecord = (workbench, path, body, receipts, create = false) => {
+  const previous = readRecord(path);
+  const temporary = mkdtempSync(join(dirname(path), ".workbench-write-"));
+  const staged = join(temporary, "record");
+  try {
+    writeFileSync(staged, body, { mode: previous?.mode });
+    const { revision } = readRecord(staged);
+    // Install the receipt before the record so the file event can't race it.
+    // The prepared receipt directory may disappear once the wait ends.
+    try {
+      writeFileSync(
+        join(receipts, revision),
+        JSON.stringify({
+          path: relative(workbench, path),
+          previous: previous?.revision ?? null,
+          digest: previous?.digest ?? null,
+        }),
+        { flag: "wx" },
+      );
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    if (readRecord(path)?.revision !== previous?.revision)
+      throw new Error(`${relative(workbench, path)} changed during write; reread it before retrying`);
+    if (create) linkSync(staged, path);
+    else renameSync(staged, path);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+};
+
+const writeRecord = async ({ workbench: root, record }, { input, waitToken }) => {
+  if (!waitToken)
+    throw new Error("write requires the owning wait's WORKBENCH_WAIT_TOKEN");
+  const workbench = realpathSync(root);
+  const path = resolve(workbench, record);
+  const label = relative(workbench, path);
+  const directory = dirname(path);
+  if (!label || label.split(sep)[0] === ".." ||
+      directory !== realpathSync(directory))
+    throw new Error("write requires a record in the workbench");
+  const body = await input();
+  const name = basename(path);
+  const topRecord = ["index.md", "inbox.md"].includes(label);
+  const launchBrief = name.endsWith(".md") && name !== "log.md" && reportOf(body);
+  const planRecord = directory !== workbench && workbenchOf(directory) === workbench &&
+    (name === "plan.md" || launchBrief);
+  if (!topRecord && !planRecord)
+    throw new Error(`${label} is not an index, inbox, plan or launch brief`);
+  publishRecord(workbench, path, body, await editReceipts(workbench, waitToken));
+  return 0;
+};
+
+const unattributedRecordChange = (
+  receipts, path, beforeDigest, afterDigest, beforeRevision, afterRevision,
+) => {
+  let change = fileChange(beforeDigest, afterDigest);
+  if (!receipts || !afterRevision || afterRevision === beforeRevision) return change;
+  let revision = afterRevision;
+  for (;;) {
+    const text = readText(join(receipts, revision));
+    if (text === null) return change;
+    const edit = JSON.parse(text);
+    if (edit.path !== path) return change;
+    if (beforeRevision === undefined
+      ? edit.digest === beforeDigest
+      : edit.previous === beforeRevision)
+      return null;
+    // A broken receipt chain can expose another writer even when the final bytes match.
+    if (beforeRevision !== undefined || edit.digest !== beforeDigest) change ??= "changed";
+    if (edit.previous === null) return change;
+    revision = edit.previous;
+  }
+};
+
 const loadObservation = async (workbench) =>
   JSON.parse(readText(await observationPath(workbench)) ?? "{}");
 
@@ -793,7 +917,9 @@ const upstreamOf = async (workbench) => {
 const unheldCommits = async (upstream, items) => {
   const pathspecs = items.flatMap((item) => {
     const path = relative(upstream.top, item.path);
-    if (path.startsWith("..")) return [];
+    if (path.split(sep)[0] === "..") return [];
+    if (item.kind === "briefs")
+      return [...item.entries.keys()].map((name) => `:(literal)${join(path, name)}`);
     const escaped = path.replaceAll(/[*?[\\]/g, "\\$&");
     return [item.kind === "dir" ? `:(glob)${escaped}/*` : `:(literal)${path}`];
   });
@@ -812,8 +938,23 @@ const unheldCommits = async (upstream, items) => {
   return listed.split("\n").filter(Boolean);
 };
 
-const readLocal = (item) =>
-  ({ file: fileDigest, dir: incomingDigests, launch: launchFinished })[item.kind](item.path);
+const readLocal = (item, revisions) => {
+  if (item.kind === "file") {
+    if (!revisions || item.reloadOnly) return fileDigest(item.path);
+    const snapshot = readRecord(item.path);
+    revisions.set(item.label, snapshot?.revision ?? null);
+    return snapshot?.digest ?? null;
+  }
+  if (item.kind === "briefs") {
+    return Object.fromEntries(
+      [...item.entries].map(([name, { digest, revision }]) => {
+        revisions?.set(join(item.label, name), revision);
+        return [name, digest];
+      }),
+    );
+  }
+  return (item.kind === "dir" ? incomingDigests : launchFinished)(item.path);
+};
 
 // How a file changed between two digests; null when it did not.
 const fileChange = (before, after) => {
@@ -825,7 +966,6 @@ const fileChange = (before, after) => {
 
 // How one item changed between two reads; empty when it did not.
 const changes = (item, before, after) => {
-  if (item.kind === "file") return [fileChange(before, after)].filter(Boolean);
   if (item.kind === "dir")
     // Observations saved by older versions can include non-message files.
     return [...new Set([...Object.keys(before), ...Object.keys(after)])]
@@ -1038,7 +1178,7 @@ const slug = (text) =>
     .replaceAll(/[^\p{L}\p{N}]+/gu, "-")
     .replaceAll(/^-|-$/g, "");
 
-const brief = async (options, { connectionOf, input, now, stdout }) => {
+const brief = async (options, { connectionOf, input, now, stdout, waitToken }) => {
   const { stage, target, plan, row, model, reason } = options;
   if (!/^[^@\s]+@[^@\s]+$/.test(model))
     throw new Error(
@@ -1106,7 +1246,11 @@ const brief = async (options, { connectionOf, input, now, stdout }) => {
     "status: done",
     "",
   ].join("\n");
-  writeFileSync(join(directory, `${name}.md`), content, { flag: "wx" });
+  const path = join(directory, `${name}.md`);
+  if (waitToken) {
+    const workbench = workbenchOf(directory);
+    publishRecord(workbench, path, content, await editReceipts(workbench, waitToken), true);
+  } else writeFileSync(path, content, { flag: "wx" });
   stdout.write(content);
   return 0;
 };
@@ -1180,21 +1324,27 @@ const existingAncestor = (path) => {
 
 const wait = async (
   options,
-  { readTrackers, pause: pauseFor, now, stdout },
+  { readTrackers, pause: pauseFor, now, stdout, waitToken },
 ) => {
   const { workbench } = options;
   const startedAt = now();
   const limitMs = options["max-duration"] * 1000;
-  const { facts: saved = {}, ...initialSchedule } = await loadObservation(workbench);
-  let schedule = initialSchedule;
-  const baseline = new Map(Object.entries(saved));
   const intervalMs = options.interval * 1000;
-  const upstream = await upstreamOf(workbench);
-  let held = [];
+  const receipts = waitToken ? await editReceipts(workbench, waitToken) : undefined;
+  if (receipts) {
+    mkdirSync(receipts, { recursive: true, mode: 0o700 });
+    mkdirSync(join(receipts, "active"));
+  }
   const events = watchers();
-  let upstreamPollAt = startedAt;
-  const reportedLimits = new Set();
   try {
+    const { facts: saved = {}, ...initialSchedule } = await loadObservation(workbench);
+    let schedule = initialSchedule;
+    const baseline = new Map(Object.entries(saved));
+    const upstream = await upstreamOf(workbench);
+    let held = [];
+    let upstreamPollAt = startedAt;
+    const reportedLimits = new Set();
+    let previousRevisions = new Map();
     for (;;) {
       events.consume();
       const records = readRecords(workbench);
@@ -1210,7 +1360,7 @@ const wait = async (
         new Set([
           workbench,
           ...local.map(({ kind, path }) =>
-            existingAncestor(kind === "dir" ? path : dirname(path)),
+            existingAncestor(["dir", "briefs"].includes(kind) ? path : dirname(path)),
           ),
         ]),
       );
@@ -1218,10 +1368,28 @@ const wait = async (
       for (const key of baseline.keys())
         if (!keys.has(key)) baseline.delete(key);
       const lines = [];
+      const revisions = receipts ? new Map() : undefined;
+      const compareRecord = (path, before, after) => {
+        const change = unattributedRecordChange(
+          receipts, path, before, after, previousRevisions.get(path), revisions?.get(path),
+        );
+        if (change) lines.push(`${path}: ${change}`);
+      };
       const compare = (item, facts, label) => {
         if (item.kind === "launch") {
           if (facts) lines.push(`finished: read ${item.label}`);
-        } else if (!item.reloadOnly && baseline.has(item.key))
+        } else if (item.kind === "briefs") {
+          if (baseline.has(item.key)) {
+            const before = baseline.get(item.key);
+            for (const name of new Set([...Object.keys(before), ...Object.keys(facts)])) {
+              const path = join(label, name);
+              compareRecord(path, before[name] ?? null, facts[name] ?? null);
+            }
+          }
+        } else if (item.kind === "file") {
+          if (!item.reloadOnly && baseline.has(item.key))
+            compareRecord(label, baseline.get(item.key), facts);
+        } else if (baseline.has(item.key))
           lines.push(
             ...changes(item, baseline.get(item.key), facts).map(
               (change) => `${label}: ${change}`,
@@ -1229,7 +1397,8 @@ const wait = async (
           );
         baseline.set(item.key, facts);
       };
-      for (const item of local) compare(item, readLocal(item), item.label);
+      for (const item of local) compare(item, readLocal(item, revisions), item.label);
+      if (revisions) previousRevisions = revisions;
       schedule = mergeSchedule(schedule, await loadObservation(workbench));
       const retryAt = cooldownUntil(schedule.cooldown, intervalMs);
       const blocked = now() < retryAt;
@@ -1298,13 +1467,15 @@ const wait = async (
     }
   } finally {
     events.close();
+    if (receipts) rmSync(receipts, { recursive: true, force: true });
   }
 };
 
 // `connect` turns an <owner>/<name> selector into a Postern connection with
 // the GitHub CLI's current credential; `pause` waits a number of
 // milliseconds, resolving "event" early when the given file-event promise
-// does; `input` reads brief's Context; `now` gives the time; `stdout` and `stderr` receive the lines. Each is
+// does; `input` reads standard input; `waitToken` identifies owning writes;
+// `now` gives the time; `stdout` and `stderr` receive the lines. Each is
 // replaceable for fixtures. For status and wait, `fetch` is the underlying
 // transport behind the shared queue; `connect` forwards its fetch option to
 // Postern. Brief retains its ordinary cached connections without the queue.
@@ -1318,6 +1489,7 @@ export const main = async (
     stderr = process.stderr,
     input = () => text(process.stdin),
     now = Date.now,
+    waitToken = process.env.WORKBENCH_WAIT_TOKEN,
   } = {},
 ) => {
   let options;
@@ -1329,6 +1501,13 @@ export const main = async (
   }
   const readTrackers = trackerReader(connect, fetch, now);
   try {
+    if (options.command === "wait-token") {
+      const token = randomUUID();
+      mkdirSync(await editReceipts(options.workbench, token), { mode: 0o700 });
+      stdout.write(`${token}\n`);
+      return 0;
+    }
+    if (options.command === "write") return await writeRecord(options, { input, waitToken });
     if (options.command === "admission") {
       handSkill(options.stages, options.stage);
       const admission = checkAdmission(options);
@@ -1342,11 +1521,11 @@ export const main = async (
         if (!connections.has(key)) connections.set(key, connect(repository));
         return connections.get(key);
       };
-      return await brief(options, { connectionOf, input, now, stdout });
+      return await brief(options, { connectionOf, input, now, stdout, waitToken });
     }
     return options.command === "status"
       ? await status(options, { readTrackers, now, stdout })
-      : await wait(options, { readTrackers, pause: pauseFor, now, stdout });
+      : await wait(options, { readTrackers, pause: pauseFor, now, stdout, waitToken });
   } catch (error) {
     stderr.write(`workbench.mjs: ${error.message}\n`);
     return 1;

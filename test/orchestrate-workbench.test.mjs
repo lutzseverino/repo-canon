@@ -400,6 +400,14 @@ const waitArgs = (root, interval = "0.01", maxDuration = "5") => [
   maxDuration,
 ];
 
+const waitToken = "owning-session-wait";
+const ownerWrite = (bench, path, input) =>
+  execFileSync(process.execPath, [script, "write", bench.root, path], {
+    env: { ...process.env, WORKBENCH_WAIT_TOKEN: waitToken },
+    input,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+
 const transportConnection = (repository, options) =>
   connect(`https://github.com/${repository}`, options);
 
@@ -943,7 +951,7 @@ test("wait re-arms keep the full-poll cadence while reading only new items and s
   assert.match(output.stdout, /labels added state:owner/);
 });
 
-test("an armed wait adopts an overlapping status cooldown before its next tracker poll", async (t) => {
+test("an armed wait adopts an overlapping status cooldown and keeps it through an own edit", async (t) => {
   const bench = watching(t, "example/tracker#7");
   const platform = tracker({ "example/tracker#7": {} });
   const output = capture();
@@ -972,6 +980,7 @@ test("an armed wait adopts an overlapping status cooldown before its next tracke
   assert.equal(
     await main(waitArgs(bench.root, "1", "30"), {
       ...dependencies,
+      waitToken,
       pause: async (ms) => {
         pauses++;
         if (pauses === 1) {
@@ -994,12 +1003,13 @@ test("an armed wait adopts an overlapping status cooldown before its next tracke
           assert.equal(requests, 0, "wait must observe status's refusal");
           assert.equal(ms, 1000);
           now = 2000;
-          appendFileSync(bench.path("review/log.md"), "- History.\n");
+          ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note\n`);
         } else {
-          assert.equal(requests, 0, "a log reload keeps the cooldown");
+          assert.equal(requests, 0, "an own edit keeps the cooldown");
           assert.equal(ms, 1000);
           now = 3000;
-          bench.write("inbox.md", `${emptyInbox}\n### An answer\n`);
+          ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My other note\n`);
+          bench.write("incoming/answer.md", "An answer.\n");
         }
         return "event";
       },
@@ -1011,8 +1021,8 @@ test("an armed wait adopts an overlapping status cooldown before its next tracke
   assert.equal(observation(bench).cooldown.retryAt, "1970-01-01T00:00:20.000Z");
   assert.equal(observation(bench).trackerPollAt, 0);
   assert.equal(pauses, 3);
-  assert.doesNotMatch(output.stdout, /log\.md/);
-  assert.match(output.stdout, /inbox\.md: changed/);
+  assert.doesNotMatch(output.stdout, /inbox\.md/);
+  assert.match(output.stdout, /incoming\/: file answer\.md created/);
 });
 
 test("a slow status preserves a newer full poll completed by an overlapping wait", async (t) => {
@@ -2347,6 +2357,165 @@ test("only the changed item is reported among several rows and plans", async (t)
   );
 });
 
+test("the owning session can edit each record while the same wait stays armed", async (t) => {
+  const bench = workbench(t);
+  bench.write("review/brief-01.md", brief("report-01.md"));
+  const output = capture();
+  const steps = [
+    () => ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note\n`),
+    () => ownerWrite(bench, "index.md", `${indexText(["review"])}\nMy note.\n`),
+    () => ownerWrite(bench, "review/plan.md", planText({ done: ["Edited."] })),
+    () => ownerWrite(bench, "review/brief-01.md", brief("report-02.md")),
+    () => {
+      ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My last note\n`);
+      // The old report was dropped and the replacement remains actionable.
+      bench.write("review/report-01.md", "status: done\n");
+      bench.write("review/report-02.md", "status: done\n");
+    },
+  ];
+  let step = 0;
+  assert.equal(
+    await main(waitArgs(bench.root), {
+      ...output.streams,
+      connect: unreachable,
+      waitToken,
+      pause: async () => steps[step++](),
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(step, steps.length);
+  assert.equal(output.stdout, "finished: read review/report-02.md\n");
+});
+
+test("a prepared token attributes a write before the background wait starts", async (t) => {
+  const bench = workbench(t);
+  const status = capture();
+  assert.equal(
+    await main(statusArgs(bench.root), {
+      ...status.streams,
+      connect: unreachable,
+    }),
+    0,
+    status.stderr,
+  );
+
+  const token = execFileSync(
+    process.execPath,
+    [script, "wait-token", bench.root],
+    {
+      encoding: "utf8",
+    },
+  ).trim();
+  execFileSync(process.execPath, [script, "write", bench.root, "inbox.md"], {
+    env: { ...process.env, WORKBENCH_WAIT_TOKEN: token },
+    input: `${emptyInbox}\n### My note\n`,
+  });
+
+  const output = capture();
+  assert.equal(
+    await main(waitArgs(bench.root), {
+      ...output.streams,
+      connect: unreachable,
+      waitToken: token,
+      pause: async () => bench.write("incoming/answer.md", "An answer.\n"),
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(output.stdout, "incoming/: file answer.md created\n");
+  assert.deepEqual(
+    readdirSync(bench.path(".git")).filter((name) =>
+      name.startsWith("workbench-wait-"),
+    ),
+    [],
+  );
+});
+
+test("an intervening other writer on the same record wakes amid own edits", async (t) => {
+  const bench = workbench(t);
+  const output = capture();
+  let pauses = 0;
+  assert.equal(
+    await main(waitArgs(bench.root), {
+      ...output.streams,
+      connect: unreachable,
+      waitToken,
+      pause: async () => {
+        pauses++;
+        if (pauses === 2)
+          bench.write("inbox.md", `${emptyInbox}\n### Another writer\n`);
+        ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note ${pauses}\n`);
+        ownerWrite(
+          bench,
+          "inbox.md",
+          `${emptyInbox}\n### My next note ${pauses}\n`,
+        );
+      },
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(pauses, 2);
+  assert.equal(output.stdout, "inbox.md: changed\n");
+});
+
+test("restoring a record wakes the wait only when the intervening edit was from another writer", async (t) => {
+  const cases = [
+    {
+      name: "all edits belong to the owning session",
+      edit: (bench, intermediate) =>
+        ownerWrite(bench, "inbox.md", intermediate),
+      wakes: false,
+    },
+    {
+      name: "another writer makes the intermediate edit",
+      edit: (bench, intermediate) => bench.write("inbox.md", intermediate),
+      wakes: true,
+    },
+    {
+      name: "another writer restores the original contents",
+      edit: (bench, intermediate, original) => {
+        ownerWrite(bench, "inbox.md", intermediate);
+        bench.write("inbox.md", original);
+      },
+      wakes: true,
+    },
+  ];
+  for (const { name, edit, wakes } of cases) {
+    await t.test(name, async (t) => {
+      const bench = workbench(t);
+      const output = capture();
+      const original = readFileSync(bench.path("inbox.md"), "utf8");
+      const intermediate = `${original}\n### Intervening edit\n`;
+      let pauses = 0;
+      assert.equal(
+        await main(waitArgs(bench.root), {
+          ...output.streams,
+          connect: unreachable,
+          waitToken,
+          pause: async () => {
+            pauses++;
+            if (pauses === 1) {
+              edit(bench, intermediate, original);
+              ownerWrite(bench, "inbox.md", original);
+            } else {
+              bench.write("incoming/answer.md", "An answer.\n");
+            }
+          },
+        }),
+        0,
+        output.stderr,
+      );
+      assert.equal(pauses, wakes ? 1 : 2);
+      assert.equal(
+        output.stdout,
+        wakes ? "inbox.md: changed\n" : "incoming/: file answer.md created\n",
+      );
+    });
+  }
+});
+
 test("record edits and incoming messages wake the wait; ended rows are not watched", async (t) => {
   const output = capture();
   for (const { name, change, line } of [
@@ -2370,6 +2539,12 @@ test("record edits and incoming messages wake the wait; ended rows are not watch
           indexText(["review"]).replace("thread-a", "thread-b"),
         ),
       line: "index.md: changed",
+    },
+    {
+      name: "brief",
+      change: (bench) =>
+        bench.write("review/brief-01.md", brief("report-01.md")),
+      line: "review/brief-01.md: created",
     },
     {
       name: "incoming created with its directory",
@@ -2792,10 +2967,11 @@ test("reloading records watches new launches without restarting the deadline", a
     await main(waitArgs(bench.root), {
       ...output.streams,
       connect,
+      waitToken,
       pause: async () => {
         pauses++;
         if (pauses === 1)
-          bench.write("review/brief-02.md", brief("report-02.md"));
+          ownerWrite(bench, "review/brief-02.md", brief("report-02.md"));
         if (pauses === 2) bench.write("review/report-02.md", "status: done\n");
       },
     }),
@@ -2817,7 +2993,10 @@ test("reloading records watches new launches without restarting the deadline", a
     }),
     0,
   );
-  assert.equal(output.stdout, "finished: read review/report-03.md\n");
+  assert.equal(
+    output.stdout,
+    "review/brief-03.md: created\nfinished: read review/report-03.md\n",
+  );
   // Reloads keep the overall deadline.
   bench.write(
     "review/log.md",
@@ -2834,11 +3013,13 @@ test("reloading records watches new launches without restarting the deadline", a
     await main(waitArgs(bench.root, "1", "3"), {
       ...output.streams,
       connect,
+      waitToken,
       now: () => elapsed,
       pause: async (ms) => {
         elapsed += ms;
         pauses++;
-        bench.write(
+        ownerWrite(
+          bench,
           `review/brief-1${pauses}.md`,
           brief(`report-1${pauses}.md`),
         );
@@ -2849,6 +3030,73 @@ test("reloading records watches new launches without restarting the deadline", a
   );
   assert.equal(pauses, 3);
   assert.match(output.stdout, /maximum duration of 3 seconds/);
+});
+
+test("an own plan edit adds a tracker watch without moving the saved full poll", async (t) => {
+  const bench = watching(t, "example/tracker#7");
+  const items = { "example/tracker#7": {}, "example/tracker#8": {} };
+  const { connect, requests } = tracker(items);
+  const output = capture();
+  let now = 0;
+  const pauses = [];
+  assert.equal(
+    await main(waitArgs(bench.root, "10", "20"), {
+      ...output.streams,
+      connect,
+      waitToken,
+      now: () => now,
+      pause: async (ms) => {
+        pauses.push(ms);
+        if (pauses.length === 1) {
+          now = 2000;
+          ownerWrite(
+            bench,
+            "review/plan.md",
+            planText({
+              rows: [row("check", "example/tracker#7 example/tracker#8")],
+            }),
+          );
+        } else {
+          assert.equal(
+            requests.length,
+            2,
+            "initial full poll and a new-item read",
+          );
+          assert.equal(observation(bench).trackerPollAt, 0);
+          now += ms;
+          items["example/tracker#8"].labels = ["state:owner"];
+        }
+      },
+    }),
+    0,
+    output.stderr,
+  );
+  assert.deepEqual(pauses, [10000, 8000]);
+  assert.match(output.stdout, /issues\/8: labels added state:owner/);
+  assert.doesNotMatch(output.stdout, /plan\.md/);
+});
+
+test("a non-rate-limit tracker error still fails the wait after an own edit", async (t) => {
+  const bench = watching(t, "example/tracker#7");
+  const items = { "example/tracker#7": {} };
+  const output = capture();
+  let now = 0;
+  assert.equal(
+    await main(waitArgs(bench.root, "1", "5"), {
+      ...output.streams,
+      connect: tracker(items).connect,
+      waitToken,
+      now: () => now,
+      pause: async (ms) => {
+        now += ms;
+        ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note\n`);
+        items.fail = true;
+      },
+    }),
+    1,
+  );
+  assert.match(output.stderr, /502: Server Error/);
+  assert.equal(output.stdout, "");
 });
 
 test("invalid records fail the wait by name and show as unavailable in status", async (t) => {
@@ -2971,8 +3219,12 @@ function push(sender, path, text) {
   return git(sender, "rev-parse", "HEAD");
 }
 
-test("an upstream commit touching a watched record wakes the wait, and other commits do not", async (t) => {
-  for (const path of ["incoming/20261103T100000Z-bob.md", "review/log.md"]) {
+test("an upstream commit touching a watched record wakes amid own edits, and other commits do not", async (t) => {
+  for (const path of [
+    "incoming/20261103T100000Z-bob.md",
+    "review/log.md",
+    "inbox.md",
+  ]) {
     const output = capture();
     const { workbench, sender } = workbenches(t);
     let pauses = 0;
@@ -2981,10 +3233,16 @@ test("an upstream commit touching a watched record wakes the wait, and other com
     const code = await main(waitArgs(workbench), {
       ...output.streams,
       connect: unreachable,
+      waitToken,
       now: () => elapsed,
       pause: async (ms) => {
         elapsed += ms;
         pauses += 1;
+        ownerWrite(
+          { root: workbench },
+          "inbox.md",
+          `${emptyInbox}\n### Mine ${pauses}\n`,
+        );
         if (pauses === 1) push(sender, "wishes.md", "- A wish.\n");
         if (pauses === 2) message = push(sender, path, "Hi.\n");
       },

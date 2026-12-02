@@ -18,7 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import { repository as contractRepository } from "./helpers/issue-contracts.mjs";
 import { parseRequiredChecks } from "../.agents/skills/babysit/required-checks.mjs";
@@ -1185,7 +1185,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
 });
 
-test("planning admission fixture supports checked handoffs and fresh-process continuation", (t) => {
+test("the orchestrate fixture supports checked handoffs, fresh-process continuation and an armed wait", async (t) => {
   const parent = mkdtempSync(join(tmpdir(), "repo-canon-admission-exercise-"));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
   const target = join(parent, "fixtures");
@@ -1261,4 +1261,57 @@ test("planning admission fixture supports checked handoffs and fresh-process con
     true,
   );
   assert.equal(readFileSync(join(bench, "next/plan.md"), "utf8"), approval);
+
+  const linkedScript = join(
+    manifest.repositories.orchestrate.path,
+    ".agents/skills/orchestrate/workbench.mjs",
+  );
+  const { main } = await import(pathToFileURL(linkedScript).href);
+  const waitToken = execFileSync(
+    process.execPath,
+    [linkedScript, "wait-token", bench],
+    { encoding: "utf8" },
+  ).trim();
+  let wake = "";
+  let report;
+  let pauses = 0;
+  assert.equal(
+    await main(["wait", bench, "--interval", "10", "--max-duration", "30"], {
+      waitToken,
+      stdout: { write: (line) => (wake += line) },
+      pause: async (_delay, event) => {
+        pauses++;
+        if (pauses === 1) {
+          const output = execFileSync(
+            process.execPath,
+            [
+              linkedScript,
+              "brief",
+              "Specification",
+              ...args.slice(1),
+              "--model",
+              "simulated@high",
+              "--reason",
+              "Controlled wait exercise.",
+            ],
+            {
+              encoding: "utf8",
+              input: "Simulate this local handoff only.\n",
+              env: { ...process.env, WORKBENCH_WAIT_TOKEN: waitToken },
+            },
+          );
+          report = /^Launch report: (.+)$/m.exec(output)?.[1];
+          assert.ok(report);
+        } else {
+          assert.equal(pauses, 2);
+          assert.equal(wake, "");
+          writeFileSync(report, "Simulated worker outcome.\n\nstatus: done\n");
+        }
+        return await event;
+      },
+    }),
+    0,
+  );
+  assert.equal(pauses, 2);
+  assert.equal(wake, `finished: read ${report.slice(bench.length + 1)}\n`);
 });
