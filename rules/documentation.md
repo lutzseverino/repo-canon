@@ -54,5 +54,6 @@ as a compact pointer to the current decision or recorded fate and to the last
 full revision by commit permalink. Inspect incoming links and their fragments
 first. Repair references to current policy, preserve any anchors that readers
 still need, and defer shortening when a needed fragment cannot be preserved or
-repaired. Update the index. Delete an unused superseded document and repair
-its links.
+repaired. Update the index. Delete any other superseded document, including
+an uncited fully replaced ADR, rather than keeping it under a historical label,
+and repair the links to it.

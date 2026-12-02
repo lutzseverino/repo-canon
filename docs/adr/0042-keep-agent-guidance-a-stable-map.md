@@ -10,10 +10,10 @@ Agent skills section; its map, pointer and line cap remain.
 authoritative file to read then, including a start-of-work line that reaches
 the installed rules through the Repository Standards skill, for work that
 changes no file too. Its Agent skills section carries the one routing sentence
-approved in #1215. Put each requirement where it can be checked or read at the
-moment it applies: in a check, script or hook, or in the installed rules,
-skill or guide reached from the map. This keeps the map stable and short since
-every session loads it. Nothing relies on a file read once at the start of a long
+approved in #1215. Put each requirement in the first place that can hold it:
+a check, script or hook that refuses the wrong action; else the installed
+rules, skill or guide read at the moment it applies, reached from the map. This
+keeps the map stable and short since every session loads it. Nothing relies on a file read once at the start of a long
 session, or on free text in a launch. Claude Code and Codex both load
 `AGENTS.md` into every session on their own (observed 2026-11-13: Claude Code
 2.1.322 and Codex 0.167.2). The owner decided on 2026-11-13: "When I talked about
