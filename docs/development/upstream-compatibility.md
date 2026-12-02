@@ -56,7 +56,9 @@ directories ending in `/`. Each entry says what to do if the file is missing.
 A relative import from a sibling skill requires a Reads entry naming that
 skill. The checker rejects agent host application names.
 
-The budget follows the skills named in each reached skill's Reads section and
+The read-set budget ([ADR 0048](../adr/0048-budget-the-computed-read-set.md),
+amended by ADR 0056) measures bytes for every owned skill as an entry point. It
+follows the skills named in each reached skill's Reads section and
 counts their Markdown (except credits and licenses), named rules at their
 `rules/` source, and named `CONTRIBUTING.md` and `AGENTS.md`. It excludes
 scripts, configuration, domain and tracker records, workbench records and
@@ -75,7 +77,8 @@ node scripts/read-set.mjs compare <plan-base-revision>
 ```
 
 For a plan, record the resolved base commit and the `orchestrate` row. Byte
-growth requires a meaningful `Read set: <reason>` line in Merge Danger. Editing
+growth requires a `Read set: <reason>` line in Merge Danger that passes the
+[PR metadata](pr-metadata-validation.md) word and placeholder test. Editing
 the description reruns the check. The per-file word ceiling has no override.
 [Word exceptions](../../scripts/skill-word-exceptions.json) may only shrink
 against the PR base. Remove each exception when its file is compliant or

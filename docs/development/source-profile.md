@@ -221,3 +221,8 @@ registry. The repository-wide suite also uses real Git to fetch the published
 Use the repository-wide suite for installed rules, skill contents and updates,
 the check-location suites for fresh, migrated and switched selections, and the
 workbench suite for installation and update from a repository with an empty commit.
+When an installed `.mjs`, `.js` or `.sh` file is added or moved outside `vendor/`,
+`.github/` and `.repo-standards/`, update both the
+[Git attributes guidance](../../guidance/git-attributes.md)'s worked block and the
+`.gitattributes` in `scripts/release/adoption-fixture.mjs`. The repository-wide
+suite requires both to mark every such file and no repository-owned path.
