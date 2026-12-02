@@ -1529,6 +1529,7 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
       "agents/openai.yaml",
       "references/admission.md",
       "references/close.md",
+      "references/handover.md",
       "references/intake.md",
       "references/launches.md",
       "references/templates.md",
