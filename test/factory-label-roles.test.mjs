@@ -71,6 +71,18 @@ test("the factory check refuses malformed declarations and unreadable supplied p
     assert.match(result.message, reason);
   }
 
+  const invalidUtf8 = fixture({
+    [target]: Buffer.concat([
+      Buffer.from('{"version":1,"repositoryHold":"'),
+      Buffer.from([0xff]),
+      Buffer.from('"}'),
+    ]),
+  });
+  t.after(invalidUtf8.close);
+  const decoding = check(invalidUtf8.root, executable);
+  assert.equal(decoding.status, "failed");
+  assert.match(decoding.message, /utf-8/i);
+
   for (const makePath of [
     (path) => mkdirSync(path),
     (path) => symlinkSync("missing.json", path),
