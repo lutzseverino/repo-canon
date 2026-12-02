@@ -1,8 +1,10 @@
 import { declarations } from "../scripts/standards-declarations.mjs";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { parse } from "yaml";
 
 const repositoryRoot = new URL("..", import.meta.url).pathname;
 
@@ -230,4 +232,64 @@ test("the issue contract workflow covers issue and comment changes using default
   );
   assert.match(text, /cancel-in-progress: false/);
   assert.doesNotMatch(text, /github\.event\.issue\.body/);
+});
+
+test("the shipped issue contract workflow mints a scoped source token and keeps the acting token", () => {
+  const text = workflow(".github/workflows/issue-contracts.yml");
+  const { env, steps } = parse(text).jobs.validate;
+  const scope = steps.find(({ id }) => id === "source-read-scope");
+  const mint = steps.find(({ id }) => id === "source-read-app-token");
+  const validate = steps.at(-1);
+  assert.equal(
+    env.HAS_SOURCE_READ_APP_CONFIGURATION,
+    "${{ secrets.REPO_CANON_SOURCE_READ_APP_PRIVATE_KEY != '' && secrets.REPO_CANON_SOURCE_READ_APP_REPOSITORIES != '' }}",
+  );
+  assert.equal(
+    scope.if,
+    "vars.REPO_CANON_SOURCE_READ_APP_CLIENT_ID != '' && env.HAS_SOURCE_READ_APP_CONFIGURATION == 'true'",
+  );
+  assert.equal(mint.if, "steps.source-read-scope.outcome == 'success'");
+  assert.ok(steps.indexOf(scope) < steps.indexOf(mint));
+  assert.ok(steps.indexOf(mint) < steps.indexOf(validate));
+  assert.match(mint.uses, /^actions\/create-github-app-token@[0-9a-f]{40}$/);
+  const repositories = "${{ secrets.REPO_CANON_SOURCE_READ_APP_REPOSITORIES }}";
+  assert.deepEqual(scope.env, { SOURCE_READ_REPOSITORIES: repositories });
+  assert.deepEqual(mint.with, {
+    "client-id": "${{ vars.REPO_CANON_SOURCE_READ_APP_CLIENT_ID }}",
+    "private-key": "${{ secrets.REPO_CANON_SOURCE_READ_APP_PRIVATE_KEY }}",
+    repositories,
+    "permission-issues": "read",
+  });
+  assert.deepEqual(validate.env, {
+    GITHUB_TOKEN: "${{ github.token }}",
+    REPO_CANON_SOURCE_READ_TOKEN:
+      "${{ steps.source-read-app-token.outputs.token || secrets.REPO_CANON_SOURCE_READ_TOKEN }}",
+  });
+  assert.equal(
+    validate.run,
+    "node .github/scripts/validate.mjs issue-contract",
+  );
+  assert.equal(
+    [...text.matchAll(/secrets\.REPO_CANON_SOURCE_READ_APP_PRIVATE_KEY\b/g)]
+      .length,
+    2,
+  );
+
+  function checkScope(repositories) {
+    return spawnSync(scope.shell, ["-e", "-c", scope.run], {
+      env: { ...process.env, SOURCE_READ_REPOSITORIES: repositories },
+      encoding: "utf8",
+    });
+  }
+  const valid = checkScope("spec-repo,private.repo");
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(
+    valid.stdout,
+    "::add-mask::spec-repo\n::add-mask::private.repo\n",
+  );
+  for (const invalid of ["", ",", " ", "spec-repo,", "other/private.repo"]) {
+    const result = checkScope(invalid);
+    assert.equal(result.status, 1, JSON.stringify(invalid));
+    assert.match(result.stdout, /^::error::.*comma-separated repository names/);
+  }
 });

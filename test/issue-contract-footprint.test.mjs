@@ -2,7 +2,12 @@
 // validator parses `Supersedes:`, `Adds:` and `Deletes:`, shows the adds and
 // deletes tally, and, with the `triage` readiness command, refuses readiness
 // to a specification while an open issue it supersedes has no fate.
+import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
+import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 import {
   contractFootprint,
@@ -11,7 +16,8 @@ import {
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import { main as ready } from "../.agents/skills/triage/ready.mjs";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
-import { contractWorld } from "./helpers/contract-world.mjs";
+import { contractWorld, worldRepository } from "./helpers/contract-world.mjs";
+import { installedValidator } from "./helpers/installed-validator.mjs";
 import {
   approvedTicketFeedback,
   bot,
@@ -266,8 +272,9 @@ test("the decision refuses a specification's readiness while a superseded issue 
   const unread = decide({ error: "Issue #7 was not found." });
   assert.match(
     publishedState(unread.feedback.body).rejectionReason,
-    /Could not read .*#7 was not found/,
+    /Could not read the source issues or fates/,
   );
+  assert.doesNotMatch(unread.feedback.body, /#7 was not found/);
   assert.equal(
     publishedState(decide({ unfated: [] }).feedback.body).status,
     "approved",
@@ -332,6 +339,38 @@ async function bothRefuse(t, options, check) {
       check(reason);
     });
 }
+
+test("nine visible native children out of twelve refuse readiness even when every visible candidate has a fate", async (t) => {
+  await incompleteListingRefuses(
+    t,
+    {
+      body: `${specificationBody}${fields("ADR 0040")}`,
+      nativeChildren: {
+        total: 12,
+        pages: [Array.from({ length: 9 }, (_, i) => i + 10)],
+      },
+      others: [
+        {
+          number: 7,
+          body: "As ADR 0040 decides.",
+          comments: [{ author: "maintainer", body: fate("rescoped") }],
+        },
+      ],
+    },
+    /native sub-issue listing is incomplete/,
+  );
+});
+
+test("a native child listing without GitHub's summary total refuses readiness", async (t) => {
+  await incompleteListingRefuses(
+    t,
+    {
+      body: `${specificationBody}${fields("none")}`,
+      nativeChildren: { pages: [[]] },
+    },
+    /native sub-issue listing.*could not be verified/,
+  );
+});
 
 test("a superseding specification with one fated issue and one unfated issue is refused, naming the unfated one", async (t) => {
   await bothRefuse(
@@ -448,6 +487,357 @@ test("with every fate posted, readiness proceeds", async (t) => {
   assert.match(
     world.comments.find(({ author }) => author === bot.login).body,
     /\nFootprint: 1 add against 1 delete, shown and never gated\.$/m,
+  );
+});
+
+const readTokenName = "REPO_CANON_SOURCE_READ_TOKEN";
+
+function configureReadToken(t, credential) {
+  const previous = process.env[readTokenName];
+  t.after(() => {
+    if (previous === undefined) delete process.env[readTokenName];
+    else process.env[readTokenName] = previous;
+  });
+  if (credential === undefined) delete process.env[readTokenName];
+  else process.env[readTokenName] = credential;
+}
+
+async function validatorEntries(t, world) {
+  const { githubValidation } = await import(
+    installedValidator(t, ".github/scripts/validate.mjs")
+  );
+  const { main } = await import(
+    installedValidator(t, "vendor/repo-canon/validate.mjs")
+  );
+  const directory = await mkdtemp(join(tmpdir(), "specification-fates-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const input = join(directory, "input.json");
+  const credential = world.credentialAs(bot.login);
+  return {
+    async actions() {
+      assert.equal(world.pending.shift()?.label, "state:ready");
+      await writeFile(
+        input,
+        JSON.stringify({
+          action: "labeled",
+          label: { name: "state:ready" },
+          sender: { type: "User", login: "maintainer" },
+          repository: { full_name: worldRepository },
+          issue: { number: 42 },
+        }),
+      );
+      return githubValidation(
+        "issue-contract",
+        {
+          GITHUB_EVENT_PATH: input,
+          GITHUB_EVENT_NAME: "issues",
+          GITHUB_REPOSITORY: worldRepository,
+          GITHUB_TOKEN: credential,
+          [readTokenName]: process.env[readTokenName],
+        },
+        { fetch: world.fetch },
+      );
+    },
+    async neutral() {
+      const event = world.pending.shift();
+      assert.equal(event?.label, "state:ready");
+      await writeFile(
+        input,
+        JSON.stringify({
+          kind: "issue-contract",
+          repository: `https://github.com/${worldRepository}`,
+          event,
+        }),
+      );
+      return main([input], { credential, fetch: world.fetch });
+    },
+    async copiedReady(revision) {
+      const skill = join(directory, "triage");
+      await cp(new URL("../.agents/skills/triage/", import.meta.url), skill, {
+        recursive: true,
+      });
+      const { main } = await import(
+        pathToFileURL(join(skill, "ready.mjs")).href
+      );
+      const { connect } = await import(
+        pathToFileURL(join(skill, "runtime/vendor/postern/postern.mjs")).href
+      );
+      const connection = connect(`https://github.com/${worldRepository}`, {
+        credential: world.credentialAs("maintainer"),
+        fetch: world.fetch,
+      });
+      return main(["42", revision], connection, world.pause, world.now, {
+        fetch: world.fetch,
+      });
+    },
+  };
+}
+
+async function installedEntriesRefuse(t, world, expected) {
+  const logs = [];
+  const notices = [];
+  t.mock.method(console, "log", (value) => logs.push(value));
+  t.mock.method(console, "error", (value) => logs.push(value));
+  const entries = await validatorEntries(t, world);
+  const revision = await published(world);
+  const eventCount = world.events.length;
+  await assert.rejects(entries.copiedReady(revision), (error) => {
+    assert.ok(error instanceof Error);
+    logs.push(error.message);
+    return expected.test(error.message);
+  });
+  assert.equal(world.events.length, eventCount, "no readiness label write");
+  for (const validate of [entries.actions, entries.neutral]) {
+    world.label("state:ready", "maintainer");
+    await validate();
+    assert.equal(stateOf(world).status, "awaiting-review");
+    assert.match(stateOf(world).rejectionReason, expected);
+    assert.equal(world.issue.labels.includes("state:ready"), false);
+    notices.push(...world.comments.map(({ body }) => body));
+    world.wait();
+  }
+  return [...logs, ...notices].join("\n");
+}
+
+async function incompleteListingRefuses(t, options, expected) {
+  for (const configured of [false, true])
+    await t.test(
+      configured ? "with a source token" : "without a source token",
+      async (t) => {
+        const world = contractWorld({ labels: ["state:triage"], ...options });
+        configureReadToken(
+          t,
+          configured ? world.credentialAs("source-reader") : undefined,
+        );
+        await installedEntriesRefuse(t, world, expected);
+        assert.deepEqual(
+          world.requests
+            .filter(({ body }) =>
+              body?.query?.includes("SpecificationChildren"),
+            )
+            .map(({ login }) => login),
+          configured
+            ? Array(3).fill("source-reader")
+            : ["maintainer", bot.login, bot.login],
+        );
+      },
+    );
+}
+
+test("installed readiness and validator entry points use the read token for paginated source reads and check fresh fates on regrant", async (t) => {
+  t.mock.method(console, "log", () => {});
+  t.mock.method(console, "error", () => {});
+  const privateRepository = "owner/private";
+  const sourceFate = {
+    author: "maintainer",
+    body: fate("rescoped", "owner/repo#42"),
+  };
+  const adrCandidate = {
+    repository: privateRepository,
+    number: 8,
+    body: "As owner/repo ADR 0040 decides.",
+    comments: [sourceFate],
+  };
+  const nativeChildren = {
+    total: 101,
+    pages: [
+      Array.from({ length: 100 }, (_, i) => i + 100),
+      [{ repository: privateRepository, number: 90 }],
+    ],
+  };
+  const world = contractWorld({
+    body: `${specificationBody}${fields("owner/private#7, ADR 0040")}`,
+    labels: ["state:triage"],
+    nativeChildren,
+    sourceConfiguration: { mode: "body", cutoff: "b".repeat(40) },
+    others: [
+      {
+        repository: privateRepository,
+        number: 7,
+        body: "Direct candidate",
+        comments: [sourceFate],
+      },
+      adrCandidate,
+      { repository: privateRepository, number: 90, body: adrCandidate.body },
+    ],
+  });
+  configureReadToken(t, world.credentialAs("source-reader"));
+  const entries = await validatorEntries(t, world);
+  const revision = await published(world);
+  world.beforeDeliver = entries.actions;
+  assert.equal(await entries.copiedReady(revision), 0);
+  assert.equal(stateOf(world).status, "approved");
+  assert.equal(stateOf(world).reviewer, "maintainer");
+  assert.deepEqual(
+    world.requests
+      .filter(({ body }) => body?.query?.includes("SpecificationChildren"))
+      .map(({ login, body }) => [login, body.variables.after]),
+    [
+      ["source-reader", null],
+      ["source-reader", "1"],
+      ["source-reader", null],
+      ["source-reader", "1"],
+    ],
+  );
+  const sourceRead = ({ body, path }) =>
+    /SpecificationChildren|PosternIssues\(/.test(body?.query ?? "") ||
+    body?.variables?.name === "private" ||
+    path.startsWith("/repos/owner/private/issues/");
+  for (const request of world.requests)
+    assert.equal(
+      request.login === "source-reader",
+      sourceRead(request),
+      request.path,
+    );
+  assert.ok(
+    world.requests.some(
+      ({ path, login }) => path.endsWith("/permission") && login === bot.login,
+    ),
+  );
+  assert.ok(
+    world.requests.some(
+      ({ method, path, login }) =>
+        method === "POST" && path.endsWith("/labels") && login === "maintainer",
+    ),
+  );
+  assert.ok(
+    world.requests.some(
+      ({ method, path, login }) =>
+        method === "PUT" && path.includes("/contents/") && login === bot.login,
+    ),
+  );
+  assert.doesNotMatch(
+    world.comments.find(({ author }) => author === bot.login).body,
+    /owner\/private#90/,
+  );
+
+  adrCandidate.comments.length = 0;
+  world.comment(sourceFate.body, "maintainer");
+  await world.deliver();
+  assert.equal(
+    stateOf(world).status,
+    "approved",
+    "the existing approval retains its lifetime",
+  );
+  world.unlabel("state:ready", "maintainer");
+  await world.deliver();
+  world.wait();
+  nativeChildren.total = 102;
+  await assert.rejects(
+    entries.copiedReady(revision),
+    /native sub-issue listing is incomplete/,
+  );
+  world.label("state:ready", "maintainer");
+  await entries.neutral();
+  assert.match(
+    stateOf(world).rejectionReason,
+    /native sub-issue listing is incomplete/,
+  );
+  nativeChildren.total = 101;
+  world.wait();
+  world.label("state:ready", "maintainer");
+  await entries.neutral();
+  assert.equal(stateOf(world).status, "awaiting-review");
+  assert.match(stateOf(world).rejectionReason, /owner\/private#8\.$/);
+  assert.ok(
+    world.requests.some(
+      ({ body, login }) =>
+        body?.query?.includes("TriageActingAccount") && login === bot.login,
+    ),
+  );
+});
+
+test("a failed configured read refuses without fallback or leaking API text or credentials", async (t) => {
+  const apiText = "hidden API diagnostic with private data";
+  const world = contractWorld({
+    body: `${specificationBody}${fields("#7")}`,
+    labels: ["state:triage"],
+    others: [
+      {
+        number: 7,
+        body: "Direct candidate",
+        comments: [{ author: "maintainer", body: fate("rescoped") }],
+      },
+    ],
+    sourceFailure: ({ query, login }) =>
+      login === "source-reader" && query?.includes("query PosternIssue(")
+        ? { errors: [{ message: `${apiText} ${process.env[readTokenName]}` }] }
+        : null,
+  });
+  const credential = world.credentialAs("source-reader");
+  configureReadToken(t, credential);
+  const publishedOutput = await installedEntriesRefuse(
+    t,
+    world,
+    /Could not read the source issues or fates.*REPO_CANON_SOURCE_READ_TOKEN/,
+  );
+  assert.ok(!publishedOutput.includes(apiText));
+  assert.ok(!publishedOutput.includes(credential));
+  assert.deepEqual(
+    world.requests
+      .filter(({ body }) => body?.variables?.number === 7)
+      .map(({ login }) => login),
+    ["source-reader", "source-reader", "source-reader"],
+  );
+});
+
+test("a failed sub-issue read refuses at every entry point with sanitized text", async (t) => {
+  const apiText = "private native sub-issue listing diagnostic";
+  const world = contractWorld({
+    body: `${specificationBody}${fields("none")}`,
+    labels: ["state:triage"],
+    sourceFailure: ({ query }) =>
+      query?.includes("query SpecificationChildren(")
+        ? { errors: [{ message: `${apiText} ${process.env[readTokenName]}` }] }
+        : null,
+  });
+  const credential = world.credentialAs("source-reader");
+  configureReadToken(t, credential);
+  const output = await installedEntriesRefuse(
+    t,
+    world,
+    /Could not read the specification's native sub-issues.*REPO_CANON_SOURCE_READ_TOKEN/,
+  );
+  assert.ok(!output.includes(apiText));
+  assert.ok(!output.includes(credential));
+});
+
+test("an unreadable private source refuses at every entry point without a source token", async (t) => {
+  const world = contractWorld({
+    body: `${specificationBody}${fields("owner/private#7")}`,
+    labels: ["state:triage"],
+    others: [{ repository: "owner/private", number: 7, body: ticketBody }],
+  });
+  configureReadToken(t);
+  const directory = await mkdtemp(join(tmpdir(), "source-read-cli-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const credential = world.credentialAs("maintainer");
+  await writeFile(
+    join(directory, "gh"),
+    `#!/bin/sh\nprintf '%s\\n' '${credential}'\n`,
+    { mode: 0o700 },
+  );
+  const originalPath = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = originalPath;
+  });
+  process.env.PATH = `${directory}:${originalPath}`;
+  t.mock.method(globalThis, "fetch", world.fetch);
+  const output = await installedEntriesRefuse(
+    t,
+    world,
+    /Could not read the source issues or fates.*REPO_CANON_SOURCE_READ_TOKEN/,
+  );
+  assert.doesNotMatch(
+    output,
+    /Private repository is unavailable|owner\/private/,
+  );
+  assert.ok(!output.includes(credential));
+  assert.deepEqual(
+    world.requests
+      .filter(({ body }) => body?.variables?.name === "private")
+      .map(({ login }) => login),
+    ["maintainer", bot.login, bot.login],
   );
 });
 

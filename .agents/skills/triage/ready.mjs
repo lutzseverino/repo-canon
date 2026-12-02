@@ -18,13 +18,15 @@ const {
   observedChangeId,
   readyLabels,
   readIssueContractObservation,
-  supersededWithoutFate,
+  readSpecificationFates,
+  sourceReadCredentialName,
+  specificationSourceConnections,
   supersessionRefusal,
 } =
   /** @type {typeof import("../../../vendor/repo-canon/validate-issue-contract.mjs")} */ (
     await import(runtimeModule("vendor/repo-canon/validate-issue-contract.mjs"))
   );
-const { connectionFor, executedAsScript, pinnedFiles } =
+const { connectionFor, executedAsScript, pinnedFiles, requestTimeoutMs } =
   /** @type {typeof import("../babysit/platform.mjs")} */ (
     await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
   );
@@ -85,20 +87,15 @@ async function snapshot(connection, number, validatorLogin) {
 // including the withdrawal that records approved readiness again: a direct
 // contract's malformed footprint, or a specification's superseded issue
 // without a fate.
-async function grantRefusal(connection, { issue, state }) {
-  const repository = connection.repository.path;
+async function grantRefusal(repository, { issue, state }, sourceConnectionFor) {
   const footprint = footprintRefusal(state.kind, issue.body, repository);
   if (footprint || !isSpecification(issue)) return footprint;
-  const unfated = await supersededWithoutFate({
+  const supersession = await readSpecificationFates({
     specification: { repository, number: issue.number },
     footprint: contractFootprint(issue.body, repository),
-    tickets: issue.subIssues,
-    trackerFor: (path) =>
-      path.toLowerCase() === repository.toLowerCase()
-        ? connection.issueTracker
-        : connectionFor(path).issueTracker,
+    sourceConnectionFor,
   });
-  return supersessionRefusal(unfated, repository);
+  return supersessionRefusal(supersession, repository);
 }
 
 // Whether the result has observed the latest readiness change.
@@ -208,15 +205,26 @@ function argumentsFor(argv) {
  * @param {any} [connection]
  * @param {(milliseconds: number) => Promise<unknown>} [pause]
  * @param {() => number} [now]
+ * @param {{ fetch?: typeof globalThis.fetch }} [options]
  */
 export async function main(
   argv = process.argv.slice(2),
   connection,
   pause = wait,
   now = Date.now,
+  { fetch } = {},
 ) {
   const args = argumentsFor(argv);
   connection ??= connectionFor(args.repository);
+  const sourceConnectionFor = specificationSourceConnections(
+    connection,
+    connectionFor,
+    {
+      credential: process.env[sourceReadCredentialName],
+      fetch,
+      timeoutMs: requestTimeoutMs,
+    },
+  );
   const resultAccount = await readTrustedResultAccount(connection);
   try {
     return await applyReadiness(
@@ -225,6 +233,7 @@ export async function main(
       pause,
       now,
       resultAccount.login,
+      sourceConnectionFor,
     );
   } catch (error) {
     if (resultAccount.error)
@@ -241,13 +250,13 @@ async function applyReadiness(
   pause,
   now,
   validatorLogin,
+  sourceConnectionFor,
 ) {
   const { number, revision, companions } = args;
   const login = await actingLogin(connection);
   const prefix = await modelPolicy(connection);
   const isModel = (name) => prefix !== null && name.startsWith(prefix);
   let before;
-  let refusalChecked = false;
   for (;;) {
     before = await snapshot(connection, number, validatorLogin);
     if (
@@ -267,11 +276,12 @@ async function applyReadiness(
       await pause(2000);
       continue;
     }
-    if (!refusalChecked) {
-      const refusal = await grantRefusal(connection, before);
-      if (refusal) throw new Error(refusal);
-      refusalChecked = true;
-    }
+    const refusal = await grantRefusal(
+      connection.repository.path,
+      before,
+      sourceConnectionFor,
+    );
+    if (refusal) throw new Error(refusal);
     const staleParent = parentNeedsReapply(before, readyLabel);
     // Approved readiness lacking a requested companion is recorded again.
     const missing =
@@ -347,7 +357,14 @@ async function applyReadiness(
         await withdrawReadiness(connection, number, prefix, []);
         await pause(2000);
         // Re-enter below main, which already appends a failed read's note.
-        return applyReadiness(args, connection, pause, now, validatorLogin);
+        return applyReadiness(
+          args,
+          connection,
+          pause,
+          now,
+          validatorLogin,
+          sourceConnectionFor,
+        );
       }
       console.log(
         `Issue #${number}: ${readyLabel} approved at ${revision} by @${login}.`,

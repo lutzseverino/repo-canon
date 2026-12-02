@@ -229,6 +229,7 @@ async function exercise(options = {}, command = main) {
               author: { __typename: "User", login: "reporter" },
               labels: page(labels.map((name) => ({ name }))),
               parent: null,
+              subIssuesSummary: { total: options.parent ? 1 : 0 },
               subIssues: page(
                 options.parent
                   ? [
@@ -1652,6 +1653,40 @@ test("a refusal after a parent's re-entry names the failed variable read once", 
   const result = await exercise(options);
   assert.match(result.error?.message ?? "", /Not authorized for readiness/);
   assert.equal(result.error.message.match(/Variables: read/g)?.length, 1);
+});
+
+test("source and installed commands recheck a specification after a late sub-issue link", async (t) => {
+  for (const command of await readinessCommands(t)) {
+    const lateLink = "2026-10-25T12:00:04Z";
+    const options = {
+      body: "### Problem Statement\nGroup work.\n### Solution\nDeliver tickets.\n\nSupersedes: none\nAdds: none\nDeletes: none",
+      parent: true,
+      linkTime: time,
+      onWait({ phase, events }) {
+        if (phase === "applied") {
+          if (options.linkTime === time) options.linkTime = lateLink;
+          else events.at(-1).created_at = "2026-10-25T12:00:07Z";
+        }
+        if (phase === "removed") {
+          // Keep the first application distinct from the fixture's next one.
+          events.find(({ id }) => id === 300).id = 299;
+          events.at(-1).created_at = "2026-10-25T12:00:06Z";
+        }
+      },
+    };
+    const result = await exercise(options, command);
+    assert.equal(result.code, 0, result.error?.message);
+    assert.deepEqual(
+      writes(result).map(({ method }) => method),
+      ["POST", "DELETE", "POST"],
+    );
+    assert.equal(
+      result.requests.filter(({ body }) =>
+        body?.query?.includes("query SpecificationChildren("),
+      ).length,
+      2,
+    );
+  }
 });
 
 for (const resultAuthor of [

@@ -904,14 +904,19 @@ a reason; a closed issue needs none. The refusal removes the readiness label and
 missing a fate in the awaiting-review result's rejection reason. A recorded
 approval is not checked again.
 
-The adapter reads these issues only for a structurally complete specification
-that carries a readiness label, through each repository's issue tracker, and
-reads its tickets' bodies for the tally. A failed supersession read refuses the
-grant with its reason; an unreadable ticket's footprint is unknown. The
-`triage` readiness command checks the same exported `footprintRefusal` and
-`supersededWithoutFate` before writing any label, even to record approved
-readiness again, and stops with the same refusal. The parser is exported as
-`contractFootprint`.
+The validator and the `triage` readiness command share the live fate check.
+It reads every page of the specification's native sub-issues and compares the
+distinct children with GitHub's summary total before using their repositories
+to find ADR candidates. An incomplete listing, an unverifiable total, or any
+required source-read failure refuses a new grant. The refusal explains how to
+restore access without quoting the API error. The validator reads ticket
+footprints for the public tally through its acting credential. An unreadable
+ticket's footprint is unknown.
+
+The readiness command checks the footprint and live fates before any label
+write, including when it records approval again. See
+[Optional source-read credential](#optional-source-read-credential) for
+specifications that span repositories the acting credential cannot read.
 
 The `babysit` merge command checks declared deletions with that parser, as
 the [merge script](babysit-merge.md#declared-deletions) describes. It resolves
@@ -1042,6 +1047,47 @@ passes its workflow credential and normalized event to the same dispatch
 interface. Neither path substitutes a later event snapshot for current port
 reads. The PR metadata path uses `kind: "pr-metadata"` and
 `pullRequest: { title, body }`.
+
+### Optional source-read credential
+
+The optional `REPO_CANON_SOURCE_READ_TOKEN` serves the specification's native
+sub-issues, directly superseded issues, ADR candidate scans, and source fate
+comments. When the input is empty, source reads use the acting credential.
+A supplied token that cannot complete a required read causes a refusal.
+
+The workflow uses `github.token`, the standalone validator uses
+`POSTERN_TOKEN`, and the readiness command uses the current GitHub CLI
+credential for acting-account and approval checks, labels, contract evidence,
+and mutations.
+
+For the installed GitHub workflow, prefer a GitHub App with **Issues: read**
+and GitHub's mandatory **Metadata: read**. Install it on the workflow
+repository owner's account, selecting only the specification's repository and
+the other repositories the gate must read. Reuse an existing App only if it
+meets those same permission and installation limits. Configure all three
+settings in the repository that runs the workflow:
+
+| Actions setting                           | Type     | Value                                                             |
+| ----------------------------------------- | -------- | ----------------------------------------------------------------- |
+| `REPO_CANON_SOURCE_READ_APP_CLIENT_ID`    | Variable | The App's client ID                                               |
+| `REPO_CANON_SOURCE_READ_APP_PRIVATE_KEY`  | Secret   | The App's private key in PEM format                               |
+| `REPO_CANON_SOURCE_READ_APP_REPOSITORIES` | Secret   | Comma-separated repository names without spaces or owner prefixes |
+
+Include the specification's repository in the list. All listed repositories
+must be under the same owner as the workflow repository. The shipped workflow
+checks the scope and mints a short-lived installation token for only those
+repositories, requesting **Issues: read**. The private key goes only to the
+minting action, and only the validation step receives the resulting token.
+
+When any App setting is absent, the workflow uses the optional Actions secret
+`REPO_CANON_SOURCE_READ_TOKEN`. Set it to a fine-grained personal access token
+with the same read-only permissions and repository scope. Without either
+configuration, source reads use `github.token`. A configured App that cannot
+mint a token fails the workflow so its configuration can be corrected.
+
+For the standalone validator and readiness command, pass a scoped installation
+token or fine-grained token in `REPO_CANON_SOURCE_READ_TOKEN` in the command's
+environment.
 
 ### Runner evaluation
 

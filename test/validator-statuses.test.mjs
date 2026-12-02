@@ -177,7 +177,7 @@ test("each role posts pending before executing the command, then its exit verdic
   }
 });
 
-test("the command receives neither POSTERN_TOKEN nor another variable equal to the posting token", async (t) => {
+test("the check command runs without issue-contract credentials", async (t) => {
   const f = fixture(t);
   const sha = checkout(f.directory, {
     "check.mjs":
@@ -185,6 +185,7 @@ test("the command receives neither POSTERN_TOKEN nor another variable equal to t
   });
   for (const name of [
     "POSTERN_TOKEN",
+    "REPO_CANON_SOURCE_READ_TOKEN",
     "FIXTURE_TOKEN_COPY",
     "FIXTURE_ORDINARY",
   ]) {
@@ -195,6 +196,7 @@ test("the command receives neither POSTERN_TOKEN nor another variable equal to t
     });
   }
   process.env.POSTERN_TOKEN = credential;
+  process.env.REPO_CANON_SOURCE_READ_TOKEN = "fixture-source-read-token";
   process.env.FIXTURE_TOKEN_COPY = credential;
   process.env.FIXTURE_ORDINARY = "preserved";
   assert.equal(
@@ -211,6 +213,7 @@ test("the command receives neither POSTERN_TOKEN nor another variable equal to t
     readFileSync(join(f.directory, "environment.json"), "utf8"),
   );
   assert.equal(environment.POSTERN_TOKEN, undefined);
+  assert.equal(environment.REPO_CANON_SOURCE_READ_TOKEN, undefined);
   assert.equal(environment.FIXTURE_TOKEN_COPY, undefined);
   assert.ok(!Object.values(environment).includes(credential));
   assert.equal(environment.FIXTURE_ORDINARY, "preserved");
