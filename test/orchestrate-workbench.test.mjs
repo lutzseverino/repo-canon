@@ -53,6 +53,8 @@ const pull = (number, state) => ({
   headRefOid: "a".repeat(40),
   baseRefName: "main",
   isCrossRepository: false,
+  isDraft: false,
+  labels: [],
   repository: { nameWithOwner: "example/tracker" },
 });
 
@@ -97,7 +99,11 @@ function tracker(items) {
       }
       const nodeFor = (id, includeClosedPrs = false) => {
         const key = id.replace(/^(commit|suite):/, "").replace(/:\d+$/, "");
-        const item = items[key];
+        const relation = /^(linked|closing):(.*):(\d+)$/.exec(id);
+        const related = relation
+          ? items[relation[2]][relation[1]][Number(relation[3])]
+          : undefined;
+        const item = items[key] ?? related;
         if (!item) return null;
         const page = (nodes) => {
           const size = item.pageSize ?? Infinity;
@@ -111,6 +117,14 @@ function tracker(items) {
             size,
           };
         };
+        if (related)
+          return {
+            id,
+            url: related.url,
+            state: related.state.toUpperCase(),
+            isDraft: related.isDraft ?? false,
+            labels: page((related.labels ?? []).map((name) => ({ name }))),
+          };
         const suites = (item.suites ?? [item.runs ?? []]).map(
           (runs, index) => ({
             id: `suite:${key}:${index}`,
@@ -154,6 +168,12 @@ function tracker(items) {
           ),
           ...(item.pull
             ? {
+                isDraft: item.isDraft ?? false,
+                closingIssuesReferences: page(
+                  (item.closing ?? []).map((_entry, index) =>
+                    nodeFor(`closing:${key}:${index}`),
+                  ),
+                ),
                 headRefOid: item.head ?? "a".repeat(40),
                 commits: { nodes: [{ commit }] },
               }
@@ -163,10 +183,9 @@ function tracker(items) {
                     .filter(
                       (entry) => entry.state !== "CLOSED" || includeClosedPrs,
                     )
-                    .map((entry) => ({
-                      url: entry.url,
-                      state: entry.state.toUpperCase(),
-                    })),
+                    .map((entry) =>
+                      nodeFor(`linked:${key}:${item.linked.indexOf(entry)}`),
+                    ),
                 ),
               }),
         };
@@ -3888,4 +3907,149 @@ test("brief reports unreadable tracker targets and writes nothing, even for Gril
       [],
     );
   }
+});
+
+test("status keeps ready PR and issue gates in Owner's move through clearance and question stops", async (t) => {
+  const linked = {
+    ...pull(11, "OPEN"),
+    labels: ["other", "gate:owner-review"],
+    pageSize: 1,
+  };
+  const closing = {
+    id: "I_12",
+    url: issue(12),
+    state: "OPEN",
+    labels: ["other", "gate:major-release"],
+    pageSize: 1,
+  };
+  const items = {
+    "example/tracker#7": {
+      labels: ["state:ready", "gate:grant"],
+      linked: [linked],
+    },
+    "example/tracker#8": {
+      pull: true,
+      labels: ["gate:owner-review"],
+      pageSize: 1,
+      closing: [
+        { id: "I_14", url: issue(14), state: "OPEN", labels: [] },
+        closing,
+      ],
+    },
+    "example/tracker#9": { pull: true, isDraft: true, labels: ["gate:draft"] },
+    "example/tracker#10": {
+      labels: ["state:ready", "gate:pre-work"],
+      linked: [{ ...pull(13, "OPEN"), isDraft: true }],
+    },
+  };
+  const bench = watching(t, Object.keys(items).join(" "));
+  const platform = tracker(items);
+  const output = capture();
+  const dependencies = {
+    connect: transportConnection,
+    fetch: platform.fetch,
+    ...output.streams,
+  };
+  const status = async () => {
+    output.stdout = "";
+    assert.equal(
+      await main(statusArgs(bench.root), dependencies),
+      0,
+      output.stderr,
+    );
+    assert.doesNotMatch(output.stdout, /unavailable:/);
+    return output.stdout.split("Owner's move\n")[1].split("\nRunning")[0];
+  };
+  let owner = await status();
+  for (const [label, url] of [
+    ["gate:grant", issue(7)],
+    ["gate:owner-review", linked.url],
+    ["gate:major-release", closing.url],
+  ]) {
+    assert.ok(owner.includes(`${label} on ${url}`), owner);
+  }
+  assert.doesNotMatch(owner, /gate:draft|gate:pre-work/);
+  items["example/tracker#8"].labels = [];
+  linked.labels = [];
+  owner = await status();
+  assert.match(owner, /gate:grant|gate:major-release/);
+  assert.doesNotMatch(owner, /gate:owner-review/);
+  items["example/tracker#7"].labels = ["state:owner", "gate:grant"];
+  owner = await status();
+  assert.match(owner, /issues\/7 state:owner; gate:grant/);
+  items["example/tracker#7"].labels = ["state:owner"];
+  closing.labels = [];
+  owner = await status();
+  assert.match(owner, /issues\/7 state:owner/);
+  assert.doesNotMatch(owner, /gate:/);
+  assert.doesNotMatch(owner, /pull\/8/);
+  items["example/tracker#7"].labels = ["state:ready"];
+  assert.equal(await status(), "- none");
+});
+
+test("linked PR gate clearance wakes wait without a watched issue edit", async (t) => {
+  const linked = { ...pull(11, "OPEN"), labels: ["gate:owner-review"] };
+  const items = {
+    "example/tracker#7": { labels: ["state:ready"], linked: [linked] },
+  };
+  const bench = watching(t, "example/tracker#7");
+  const platform = tracker(items);
+  const output = capture();
+  const dependencies = {
+    connect: transportConnection,
+    fetch: platform.fetch,
+    ...output.streams,
+  };
+  assert.equal(
+    await main(statusArgs(bench.root), dependencies),
+    0,
+    output.stderr,
+  );
+  output.stdout = "";
+  let now = 0;
+  assert.equal(
+    await main(waitArgs(bench.root, "1", "3"), {
+      ...dependencies,
+      now: () => now,
+      pause: async (ms) => {
+        now += ms;
+        linked.labels = [];
+      },
+    }),
+    0,
+    output.stderr,
+  );
+  assert.match(
+    output.stdout,
+    /delivery gates changed from .*gate:owner-review.* to \[\]/,
+  );
+});
+
+test("unreadable linked gate labels report unavailable instead of quiet delivery", async (t) => {
+  const items = { "example/tracker#7": { linked: [pull(11, "OPEN")] } };
+  const bench = watching(t, "example/tracker#7");
+  const platform = tracker(items);
+  const output = capture();
+  const fetch = async (input, options) => {
+    const response = await platform.fetch(input, options);
+    const body = /** @type {any} */ (await response.json());
+    const linked =
+      body.data?.repository?.item0?.closedByPullRequestsReferences?.nodes?.[0];
+    if (linked) delete linked.labels;
+    return json(body);
+  };
+  assert.equal(
+    await main(statusArgs(bench.root), {
+      connect: transportConnection,
+      fetch,
+      ...output.streams,
+    }),
+    0,
+    output.stderr,
+  );
+  assert.match(
+    output.stdout,
+    /unavailable: .*issues\/7 .*incomplete tracker labels/,
+  );
+  assert.match(output.stdout, /0 open pull request \(delivery\)/);
 });

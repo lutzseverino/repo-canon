@@ -303,10 +303,19 @@ planning rules' Triage section, never a gate.
 
 A `gate:` label on a pull request or its issue stops its review at
 ready-to-merge: the pull request is ready for review with its current head
-reviewed and its checks passed, its issue waits in `state:owner`, and nothing
-merges it until the owner removes the gate. Clearing a gate resumes
-automation: a later review merges the pull request without reviewing an
-unchanged head again. No merge is manual; an agent always merges.
+reviewed and its checks passed. The existing gate label carries this wait;
+a gate-only stop applies no workflow stop label to the PR or its issue.
+The action comment names each applicable gate and the PR or issue carrying it.
+Nothing merges until the owner clears all applicable gates, including those
+on closing issues. Clearance permits automation to resume on the same PR
+without reapplying readiness or reviewing an unchanged head whose review
+already holds. Required checks, current-head owner approval and merge ownership
+still apply. No merge is manual; an agent always merges.
+
+A genuine owner question before or during a gate wait keeps its separate
+workflow stop under Questions and stops. Gate clearance neither clears that
+stop nor answers the question. Owner-wait views include open gates on ready
+PRs and their issues alongside question stops.
 
 Skipped work whose live steps need host access stays gated on the
 maintainer's grant, as Skipped work says.
@@ -335,7 +344,7 @@ nobody removes it by hand. After fixing a failure's cause, remove
 Skip and hold labels follow Skipped work and Repository and release holds.
 
 `state:owner` is for an answer, an account, a credential or a grant only the
-owner has, and for work an owner gate stopped.
+owner has. Gate-only waits use Gates instead.
 
 `state:carried` means another record or ticket carries the request's fate, and
 the factory leaves it; it mentions nobody. The orchestrating agent closes a
@@ -369,10 +378,16 @@ and owns the merge under the contribution guide and applicable review rules.
 Apply the `github-repository-configuration` rules' Designated owner review gate
 for designation, provenance and current-head approval. The skip marker alone
 requires no owner review. While a designated PR waits for that approval, its
-issue keeps `factory:skip` in `state:owner` and the PR stays open; once the
-approval of its current head is verified and recorded, the issue returns to
-`state:ready` and the orchestrating agent resumes `babysit` on the same PR.
-Any head change returns it to `state:owner` until renewed approval.
+issue keeps `factory:skip` and the PR stays open. If a live `gate:` label
+holds delivery, use Gates and preserve the issue's existing workflow state.
+Without a live gate, missing approval takes the planning rules' owner-question
+handoff in `state:owner`, including a designation recorded only in the handoff
+or renewed approval after a head change. No agent adds a gate to avoid that
+question route. Once current-head approval is verified and recorded, all
+applicable gates are cleared and any question stop is answered under Questions
+and stops, the orchestrating agent resumes `babysit` on the same PR.
+Every head change requires renewed current-head approval, taking the live-gate
+or question route on the new head.
 
 An owner question on skipped work keeps `factory:skip` and the question's
 workflow state while unanswered, and the worker or merging agent stops under

@@ -67,8 +67,9 @@ standing reviews. `held` means the latest one holds on the current head.
    waits on it; rerun its PR metadata step after each title/body edit. A
    failure is a failed check that babysit's wait reports and babysit's step
    3 handles. Before each merge attempt rerun `round.mjs`. A gate stops at
-   ready-to-merge under factory rules: leave the PR open, move its issue, if
-   any, to `state:owner` and end the run, reporting the gate.
+   ready-to-merge: leave the PR open and ready, end under factory rules' Gates
+   without a workflow stop label; report each gate and its location and preserve
+   independent question stops.
 
 ## Reads
 
