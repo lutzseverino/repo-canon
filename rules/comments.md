@@ -296,8 +296,9 @@ stops, triage notes and publication notices. Link the published contract from
 any existing publication notice. The summary's lead shows the current action,
 including the recipient and exact answer path for a question. Keep dated,
 attributed entries, stable entry links and links from superseded entries to
-their replacements. Cite a repository decision record
-when one exists. A resume retains the stop and its answer as history. Link each
+their replacements. Cite the dated decision relied on, linking its repository
+record when available. When exercising authority, identify the applicable
+grant or role rule. A resume retains the stop and its answer as history. Link each
 independently reviewed exact revision's separate Accept-mode verdict, passing
 or failing; never overwrite a verdict to describe another revision.
 

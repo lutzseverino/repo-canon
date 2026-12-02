@@ -104,6 +104,17 @@ function changeRecord(copy, change) {
   });
 }
 
+function fixtureWithUneditedDomainGuide(t) {
+  const copy = fixture(t);
+  const domain = "docs/agents/domain.md";
+  changeRecord(copy, (record) => {
+    const base = record.files[domain];
+    cpSync(join(copy, snapshotPath, base.path), join(copy, domain));
+    base.edits = null;
+  });
+  return copy;
+}
+
 function write(copy) {
   const child = spawnSync(
     process.execPath,
@@ -189,7 +200,7 @@ test("updating the shared upstream identity renders every derived base and tree 
 });
 
 test("an owned file identical to its base that claims edits fails", (t) => {
-  const copy = fixture(t);
+  const copy = fixtureWithUneditedDomainGuide(t);
   cpSync(
     join(copy, engineering, "tdd/SKILL.md"),
     join(copy, ".agents/skills/tdd/SKILL.md"),
@@ -204,7 +215,7 @@ test("an owned file identical to its base that claims edits fails", (t) => {
 });
 
 test("a record with no edits only permits an identical skill", (t) => {
-  const copy = fixture(t);
+  const copy = fixtureWithUneditedDomainGuide(t);
   changeRecord(copy, (record) => {
     record.sharedSkillEdits = [];
     record.skills.tdd.edits = null;
@@ -319,7 +330,7 @@ test("reconciliation refuses stale or missing records without reading prose base
 });
 
 test("reconciliation three-way merges upstream changes into the owned files", (t) => {
-  const copy = fixture(t);
+  const copy = fixtureWithUneditedDomainGuide(t);
   const next = nextSnapshot(copy);
   const skill = (name, path) => `skills/engineering/${name}/${path}`;
   const originalSkill = readFileSync(

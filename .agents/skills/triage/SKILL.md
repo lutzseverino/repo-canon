@@ -56,8 +56,12 @@ Read the entire issue/PR: body, comments, labels, author, dates and PR diff.
 Reuse recorded decisions and prior notes; on resumption, check answers to
 outstanding questions and present the updated picture. Read
 `.out-of-scope/*.md`, surfacing similar prior rejections by concept, and enough
-code, glossary and ADRs to sort the request. Pass any owner-review reservation
-and its dated source to the writer.
+code and applicable rules to verify the request. Use the glossary for terms
+and linked issues and relevant ADRs for dated decisions and their reasons.
+An ADR's phrasing alone adds no requirement or gate and removes no option;
+check each against the applicable rule, the selected contract or the dated
+decision the ADR records.
+Pass any owner-review reservation and its dated source to the writer.
 
 Every research run performs both checks first, on either path:
 
@@ -131,6 +135,8 @@ Repository Standards' [rules reference](https://github.com/lutzseverino/repo-sta
 - `docs/agents/issue-tracker.md`: tracker/scope; if absent, triage issues only
   and ask which tracker. `docs/agents/triage-labels.md`: label strings; if
   absent, use canonical roles.
+- `GLOSSARY.md` and relevant ADRs in `docs/adr/`: terms and dated decisions.
+  When missing, use the code and available issue records.
 - `.out-of-scope/`, with `.out-of-scope/<concept>.md`: if absent, none recorded;
   create on first rejection under [OUT-OF-SCOPE.md](OUT-OF-SCOPE.md).
 - `vendor/repo-canon/validate-issue-contract.mjs`, `operations/lib/factory-labels.mjs`
