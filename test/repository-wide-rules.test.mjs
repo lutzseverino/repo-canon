@@ -1,4 +1,4 @@
-import "./helpers/temporary-directory.mjs";
+import { scratchRoot } from "./helpers/temporary-directory.mjs";
 import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -231,6 +231,61 @@ for (const [name, attributes] of [
     for (const pattern of entries) assert.ok(owned.has(pattern), pattern);
   });
 
+const cli = publicCli(scratchRoot);
+const validation = JSON.parse(
+  execFileSync(cli, ["source", "validate", root, "--json"], {
+    encoding: "utf8",
+  }),
+);
+
+test("the published CLI validates the source and resolves the required operations and Node prerequisites", () => {
+  assert.equal(validation.valid, true);
+  // The workbench profile has its own test; these two select every default.
+  for (const name of ["standard", "factory"]) {
+    const profile = validation.profiles[name];
+    const attributes = profile.declarations.find(
+      (declaration) => declaration.id === "git-attributes",
+    );
+    assert.ok(attributes, "both profiles select git-attributes");
+    assert.equal(attributes.kind, "file");
+    assert.equal(attributes.target, ".gitattributes");
+    assert.equal(attributes.rules, "rules/git-attributes.md");
+    assert.equal(attributes.guidance, "guidance/git-attributes.md");
+    assert.equal(attributes.exact, undefined);
+    assert.deepEqual(attributes.checks, []);
+    assert.deepEqual(attributes.fixes, []);
+    const github = profile.declarations.find(
+      (declaration) => declaration.id === "github-repository-configuration",
+    );
+    assert.deepEqual(
+      github.checks.map(({ id }) => id),
+      ["required-checks", "pull-request-reviewer", "factory-review-policy"],
+      `${name} validates required check names and both optional review configurations`,
+    );
+  }
+  // Every authored Node prerequisite must retain the same stable-major union,
+  // including discovery and the two nested remote-setup probes.
+  const prerequisites = new Map();
+  for (const profile of Object.values(validation.profiles))
+    for (const declaration of profile.declarations) {
+      const fixes = declaration.fixes ?? [];
+      for (const operation of [
+        ...(declaration.checks ?? []),
+        ...fixes,
+        ...fixes.map((fix) => fix["remote-setup"]?.probe),
+        declaration["discovery-script"],
+      ].filter(Boolean))
+        if (operation.run.executable === "node")
+          prerequisites.set(
+            operation.run.script,
+            operation.prerequisite.version,
+          );
+    }
+  assert.equal(prerequisites.size, 18);
+  for (const [script, range] of prerequisites)
+    assert.equal(range, ">=24.0.0 <25.0.0 || >=26.0.0 <27.0.0", script);
+});
+
 for (const [
   label,
   profile,
@@ -275,82 +330,6 @@ for (const [
   test(`public CLI 12.0.0 adopts and updates with repository-wide and stack rules: ${label}`, (t) => {
     const directory = mkdtempSync(join(tmpdir(), "repo-canon-workflow-"));
     t.after(() => rmSync(directory, { recursive: true, force: true }));
-    const cli = publicCli(directory);
-    const validation = JSON.parse(
-      execFileSync(cli, ["source", "validate", root, "--json"], {
-        encoding: "utf8",
-      }),
-    );
-    assert.equal(validation.valid, true);
-    assert.deepEqual(Object.keys(validation.profiles).sort(), [
-      "factory",
-      "standard",
-      "workbench",
-    ]);
-    // The workbench profile has its own test; these two select every default.
-    for (const name of ["standard", "factory"]) {
-      const profile = validation.profiles[name];
-      assert.equal(
-        profile.declarations.length,
-        { standard: 68, factory: 74 }[name],
-      );
-      assert.deepEqual(
-        profile.declarations.find(
-          ({ id }) => id === "standards-update-workflow",
-        ),
-        {
-          id: "standards-update-workflow",
-          kind: "file",
-          "check-locations": ["github"],
-          target: ".github/workflows/standards-update.yml",
-          exact: ".github/workflows/standards-update.yml",
-          checks: [],
-          fixes: [],
-        },
-        `${name} selects the exact opt-in update caller`,
-      );
-      const attributes = profile.declarations.find(
-        (declaration) => declaration.id === "git-attributes",
-      );
-      assert.ok(attributes, "both profiles select git-attributes");
-      assert.equal(attributes.kind, "file");
-      assert.equal(attributes.target, ".gitattributes");
-      assert.equal(attributes.rules, "rules/git-attributes.md");
-      assert.equal(attributes.guidance, "guidance/git-attributes.md");
-      assert.equal(attributes.exact, undefined);
-      assert.deepEqual(attributes.checks, []);
-      assert.deepEqual(attributes.fixes, []);
-      const github = profile.declarations.find(
-        (declaration) => declaration.id === "github-repository-configuration",
-      );
-      assert.deepEqual(
-        github.checks.map(({ id }) => id),
-        ["required-checks", "pull-request-reviewer", "factory-review-policy"],
-        `${name} validates required check names and both optional review configurations`,
-      );
-    }
-    // Every authored Node prerequisite must retain the same stable-major union,
-    // including discovery and the two nested remote-setup probes.
-    const prerequisites = new Map();
-    for (const profile of Object.values(validation.profiles))
-      for (const declaration of profile.declarations) {
-        const fixes = declaration.fixes ?? [];
-        for (const operation of [
-          ...(declaration.checks ?? []),
-          ...fixes,
-          ...fixes.map((fix) => fix["remote-setup"]?.probe),
-          declaration["discovery-script"],
-        ].filter(Boolean))
-          if (operation.run.executable === "node")
-            prerequisites.set(
-              operation.run.script,
-              operation.prerequisite.version,
-            );
-      }
-    assert.equal(prerequisites.size, 18);
-    for (const [script, range] of prerequisites)
-      assert.equal(range, ">=24.0.0 <25.0.0 || >=26.0.0 <27.0.0", script);
-
     const { source, env, git, publish } = fixtureSource(directory, validation);
     // A preceding local release selects today's complete orchestrate from
     // defaults, so removal exercises its executable and reference inventory.

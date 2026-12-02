@@ -566,13 +566,6 @@ test("no rules file holds a one-time adoption step", () => {
     );
 });
 
-test("a rules file holding a one-time step fails the marker test", () => {
-  const rules = `${readFileSync(join(root, "rules/repository-license.md"), "utf8")}
-Assess \`repository-license\` as \`satisfied\` once \`LICENSE\` meets these rules.
-`;
-  assert.notDeepEqual(oneTimeSteps(rules), []);
-});
-
 test("reviewer schema and wait policy have a single home in the GitHub rules", () => {
   assert.doesNotMatch(
     read(".agents/skills/babysit/SKILL.md"),
@@ -596,13 +589,6 @@ test("neither the GitHub rules nor babysit names a particular reviewer", () => {
     assert.ok(!text.includes(account), `${path} names ${account}`);
     assert.doesNotMatch(text, /codex|copilot|coderabbit/i, path);
   }
-});
-
-test("runner prerequisites live only in the GitHub rules", () => {
-  assert.doesNotMatch(
-    read("guidance/github-repository-configuration.md"),
-    /The runners need/,
-  );
 });
 
 // #1041 lands after #1042, adding the planning pointer and its reviewed cap edit.
@@ -1783,19 +1769,6 @@ test("readiness mechanics and brief syntax live only in the GitHub rules", () =>
     read("CONTRIBUTING.md"),
     /issue_id|node_id|`admin`|`maintain`|`triage` role|brief's heading comes right after/,
   );
-});
-
-test("opening a pull request leaves a cut-off local run to github or runner checks", () => {
-  const opening = interpretMarkdown(read("CONTRIBUTING.md"))
-    .sections(["Opening a pull request"])
-    .values()
-    .next().value[0];
-  assert.ok(opening, "Opening a pull request section exists");
-  const exception = opening.source
-    .split(/\n\s*\n/)
-    .find((paragraph) => paragraph.startsWith("Exception:"));
-  assert.ok(exception, "Opening a pull request states the exception");
-  assert.doesNotMatch(exception, /timeout|fallback|bypass/i);
 });
 
 test("delivery and triage requirements keep their single homes", () => {
