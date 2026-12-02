@@ -38,6 +38,35 @@ has no record or credits, or installation sources violate the owned-tree and
 setup-file rules. `test/upstream-bases.test.mjs` exercises checking, rendering,
 notice preservation and reconciliation on disposable copies.
 
+## Checking owned skills
+
+Run `node --test test/upstream-bases.test.mjs` for the upstream record and
+reconciliation. Run `node scripts/owned-skill-reads.mjs check` for the skills'
+declared external reads and `node --test test/owned-skill-reads.test.mjs` to
+exercise the checker. For a changed command dependency, follow the
+[standalone installation and runtime repair procedure](../usage/install-skills.md#what-a-skill-needs-on-its-own)
+to regenerate and test the four shipped runtimes. Hosted commands and workbench
+tracker reads require an authenticated GitHub CLI.
+
+The PR's `Read set` check compares every owned skill's transitive read set
+against the base using the head's computation. To inspect the byte totals, supply
+a Git ref. To test a PR's reason for growth, also supply its description:
+
+```sh
+node scripts/read-set.mjs compare origin/main
+node scripts/read-set.mjs compare origin/main --description /path/to/pr-body.md
+node scripts/read-set.mjs compare <plan-base-revision>
+```
+
+For a plan, record the resolved base commit and the `orchestrate` row. Byte
+growth requires a meaningful `Read set: <reason>` line in Merge Danger. Editing
+the description reruns the check. The per-file word ceiling has no override.
+[Word exceptions](../../scripts/skill-word-exceptions.json) may only shrink
+against the PR base. Remove each exception when its file is compliant or
+deleted. For a plan base predating the word guard, compare bytes to that base
+and apply the current ceilings and frozen allowances.
+[ADR 0056](../adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md)
+
 ## Vendored skills
 
 The record inventories the upstream bases used by owned files. The snapshot

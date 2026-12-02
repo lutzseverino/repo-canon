@@ -97,3 +97,8 @@ shared root corrections reported per path, a manifest under a
 symbolic link that leaves the project, workspace
 roots from `pnpm-workspace.yaml` and `package.json`, refused targets, and a run
 from a retained source that holds only its declared resources.
+
+Run `node --test test/typescript-node-stack-yaml.test.mjs` to compare the
+workspace and catalog readers with the pinned development-only `yaml` package.
+The focused stack check and scope-drafter suites also run from retained
+resources without that reference dependency.
