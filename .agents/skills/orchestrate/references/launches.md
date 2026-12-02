@@ -123,12 +123,12 @@ row's blockers on it. Each status or wait invocation shares one queue across rep
 connections, capped at 8 HTTP requests in flight, including pagination and response
 bodies. Each request's 45-second timeout starts when it leaves the queue.
 
-Local plan-log edits reload launches and receipts without waking wait. Other local
-record edits, finished unconsumed reports and `incoming/` changes wake it at once.
-Wait polls GitHub and the workbench upstream on the interval. Both commands save
+Local plan-log edits reload launches and receipts without waking wait. Other record
+edits, finished unconsumed reports and `incoming/` changes wake it at once.
+Wait polls GitHub and the workbench upstream on the interval. Both save
 observations in the workbench's Git directory. Re-arming before the saved full
 tracker poll time plus `--interval` reads only new items until polling is due.
-Status reads all tracker items fresh without moving or erasing wait's saved poll time.
+Status reads tracker items fresh without moving or erasing wait's saved poll time.
 
 A platform rate limit stops further tracker requests for that pass and prints
 `rate limited until <retryAt>`, or `rate limited` when no retry time was supplied,
@@ -140,9 +140,9 @@ status reads fresh on demand. Wait prints the rate-limit lines and keeps watchin
 records during cooldown; a rate limit does not end it. Other read failures still end
 wait with exit `1`.
 
-A change after the last status or wait wakes the next wait once it reads the item: a
-local record other than a plan log, or a finished report, at once; a tracker item at
-its next allowed poll. Exit `0` (change, finished report or maximum duration):
+A change after the last status or wait wakes the next wait once it reads the item:
+the local events above at once, a tracker item at its next allowed poll. Exit `0`
+(change, finished report or maximum duration):
 minimally reconcile and re-arm. Exit `1`: fix the usage, record or platform error and
 re-arm; refusals follow Credentials. Surface answered questions lacking continuation with
 current issue/run/PR evidence, including absent evidence. Installed recovery rules govern
