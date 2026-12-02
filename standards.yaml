@@ -106,6 +106,7 @@ defaults:
             executable: node
             script: operations/check-required-checks.mjs
             resources:
+              - operations/lib/local-check.mjs
               - .agents/skills/babysit/required-checks.mjs
               - .agents/skills/babysit/trusted-result-account.mjs
             arguments: []
@@ -118,6 +119,7 @@ defaults:
             executable: node
             script: operations/check-pull-request-reviewer.mjs
             resources:
+              - operations/lib/local-check.mjs
               - .agents/skills/babysit/pull-request-reviewer.mjs
             arguments: []
           prerequisite:
@@ -129,6 +131,7 @@ defaults:
             executable: node
             script: operations/check-factory-review-policy.mjs
             resources:
+              - operations/lib/local-check.mjs
               - .agents/skills/babysit/review-policy.mjs
             arguments: []
           prerequisite:
@@ -659,6 +662,7 @@ profiles:
               executable: node
               script: operations/check-factory-label-roles.mjs
               resources:
+                - operations/lib/local-check.mjs
                 - operations/lib/factory-label-roles.mjs
               arguments: []
             prerequisite:

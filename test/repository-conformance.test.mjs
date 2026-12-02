@@ -289,7 +289,10 @@ test("the standard profile installs no factory file, and the factory profile add
             run: {
               executable: "node",
               script: "operations/check-factory-label-roles.mjs",
-              resources: ["operations/lib/factory-label-roles.mjs"],
+              resources: [
+                "operations/lib/local-check.mjs",
+                "operations/lib/factory-label-roles.mjs",
+              ],
               arguments: [],
             },
             prerequisite: {
