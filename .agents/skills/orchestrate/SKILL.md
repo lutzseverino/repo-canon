@@ -87,9 +87,7 @@ When every Done-means clause has evidence, [close](references/close.md): reconci
 ## The wait step
 
 Keep one background [`workbench wait`](references/launches.md#the-workbench-script)
-continuously armed during foreground work and between turns; records are its watches.
-Use the [owning wait's write commands](references/writing-while-waiting.md)
-for foreground record edits.
+armed through [foreground record edits](references/writing-while-waiting.md) and between turns.
 Use harness events for what the script cannot observe. On wake/timeout, minimally
 reconcile, then immediately re-arm before other work or updates. Without background
 waits or events, report the limit and run status each turn.
