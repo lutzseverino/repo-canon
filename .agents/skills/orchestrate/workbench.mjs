@@ -7,8 +7,9 @@
 //          --model <model>@<effort> --reason <one line> --stages <rules file> < <context>
 //        node workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
 // Durations are required positive finite caller choices, without defaults.
-// Both save the facts they observed in the workbench's Git directory; wait
-// compares against them, so a change after the last status or wait wakes it.
+// Status and wait save observed facts in the workbench's Git directory; wait compares
+// against them, so a change after the last status or wait wakes it. A local plan-log
+// edit only reloads launches and receipts; other local record edits wake it at once.
 // Brief checks tracker targets live, then writes and prints a new launch brief.
 // Exit 0: status or brief printed, or a change, finished report or maximum duration
 // (re-arm); exit 1: usage, refusal, read or platform error.
@@ -328,7 +329,7 @@ function readRecords(workbench) {
   for (const name of plans) {
     const directory = resolve(workbench, name);
     local("file", join(directory, "plan.md"));
-    local("file", join(directory, "log.md"));
+    local("file", join(directory, "log.md"), { reloadOnly: true });
     const plan = { name, done: undefined };
     records.plans.push(plan);
     record(`${name}/plan.md`, () => {
@@ -1209,7 +1210,7 @@ const wait = async (
       const compare = (item, facts, label) => {
         if (item.kind === "launch") {
           if (facts) lines.push(`finished: read ${item.label}`);
-        } else if (baseline.has(item.key))
+        } else if (!item.reloadOnly && baseline.has(item.key))
           lines.push(
             ...changes(item, baseline.get(item.key), facts).map(
               (change) => `${label}: ${change}`,
