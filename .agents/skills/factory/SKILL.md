@@ -27,8 +27,7 @@ Use configured label roles. Read the contract, comments, blockers and PR handoff
 
 ## Read a hold
 
-Read the factory's run comment and current labels first. Match the reason
-rather than clearing a state label to see what happens:
+Read the run comment and labels; match its reason:
 
 | Observation | Next action |
 | --- | --- |
@@ -38,13 +37,13 @@ rather than clearing a state label to see what happens:
 | Open blockers, capacity or usage drain | Resolve blockers or wait for the host's gate to clear; no label reset bypasses it. |
 | Repository or release hold | Find the labelled open items and use Pause and resume below. |
 | Running or paused | Read the run comment; the factory owns the run and its automatic resumption. |
+| Gates on a ready PR or its issues | Use installed Gates; preserve question stops. |
 | A `state:` stop | Use Resume stopped work below. |
 | Failed | Address the failure the run comment names first, then remove the failed label to request a retry subject to pickup gates. |
 | Skip | Use the directly launched path below; clearing a waiting marker does not request a factory retry. |
 
-If no comment explains a held issue, ask the host operator for its reason; a
-host with no cached valid configuration cannot comment on the issue. Keep
-credentials and secret host material out of tracker records.
+For an unexplained hold, ask the host operator; a host without valid cached
+configuration cannot comment. Keep secrets out of tracker records.
 
 ## Take the skip route
 
