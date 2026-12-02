@@ -25,12 +25,5 @@ the hand verdict before readiness, correction or switching paths.
 
 ## Fix proposals
 
-Order every proposed fix this way, whether in a brief, its triage notes or a
-question's options:
-
-1. **Checkable fixes first.** For a workflow or factory problem, lead with an
-   option code or CI can check. An explicit signal is acceptable even when it
-   adds a manual step; a prompt or skill-instruction change, or a time-based
-   settle delay, is never the primary fix.
-2. **Long-term design over patches.** If a proposal could patch over a design
-   problem, name the refactor and prefer it, or explain why not.
+For proposed fixes in briefs, triage notes and question options, apply the first
+two steps of the [Ownership check](../codebase-design/OWNERSHIP.md#ownership-check).
