@@ -35,6 +35,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
 import { runtimeModule } from "./runtime/runtime-module.mjs";
+import { checkAdmission, readExecution } from "./admission.mjs";
 
 const { connectionFor, executedAsScript, requestTimeoutMs } =
   /** @type {typeof import("../babysit/platform.mjs")} */ (
@@ -149,8 +150,9 @@ const rateLimitLine = (item, cooldown, now) => {
 };
 
 const usage =
-  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>";
+  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>";
 const commands = {
+  admission: { positional: ["stage", "target"], options: ["plan", "row", "stages"] },
   status: { positional: ["workbench"], options: ["stale-after", "stages"] },
   brief: {
     positional: ["stage", "target"],
@@ -161,7 +163,7 @@ const commands = {
 
 // Durations are seconds; stage rules and brief options are text.
 const optionValue = (command, argument, value) => {
-  if (command === "brief" || argument === "--stages") {
+  if (command === "brief" || command === "admission" || argument === "--stages") {
     if (!value.trim()) throw new UsageError(`${argument} needs a value`);
     return value;
   }
@@ -891,6 +893,9 @@ const status = async (options, { readTrackers, now, stdout }) => {
   const { workbench } = options;
   const grillSkill = handSkill(options.stages, "Grill");
   const records = readRecords(workbench);
+  let execution;
+  try { execution = readExecution(workbench); }
+  catch (error) { records.unavailable.push({ item: "execution decision", reason: error.message }); }
   const { facts: saved = {}, ...initialSchedule } = await loadObservation(workbench);
   let schedule = initialSchedule;
   const observed = new Map();
@@ -979,6 +984,9 @@ const status = async (options, { readTrackers, now, stdout }) => {
         ({ name, done }) =>
           `${name}/plan.md · Done means ${done ? done.map((met) => (met ? "●" : "○")).join("") : "unavailable"}`,
       ),
+      ...(execution ? Object.entries(execution.plans).map(([name, state]) =>
+        `Execution: ${name} ${state} · lane ${execution.lanes.find((lane) => lane.order.includes(name)).name} · ${execution.date} ${execution.source}`,
+      ) : []),
       "",
       ...group("My move", mine),
       ...group("Owner's move", owner),
@@ -1042,6 +1050,8 @@ const brief = async (options, { connectionOf, input, now, stdout }) => {
     throw new Error(`--plan names no plan directory: ${directory}`);
   if (!slug(target)) throw new Error(`<target> ${target} names nothing`);
   const skill = handSkill(options.stages, stage);
+  const admission = checkAdmission(options);
+  if (!admission.allowed) throw new Error(`admission refused: ${admission.reason}`);
   const context = (await input()).replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
   if (!context) throw new Error("refused: an empty Context on standard input");
   const tracked = trackerTarget(target);
@@ -1075,6 +1085,7 @@ const brief = async (options, { connectionOf, input, now, stdout }) => {
     `# ${stage}: ${target}`,
     "",
     `Operation: ${stage}`,
+    `Admission: ${JSON.stringify(admission)}`,
     `Skill: ${skill}`,
     `Target: ${target}`,
     `Plan/row: ${basename(directory)}/${row}`,
@@ -1318,6 +1329,12 @@ export const main = async (
   }
   const readTrackers = trackerReader(connect, fetch, now);
   try {
+    if (options.command === "admission") {
+      handSkill(options.stages, options.stage);
+      const admission = checkAdmission(options);
+      stdout.write(`${JSON.stringify(admission)}\n`);
+      return admission.allowed ? 0 : 1;
+    }
     if (options.command === "brief") {
       const connections = new Map();
       const connectionOf = (repository) => {

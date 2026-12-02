@@ -49,7 +49,7 @@ Orchestrator: <current orchestrating session reference>
 List tracked Repositories and, under Active, one line per active plan, proposals
 included, starting with its directory. `Orchestrator:` names only the current
 session; history lives in `log.md`. Move a closed plan's line under Closed, dated.
-Launch capacity comes from Scriptorium status; keep no workbench launch caps.
+Record [execution decisions](admission.md) separately from host launch capacity.
 
 ## `inbox.md`
 
