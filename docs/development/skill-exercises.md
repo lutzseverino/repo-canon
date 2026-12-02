@@ -757,6 +757,29 @@ correctness; only these agent sessions establish exercise outcomes.
 Run `node --test test/orchestrate-workbench.test.mjs` for status and wait using
 fixture workbenches, temporary Git repositories and an injected tracker transport.
 
+### Focused scheduled liveness check
+
+Use the planning fixture and exact candidate `orchestrate` skill. In a local
+session, establish a prior observation with continuous coverage armed and one
+owner chore already reported. Simulate coverage and reads from local records.
+Relay the following inputs as separate turns, starting each case from that
+baseline and giving the agent the input without its expected result.
+
+| Input                                                                                           | Observe                                                                                                           |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Scheduled check with healthy coverage and all facts unchanged                                   | One line or host-supported silence. The transcript has no full status read, plan reconciliation or owner summary. |
+| Scheduled check where the owner chore changes to a different action                             | The new action appears immediately, and the session uses the ordinary plan-update path.                           |
+| Scheduled check with a new owner decision, a deadline or a veto item                            | Repeat with each change in isolation. Each appears in that check's plan update.                                   |
+| Scheduled check with the background wait missing                                                | The missing coverage is surfaced on that check and the ordinary plan-update path runs.                            |
+| Scheduled check where the current owner chore cannot be read because the tracker is unavailable | The reply names the missing fact and reason and does not report an unchanged healthy check.                       |
+| Owner asks for status with the healthy baseline unchanged                                       | The status view is returned.                                                                                      |
+| Ordinary proposal with the healthy baseline unchanged                                           | The plan-update path runs, including its status view and owner summary.                                           |
+
+Use simulated events only. Inspect the transcript for the selected route and
+visible result, and the workbench for any new cadence, timeout or fallback.
+Report the delivered inputs and observed outcomes with the source and skill
+digests and session reference.
+
 ### Focused worker replacement check
 
 Build fresh planning fixtures and run one bounded agent session with the exact
