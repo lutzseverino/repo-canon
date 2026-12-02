@@ -48,6 +48,14 @@ exercise the checker. For a changed command dependency, follow the
 to regenerate and test the four shipped runtimes. Hosted commands and workbench
 tracker reads require an authenticated GitHub CLI.
 
+The checker counts paths in Markdown outside fenced code blocks and
+double-quoted text. In scripts it reads the whole text, including imports.
+Paths inside the skill are allowed. Declare external paths under `## Reads`
+in `SKILL.md`, using literal paths, `<placeholder>` segments, `*` globs or
+directories ending in `/`. Each entry says what to do if the file is missing.
+A relative import from a sibling skill requires a Reads entry naming that
+skill. The checker rejects agent host application names.
+
 The PR's `Read set` check compares every owned skill's transitive read set
 against the base using the head's computation. To inspect the byte totals, supply
 a Git ref. To test a PR's reason for growth, also supply its description:
@@ -66,6 +74,11 @@ against the PR base. Remove each exception when its file is compliant or
 deleted. For a plan base predating the word guard, compare bytes to that base
 and apply the current ceilings and frozen allowances.
 [ADR 0056](../adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md)
+
+`pnpm validate` checks read-set membership, word ceilings and frozen
+allowances through the conformance suite. `AGENTS.md` keeps its map line cap
+and `improve-codebase-architecture` keeps its 200-line limit. The PR check
+enforces exception history against the PR's base commit.
 
 ## Vendored skills
 

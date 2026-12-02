@@ -5,7 +5,7 @@ Repo Canon standards source.
 
 ## Setup and validation
 
-Use Git 2.38.0 or newer, Node.js 24 (default) or 26, and pnpm 11 at the
+Use Git 2.38.0 or newer, Node.js 24 or 26, and pnpm 11 at the
 version pinned by `packageManager` in `package.json`. From the repository
 root, run `pnpm install --frozen-lockfile`. The source has no build step.
 For source validation, use npm to install public Repository Standards CLI
@@ -28,10 +28,14 @@ git diff --check
 Review affected links, issue-form fields and consistency with confirmed
 preferences. Check whitespace across the whole change against the PR base
 (`git diff --check origin/main...HEAD` for a committed branch off `main`).
-Use `pnpm run format` to apply Prettier locally. Typecheck includes Canon's
-authored validators and filters only diagnostics inside the three vendored
-bundles imported by authored code. Run `node --test test/typecheck.test.mjs`
-when changing that filter.
+
+Use `pnpm run format` to apply Prettier. Both `.prettierignore` and
+`.oxlintrc.json` exclude `vendor/`, `.repo-standards/` and `.agents/skills/`.
+Prettier also skips `pnpm-lock.yaml`. Canon's authored validators in
+`vendor/repo-canon/` stay in the format, lint, syntax and type checks.
+Warnings and errors fail lint. Typecheck filters only diagnostics inside the
+three vendored bundles imported by authored code. Run
+`node --test test/typecheck.test.mjs` when changing that filter.
 
 **Full suite.** After the local pre-review checks, rely on the hosted required
 `Test` check. CI runs all tests on Node.js 24 and 26 and requires every planned
@@ -49,8 +53,9 @@ Expect `valid: true` for `standard`, `factory` and `workbench`. CI runs this
 check on both supported Node.js versions.
 
 Adopters run the command in their own development guide at their selected
-[check location](adoption-compatibility.md#check-location-support). When a
-local required-command run reaches its own bound before opening a PR, opening
+[check location](adoption-compatibility.md#check-location-support). The adoption
+guide covers [migration from the retired runner variable](../usage/adopt-repo-canon.md#migrate-from-the-runner-variable).
+When a local required-command run reaches its own bound before opening a PR, opening
 may proceed at `github` or `runner` if no check failed before the cut-off.
 At `self-reported`, the worker and separate reviewer each complete the full
 run. See [Opening a pull request](../../CONTRIBUTING.md#opening-a-pull-request)
