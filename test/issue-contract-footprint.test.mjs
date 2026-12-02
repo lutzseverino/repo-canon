@@ -341,7 +341,7 @@ async function bothRefuse(t, options, check) {
 }
 
 test("nine visible native children out of twelve refuse readiness even when every visible candidate has a fate", async (t) => {
-  await bothRefuse(
+  await incompleteListingRefuses(
     t,
     {
       body: `${specificationBody}${fields("ADR 0040")}`,
@@ -357,19 +357,18 @@ test("nine visible native children out of twelve refuse readiness even when ever
         },
       ],
     },
-    (reason) => assert.match(reason, /native sub-issue listing is incomplete/),
+    /native sub-issue listing is incomplete/,
   );
 });
 
 test("a native child listing without GitHub's summary total refuses readiness", async (t) => {
-  await bothRefuse(
+  await incompleteListingRefuses(
     t,
     {
       body: `${specificationBody}${fields("none")}`,
       nativeChildren: { pages: [[]] },
     },
-    (reason) =>
-      assert.match(reason, /native sub-issue listing.*could not be verified/),
+    /native sub-issue listing.*could not be verified/,
   );
 });
 
@@ -499,7 +498,8 @@ function configureReadToken(t, credential) {
     if (previous === undefined) delete process.env[readTokenName];
     else process.env[readTokenName] = previous;
   });
-  process.env[readTokenName] = credential;
+  if (credential === undefined) delete process.env[readTokenName];
+  else process.env[readTokenName] = credential;
 }
 
 async function validatorEntries(t, world) {
@@ -571,6 +571,57 @@ async function validatorEntries(t, world) {
       });
     },
   };
+}
+
+async function installedEntriesRefuse(t, world, expected) {
+  const logs = [];
+  const notices = [];
+  t.mock.method(console, "log", (value) => logs.push(value));
+  t.mock.method(console, "error", (value) => logs.push(value));
+  const entries = await validatorEntries(t, world);
+  const revision = await published(world);
+  const eventCount = world.events.length;
+  await assert.rejects(entries.copiedReady(revision), (error) => {
+    assert.ok(error instanceof Error);
+    logs.push(error.message);
+    return expected.test(error.message);
+  });
+  assert.equal(world.events.length, eventCount, "no readiness label write");
+  for (const validate of [entries.actions, entries.neutral]) {
+    world.label("state:ready", "maintainer");
+    await validate();
+    assert.equal(stateOf(world).status, "awaiting-review");
+    assert.match(stateOf(world).rejectionReason, expected);
+    assert.equal(world.issue.labels.includes("state:ready"), false);
+    notices.push(...world.comments.map(({ body }) => body));
+    world.wait();
+  }
+  return [...logs, ...notices].join("\n");
+}
+
+async function incompleteListingRefuses(t, options, expected) {
+  for (const configured of [false, true])
+    await t.test(
+      configured ? "with a source token" : "without a source token",
+      async (t) => {
+        const world = contractWorld({ labels: ["state:triage"], ...options });
+        configureReadToken(
+          t,
+          configured ? world.credentialAs("source-reader") : undefined,
+        );
+        await installedEntriesRefuse(t, world, expected);
+        assert.deepEqual(
+          world.requests
+            .filter(({ body }) =>
+              body?.query?.includes("SpecificationChildren"),
+            )
+            .map(({ login }) => login),
+          configured
+            ? Array(3).fill("source-reader")
+            : ["maintainer", bot.login, bot.login],
+        );
+      },
+    );
 }
 
 test("installed readiness and validator entry points use the read token for paginated source reads and check fresh fates on regrant", async (t) => {
@@ -697,9 +748,6 @@ test("installed readiness and validator entry points use the read token for pagi
 });
 
 test("a failed configured read refuses without fallback or leaking API text or credentials", async (t) => {
-  const logs = [];
-  t.mock.method(console, "log", (value) => logs.push(value));
-  t.mock.method(console, "error", (value) => logs.push(value));
   const apiText = "hidden API diagnostic with private data";
   const world = contractWorld({
     body: `${specificationBody}${fields("#7")}`,
@@ -718,31 +766,78 @@ test("a failed configured read refuses without fallback or leaking API text or c
   });
   const credential = world.credentialAs("source-reader");
   configureReadToken(t, credential);
-  const entries = await validatorEntries(t, world);
-  const revision = await published(world);
-  const eventCount = world.events.length;
-  const expected =
-    /Could not read the source issues or fates.*REPO_CANON_SOURCE_READ_TOKEN/;
-  await assert.rejects(entries.copiedReady(revision), (error) => {
-    assert.ok(error instanceof Error);
-    logs.push(error.message);
-    return expected.test(error.message);
-  });
-  assert.equal(world.events.length, eventCount);
-  world.label("state:ready", "maintainer");
-  await entries.actions();
-  assert.match(stateOf(world).rejectionReason, expected);
-  const publishedOutput = [
-    ...logs,
-    ...world.comments.map(({ body }) => body),
-  ].join("\n");
+  const publishedOutput = await installedEntriesRefuse(
+    t,
+    world,
+    /Could not read the source issues or fates.*REPO_CANON_SOURCE_READ_TOKEN/,
+  );
   assert.ok(!publishedOutput.includes(apiText));
   assert.ok(!publishedOutput.includes(credential));
   assert.deepEqual(
     world.requests
       .filter(({ body }) => body?.variables?.number === 7)
       .map(({ login }) => login),
-    ["source-reader", "source-reader"],
+    ["source-reader", "source-reader", "source-reader"],
+  );
+});
+
+test("a failed sub-issue read refuses at every entry point with sanitized text", async (t) => {
+  const apiText = "private native sub-issue listing diagnostic";
+  const world = contractWorld({
+    body: `${specificationBody}${fields("none")}`,
+    labels: ["state:triage"],
+    sourceFailure: ({ query }) =>
+      query?.includes("query SpecificationChildren(")
+        ? { errors: [{ message: `${apiText} ${process.env[readTokenName]}` }] }
+        : null,
+  });
+  const credential = world.credentialAs("source-reader");
+  configureReadToken(t, credential);
+  const output = await installedEntriesRefuse(
+    t,
+    world,
+    /Could not read the specification's native sub-issues.*REPO_CANON_SOURCE_READ_TOKEN/,
+  );
+  assert.ok(!output.includes(apiText));
+  assert.ok(!output.includes(credential));
+});
+
+test("an unreadable private source refuses at every entry point without a source token", async (t) => {
+  const world = contractWorld({
+    body: `${specificationBody}${fields("owner/private#7")}`,
+    labels: ["state:triage"],
+    others: [{ repository: "owner/private", number: 7, body: ticketBody }],
+  });
+  configureReadToken(t);
+  const directory = await mkdtemp(join(tmpdir(), "source-read-cli-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const credential = world.credentialAs("maintainer");
+  await writeFile(
+    join(directory, "gh"),
+    `#!/bin/sh\nprintf '%s\\n' '${credential}'\n`,
+    { mode: 0o700 },
+  );
+  const originalPath = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = originalPath;
+  });
+  process.env.PATH = `${directory}:${originalPath}`;
+  t.mock.method(globalThis, "fetch", world.fetch);
+  const output = await installedEntriesRefuse(
+    t,
+    world,
+    /Could not read the source issues or fates.*REPO_CANON_SOURCE_READ_TOKEN/,
+  );
+  assert.doesNotMatch(
+    output,
+    /Private repository is unavailable|owner\/private/,
+  );
+  assert.ok(!output.includes(credential));
+  assert.deepEqual(
+    world.requests
+      .filter(({ body }) => body?.variables?.name === "private")
+      .map(({ login }) => login),
+    ["maintainer", bot.login, bot.login],
   );
 });
 

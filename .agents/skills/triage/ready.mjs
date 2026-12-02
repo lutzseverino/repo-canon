@@ -357,7 +357,14 @@ async function applyReadiness(
         await withdrawReadiness(connection, number, prefix, []);
         await pause(2000);
         // Re-enter below main, which already appends a failed read's note.
-        return applyReadiness(args, connection, pause, now, validatorLogin);
+        return applyReadiness(
+          args,
+          connection,
+          pause,
+          now,
+          validatorLogin,
+          sourceConnectionFor,
+        );
       }
       console.log(
         `Issue #${number}: ${readyLabel} approved at ${revision} by @${login}.`,

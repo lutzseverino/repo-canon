@@ -1050,29 +1050,44 @@ reads. The PR metadata path uses `kind: "pr-metadata"` and
 
 ### Optional source-read credential
 
-Set `REPO_CANON_SOURCE_READ_TOKEN` to opt in on the installed GitHub workflow,
-the standalone validator, or the `triage` readiness command. The source-read
-connection uses that token for the specification's native sub-issues, directly
-superseded issues, ADR candidate scans, and source fate comments. When the input
-is empty, source reads use the existing credential. A supplied token that
-cannot complete a required read causes a refusal.
+The optional `REPO_CANON_SOURCE_READ_TOKEN` serves the specification's native
+sub-issues, directly superseded issues, ADR candidate scans, and source fate
+comments. When the input is empty, source reads use the acting credential.
+A supplied token that cannot complete a required read causes a refusal.
 
 The workflow uses `github.token`, the standalone validator uses
 `POSTERN_TOKEN`, and the readiness command uses the current GitHub CLI
 credential for acting-account and approval checks, labels, contract evidence,
 and mutations.
 
-- Prefer a short-lived GitHub App installation token with **Issues: read**
-  and GitHub's mandatory **Metadata: read**, scoped to the specification's
-  repository and the other repositories the gate must read. Mint it in an
-  earlier trusted workflow step. Supply its token output as
-  `REPO_CANON_SOURCE_READ_TOKEN` on the validation step and supply the App's
-  private key only to the minting step.
-- For a fine-grained personal access token with the same read-only repository
-  scope, set the Actions secret named `REPO_CANON_SOURCE_READ_TOKEN`. The shipped
-  workflow passes it to the validation step.
-- For either command outside Actions, pass the token through
-  `REPO_CANON_SOURCE_READ_TOKEN` in the command's environment.
+For the installed GitHub workflow, prefer a GitHub App with **Issues: read**
+and GitHub's mandatory **Metadata: read**. Install it on the workflow
+repository owner's account, selecting only the specification's repository and
+the other repositories the gate must read. Reuse an existing App only if it
+meets those same permission and installation limits. Configure all three
+settings in the repository that runs the workflow:
+
+| Actions setting                           | Type     | Value                                                             |
+| ----------------------------------------- | -------- | ----------------------------------------------------------------- |
+| `REPO_CANON_SOURCE_READ_APP_CLIENT_ID`    | Variable | The App's client ID                                               |
+| `REPO_CANON_SOURCE_READ_APP_PRIVATE_KEY`  | Secret   | The App's private key in PEM format                               |
+| `REPO_CANON_SOURCE_READ_APP_REPOSITORIES` | Secret   | Comma-separated repository names without spaces or owner prefixes |
+
+Include the specification's repository in the list. All listed repositories
+must be under the same owner as the workflow repository. The shipped workflow
+checks the scope and mints a short-lived installation token for only those
+repositories, requesting **Issues: read**. The private key goes only to the
+minting action, and only the validation step receives the resulting token.
+
+When any App setting is absent, the workflow uses the optional Actions secret
+`REPO_CANON_SOURCE_READ_TOKEN`. Set it to a fine-grained personal access token
+with the same read-only permissions and repository scope. Without either
+configuration, source reads use `github.token`. A configured App that cannot
+mint a token fails the workflow so its configuration can be corrected.
+
+For the standalone validator and readiness command, pass a scoped installation
+token or fine-grained token in `REPO_CANON_SOURCE_READ_TOKEN` in the command's
+environment.
 
 ### Runner evaluation
 
