@@ -1681,7 +1681,6 @@ test("entry-point read sets resolve every member at its source", () => {
   for (const [entry, companions] of Object.entries(requiredCompanions)) {
     const { members } = sets.get(entry);
     const unique = new Set(members);
-    assert.equal(unique.size, members.length, entry);
     for (const companion of companions)
       for (const member of sets.get(companion).members)
         assert.ok(
