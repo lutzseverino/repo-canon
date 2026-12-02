@@ -989,10 +989,15 @@ test("an armed wait adopts an overlapping status cooldown before its next tracke
           limited = false;
           requests = 0;
           now = 1000;
-        } else {
+        } else if (pauses === 2) {
           assert.equal(requests, 0, "wait must observe status's refusal");
           assert.equal(ms, 1000);
           now = 2000;
+          appendFileSync(bench.path("review/log.md"), "- History.\n");
+        } else {
+          assert.equal(requests, 0, "a log reload keeps the cooldown");
+          assert.equal(ms, 1000);
+          now = 3000;
           bench.write("inbox.md", `${emptyInbox}\n### An answer\n`);
         }
         return "event";
@@ -1004,6 +1009,8 @@ test("an armed wait adopts an overlapping status cooldown before its next tracke
   assert.equal(requests, 0);
   assert.equal(observation(bench).cooldown.retryAt, "1970-01-01T00:00:20.000Z");
   assert.equal(observation(bench).trackerPollAt, 0);
+  assert.equal(pauses, 3);
+  assert.doesNotMatch(output.stdout, /log\.md/);
   assert.match(output.stdout, /inbox\.md: changed/);
 });
 
