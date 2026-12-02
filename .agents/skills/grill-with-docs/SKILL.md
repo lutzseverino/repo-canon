@@ -41,8 +41,9 @@ Paths are relative to each responsible repository root.
 
 - `CONTRIBUTING.md`: implementation contracts. If missing, use the published
   issue bodies as contracts.
-- The `grilling`, `domain-modeling`, `to-spec` and `to-tickets` skills:
-  interview, domain documents and publication methods.
-  If one is missing, report it and stop that step rather than inventing a substitute.
+- The `grilling` skill runs the interview, the `domain-modeling` skill owns
+  domain documents, the `to-spec` skill publishes the specification, and the
+  `to-tickets` skill publishes its tickets. If a skill is missing, report it
+  and stop that step.
 - The `codebase-design` skill: the design check applied during the interview.
   If missing, report the missing definition and stop that step.
