@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -2414,6 +2415,85 @@ test("record edits and incoming messages wake the wait; ended rows are not watch
       `incoming/: file 20261103T100000Z-alice.md ${how}\n`,
     );
   }
+});
+
+test("status lists only direct Markdown messages under My move", async (t) => {
+  const bench = workbench(t);
+  const output = capture();
+  const status = () =>
+    main(statusArgs(bench.root), { ...output.streams, connect: unreachable });
+  bench.write("incoming/.gitkeep", "");
+  assert.equal(await status(), 0, output.stderr);
+  assert.match(output.stdout, /My move\n- none\n/);
+
+  bench.write("incoming/notes.txt", "Notes");
+  bench.write("incoming/archive/old.md", "Archived");
+  bench.write("incoming/alice.md", "Hi");
+  output.stdout = "";
+  assert.equal(await status(), 0, output.stderr);
+  assert.match(
+    output.stdout,
+    /My move\n- incoming\/alice\.md message · —\nOwner's move/,
+  );
+});
+
+test("wait stays armed through inbox noise and reports a simultaneous Markdown arrival", async (t) => {
+  const bench = workbench(t);
+  const output = capture();
+  const changes = [
+    () => {
+      bench.write("incoming/.gitkeep", "");
+      bench.write("incoming/notes.txt", "Notes");
+      bench.write("incoming/archive/old.md", "Archived");
+      symlinkSync(bench.path("review/log.md"), bench.path("incoming/link.md"));
+    },
+    () => {
+      bench.write("incoming/.gitkeep", "Edited");
+      bench.write("incoming/notes.txt", "Edited");
+    },
+    () => {
+      unlinkSync(bench.path("incoming/.gitkeep"));
+      unlinkSync(bench.path("incoming/notes.txt"));
+    },
+    () => bench.write("incoming/.gitkeep", ""),
+    () => {
+      bench.write("incoming/.gitkeep", "Edited again");
+      bench.write("incoming/alice.md", "Hi");
+    },
+  ];
+  let pauses = 0;
+  assert.equal(
+    await main(waitArgs(bench.root), {
+      ...output.streams,
+      connect: unreachable,
+      pause: async () => changes[pauses++](),
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(output.stdout, "incoming/: file alice.md created\n");
+  assert.equal(pauses, changes.length);
+});
+
+test("wait compares a saved unfiltered observation with a new Markdown message before arming", async (t) => {
+  const bench = workbench(t);
+  const output = capture();
+  const deps = { ...output.streams, connect: unreachable };
+  bench.write("incoming/.gitkeep", "");
+  assert.equal(await main(statusArgs(bench.root), deps), 0, output.stderr);
+  const saved = observation(bench);
+  // Older status versions included the SHA-256 digest of the empty placeholder.
+  saved.facts["dir:incoming"][".gitkeep"] =
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+  bench.write(".git/workbench-observation.json", JSON.stringify(saved));
+  bench.write("incoming/alice.md", "Hi");
+  output.stdout = "";
+  assert.equal(
+    await main(waitArgs(bench.root), { ...deps, pause: unreachable }),
+    0,
+    output.stderr,
+  );
+  assert.equal(output.stdout, "incoming/: file alice.md created\n");
 });
 
 const brief = (report) =>
