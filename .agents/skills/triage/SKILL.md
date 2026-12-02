@@ -58,7 +58,9 @@ outstanding questions and present the updated picture. Read
 `.out-of-scope/*.md`, surfacing similar prior rejections by concept, and enough
 code and applicable rules to verify the request. Use the glossary for terms
 and linked issues and relevant ADRs for dated decisions and their reasons.
-Check a proposed requirement against the applicable rule or selected contract.
+An ADR's phrasing alone adds no requirement or gate and removes no option;
+check each against the applicable rule, the selected contract or the dated
+decision the ADR records.
 Pass any owner-review reservation and its dated source to the writer.
 
 Every research run performs both checks first, on either path:
