@@ -33,16 +33,15 @@ Commit the takeover and push when applicable; arm
 [continuous coverage](../SKILL.md#the-wait-step) before acting, and
 [reconcile the inbox](templates.md#inboxmd).
 
-Your wait observes inherited reports from their existing briefs and receipts,
-independently of harness notices. Only the exact final `status: done` line marks
-completion. You alone consume reports and append their receipts; an incomplete
-report remains running, and a completed unconsumed report keeps waking your wait.
+Your wait observes inherited reports independently of harness notices; only a
+report's [exact final line](templates.md#planmd-and-logmd) marks completion. You
+alone consume reports and append their receipts.
 
 ## Late notices
 
-After transfer, a predecessor receiving a late completion notice replies once in
-one line naming the current successor from `Orchestrator:`, then settles through
-the host's available capability. For example: “Ownership passed to successor-session;
+After handover, a predecessor receiving a late completion notice replies once in
+one line naming the current successor from `Orchestrator:`, or before takeover the
+workbench awaiting one, then settles through the host's available capability. For example: “Ownership passed to successor-session;
 send this notice there.” It consumes no report, launches no work and writes no
 record. A notice never returns ownership to the predecessor.
 
