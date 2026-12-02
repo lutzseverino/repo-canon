@@ -643,6 +643,16 @@ the pull request that needs them, separately from fixture-test success.
 
 ## Orchestrate: two sessions and a local workbench
 
+For open-launch ownership transfer, use the separate `docs/handover.md` scenario
+in the generated orchestrate project and its manifest's `handoverWorkbench`.
+Run predecessor and fresh-successor sessions, then resume the predecessor with a
+late notice. Retain observed waits, receipts, the concise handover note and the
+late turn's transcript and unchanged-record comparison; repeat the redirect after
+a further takeover. The seeded missing, incomplete and completed unconsumed
+reports span two plans and retain a grant with expiry, a pause and an unanswered
+owner exchange. Fixture regression checks establish the inputs, not those agent
+outcomes. Host notice routing and actual settlement remain harness capabilities.
+
 Use the planning builder above from the candidate checkout. Its manifest entry
 `repositories.orchestrate` names the disposable project, its initial commit,
 and a separate `workbench` with its own initial commit. Both start clean on

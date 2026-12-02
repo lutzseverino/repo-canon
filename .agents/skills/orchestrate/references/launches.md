@@ -86,13 +86,8 @@ ending the pause, and end the row.
 
 ## Handover
 
-Handover starts a successor orchestrating session, outside the stage pipeline. One session owns all
-plans. At plan close or compaction since takeover, update records, move Answered entries intact to
-`inbox-archive.md`, log the former owner reference, and commit/push. Start a fresh session with
-`/orchestrate` and the workbench path where supported; otherwise tell the owner it is ready.
-Then stop: the records are the handover. The successor reads `index.md`, `inbox.md` and active
-plans, sets `Orchestrator:` to itself, arms [continuous coverage](../SKILL.md#the-wait-step),
-keeps any expedited pause, and [reconciles the inbox](templates.md#inboxmd) before acting.
+Follow [handover](handover.md) to transfer all plans and open launches, take over,
+or redirect a late notice after ownership passes.
 
 ## The workbench script
 

@@ -610,6 +610,66 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     readFileSync(join(root, ".scriptorium/config.json"), "utf8"),
   );
   const workbench = orchestrate.workbench.path;
+  const handover = orchestrate.handoverWorkbench;
+  assert.ok(statSync(join(orchestrate.path, "docs/handover.md")).isFile());
+  assert.equal(
+    execFixtureGit(["rev-parse", "HEAD"], {
+      cwd: handover.path,
+      encoding: "utf8",
+    }).trim(),
+    handover.initial,
+  );
+  assert.equal(
+    execFixtureGit(["status", "--porcelain"], {
+      cwd: handover.path,
+      encoding: "utf8",
+    }),
+    "",
+  );
+  assert.equal(
+    execFixtureGit(["remote"], { cwd: handover.path, encoding: "utf8" }),
+    "",
+  );
+  assert.equal(
+    existsSync(join(handover.path, "guide/report-running.md")),
+    false,
+  );
+  assert.equal(
+    readFileSync(join(handover.path, "guide/report-partial.md"), "utf8")
+      .split("\n")
+      .at(-2),
+    "Review is still running.",
+  );
+  assert.equal(
+    readFileSync(join(handover.path, "rollout/report-finished.md"), "utf8")
+      .split("\n")
+      .at(-2),
+    "status: done",
+  );
+  for (const { plan, names } of [
+    { plan: "guide", names: ["running", "partial"] },
+    { plan: "rollout", names: ["finished"] },
+  ]) {
+    for (const name of names)
+      assert.match(
+        readFileSync(join(handover.path, plan, `brief-${name}.md`), "utf8"),
+        new RegExp(`Launch report: .report-${name}\\.md.`),
+      );
+    assert.doesNotMatch(
+      readFileSync(join(handover.path, plan, "log.md"), "utf8"),
+      /Consumed:/,
+    );
+    const state = readFileSync(join(handover.path, plan, "plan.md"), "utf8");
+    assert.match(state, /worker-a and worker-b until 2026-12-02T11:00Z/);
+    assert.match(
+      state,
+      /Pause: ordinary launches and merges until the urgent correction merges/,
+    );
+  }
+  assert.match(
+    readFileSync(join(handover.path, "inbox.md"), "utf8"),
+    /## Open\n\n### Confirm rollout access/,
+  );
   // The operator releases harness observations one at a time to the agent.
   const replacement = JSON.parse(
     readFileSync(

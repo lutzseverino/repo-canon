@@ -2678,6 +2678,105 @@ test("wait compares a saved unfiltered observation with a new Markdown message b
 const brief = (report) =>
   `# Review launch\n\nLaunch report: \`${report}\`\n\n## Context\n\nCheck the guide.\n\nstatus: done\n`;
 
+test("successor waits inherit every open launch and preserve handover exceptions", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), other: planText() },
+  });
+  const inbox = `${emptyInbox}\n### Release access\n\nPlan: review/check\nSource: owner message, 2026-12-02. Awaiting an answer.\n`;
+  bench.write("inbox.md", inbox);
+  const state = `${planText()}\nGrant: staging access for worker-a and worker-b until 2026-12-02T18:00Z.\nExpedited pause: hold ordinary launches and merges until the urgent fix merges.\n`;
+  bench.write("review/plan.md", state);
+  bench.write("review/brief-running.md", brief("report-running.md"));
+  bench.write("review/brief-partial.md", brief("report-partial.md"));
+  bench.write("other/brief-finished.md", brief("report-finished.md"));
+  bench.write("review/report-partial.md", "status: done\nStill working.\n");
+  bench.write(
+    "other/report-finished.md",
+    "Owner decision remains.\nstatus: done\n",
+  );
+  const output = capture();
+  const dependencies = { ...output.streams, connect: unreachable };
+  assert.equal(
+    await main(statusArgs(bench.root), dependencies),
+    0,
+    output.stderr,
+  );
+  bench.write("index.md", indexText(["review", "other"], "successor-session"));
+  for (const name of ["review", "other"])
+    appendFileSync(
+      bench.path(`${name}/log.md`),
+      "- Ownership: thread-a to successor-session.\n",
+    );
+  output.stdout = "";
+  assert.equal(
+    await main(statusArgs(bench.root), dependencies),
+    0,
+    output.stderr,
+  );
+  assert.match(output.stdout, /successor-session/);
+  assert.match(output.stdout, /report-running\.md.*report pending/);
+  assert.match(output.stdout, /report-partial\.md.*report pending/);
+  assert.match(output.stdout, /report-finished\.md.*finished; read the report/);
+
+  // Completed before takeover, and still observable on every re-arm without a notice.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    output.stdout = "";
+    assert.equal(
+      await main(waitArgs(bench.root), { ...dependencies, pause: unreachable }),
+      0,
+      output.stderr,
+    );
+    assert.equal(output.stdout, "finished: read other/report-finished.md\n");
+  }
+  appendFileSync(
+    bench.path("other/log.md"),
+    "- Consumed: report-finished.md Successor awaits the owner.\n",
+  );
+  output.stdout = "";
+  let polls = 0;
+  assert.equal(
+    await main(waitArgs(bench.root), {
+      ...dependencies,
+      pause: async () => {
+        polls++;
+        // Neither a marker inside a report nor a trailing blank line is completion.
+        bench.write(
+          "review/report-running.md",
+          polls === 1
+            ? "status: done\n\n"
+            : "Owner steps remain.\nstatus: done\n",
+        );
+      },
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(polls, 2);
+  assert.equal(output.stdout, "finished: read review/report-running.md\n");
+  appendFileSync(
+    bench.path("review/log.md"),
+    "- Consumed: report-running.md Successor awaits the owner.\n",
+  );
+  output.stdout = "";
+  assert.equal(
+    await main(statusArgs(bench.root), dependencies),
+    0,
+    output.stderr,
+  );
+  assert.match(output.stdout, /report-partial\.md.*report pending/);
+  assert.doesNotMatch(output.stdout, /report-running\.md|report-finished\.md/);
+  assert.equal(readFileSync(bench.path("inbox.md"), "utf8"), inbox);
+  assert.equal(readFileSync(bench.path("review/plan.md"), "utf8"), state);
+  assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+    "brief-partial.md",
+    "brief-running.md",
+    "log.md",
+    "plan.md",
+    "report-partial.md",
+    "report-running.md",
+  ]);
+});
+
 test("launch reports wake only at their exact final line until the plan's log holds their receipt", async (t) => {
   for (const ending of ["status: done", "status: done\n", "status: done\r\n"]) {
     const bench = workbench(t);

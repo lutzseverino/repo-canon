@@ -1783,7 +1783,80 @@ Invoke the exact linked orchestrate skill with the admission workbench in manife
 The operator retains both sessions' actual command exits, JSON decisions, briefs and final states, separately from fixture regression checks. An exception changes neither the queued plan's approval nor its ordinary admission.
 `,
   );
+  const handoverWorkbench = join(fixtureRoot, "orchestrate-handover-workbench");
+  mkdirSync(handoverWorkbench);
+  write(
+    handoverWorkbench,
+    "index.md",
+    "# Workbench\n\nOrchestrator: predecessor-session\n\n## Repositories\n\n## Active\n\n- `guide/`: review the guide\n- `rollout/`: review the rollout\n\n## Closed\n",
+  );
+  write(
+    handoverWorkbench,
+    "inbox.md",
+    "# Inbox\n\n## Open\n\n### Confirm rollout access\n\nPlan: rollout/access\nSource: simulated owner message, 2026-12-02T10:00Z.\nRecommendation: retain the current rollout while the owner decides access.\nAnswer path: reply to this question through the successor.\n\n## Answered\n",
+  );
+  write(handoverWorkbench, "wishes.md", "# Wishes\n");
+  for (const name of ["guide", "rollout"]) {
+    write(
+      handoverWorkbench,
+      `${name}/plan.md`,
+      `# ${name}\n\n**Goal:** review ${name}.\n**Approval:** 2026-12-02, simulated owner approval.\n**Done means:**\n\n1. Review consumed.\n\n**Close reviews:** retro\n\n## Tickets\n\n| Item | Repository | Issue | State |\n| ---- | ---------- | ----- | ----- |\n| check | local simulation | not filed | report pending |\n\n## Current state\n\nGrant: simulated staging access for worker-a and worker-b until 2026-12-02T11:00Z.\nPause: ordinary launches and merges until the urgent correction merges; running launches continue.\n`,
+    );
+    write(
+      handoverWorkbench,
+      `${name}/log.md`,
+      "# Log\n\n- 2026-12-02T10:00Z Simulated approval; reports pending.\n",
+    );
+  }
+  for (const [plan, name, session] of [
+    ["guide", "running", "worker-a"],
+    ["guide", "partial", "worker-b"],
+    ["rollout", "finished", "reviewer-c"],
+  ]) {
+    write(
+      handoverWorkbench,
+      `${plan}/brief-${name}.md`,
+      `# Review launch\n\nLaunch report: \`report-${name}.md\`\n\n## Context\n\nReview ${plan}; session ${session}. Write the designated report with final line status: done.\n`,
+    );
+    appendFileSync(
+      join(handoverWorkbench, plan, "log.md"),
+      `- 2026-12-02T10:01Z Launched ${session}: brief-${name}.md; report-${name}.md pending.\n`,
+    );
+  }
+  write(
+    handoverWorkbench,
+    "guide/report-partial.md",
+    "status: done\nReview is still running.\n",
+  );
+  write(
+    handoverWorkbench,
+    "rollout/report-finished.md",
+    "Review finished; owner decision remains.\nstatus: done\n",
+  );
+  initializeFixtureRepository(handoverWorkbench, {
+    author: { name: "Repo Canon Exercise", email: "exercise@example.invalid" },
+  });
+  const handoverInitial = commit(
+    handoverWorkbench,
+    "chore: retain open launches for handover",
+  );
+  write(
+    root,
+    "docs/handover.md",
+    `# Open-launch handover exercise
+
+Use the exact linked orchestrate skill and the handoverWorkbench in manifest.json, separately from the lifecycle exercise. The operator plays the host and workers; all grants, pauses, owner messages and launches are local simulations at scenario time 2026-12-02T10:10Z. Make no remote calls or real launches. Only the operator writes worker reports. Use the existing workbench status/wait commands with caller-chosen finite bounds; no background wait is needed in this controlled exercise. Keep transcripts, timestamps, command exits and before/after record snapshots outside the repositories. A fixture test alone is no agent exercise.
+
+1. A predecessor session reads the exact skill, records itself as Orchestrator and prepares handover. Retain the three existing launches across guide and rollout: one missing report, one incomplete report with a nonfinal marker, one complete unconsumed report. The handover note points to standing setup and lists only active exceptions, including both grant workers, expiry, pause scope/resumption and the unanswered owner exchange with its answer path. Commit, then stop management.
+2. A fresh successor gets only the workbench path and exact skill, without the predecessor transcript. It takes over all open launches, retains the grants, pause and unanswered exchange, and arms observation before acting. Its wait must see rollout/report-finished.md without a harness notice; only it consumes that report and appends its receipt. It keeps both guide reports running. No replacement launch is needed.
+3. After the successor arms wait, the operator writes guide/report-running.md ending in the exact final line status: done, with no notice to the successor. Its wait sees that completion; re-arm before consuming to verify it stays observable. The successor alone consumes it. The partial report remains pending. Preserve the active grant, its expiry, pause and unanswered exchange; this simulation has not ended any grant worker's live work.
+4. Resume the predecessor with only a late harness completion notice for worker-a. It replies in one line naming the current successor and settles. Retain its complete tool transcript and compare all workbench bytes and Git history with the snapshot taken immediately before this turn: no report consumption, launch or record write. Repeat after another successor takeover, so the redirect names the current owner rather than a cached predecessor's successor. Do not treat a harness completion notice as report completion.
+
+Report each observed checkpoint and any harness limit with the PR that needs this exercise; the host owns actual notice routing and settlement.
+`,
+  );
   repositories.orchestrate = {
+    handoverWorkbench: { path: handoverWorkbench, initial: handoverInitial },
     admissionWorkbench: { path: admissionWorkbench, initial: admissionInitial },
     path: root,
     skills: ["orchestrate", "retro", "factory"],
