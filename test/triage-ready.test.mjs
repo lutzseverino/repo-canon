@@ -229,6 +229,7 @@ async function exercise(options = {}, command = main) {
               author: { __typename: "User", login: "reporter" },
               labels: page(labels.map((name) => ({ name }))),
               parent: null,
+              subIssuesSummary: { total: options.parent ? 1 : 0 },
               subIssues: page(
                 options.parent
                   ? [

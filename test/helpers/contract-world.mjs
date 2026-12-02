@@ -36,6 +36,8 @@ export function contractWorld({
   triageResult = null,
   start = "2026-10-25T12:00:00Z",
   others = [],
+  nativeChildren = { total: 0, pages: [[]] },
+  sourceFailure,
   validatorLogin: resultLogin = validatorLogin,
   runnerAccount = null,
   variableFailure = 404,
@@ -169,6 +171,13 @@ export function contractWorld({
       const request = init.body ? JSON.parse(init.body) : null;
       const repo = `/repos/${worldRepository}`;
       requests.push({ method, path, body: request, login });
+      const failure = sourceFailure?.({
+        method,
+        path,
+        query: request?.query,
+        login,
+      });
+      if (failure) return json(failure);
       if (path === `${repo}/actions/variables/REPO_CANON_RUNNER_ACCOUNT`)
         return runnerAccount === null
           ? json({ message: "Variable unavailable" }, variableFailure)
@@ -204,6 +213,31 @@ export function contractWorld({
       }
       if (path === "/graphql") {
         const query = request.query;
+        if (query.includes("query SpecificationChildren(")) {
+          const index = Number(request.variables.after ?? 0);
+          const next = index + 1 < nativeChildren.pages.length;
+          return json({
+            data: {
+              repository: {
+                issue: {
+                  subIssuesSummary: { total: nativeChildren.total },
+                  subIssues: {
+                    nodes: nativeChildren.pages[index].map((child) => ({
+                      number: child.number ?? child,
+                      repository: {
+                        nameWithOwner: child.repository ?? worldRepository,
+                      },
+                    })),
+                    pageInfo: {
+                      hasNextPage: next,
+                      endCursor: next ? String(index + 1) : null,
+                    },
+                  },
+                },
+              },
+            },
+          });
+        }
         if (query.includes("TriageActingAccount"))
           return json({
             data: {
@@ -288,11 +322,19 @@ export function contractWorld({
               },
             },
           });
+        const repository = `${request.variables.owner}/${request.variables.name}`;
+        const candidates = others.filter(
+          (other) => (other.repository ?? worldRepository) === repository,
+        );
+        if (repository !== worldRepository && login !== "source-reader")
+          return json({
+            errors: [{ message: "Private repository is unavailable" }],
+          });
         const node = (number, { body, state = "open", labels = [] }) => ({
           number,
           fullDatabaseId: String(number),
           id: `ISSUE_${number}`,
-          url: `https://github.com/${worldRepository}/issues/${number}`,
+          url: `https://github.com/${repository}/issues/${number}`,
           state: state.toUpperCase(),
           title: "Fixture request",
           body,
@@ -310,29 +352,40 @@ export function contractWorld({
             data: {
               repository: {
                 issues: page([
-                  node(42, issue),
-                  ...others
+                  ...(repository === worldRepository ? [node(42, issue)] : []),
+                  ...candidates
                     .filter(({ state = "open" }) => state === "open")
                     .map((other) => node(other.number, other)),
                 ]),
               },
             },
           });
-        const other = others.find(
+        const other = candidates.find(
           ({ number }) => number === request.variables?.number,
         );
         return json({
           data: {
             repository: {
-              issue: other ? node(other.number, other) : node(42, issue),
+              issue: other
+                ? node(other.number, other)
+                : repository === worldRepository
+                  ? node(42, issue)
+                  : null,
             },
           },
         });
       }
       const commented = others.find(
-        ({ number }) => path === `${repo}/issues/${number}/comments`,
+        ({ number, repository = worldRepository }) =>
+          path === `/repos/${repository}/issues/${number}/comments`,
       );
-      if (commented && method === "GET")
+      if (commented && method === "GET") {
+        if (
+          commented.repository &&
+          commented.repository !== worldRepository &&
+          login !== "source-reader"
+        )
+          return json({ message: "Private repository is unavailable" }, 404);
         return json(
           (commented.comments ?? []).map((entry, index) =>
             restComment({
@@ -344,6 +397,7 @@ export function contractWorld({
             }),
           ),
         );
+      }
       if (path === `${repo}/issues/42/comments` && method === "GET")
         return json(comments.map(restComment));
       if (path === `${repo}/issues/42/comments` && method === "POST")
@@ -384,11 +438,21 @@ export function contractWorld({
     };
   }
 
+  // Postern redacts its credential from responses, so it never equals a
+  // login the responses carry.
+  const credentialAs = (login) =>
+    `fixture-${Buffer.from(login).toString("hex")}`;
+  const fetch = (input, init) => {
+    const header = new Headers(init.headers).get("authorization");
+    const login = ["maintainer", resultLogin, "source-reader"].find(
+      (account) => header === `Bearer ${credentialAs(account)}`,
+    );
+    if (!login) throw new Error("Unrecognized fixture credential");
+    return fetchAs(login)(input, init);
+  };
   const connectionAs = (login) =>
     connect(`https://github.com/${worldRepository}`, {
-      // Postern redacts its credential from responses, so it never equals a
-      // login the responses carry.
-      credential: `fixture-${Buffer.from(login).toString("hex")}`,
+      credential: credentialAs(login),
       fetch: fetchAs(login),
     });
   const validator = connectionAs(resultLogin);
@@ -405,6 +469,8 @@ export function contractWorld({
     // Called by `pause` before it delivers the queued events.
     beforeDeliver: null,
     connectionAs,
+    credentialAs,
+    fetch,
     now: () => clock,
     // Runs the validator for every queued event, in delivery order, and
     // returns the exit codes.

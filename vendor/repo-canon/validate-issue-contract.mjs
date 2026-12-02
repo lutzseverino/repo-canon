@@ -3,7 +3,7 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { PlatformError } from "../postern/postern.mjs";
+import { connect, PlatformError } from "../postern/postern.mjs";
 import { lexer } from "../marked/marked.esm.js";
 import {
   configuredResultLogin,
@@ -42,6 +42,29 @@ import {
 
 // The on-Actions acting login and the sole fallback for result readers.
 export const actionsValidatorLogin = "github-actions[bot]";
+export const sourceReadCredentialName = "REPO_CANON_SOURCE_READ_TOKEN";
+
+/**
+ * @param {ReturnType<typeof connect>} connection
+ * @param {(path: string) => ReturnType<typeof connect>} [actingConnectionFor]
+ * @param {{ credential?: string, fetch?: typeof globalThis.fetch, timeoutMs?: number }} [options]
+ */
+export function specificationSourceConnections(
+  connection,
+  actingConnectionFor,
+  { credential, fetch, timeoutMs } = {},
+) {
+  return (path) => {
+    if (credential)
+      return connect(
+        { ...connection.repository, path },
+        { credential, fetch, timeoutMs },
+      );
+    return path.toLowerCase() === connection.repository.path.toLowerCase()
+      ? connection
+      : actingConnectionFor?.(path);
+  };
+}
 
 // Seam (deferred): trusted result-account resolution; consumers: 3 (readiness, cutoff, babysit wait and merge); extraction proposed for the owner.
 // The repository owns the runner login. Readers share this resolution; the
@@ -600,8 +623,110 @@ export function footprintRefusal(kind, body, repository) {
     : null;
 }
 
-// The refusal naming each superseded issue still missing a fate.
-export function supersessionRefusal(unfated, repository) {
+// GitHub's summary counts native links even when the credential cannot see
+// every child. Read it alongside each page and fail closed on partial data.
+async function specificationChildren(connection, number) {
+  const [owner, name] = connection.repository.path.split("/");
+  const children = new Map();
+  const cursors = new Set();
+  let total;
+  let after = null;
+  for (;;) {
+    const { data: response } = await connection.access.request({
+      method: "POST",
+      path: "/graphql",
+      body: {
+        query: `query SpecificationChildren($owner: String!, $name: String!, $number: Int!, $after: String) {
+          repository(owner: $owner, name: $name) { issue(number: $number) {
+            subIssuesSummary { total }
+            subIssues(first: 100, after: $after) {
+              nodes { number repository { nameWithOwner } }
+              pageInfo { hasNextPage endCursor }
+            }
+          } }
+        }`,
+        variables: { owner, name, number, after },
+      },
+    });
+    const issue = response?.data?.repository?.issue;
+    const count = issue?.subIssuesSummary?.total;
+    const page = issue?.subIssues;
+    if (response?.errors?.length || !issue)
+      throw new Error("Native sub-issues are unavailable.");
+    if (
+      !Number.isSafeInteger(count) ||
+      count < 0 ||
+      (total !== undefined && count !== total) ||
+      !Array.isArray(page?.nodes) ||
+      typeof page.pageInfo?.hasNextPage !== "boolean"
+    )
+      return null;
+    total = count;
+    for (const child of page.nodes) {
+      const repository = child?.repository?.nameWithOwner;
+      const number = child?.number;
+      if (
+        typeof repository !== "string" ||
+        !/^[\w.-]+\/[\w.-]+$/.test(repository) ||
+        !Number.isSafeInteger(number) ||
+        number < 1
+      )
+        return null;
+      const key = `${repository.toLowerCase()}#${number}`;
+      if (children.has(key)) return null;
+      children.set(key, { repository, number });
+    }
+    if (!page.pageInfo.hasNextPage)
+      return children.size === total ? [...children.values()] : null;
+    after = page.pageInfo.endCursor;
+    if (typeof after !== "string" || !after || cursors.has(after)) return null;
+    cursors.add(after);
+  }
+}
+
+export async function readSpecificationFates({
+  specification,
+  footprint,
+  sourceConnectionFor,
+}) {
+  let tickets;
+  try {
+    tickets = await specificationChildren(
+      sourceConnectionFor(specification.repository),
+      specification.number,
+    );
+  } catch {
+    return { error: "children" };
+  }
+  if (!tickets) return { error: "incomplete" };
+  try {
+    return {
+      unfated: await supersededWithoutFate({
+        specification,
+        footprint,
+        tickets,
+        trackerFor: (path) => sourceConnectionFor(path).issueTracker,
+      }),
+    };
+  } catch {
+    return { error: "sources" };
+  }
+}
+
+// Only known diagnostics and the established unfated references reach results.
+export function supersessionRefusal(supersession, repository) {
+  if (!supersession)
+    return "The fates of the issues this specification supersedes were not read.";
+  const { unfated, error } = supersession;
+  if (error) {
+    const problem =
+      error === "children"
+        ? "Could not read the specification's native sub-issues."
+        : error === "incomplete"
+          ? "The specification's native sub-issue listing is incomplete or could not be verified."
+          : "Could not read the source issues or fates this specification requires.";
+    return `${problem} Check Issues: read access to all required repositories using the credential for source reads. Set or replace ${sourceReadCredentialName} if needed, then apply readiness again.`;
+  }
   return unfated.length
     ? `Readiness waits for a fate on each open issue this specification supersedes; post one on ${unfated.map((reference) => referenceText(reference, repository)).join(", ")}.`
     : null;
@@ -1888,14 +2013,7 @@ function assessReadiness({
         ) ??
         (result.kind !== "specification"
           ? null
-          : !supersession
-            ? "The fates of the issues this specification supersedes were not read."
-            : supersession.error
-              ? `Could not read the fates of the issues this specification supersedes: ${supersession.error}`
-              : supersessionRefusal(
-                  supersession.unfated,
-                  snapshot.repository,
-                )));
+          : supersessionRefusal(supersession, snapshot.repository)));
     if (refusal)
       return {
         valid: false,
@@ -3244,7 +3362,7 @@ export async function runIssueContractValidation(
   triageResult = factoryTriageResult(),
   sourceConfiguration = contractSourceConfiguration(),
   resolveBoundary = resolveSeamsBoundary,
-  resolveTracker = null,
+  sourceConnectionFor = specificationSourceConnections(connection),
   validatorLogin = actionsValidatorLogin,
 ) {
   const tracker = connection.issueTracker;
@@ -3474,26 +3592,12 @@ export async function runIssueContractValidation(
       );
       snapshot.tickets.push({ ...reference, body });
     }
-    if (readinessLabels(structure.labels).length) {
-      resolveTracker ??= (path) => {
-        if (path.toLowerCase() === repository.toLowerCase()) return tracker;
-        throw new Error(`No issue access to ${path} is configured.`);
-      };
-      try {
-        snapshot.supersession = {
-          unfated: await supersededWithoutFate({
-            specification: { repository, number: issueNumber },
-            footprint: contractFootprint(issue.body, repository),
-            tickets: snapshot.tickets,
-            trackerFor: resolveTracker,
-          }),
-        };
-      } catch (error) {
-        snapshot.supersession = {
-          error: error instanceof Error ? error.message : String(error),
-        };
-      }
-    }
+    if (readinessLabels(structure.labels).length)
+      snapshot.supersession = await readSpecificationFates({
+        specification: { repository, number: issueNumber },
+        footprint: contractFootprint(issue.body, repository),
+        sourceConnectionFor,
+      });
   }
   // The evaluation's second makes each result's bytes differ from the last,
   // so every write updates the comment.

@@ -36,4 +36,5 @@ jobs:
       - name: Validate authoritative issue state
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          REPO_CANON_SOURCE_READ_TOKEN: ${{ secrets.REPO_CANON_SOURCE_READ_TOKEN }}
         run: node .github/scripts/validate.mjs issue-contract
