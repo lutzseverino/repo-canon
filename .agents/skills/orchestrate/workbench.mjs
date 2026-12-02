@@ -411,19 +411,25 @@ function readRecords(workbench) {
     }
   });
   record("incoming/", () => {
-    try {
-      records.incoming = readdirSync(join(workbench, "incoming"), {
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isFile())
-        .map((entry) => `incoming/${entry.name}`)
-        .sort();
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
+    records.incoming = incomingNames(join(workbench, "incoming")).map((name) => `incoming/${name}`);
   });
   return records;
 }
+
+const isMarkdownName = (name) => name.endsWith(".md");
+
+// Direct regular Markdown files in the incoming directory, in display order.
+const incomingNames = (path) => {
+  try {
+    return readdirSync(path, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && isMarkdownName(entry.name))
+      .map((entry) => entry.name)
+      .sort();
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+};
 
 // The file's content digest, or null when it does not exist.
 const fileDigest = (path) => {
@@ -435,19 +441,12 @@ const fileDigest = (path) => {
   }
 };
 
-// Each file's digest directly in the directory, by name.
-const directoryDigests = (path) => {
+// Content digests for the same messages listed by status.
+const incomingDigests = (path) => {
   const digests = {};
-  let entries = [];
-  try {
-    entries = readdirSync(path, { withFileTypes: true });
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (entry.isDirectory()) continue;
-    const digest = fileDigest(join(path, entry.name));
-    if (digest !== null) digests[entry.name] = digest;
+  for (const name of incomingNames(path)) {
+    const digest = fileDigest(join(path, name));
+    if (digest !== null) digests[name] = digest;
   }
   return digests;
 };
@@ -811,7 +810,7 @@ const unheldCommits = async (upstream, items) => {
 };
 
 const readLocal = (item) =>
-  ({ file: fileDigest, dir: directoryDigests, launch: launchFinished })[item.kind](item.path);
+  ({ file: fileDigest, dir: incomingDigests, launch: launchFinished })[item.kind](item.path);
 
 // How a file changed between two digests; null when it did not.
 const fileChange = (before, after) => {
@@ -825,7 +824,9 @@ const fileChange = (before, after) => {
 const changes = (item, before, after) => {
   if (item.kind === "file") return [fileChange(before, after)].filter(Boolean);
   if (item.kind === "dir")
+    // Observations saved by older versions can include non-message files.
     return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+      .filter(isMarkdownName)
       .sort()
       .flatMap((name) => {
         const how = fileChange(before[name] ?? null, after[name] ?? null);
