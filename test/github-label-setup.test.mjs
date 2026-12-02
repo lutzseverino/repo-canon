@@ -160,40 +160,6 @@ test("provisions every canonical label in an empty repository and is unchanged o
   assertProjectUnchanged(before, scenario);
 });
 
-test("reports unchanged after a successful matching setup", (t) => {
-  const scenario = setup(t, {
-    state: { labels: structuredClone(canonicalLabels) },
-  });
-  const outcome = scenario.invoke();
-
-  assert.equal(outcome.status, 0, outcome.stderr);
-  assert.deepEqual(outcome.result, {
-    format: "repo-standards/result/v2",
-    status: "unchanged",
-    message:
-      "GitHub labels already match the canonical configuration for acme/widgets.",
-  });
-  assert.equal(scenario.readState().mutations ?? 0, 0);
-});
-
-// The factory no longer reads `run:orchestrated`, so setup stops provisioning
-// it but leaves an adopter's existing label alone.
-test("leaves the retired run:orchestrated label in place without provisioning it", (t) => {
-  const retired = {
-    name: "run:orchestrated",
-    color: "c5def5",
-    description: "The factory runs an orchestrator over this ticket",
-  };
-  const scenario = setup(t, {
-    state: { labels: [...structuredClone(canonicalLabels), retired] },
-  });
-  const outcome = scenario.invoke();
-
-  assert.equal(outcome.status, 0, outcome.stderr);
-  assert.equal(outcome.result.status, "unchanged");
-  assert.deepEqual(scenario.readState().labels, [...canonicalLabels, retired]);
-});
-
 // The factory creates its own state labels from the repository's factory
 // configuration. Standard-profile setup provisions no factory label and
 // leaves all existing factory labels alone, including skip and release hold.

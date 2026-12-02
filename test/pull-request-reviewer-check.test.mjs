@@ -41,22 +41,6 @@ const check = (t, files, executable = script) => {
   return outcome;
 };
 
-test("the reviewer reader identifies malformed JSON and retains the parse explanation", (t) => {
-  for (const { content, explanation } of malformedCases) {
-    const project = fixture({ [target]: content });
-    t.after(project.close);
-    assert.throws(
-      () => readReviewer(project.root),
-      (error) => {
-        assert.ok(error instanceof Error);
-        assert.ok(error.message.includes(target), error.message);
-        assert.match(error.message, explanation);
-        return true;
-      },
-    );
-  }
-});
-
 test("the reviewer reader rejects completion patterns that only compile inside a wrapper", (t) => {
   const reviewer = JSON.parse(valid);
   reviewer.finished = {

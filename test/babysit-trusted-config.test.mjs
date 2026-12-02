@@ -295,6 +295,7 @@ for (const entry of ["request", "wait"]) {
         /version must be 1/,
       ],
       ["reviewer", "pull-request-reviewer", "{", /JSON/],
+      ["reviewer", "pull-request-reviewer", "", /JSON/],
       [
         "reviewer",
         "pull-request-reviewer",
