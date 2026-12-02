@@ -86,8 +86,8 @@ and [Worker handoff](../../CONTRIBUTING.md#worker-handoff).
 - [Sandbox image build workflow](sandbox-image-workflow.md): toolchain builds, the pnpm store and workflow fixtures.
 - [Documentation and Project README checks](documentation-check.md): navigation, links and repository conformance.
 - [Documentation scope drafter](documentation-scope-drafter.md): scope discovery and fixture commands.
-- [TypeScript Node stack check](typescript-node-stack-check.md): manifest checks, workspace readers and retained-resource fixtures.
-- [TypeScript Node stack scope drafter](typescript-node-stack-scope-drafter.md): identifying Projects from workspace manifests.
+- [typescript-node stack check](typescript-node-stack-check.md): manifest checks, workspace readers and retained-resource fixtures.
+- [typescript-node stack scope drafter](typescript-node-stack-scope-drafter.md): identifying Projects from workspace manifests.
 - [Standards source profile](source-profile.md): executable prerequisites, all-profile validation and adoption fixtures.
 - [Skill exercises](skill-exercises.md): fixture builders, harness setup and workflow scenarios.
 - [TypeScript web stack checks](typescript-web-stack-check.md): manifest and shadcn holder checks.

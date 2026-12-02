@@ -56,6 +56,14 @@ directories ending in `/`. Each entry says what to do if the file is missing.
 A relative import from a sibling skill requires a Reads entry naming that
 skill. The checker rejects agent host application names.
 
+The budget follows the skills named in each reached skill's Reads section and
+counts their Markdown (except credits and licenses), named rules at their
+`rules/` source, and named `CONTRIBUTING.md` and `AGENTS.md`. It excludes
+scripts, configuration, domain and tracker records, workbench records and
+Scriptorium status. Shared members count once, and a missing skill or rule
+fails, naming the entry point and the naming skill. The comparison table prints
+even when growth fails.
+
 The PR's `Read set` check compares every owned skill's transitive read set
 against the base using the head's computation. To inspect the byte totals, supply
 a Git ref. To test a PR's reason for growth, also supply its description:
