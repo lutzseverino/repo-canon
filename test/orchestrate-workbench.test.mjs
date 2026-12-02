@@ -2416,6 +2416,42 @@ test("an intervening other writer on the same record wakes amid own edits", asyn
   assert.equal(output.stdout, "inbox.md: changed\n");
 });
 
+test("restoring a record wakes the wait only when the intervening edit was from another writer", async (t) => {
+  for (const ownIntermediate of [true, false]) {
+    const bench = workbench(t);
+    const output = capture();
+    const original = readFileSync(bench.path("inbox.md"), "utf8");
+    const intermediate = `${original}\n### Intervening edit\n`;
+    let pauses = 0;
+    assert.equal(
+      await main(waitArgs(bench.root), {
+        ...output.streams,
+        connect: unreachable,
+        waitToken,
+        pause: async () => {
+          pauses++;
+          if (pauses === 1) {
+            if (ownIntermediate) ownerWrite(bench, "inbox.md", intermediate);
+            else bench.write("inbox.md", intermediate);
+            ownerWrite(bench, "inbox.md", original);
+          } else {
+            bench.write("incoming/answer.md", "An answer.\n");
+          }
+        },
+      }),
+      0,
+      output.stderr,
+    );
+    assert.equal(pauses, ownIntermediate ? 2 : 1);
+    assert.equal(
+      output.stdout,
+      ownIntermediate
+        ? "incoming/: file answer.md created\n"
+        : "inbox.md: changed\n",
+    );
+  }
+});
+
 test("record edits and incoming messages wake the wait; ended rows are not watched", async (t) => {
   const output = capture();
   for (const { name, change, line } of [

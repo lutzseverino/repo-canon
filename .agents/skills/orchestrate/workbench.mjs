@@ -833,16 +833,19 @@ const writeRecord = async ({ workbench: root, record }, { input, waitToken }) =>
   return 0;
 };
 
-const ownsChange = (receipts, path, before, previous, revision) => {
-  if (!receipts || !revision) return false;
+const unattributedRecordChange = (receipts, path, before, after, previous, revision) => {
+  let change = fileChange(before, after);
+  if (!receipts || !revision || revision === previous) return change;
   for (;;) {
     const text = readText(join(receipts, revision));
-    if (text === null) return false;
+    if (text === null) return change;
     const edit = JSON.parse(text);
-    if (edit.path !== path) return false;
+    if (edit.path !== path) return change;
     if (previous === undefined ? edit.digest === before : edit.previous === previous)
-      return true;
-    if (edit.previous === null) return false;
+      return null;
+    // A receipt can expose an intervening edit even when the owner restored the original bytes.
+    if (edit.digest !== before) change ??= "changed";
+    if (edit.previous === null) return change;
     revision = edit.previous;
   }
 };
@@ -1357,11 +1360,10 @@ const wait = async (
       const lines = [];
       const revisions = receipts ? new Map() : undefined;
       const compareRecord = (path, before, after) => {
-        const change = fileChange(before, after);
-        if (change && !ownsChange(
-          receipts, path, before, previousRevisions.get(path), revisions?.get(path),
-        ))
-          lines.push(`${path}: ${change}`);
+        const change = unattributedRecordChange(
+          receipts, path, before, after, previousRevisions.get(path), revisions?.get(path),
+        );
+        if (change) lines.push(`${path}: ${change}`);
       };
       const compare = (item, facts, label) => {
         if (item.kind === "launch") {
