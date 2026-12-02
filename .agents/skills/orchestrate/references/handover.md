@@ -41,8 +41,8 @@ alone consume reports and append their receipts.
 
 After handover, a predecessor receiving a late completion notice replies once in
 one line naming the current successor from `Orchestrator:`, or before takeover the
-workbench awaiting one, then settles through the host's available capability. For example: “Ownership passed to successor-session;
-send this notice there.” It consumes no report, launches no work and writes no
+workbench awaiting one, then settles through the host's available capability. For
+example: “Ownership passed to successor-session; send this notice there.” It consumes no report, launches no work and writes no
 record. A notice never returns ownership to the predecessor.
 
 Seam (deferred): notice delivery and session settlement; consumers: 1 (handover);
