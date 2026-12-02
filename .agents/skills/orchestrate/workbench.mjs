@@ -7,8 +7,9 @@
 //          --model <model>@<effort> --reason <one line> --stages <rules file> < <context>
 //        node workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
 // Durations are required positive finite caller choices, without defaults.
-// Status and wait save observed facts in the workbench's Git directory. Local plan-log
-// edits reload launches and receipts without waking wait. Other local record edits wake it at once.
+// Status and wait save observed facts in the workbench's Git directory; wait compares
+// against them, so a change after the last status or wait wakes it. A local plan-log
+// edit only reloads launches and receipts; other local record edits wake it at once.
 // Brief checks tracker targets live, then writes and prints a new launch brief.
 // Exit 0: status or brief printed, or a change, finished report or maximum duration
 // (re-arm); exit 1: usage, refusal, read or platform error.

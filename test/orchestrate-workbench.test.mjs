@@ -2647,6 +2647,7 @@ test("ordinary mentions and receipts for other paths do not consume a launch", a
     "- 2026-11-27T03:00Z Launched brief.md, pending report-01.md.",
     "Consumed: elsewhere/report-01.md",
     "Consumed: report-01.md.bak",
+    "- Consumed: grill-report-01.md",
   ]) {
     bench.write("review/log.md", `# Log\n\n${line}\n`);
     const output = capture();
