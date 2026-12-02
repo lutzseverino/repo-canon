@@ -38,7 +38,7 @@ Search in order:
 
 ### 3. Identify the standards sources
 
-Find repository standards such as `CODING_STANDARDS.md` and `CONTRIBUTING.md`.
+Identify the installed rules and repository standards that govern the diff, including applicable sections of `CODING_STANDARDS.md` and `CONTRIBUTING.md`.
 Always include the following Fowler smell baseline (_Refactoring_, ch.3),
 including when the repository documents nothing. Repository standards override
 it; suppress conflicting smells. Smells are labelled heuristics ("possible
@@ -81,12 +81,14 @@ ownership rules.
 
 Give both agents the pinned diff command and commit list, the PR body (proposed
 body for work in progress), and `codebase-design`'s Ownership check reference.
+Give both relevant ADRs for dated decisions and rationale. Spec reviews an
+ADR correction when the selected contract requires it.
 Give Standards the fact list, standards-source paths and the full smell
 baseline from step 3; its isolated context cannot otherwise access them.
 
 **Standards prompt:** "Report per file/hunk: (a) every documented-standard
-violation, citing its file and rule; (b) baseline smells, naming each and
-quoting the hunk. Distinguish documented violations from smell and ownership
+violation, citing the applicable rule and the hunk that violates it; (b)
+baseline smells, naming each and quoting the hunk. Distinguish documented violations from smell and ownership
 judgement calls. Repository standards override smells; skip tooling-enforced
 checks. Apply the Ownership check using the facts as evidence. Check whether
 existing ownership problems in touched code were fixed, noted or filed under
@@ -97,9 +99,9 @@ Judge against the recorded contract. Under 400 words."
 Give Spec the spec's path or fetched contents.
 
 **Spec prompt:** "Report: (a) missing or partial requirements; (b) unrequested
-behavior; (c) incorrectly implemented requirements. Quote the spec line for
-each finding. Cleanup permitted by the Ownership check and listed on its own
-PR-body line is allowed. Route other out-of-scope defects through the planning
+behavior; (c) incorrectly implemented requirements. Quote the selected contract clause and identify the code or missing behavior
+that demonstrates each finding. Cleanup permitted by the Ownership check and
+listed on its own PR-body line is allowed. Route other out-of-scope defects through the planning
 rules' Findings route. Judge against the recorded contract. Under 400 words."
 
 ### 6. Aggregate
@@ -121,7 +123,9 @@ Paths are relative to the repository root.
   spec sources without blocking review.
 - A spec under `docs/`, `specs/` or `.scratch/`. When missing, ask for it as
   step 2 directs.
-- `CODING_STANDARDS.md`, `CONTRIBUTING.md` and other repository standards.
+- Relevant ADRs in `docs/adr/`: decision history. When absent, review from the
+  applicable standards, contract and code.
+- Applicable installed rules, `CODING_STANDARDS.md`, `CONTRIBUTING.md` and other repository standards.
   When missing, Standards uses only the smell baseline.
 - The `codebase-design` skill: Ownership check for both prompts. When missing, report
   the dependency as above.

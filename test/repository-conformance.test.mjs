@@ -1345,7 +1345,7 @@ test("the owned setup files install from themselves and record how they differ f
     readFileSync(join(root, "upstream-bases.json"), "utf8"),
   ).files;
   for (const { target, seed, edited } of [
-    { target: "docs/agents/domain.md", seed: "domain.md", edited: false },
+    { target: "docs/agents/domain.md", seed: "domain.md", edited: true },
     {
       target: "docs/agents/issue-tracker.md",
       seed: "issue-tracker-github.md",

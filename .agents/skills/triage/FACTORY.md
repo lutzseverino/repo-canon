@@ -2,8 +2,8 @@
 
 The factory starts this run for one issue, read-only, and the installed factory workflow rules' Triage run section sets its limits. There is no orchestrating agent, research run, grill or workbench to hand anything to: you research, write and review the brief yourself, and everything you produce goes into one run result, which the factory posts and turns into labels.
 
-1. **Gather context** as [Gather context](SKILL.md#gather-context) says, and run its two checks first, yourself. Read the repository's ADRs, its glossary, and the issues the request links, with their decisions: the records the Triage run section lets you cite.
-2. **Sort** the request as [Sort by uncertainty](SKILL.md#sort-by-uncertainty) says. Answer each intent question the inference test lets you answer from those records, and list it with the record and its date under **Inferred intent** in the triage notes.
+1. **Gather context** as [Gather context](SKILL.md#gather-context) says, and run its two checks first, yourself.
+2. **Sort** the request as [Sort by uncertainty](SKILL.md#sort-by-uncertainty) says. Apply the planning rules' inference test using only repository sources allowed by Triage run. List each inference for veto under **Inferred intent** with its dated citation.
 3. **Choose the outcome** the Triage run section names, with the labels it lists, and write its body. A stop's body names the exact next state that answers it, as Questions and stops says:
    - `state:ready`: write the Agent Brief and its triage notes as [AGENT-BRIEF.md](AGENT-BRIEF.md) says, review them as the [contract review](REVIEW.md) says, and correct them until they hold. Choose the `model:` label under the installed Model selection rule, within the host capabilities the factory supplies, and record its reason in the triage notes.
    - `state:reporter`: the [reporter template](SKILL.md#reporter-template).

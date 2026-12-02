@@ -12,7 +12,7 @@ The issue tracker and triage label vocabulary should have been provided to you.
 
 ## Process
 
-1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching.
+1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's glossary throughout the spec. Check which reasons in relevant ADRs still apply to the code and the approved goal.
 
 2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
 
@@ -107,7 +107,7 @@ Paths are relative to the repository root.
   section the posting steps name. When it is missing, post issue bodies and
   comments as the steps describe.
 - `GLOSSARY.md` and the ADRs in `docs/adr/`: the domain vocabulary and
-  decisions to respect. When either is missing, use the codebase's own words.
+  reasons for existing design choices. When either is missing, use the codebase's own words.
 - The installed rules, such as the `github-repository-configuration` rules,
   which the `repository-standards` skill looks up: the companion labels
   readiness needs. When they are missing, readiness carries no companion
