@@ -1267,7 +1267,11 @@ test("the orchestrate fixture supports checked handoffs, fresh-process continuat
     ".agents/skills/orchestrate/workbench.mjs",
   );
   const { main } = await import(pathToFileURL(linkedScript).href);
-  const waitToken = "fixture-owning-wait";
+  const waitToken = execFileSync(
+    process.execPath,
+    [linkedScript, "wait-token", bench],
+    { encoding: "utf8" },
+  ).trim();
   let wake = "";
   let report;
   let pauses = 0;

@@ -6,6 +6,7 @@
 //        node workbench.mjs brief <stage> <target> --plan <plan directory> --row <row>
 //          --model <model>@<effort> --reason <one line> --stages <rules file> < <context>
 //        node workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
+//        node workbench.mjs wait-token <workbench>
 //        node workbench.mjs write <workbench> <record> < <new content>
 // Durations are required positive finite caller choices, without defaults.
 // Status and wait save observed facts in the workbench's Git directory; wait compares
@@ -22,7 +23,7 @@
 // a cooldown apart from saved facts. Wait keeps watching local records during
 // cooldown, using one interval after a refusal without retryAt.
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync,
   existsSync,
@@ -159,7 +160,7 @@ const rateLimitLine = (item, cooldown, now) => {
 };
 
 const usage =
-  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds> | workbench.mjs write <workbench> <record> < <new content>";
+  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds> | workbench.mjs wait-token <workbench> | workbench.mjs write <workbench> <record> < <new content>";
 const commands = {
   admission: { positional: ["stage", "target"], options: ["plan", "row", "stages"] },
   status: { positional: ["workbench"], options: ["stale-after", "stages"] },
@@ -168,6 +169,7 @@ const commands = {
     options: ["plan", "row", "model", "reason", "stages"],
   },
   wait: { positional: ["workbench"], options: ["interval", "max-duration"] },
+  "wait-token": { positional: ["workbench"], options: [] },
   write: { positional: ["workbench", "record"], options: [] },
 };
 
@@ -788,7 +790,7 @@ const publishRecord = (workbench, path, body, receipts, create = false) => {
     writeFileSync(staged, body, { mode: previous?.mode });
     const { revision } = readRecord(staged);
     // Install the receipt before the record so the file event can't race it.
-    // A vanished receipts directory means the wait has already ended.
+    // The prepared receipt directory may disappear once the wait ends.
     try {
       writeFileSync(
         join(receipts, revision),
@@ -1322,19 +1324,22 @@ const wait = async (
   const { workbench } = options;
   const startedAt = now();
   const limitMs = options["max-duration"] * 1000;
-  const { facts: saved = {}, ...initialSchedule } = await loadObservation(workbench);
-  let schedule = initialSchedule;
-  const baseline = new Map(Object.entries(saved));
   const intervalMs = options.interval * 1000;
-  const upstream = await upstreamOf(workbench);
-  let held = [];
-  const events = watchers();
-  let upstreamPollAt = startedAt;
-  const reportedLimits = new Set();
   const receipts = waitToken ? await editReceipts(workbench, waitToken) : undefined;
-  if (receipts) mkdirSync(receipts, { mode: 0o700 });
-  let previousRevisions = new Map();
+  if (receipts) {
+    mkdirSync(receipts, { recursive: true, mode: 0o700 });
+    mkdirSync(join(receipts, "active"));
+  }
+  const events = watchers();
   try {
+    const { facts: saved = {}, ...initialSchedule } = await loadObservation(workbench);
+    let schedule = initialSchedule;
+    const baseline = new Map(Object.entries(saved));
+    const upstream = await upstreamOf(workbench);
+    let held = [];
+    let upstreamPollAt = startedAt;
+    const reportedLimits = new Set();
+    let previousRevisions = new Map();
     for (;;) {
       events.consume();
       const records = readRecords(workbench);
@@ -1491,6 +1496,12 @@ export const main = async (
   }
   const readTrackers = trackerReader(connect, fetch, now);
   try {
+    if (options.command === "wait-token") {
+      const token = randomUUID();
+      mkdirSync(await editReceipts(options.workbench, token), { mode: 0o700 });
+      stdout.write(`${token}\n`);
+      return 0;
+    }
     if (options.command === "write") return await writeRecord(options, { input, waitToken });
     if (options.command === "admission") {
       handSkill(options.stages, options.stage);

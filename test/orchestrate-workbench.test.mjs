@@ -2388,6 +2388,50 @@ test("the owning session can edit each record while the same wait stays armed", 
   assert.equal(output.stdout, "finished: read review/report-02.md\n");
 });
 
+test("a prepared token attributes a write before the background wait starts", async (t) => {
+  const bench = workbench(t);
+  const status = capture();
+  assert.equal(
+    await main(statusArgs(bench.root), {
+      ...status.streams,
+      connect: unreachable,
+    }),
+    0,
+    status.stderr,
+  );
+
+  const token = execFileSync(
+    process.execPath,
+    [script, "wait-token", bench.root],
+    {
+      encoding: "utf8",
+    },
+  ).trim();
+  execFileSync(process.execPath, [script, "write", bench.root, "inbox.md"], {
+    env: { ...process.env, WORKBENCH_WAIT_TOKEN: token },
+    input: `${emptyInbox}\n### My note\n`,
+  });
+
+  const output = capture();
+  assert.equal(
+    await main(waitArgs(bench.root), {
+      ...output.streams,
+      connect: unreachable,
+      waitToken: token,
+      pause: async () => bench.write("incoming/answer.md", "An answer.\n"),
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(output.stdout, "incoming/: file answer.md created\n");
+  assert.deepEqual(
+    readdirSync(bench.path(".git")).filter((name) =>
+      name.startsWith("workbench-wait-"),
+    ),
+    [],
+  );
+});
+
 test("an intervening other writer on the same record wakes amid own edits", async (t) => {
   const bench = workbench(t);
   const output = capture();

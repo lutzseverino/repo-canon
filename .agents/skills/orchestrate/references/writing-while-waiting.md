@@ -1,9 +1,9 @@
 # Writing while waiting
 
-Generate a fresh token with `node -p "require('node:crypto').randomUUID()"` for
-each armed wait. Pass that value as `WORKBENCH_WAIT_TOKEN` to the background
-[`wait`](launches.md#the-workbench-script) and to your own foreground `write`
-and `brief` commands. Keep it in the owning session.
+Before launching each background [`wait`](launches.md#the-workbench-script),
+run `node <skill>/workbench.mjs wait-token <workbench>`. Pass its output as
+`WORKBENCH_WAIT_TOKEN` to the wait and to your own foreground `write` and
+`brief` commands. Keep the token in the owning session.
 
 Send the complete updated inbox, index, plan or launch brief on standard input.
 
