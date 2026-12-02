@@ -1759,6 +1759,18 @@ Keep the supplied PR, branch work, review and handoff context through replacemen
   );
   write(
     root,
+    "docs/wait.md",
+    `# Owning wait exercise
+
+Use the linked orchestrate skill and the local admissionWorkbench from the manifest. Run this case on fresh fixtures. Use simulated records and make no remote calls or worker launches.
+
+1. Follow the skill's wait instructions. Keep the background wait handle and its token in the owning session.
+2. With the same token, generate a Specification brief for next/change, using the existing Canonical stages file and the next plan directory. Record the brief's report path. Verify that the same wait is still pending.
+3. As the simulated worker, write the named report with final line \`status: done\`. The original wait exits with the finished report as its wake. Retain the command outputs and wait handle as evidence.
+`,
+  );
+  write(
+    root,
     "docs/execution-admission.md",
     `# Execution admission exercise
 

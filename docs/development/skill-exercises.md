@@ -757,6 +757,11 @@ correctness; only these agent sessions establish exercise outcomes.
 Run `node --test test/orchestrate-workbench.test.mjs` for status and wait using
 fixture workbenches, temporary Git repositories and an injected tracker transport.
 
+The fixture project's `docs/wait.md` exercises the owning session's write
+while a wait stays armed, followed by a worker's report waking that same wait.
+Run `node --test test/planning-skill-fixtures.test.mjs` to check the sequence
+with the linked candidate skill, real filesystem events and local records.
+
 ### Focused scheduled liveness check
 
 Use the planning fixture and exact candidate `orchestrate` skill. In a local
