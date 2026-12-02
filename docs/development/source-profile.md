@@ -199,3 +199,30 @@ adoption establish those separately. Source publication follows the
 [release procedure](release.md), and each
 [published release](https://github.com/lutzseverino/repo-canon/releases) carries
 its notes.
+
+## Adoption fixtures
+
+From the repository root, run the fixtures for the profile or selection you changed:
+
+```sh
+export REPO_STANDARDS_PREFIX="$cli_prefix"
+node --test test/repository-wide-rules.test.mjs
+node --test test/check-locations.test.mjs test/check-location-updates.test.mjs
+node --test test/workbench-profile.test.mjs
+```
+
+Set the prefix to the external installation from [Executable prerequisites](#executable-prerequisites)
+to reuse it, as CI does. Without the prefix, the fixtures install the public CLI
+in a disposable directory. The CLI adopts from declared source inputs using local
+GitHub HTTP and Git transport fixtures. Preparing the runtime still needs the npm
+registry. The repository-wide suite also uses real Git to fetch the published
+`v0.18.0`, `v0.19.0` and `v0.27.0` tags from Repo Canon on GitHub.
+
+Use the repository-wide suite for installed rules, skill contents and updates,
+the check-location suites for fresh, migrated and switched selections, and the
+workbench suite for installation and update from a repository with an empty commit.
+When an installed `.mjs`, `.js` or `.sh` file is added or moved outside `vendor/`,
+`.github/` and `.repo-standards/`, update both the
+[Git attributes guidance](../../guidance/git-attributes.md)'s worked block and the
+`.gitattributes` in `scripts/release/adoption-fixture.mjs`. The repository-wide
+suite requires both to mark every such file and no repository-owned path.

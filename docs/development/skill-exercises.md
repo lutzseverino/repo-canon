@@ -747,6 +747,9 @@ resume and closure, and any limits. Retain transcripts and resulting workbench
 commits outside maintained documentation. Builder tests establish setup
 correctness; only these agent sessions establish exercise outcomes.
 
+Run `node --test test/orchestrate-workbench.test.mjs` for status and wait using
+fixture workbenches, temporary Git repositories and an injected tracker transport.
+
 ### Focused worker replacement check
 
 Build fresh planning fixtures and run one bounded agent session with the exact
@@ -897,6 +900,9 @@ tests establish only the starting state: one commit on `main`, no tag or
 remote, the open blocker and a passing gate.
 
 ## Review
+
+Run `node --test test/review-round.test.mjs` for review-round and hold decisions
+from fixture responses, including the installed command without npm.
 
 Exercise `review` in a disposable GitHub repository that adopts the candidate
 checkout's standard profile, with a required check, no reviewer file and the

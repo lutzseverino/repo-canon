@@ -78,7 +78,7 @@ repeated.
   owns base records, credits and reconciliation.
   The owner chose standalone skill use on 2026-10-31 in
   [#787](https://github.com/lutzseverino/repo-canon/issues/787);
-  [owned-skill validation](docs/development/README.md#setup-and-validation)
+  [owned-skill validation](docs/development/upstream-compatibility.md#checking-owned-skills)
   documents the declared-read and application-independence checks.
 - Triage and inference decisions are recorded in
   [ADR 0021](docs/adr/0021-route-triage-by-where-its-uncertainty-lies.md),

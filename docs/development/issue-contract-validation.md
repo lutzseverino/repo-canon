@@ -1006,6 +1006,14 @@ The `CI` workflow runs the complete repository test suite
 with `pnpm test`. These fixtures exercise the authorization mechanism but do not
 claim that a reviewer made a sound semantic judgment.
 
+The issue-contract group includes `test/planning-shape-rules.test.mjs` for
+agreement between the planning shapes in the GitHub rules and the validator.
+
+Run `node --test test/triage-ready.test.mjs` for the installed readiness command,
+including actor authority and exact approval association. Its caller bounds
+the foreground wait. The command uses the current GitHub CLI credential and the
+validator's published result reader.
+
 ## Shared validator and platform access
 
 The trusted `.github/scripts/validate.mjs issue-contract` trigger normalizes

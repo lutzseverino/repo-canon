@@ -38,6 +38,59 @@ has no record or credits, or installation sources violate the owned-tree and
 setup-file rules. `test/upstream-bases.test.mjs` exercises checking, rendering,
 notice preservation and reconciliation on disposable copies.
 
+## Checking owned skills
+
+Run `node --test test/upstream-bases.test.mjs` for the upstream record and
+reconciliation. Run `node scripts/owned-skill-reads.mjs check` for the skills'
+declared external reads and `node --test test/owned-skill-reads.test.mjs` to
+exercise the checker. For a changed command dependency, follow the
+[standalone installation and runtime repair procedure](../usage/install-skills.md#what-a-skill-needs-on-its-own)
+to regenerate and test the four shipped runtimes. Hosted commands and workbench
+tracker reads require an authenticated GitHub CLI.
+
+The checker counts paths in Markdown outside fenced code blocks and
+double-quoted text. In scripts it reads the whole text, including imports.
+Paths inside the skill are allowed. Declare external paths under `## Reads`
+in `SKILL.md`, using literal paths, `<placeholder>` segments, `*` globs or
+directories ending in `/`. Each entry says what to do if the file is missing.
+A relative import from a sibling skill requires a Reads entry naming that
+skill. The checker rejects agent host application names.
+
+The read-set budget ([ADR 0048](../adr/0048-budget-the-computed-read-set.md),
+amended by ADR 0056) measures bytes for every owned skill as an entry point. It
+follows the skills named in each reached skill's Reads section and
+counts their Markdown (except credits and licenses), named rules at their
+`rules/` source, and named `CONTRIBUTING.md` and `AGENTS.md`. It excludes
+scripts, configuration, domain and tracker records, workbench records and
+Scriptorium status. Shared members count once, and a missing skill or rule
+fails, naming the entry point and the naming skill. The comparison table prints
+even when growth fails.
+
+The PR's `Read set` check compares every owned skill's transitive read set
+against the base using the head's computation. To inspect the byte totals, supply
+a Git ref. To test a PR's reason for growth, also supply its description:
+
+```sh
+node scripts/read-set.mjs compare origin/main
+node scripts/read-set.mjs compare origin/main --description /path/to/pr-body.md
+node scripts/read-set.mjs compare <plan-base-revision>
+```
+
+For a plan, record the resolved base commit and the `orchestrate` row. Byte
+growth requires a `Read set: <reason>` line in Merge Danger that passes the
+[PR metadata](pr-metadata-validation.md) word and placeholder test. Editing
+the description reruns the check. The per-file word ceiling has no override.
+[Word exceptions](../../scripts/skill-word-exceptions.json) may only shrink
+against the PR base. Remove each exception when its file is compliant or
+deleted. For a plan base predating the word guard, compare bytes to that base
+and apply the current ceilings and frozen allowances.
+[ADR 0056](../adr/0056-cap-each-skill-file-and-ship-its-command-runtime.md)
+
+`pnpm validate` checks read-set membership, word ceilings and frozen
+allowances through the conformance suite. `AGENTS.md` keeps its map line cap
+and `improve-codebase-architecture` keeps its 200-line limit. The PR's `Read set`
+check enforces exception history against the PR's base commit.
+
 ## Vendored skills
 
 The record inventories the upstream bases used by owned files. The snapshot

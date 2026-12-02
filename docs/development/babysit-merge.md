@@ -333,6 +333,25 @@ review-comment facts. Check contexts paginate at the immutable head SHA, so a
 subsequent PR update cannot replace the checks for the head being considered.
 A missing `reviewCommits` capability fails the configured-reviewer wait.
 
+## Focused delivery checks
+
+Run these from the repository root to exercise the part of delivery you changed:
+
+| Focus                                        | Command                                                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Required names and merge gates               | `node --test test/required-checks.test.mjs test/babysit-merge.test.mjs`                                             |
+| Reviewer and factory policy declarations     | `node --test test/pull-request-reviewer-check.test.mjs` and `node --test test/factory-review-policy-check.test.mjs` |
+| Requests, bounds and wait decisions          | `node --test test/babysit-request.test.mjs test/babysit-wait.test.mjs`                                              |
+| Pre-review body links and adoption summaries | `node --test test/babysit-body-links.test.mjs test/babysit-request.test.mjs`                                        |
+| Pinned file reads and trusted configuration  | `node --test test/pinned-files.test.mjs` and `node --test test/babysit-trusted-config.test.mjs`                     |
+
+The declaration checks load the reviewer's and policy's modules from the retained
+source-relative resource paths without runtime packages. The body-link fixtures
+use temporary Git worktrees and a stub pinned runtime to reconstruct pre-commit
+adoption summaries offline. Live reconstruction installs the head's runtime
+lockfile with `npm ci`. The wait fixtures inject the published bundle's fetch
+transport. Run `node --test test/babysit-wait.test.mjs` to isolate the wait.
+
 ## Declared deletions
 
 After the first hold check, merge checks declared deletions

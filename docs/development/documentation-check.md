@@ -200,3 +200,11 @@ request, asserts the `repo-standards/result/v2` outcome or process error, and
 compares a complete before-and-after snapshot of the temporary Git repository.
 Each operation also runs from a retained tree containing only its script and
 the resources that `standards.yaml` declares for it.
+
+Run `node --test test/repository-conformance.test.mjs` to check Canon's own
+documentation, links and source declarations. Every `lutzseverino` GitHub document
+link in a declared source input must name a published tag or a full commit SHA.
+The check reads published tag and branch refs with `git ls-remote`, so it
+requires network access. Fixtures check behavior and structure. Reviewers assess wording, with
+exact comparisons reserved for license notices.
+[ADR 0032](../adr/0032-test-behaviour-and-structure-not-wording.md)
