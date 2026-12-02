@@ -3170,7 +3170,7 @@ Stale (unchanged for over 172800 seconds)
     assert.match(
       output.stdout,
       new RegExp(
-        `^- review/plan\\.md every linked issue closed; end the row · review/${code}$`,
+        `^- review/plan\\.md every linked issue closed · review/${code}$`,
         "m",
       ),
     );
