@@ -35,9 +35,10 @@ retains its own sources. Its files:
 
 ## Scheduled liveness
 
-From existing observations, verify continuous coverage and compare owner
-moves, decisions, deadlines and veto items with prior facts. Name any
-unavailable fact and reason immediately. If coverage is missing or anything
+Use current wait and harness observations to verify continuous coverage and
+compare owner moves, decisions, deadlines and veto items with prior facts.
+Read the source for each unconfirmed fact. Name unavailable facts and their
+reasons immediately. If coverage is missing or anything
 changed, including a deadline now due, surface each change and required action
 immediately and follow [plan updates](references/updates.md). With healthy
 coverage and all facts confirmed unchanged, end the turn with one line or
