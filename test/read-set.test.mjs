@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
@@ -12,7 +13,10 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
+import {
+  execFixtureGit,
+  fixtureGitEnvironment,
+} from "../scripts/support/fixture-git.mjs";
 import { readsSection } from "../scripts/owned-skill-reads.mjs";
 import { parse } from "yaml";
 import {
@@ -263,12 +267,23 @@ test("a base without an entry point has zero bytes; missing head or transitive b
   );
 });
 
-test("the local command compares working-tree edits with a Git ref and reports every entry point on failures", (t) => {
+test("the no-install command compares working-tree edits with a Git ref and reports every entry point on failures", (t) => {
   const root = mkdtempSync(join(tmpdir(), "read-set-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   function write(path, content) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), content);
+  }
+  for (const path of [
+    "package.json",
+    "scripts",
+    "operations",
+    ".github/scripts",
+    "vendor",
+  ]) {
+    cpSync(new URL(`../${path}`, import.meta.url), join(root, path), {
+      recursive: true,
+    });
   }
   for (const name of fixtureSkills)
     write(`.agents/skills/${name}/SKILL.md`, "x");
@@ -291,18 +306,30 @@ test("the local command compares working-tree edits with a Git ref and reports e
     "base",
   ]);
   const base = gitTree(root, "HEAD");
+  const run = (args) =>
+    spawnSync(
+      process.execPath,
+      ["--no-global-search-paths", "scripts/read-set.mjs", ...args],
+      {
+        cwd: root,
+        env: fixtureGitEnvironment(),
+        encoding: "utf8",
+      },
+    );
+  const unchanged = run(["compare", "HEAD"]);
+  assert.equal(unchanged.status, 0, unchanged.stderr);
+  assert.match(unchanged.stdout, /triage \| 1 \| 1 \| 0/);
   assert.equal(readSet(base, "triage").bytes, 1);
   write(".agents/skills/triage/reference.md", "é");
-  assert.equal(readSet(directoryTree(root), "triage").bytes, 3);
-  const script = fileURLToPath(
-    new URL("../scripts/read-set.mjs", import.meta.url),
-  );
-  const run = (args) =>
-    spawnSync(process.execPath, [script, ...args], {
-      cwd: root,
-      encoding: "utf8",
-    });
-  const failed = run(["compare", "HEAD"]);
+  assert.deepEqual(readSet(directoryTree(root), "triage"), {
+    members: [
+      ".agents/skills/triage/SKILL.md",
+      ".agents/skills/triage/reference.md",
+    ],
+    bytes: 3,
+  });
+  write("description.md", "## Merge Danger\n");
+  const failed = run(["compare", "HEAD", "--description", "description.md"]);
   assert.equal(failed.status, 1, failed.stderr);
   assert.match(failed.stderr, /triage: read set grew from 1 to 3 bytes/);
   assert.equal(failed.stdout.trim().split("\n").length, 6);
@@ -561,6 +588,15 @@ test("the PR check includes description edits and executes head code with read-o
   assert.equal(checkout.with.ref, "${{ github.event.pull_request.head.sha }}");
   assert.equal(checkout.with["persist-credentials"], false);
   assert.equal(checkout.with["fetch-depth"], 0);
+  const setupNode = job.steps.find((step) =>
+    /^actions\/setup-node@[0-9a-f]{40}$/.test(step.uses),
+  );
+  assert.equal(setupNode.with["node-version"], 24);
+  assert.equal(setupNode.with["package-manager-cache"], false);
+  assert.doesNotMatch(
+    JSON.stringify(job.steps),
+    /pnpm|(?:yarn|npm) (?:install|ci)\b/,
+  );
   const comparison = job.steps.find((step) => step.env?.BASE_SHA);
   assert.equal(
     comparison.env.BASE_SHA,
