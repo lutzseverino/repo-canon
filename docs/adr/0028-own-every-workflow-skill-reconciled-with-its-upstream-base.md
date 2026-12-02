@@ -33,7 +33,7 @@ rejected: a patch pointer appended to each verbatim skill, because the agent
 still merges two documents at run time; owning only the skills Repo Canon
 edits, because an agent would then have to know which kind each skill is; and
 keeping the override threshold of
-[ADR 0019](0019-fork-a-pinned-skill-when-its-overrides-outgrow-it.md), because
+[ADR 0019’s last full revision](https://github.com/lutzseverino/repo-canon/blob/ca77cd6438352f975ae20423efc67b8cc5d16a04/docs/adr/0019-fork-a-pinned-skill-when-its-overrides-outgrow-it.md), because
 counting overrides measures the cost in the wrong place.
 
 ## Consequences

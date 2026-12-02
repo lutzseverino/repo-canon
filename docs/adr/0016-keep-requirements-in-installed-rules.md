@@ -34,8 +34,9 @@ steps that a later reader must not follow.
 - Before a rule overrides a pinned skill's instruction, the skill's
   instruction is judged on its own merit; when it is as cheap or better, the
   standard follows it, and only an instruction that breaks the workflow is
-  overridden. [ADR 0019](0019-fork-a-pinned-skill-when-its-overrides-outgrow-it.md)
-  decides when overrides give way to a fork.
+  overridden. [ADR 0028](0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md)
+  records why the override threshold gave way to ownership of every workflow
+  skill.
 - A route from an installed skill to an uninstalled one needs an override only
   when it can fire; a route that the installed setup files keep dormant needs
   none.

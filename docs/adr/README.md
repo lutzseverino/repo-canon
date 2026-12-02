@@ -22,9 +22,9 @@ involve real alternatives.
 - [Keep point-in-time records with the event they record](0006-keep-point-in-time-records-with-their-event.md):
   documentation holds maintained material only, and records stay with their
   pull request, release, or CI run.
-- [Keep superseded ADRs](0007-keep-superseded-adrs.md): a superseded ADR stays,
-  marked with the ADR that supersedes it, while other superseded documents are
-  deleted.
+- [Keep superseded ADRs](0007-keep-superseded-adrs.md): amend recurring decisions
+  in place, keep the reason for a reversal with the current decision, and
+  preserve cited ADR addresses as pointers after full replacement.
 - [Install skill setup files verbatim from upstream seeds](0008-install-skill-setup-files-verbatim-from-upstream-seeds.md):
   the issue tracker, triage label, and domain configurations are the vendored
   upstream setup seeds, installed byte for byte; ADR 0016 moves Repo Canon's
@@ -71,9 +71,8 @@ involve real alternatives.
   standard installs skills that the workflow relies on, and people install
   personal skills for themselves.
 - [Fork a pinned skill when its overrides outgrow it](0019-fork-a-pinned-skill-when-its-overrides-outgrow-it.md):
-  pinned skills stay verbatim until their overrides would restate most of the
-  procedure or exceed two, and then Repo Canon owns the skill with credit;
-  superseded by ADR 0028.
+  pointer to ADR 0028 and the last full revision of the former override
+  threshold.
 - [Release the factory from its own repository](0020-release-the-factory-from-its-own-repository.md):
   Scriptorium moved with its history to `lutzseverino/scriptorium`, while Repo
   Canon keeps the factory profile, the boundary terms, and the published
@@ -139,13 +138,12 @@ involve real alternatives.
 - [Keep the implementation contract in the issue body](0035-keep-the-implementation-contract-in-the-issue-body.md):
   triage writes the Agent Brief over the body and keeps the original request.
 - [Launch hand stages with identifiers only](0036-launch-hand-stages-with-identifiers-only.md):
-  a hand launch is its stage's hand skill and stage input, with the model from
-  the anchor's label and no free text; ADR 0040 supersedes its assignment of
-  launches and intake model labels to the orchestrating agent.
+  the identifier-only launch shape stands. ADR 0040 superseded the original
+  assignment of launches and intake model labels, and ADR 0055 records the
+  retirement of the watch-only model.
 - [Act in repositories only through launches](0037-act-in-repositories-only-through-launches.md):
-  the orchestrating agent applies no label and runs no repository's scripts;
-  it launches into the repository and reads coverage from the factory's status.
-  Superseded by ADR 0040.
+  the original launch-only arrangement was superseded by ADR 0040. ADR 0055
+  records the retirement of that watch-only model.
 - [Exempt genuine Dependabot pull requests from the body sections](0038-exempt-genuine-dependabot-pull-requests-from-body-sections.md):
   the metadata validator skips the four body sections only for a trusted
   `dependabot[bot]` author; title, breaking-change and attribution checks stay.
@@ -153,9 +151,8 @@ involve real alternatives.
   Canon's metadata contract is the only pull-request text policy; adoption stops
   until a prerequisite pull request removes every other such check.
 - [Watch instead of launching; a factory session performs the factory gaps](0040-watch-instead-of-launching.md):
-  the orchestrating agent launches only the factory session, which works from
-  the tracker and the factory's status alone; supersedes ADR 0037; amended by
-  ADR 0046; superseded by the recorded fates in ADR 0055.
+  pointer to the watch-only model's retirement in ADR 0055 and to the last
+  full revision.
 - [Answer in the owner's place except reserved decisions, by one bundled operating model](0041-answer-in-the-owners-place-except-reserved-decisions.md):
   the skill holds decision rights, principles and format; the workbench holds
   only owner values and decision records; its decision boundary, end of veto
@@ -163,9 +160,8 @@ involve real alternatives.
   and approval reuse, and `state:owner` for what only the maintainer can decide,
   still hold.
 - [Keep agent guidance a stable map](0042-keep-agent-guidance-a-stable-map.md):
-  `AGENTS.md` links where each rule lives, including the installed rules at
-  the start of work; #1215 partially supersedes its no-rule-text decision with
-  one routing sentence.
+  `AGENTS.md` stays a short map to the files that govern work, including
+  installed rules. #1215 permits one routing sentence.
 - [Keep the contribution guide for contributors, and process in planning and delivery rules](0043-keep-the-contribution-guide-for-contributors.md):
   the guide is role-worded contribution help; planning and delivery rules hold
   the process; amends ADR 0016.
@@ -178,9 +174,8 @@ involve real alternatives.
   every superseded issue's fate, and the pull request checks declared
   deletions.
 - [Start owner-facing work; the factory session is a bridge with removal conditions](0046-start-owner-facing-work-and-bridge-factory-gaps.md):
-  the grill, retro, Done check and architecture review stay with the
-  orchestrating agent; each factory-session stage names what removes it;
-  amends ADR 0040; superseded by the recorded fates in ADR 0055.
+  pointer to the factory-session bridge's retirement in ADR 0055 and to the
+  last full revision.
 - [Read nothing Scriptorium owns](0047-read-nothing-scriptorium-owns.md):
   Repo Canon's scripts use its own labels and contract sections, and
   Scriptorium owns the formats of its configuration, model policy and footer;

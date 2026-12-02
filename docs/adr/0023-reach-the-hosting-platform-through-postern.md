@@ -124,8 +124,8 @@ tickets.
   [ADR 0010](0010-carry-delivery-rules-in-the-environment.md) and
   [ADR 0015](0015-configure-the-pull-request-reviewer-as-repository-data.md)
   retain their decisions with platform wording clarified. Under
-  [ADR 0007](0007-keep-superseded-adrs.md), amendments retain each record and
-  its reasons, marking only superseded portions.
+  [ADR 0007](0007-keep-superseded-adrs.md), amendments keep the rationale
+  that still applies in each record.
 - [ADR 0013](0013-install-the-factory-on-the-host-from-its-own-releases.md)
   stays unchanged: since
   [ADR 0020](0020-release-the-factory-from-its-own-repository.md), its release

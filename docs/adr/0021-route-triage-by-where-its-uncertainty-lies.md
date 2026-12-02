@@ -33,11 +33,11 @@ was never asked for.
   agent's readiness to its credentials' role and the revision notice, and the
   factory workflow rules have it choose the model label and keep the factory's
   person-only readiness gate.
-- The method restates most of the pinned `triage` procedure, so Repo Canon
-  forks the skill, as
-  [ADR 0019](0019-fork-a-pinned-skill-when-its-overrides-outgrow-it.md)
-  decides; its credits name the upstream commit, and the upstream pin no
-  longer holds `triage`.
+- The method restated most of the pinned `triage` procedure, so Repo Canon
+  forked the skill under the
+  [former override threshold](0019-fork-a-pinned-skill-when-its-overrides-outgrow-it.md).
+  Its credits name the upstream commit. [ADR 0028](0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md)
+  records the current ownership model.
 - Adopters must change how they triage, so the change is a breaking standards
   change under [ADR 0003](0003-follow-product-release-versioning.md).
 - An orchestrating agent without credentials that can apply readiness, or
