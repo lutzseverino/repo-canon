@@ -921,7 +921,7 @@ const status = async (options, { readTrackers, now, stdout }) => {
   }
   for (const row of records.rows)
     if (row.keys.every((key) => reads.get(key).facts && reads.get(key).facts.state !== "open"))
-      line(mine, `${row.plan}/plan.md every linked issue closed; end the row`, row.where);
+      line(mine, `${row.plan}/plan.md every linked issue closed`, row.where);
   for (const launch of records.launches) {
     if (!observed.has(launch.key)) continue;
     if (observed.get(launch.key))
