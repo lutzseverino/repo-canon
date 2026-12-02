@@ -1,6 +1,6 @@
 # Launches
 
-[Lifecycle](../SKILL.md#lifecycle) selects factory coverage or hand work.
+[Lifecycle](../SKILL.md#lifecycle) selects coverage; [admission](admission.md) gates execution.
 
 ## Starting a launch
 

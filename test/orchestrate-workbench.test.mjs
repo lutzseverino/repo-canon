@@ -340,6 +340,7 @@ const planText = ({ done = ["The guide is reviewed."], rows = [] } = {}) =>
   `# Review
 
 **Goal:** review the guide.
+**Approval:** 2026-11-20, [owner approval](decisions.md#approval).
 **Done means:**
 
 ${done.map((clause, index) => `${index + 1}. ${clause}`).join("\n")}
@@ -3125,7 +3126,9 @@ test("a platform failure at arming or while polling is an error", async (t) => {
 });
 
 test("the installed script runs with plain node and reports each exit", (t) => {
-  const { root } = workbench(t);
+  const bench = workbench(t);
+  const { root } = bench;
+  writeExecution(bench, executionPolicy());
   const run = (...args) =>
     spawnSync(process.execPath, [script, ...args], {
       cwd: root,
@@ -3529,6 +3532,7 @@ const fields = (text) =>
 test("brief writes and prints each hand-skill stage's brief, copying its skill cell and deriving the report", async (t) => {
   const bench = workbench(t);
   const plan = bench.path("review");
+  writeExecution(bench, executionPolicy());
   const stages = stageRows().filter(({ named }) => named);
   assert.ok(stages.length > 5);
   for (const { stage, skill } of stages) {
@@ -3583,7 +3587,9 @@ test("brief never names an existing brief or report, numbering the name instead"
 });
 
 test("brief gives plan rows and bare repositories outside a Close review no worktree", async (t) => {
-  const plan = workbench(t).path("review");
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const plan = bench.path("review");
   for (const [stage, target, row, name] of [
     ["Grill", "plan-a/skill-size", "skill-size", "grill-plan-a-skill-size"],
     ["Close", "plan-a/skill-size", "skill-size", "close-plan-a-skill-size"],
@@ -3608,6 +3614,7 @@ test("brief gives plan rows and bare repositories outside a Close review no work
 
 test("a Close brief gives the retro no worktree and an architecture review its repository's worktree", async (t) => {
   const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
   const plan = bench.path("review");
   const close = { "--row": "Close reviews" };
   const retro = await runBrief(briefArgs(plan, "Close", "retro", close));
@@ -3949,6 +3956,7 @@ test("brief refuses publication and implementation on closed or merged tracker t
       { state: "closed", pull: true, mergedAt: "2026-11-20T00:00:00Z" },
     ]) {
       const bench = workbench(t);
+      writeExecution(bench, executionPolicy());
       const plan = bench.path("review");
       const target = item.pull
         ? "https://github.com/example/tracker/pull/7"
@@ -3982,6 +3990,7 @@ test("brief allows closed targets for Close and Grill, and open targets for publ
     ["Implement", "https://github.com/example/tracker/pull/7", { pull: true }],
   ]) {
     const bench = workbench(t);
+    writeExecution(bench, executionPolicy());
     const plan = bench.path("review");
     const connection = tracker({ "example/tracker#7": item });
     const output = await runBrief(
@@ -4002,6 +4011,7 @@ test("brief allows closed targets for Close and Grill, and open targets for publ
 test("brief reports unreadable tracker targets and writes nothing, even for Grill and Close", async (t) => {
   for (const stage of ["Implement", "Grill", "Close"]) {
     const bench = workbench(t);
+    writeExecution(bench, executionPolicy());
     const plan = bench.path("review");
     const output = await runBrief(
       briefArgs(plan, stage, "example/missing#7"),
@@ -4164,4 +4174,285 @@ test("unreadable linked gate labels report unavailable instead of quiet delivery
     /unavailable: .*issues\/7 .*incomplete tracker labels/,
   );
   assert.match(output.stdout, /0 open pull request \(delivery\)/);
+});
+
+// Operational decisions are workbench data, separate from approval and host capacity.
+const executionPolicy = (
+  plans = { review: "executing" },
+  order = Object.keys(plans),
+  limit = 1,
+) => ({
+  version: 1,
+  date: "2026-11-20T08:00:00Z",
+  source: "decisions.md#execution",
+  lanes: [{ name: "delivery", limit, order }],
+  plans,
+  exceptions: [],
+});
+const writeExecution = (bench, policy) => {
+  const index = readFileSync(bench.path("index.md"), "utf8").split(
+    "## Execution",
+  )[0];
+  bench.write(
+    "index.md",
+    `${index}\n## Execution\n\n\`\`\`json\n${JSON.stringify(policy)}\n\`\`\`\n`,
+  );
+};
+const admissionArgs = (
+  bench,
+  stage = "Implement",
+  target = "example/tracker#12",
+  row = "routing",
+) => [
+  "admission",
+  stage,
+  target,
+  "--plan",
+  bench.path("review"),
+  "--row",
+  row,
+  "--stages",
+  installedStages,
+];
+
+test("admission retains a queued approval across fresh sessions, and briefs cannot release it", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), prior: planText() },
+  });
+  const policy = executionPolicy({ prior: "executing", review: "queued" });
+  writeExecution(bench, policy);
+  git(bench.root, "add", ".");
+  git(bench.root, "commit", "-qm", "Retain approval and execution decisions");
+  for (let session = 0; session < 2; session++) {
+    const result = await runBrief(admissionArgs(bench));
+    assert.equal(result.code, 1);
+    const decision = JSON.parse(result.stdout);
+    assert.equal(decision.state, "queued");
+    assert.equal(decision.allowed, false);
+    assert.equal(decision.eligible, false);
+    assert.match(decision.reason, /occupied/);
+    assert.equal(git(bench.root, "status", "--porcelain"), "");
+  }
+  const refused = await runBrief(
+    briefArgs(bench.path("review"), "Implement", "example/tracker#12"),
+  );
+  assert.equal(refused.code, 1);
+  assert.match(refused.stderr, /admission.*occupied/);
+  assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+    "log.md",
+    "plan.md",
+  ]);
+  const output = capture();
+  assert.equal(
+    await main(
+      [
+        "status",
+        bench.root,
+        "--stale-after",
+        "60",
+        "--stages",
+        installedStages,
+      ],
+      {
+        ...output.streams,
+        connect: unreachable,
+      },
+    ),
+    0,
+    output.stderr,
+  );
+  assert.match(output.stdout, /review.*queued/);
+  assert.match(output.stdout, /prior.*executing/);
+});
+
+test("a freed lane admits its next approved plan by record update, without new approval", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), prior: planText() },
+  });
+  const approval = readFileSync(bench.path("review/plan.md"), "utf8");
+  const policy = executionPolicy({ prior: "finished", review: "queued" });
+  writeExecution(bench, policy);
+  const queued = await runBrief(admissionArgs(bench));
+  assert.equal(JSON.parse(queued.stdout).eligible, true);
+  assert.equal(queued.code, 1); // Eligibility alone grants no handoff.
+  policy.plans.review = "executing";
+  writeExecution(bench, policy);
+  const admitted = await runBrief(admissionArgs(bench));
+  assert.equal(admitted.code, 0, admitted.stderr);
+  assert.equal(JSON.parse(admitted.stdout).allowed, true);
+  assert.equal(readFileSync(bench.path("review/plan.md"), "utf8"), approval);
+  const handed = await runBrief(
+    briefArgs(bench.path("review"), "Implement", "example/tracker#12"),
+    undefined,
+    {
+      connect: tracker({ "example/tracker#12": {} }).connect,
+    },
+  );
+  assert.equal(handed.code, 0, handed.stderr);
+  assert.equal(JSON.parse(fields(handed.stdout).Admission).allowed, true);
+});
+
+test("admission refuses overcapacity and skipped queue order before closure", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), prior: planText() },
+  });
+  const policy = executionPolicy({ prior: "executing", review: "executing" });
+  writeExecution(bench, policy);
+  const occupied = await runBrief(admissionArgs(bench));
+  assert.equal(occupied.code, 1);
+  assert.match(JSON.parse(occupied.stdout).reason, /limit/);
+  policy.plans.prior = "queued";
+  writeExecution(bench, policy);
+  const skipped = await runBrief(admissionArgs(bench));
+  assert.equal(skipped.code, 1);
+  assert.match(JSON.parse(skipped.stdout).reason, /order.*prior/);
+});
+
+test("dated exceptions authorize only the named row, stage and target", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), prior: planText() },
+  });
+  const policy = executionPolicy({ prior: "executing", review: "queued" });
+  policy.exceptions.push({
+    plan: "review",
+    row: "urgent",
+    stage: "Implement",
+    target: "example/tracker#12",
+    date: "2026-11-20T09:00:00Z",
+    source: "inbox.md#owner-now",
+  });
+  writeExecution(bench, policy);
+  const allowed = await runBrief(
+    admissionArgs(
+      bench,
+      "Implement",
+      "https://github.com/example/tracker/issues/12",
+      "urgent",
+    ),
+  );
+  assert.equal(allowed.code, 0, allowed.stderr);
+  assert.equal(
+    JSON.parse(allowed.stdout).exception.source,
+    "inbox.md#owner-now",
+  );
+  for (const [stage, target, row] of [
+    ["Review", "example/tracker#12", "urgent"],
+    ["Implement", "example/tracker#13", "urgent"],
+    ["Implement", "example/tracker#12", "routing"],
+  ]) {
+    assert.equal(
+      (await runBrief(admissionArgs(bench, stage, target, row))).code,
+      1,
+    );
+  }
+  assert.equal(
+    JSON.parse((await runBrief(admissionArgs(bench))).stdout).state,
+    "queued",
+  );
+});
+
+test("preparation does not require admission; missing or invalid execution records refuse execution", async (t) => {
+  const bench = workbench(t);
+  for (const stage of ["Grill", "Specification", "Tickets"]) {
+    const result = await runBrief(
+      briefArgs(bench.path("review"), stage, "local-preparation"),
+    );
+    assert.equal(result.code, 0, result.stderr);
+  }
+  assert.equal((await runBrief(admissionArgs(bench))).code, 1);
+  const policy = executionPolicy();
+  policy.lanes[0].limit = 0;
+  writeExecution(bench, policy);
+  const invalid = await runBrief(admissionArgs(bench));
+  assert.equal(invalid.code, 1);
+  assert.match(invalid.stderr, /limit/);
+  policy.lanes[0].limit = 1;
+  writeExecution(bench, policy);
+  bench.write(
+    "review/plan.md",
+    planText().replace(/^\*\*Approval:.*$/m, "**Approval:** pending"),
+  );
+  assert.equal((await runBrief(admissionArgs(bench))).code, 1);
+});
+
+test("lane counts use the recorded limits independently, with no universal lane cap", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), prior: planText(), parallel: planText() },
+  });
+  const policy = executionPolicy(
+    { prior: "executing", review: "executing", parallel: "executing" },
+    ["prior", "review"],
+    2,
+  );
+  policy.lanes.push({ name: "parallel", limit: 1, order: ["parallel"] });
+  writeExecution(bench, policy);
+  const result = await runBrief(admissionArgs(bench));
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).lane, "delivery");
+  policy.lanes[0].limit = 1;
+  writeExecution(bench, policy);
+  assert.equal((await runBrief(admissionArgs(bench))).code, 1);
+});
+
+test("an exact work-now exception skips plan approval but retains tracker and delivery gates", async (t) => {
+  const bench = workbench(t);
+  bench.write(
+    "review/plan.md",
+    planText().replace(/^\*\*Approval:.*$/m, "**Approval:** pending"),
+  );
+  const policy = executionPolicy({ review: "proposed" });
+  policy.exceptions.push({
+    plan: "review",
+    row: "urgent",
+    stage: "Implement",
+    target: "example/tracker#12",
+    date: "2026-11-20T09:00:00Z",
+    source: "inbox.md#owner-now",
+  });
+  writeExecution(bench, policy);
+  const admission = await runBrief(
+    admissionArgs(bench, "Implement", "example/tracker#12", "urgent"),
+  );
+  assert.equal(admission.code, 0, admission.stderr);
+  const ordinary = await runBrief(admissionArgs(bench));
+  assert.equal(ordinary.code, 1);
+  const refused = await runBrief(
+    briefArgs(bench.path("review"), "Implement", "example/tracker#12", {
+      "--row": "urgent",
+    }),
+    undefined,
+    {
+      connect: tracker({ "example/tracker#12": { state: "closed" } }).connect,
+    },
+  );
+  assert.equal(refused.code, 1);
+  assert.match(refused.stderr, /closed/);
+  assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+    "log.md",
+    "plan.md",
+  ]);
+});
+
+test("unrecorded occupancy and unsourced exceptions refuse execution", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), unknown: planText() },
+  });
+  const policy = executionPolicy();
+  writeExecution(bench, policy);
+  const unknown = await runBrief(admissionArgs(bench));
+  assert.equal(unknown.code, 1);
+  assert.match(unknown.stderr, /unknown.*no execution state/);
+  policy.plans.unknown = "queued";
+  policy.lanes[0].order.push("unknown");
+  policy.exceptions.push({
+    plan: "review",
+    row: "urgent",
+    stage: "Implement",
+    target: "example/tracker#12",
+    date: "2026-11-20T09:00:00Z",
+  });
+  writeExecution(bench, policy);
+  const unsourced = await runBrief(admissionArgs(bench));
+  assert.equal(unsourced.code, 1);
+  assert.match(unsourced.stderr, /exception.*source/);
 });

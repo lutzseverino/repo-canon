@@ -1184,3 +1184,81 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     /Command failed/,
   );
 });
+
+test("planning admission fixture supports checked handoffs and fresh-process continuation", (t) => {
+  const parent = mkdtempSync(join(tmpdir(), "repo-canon-admission-exercise-"));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const target = join(parent, "fixtures");
+  execFileSync(
+    process.execPath,
+    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
+    { cwd: root },
+  );
+  const manifest = JSON.parse(
+    readFileSync(join(target, "manifest.json"), "utf8"),
+  );
+  const bench = manifest.repositories.orchestrate.admissionWorkbench.path;
+  const index = join(bench, "index.md");
+  const originalIndex = readFileSync(index, "utf8");
+  const approval = readFileSync(join(bench, "next/plan.md"), "utf8");
+  const script = join(root, ".agents/skills/orchestrate/workbench.mjs");
+  const args = [
+    "Implement",
+    "next/change",
+    "--plan",
+    join(bench, "next"),
+    "--row",
+    "change",
+    "--stages",
+    join(root, ".repo-standards/rules/factory-workflow.md"),
+  ];
+  const run = (command, extra = []) => {
+    // execFileSync throws on a meaningful refusal, retaining its machine result.
+    try {
+      return {
+        status: 0,
+        stdout: execFileSync(
+          process.execPath,
+          [script, command, ...args, ...extra],
+          { encoding: "utf8", input: "Simulate this local handoff only.\n" },
+        ),
+      };
+    } catch (error) {
+      return { status: error.status, stdout: error.stdout };
+    }
+  };
+  for (let session = 0; session < 2; session++) {
+    const queued = run("admission");
+    assert.equal(queued.status, 1);
+    assert.equal(JSON.parse(queued.stdout).state, "queued");
+    assert.equal(JSON.parse(queued.stdout).eligible, false);
+  }
+  assert.equal(readFileSync(index, "utf8"), originalIndex);
+  writeFileSync(
+    index,
+    originalIndex.replace('"first": "executing"', '"first": "finished"'),
+  );
+  const available = run("admission");
+  assert.equal(available.status, 1);
+  assert.equal(JSON.parse(available.stdout).eligible, true);
+  writeFileSync(
+    index,
+    readFileSync(index, "utf8").replace(
+      '"next": "queued"',
+      '"next": "executing"',
+    ),
+  );
+  assert.equal(run("admission").status, 0);
+  const handoff = run("brief", [
+    "--model",
+    "simulated@high",
+    "--reason",
+    "Controlled fixture input.",
+  ]);
+  assert.equal(handoff.status, 0, handoff.stdout);
+  assert.equal(
+    JSON.parse(/^Admission: (.+)$/m.exec(handoff.stdout)[1]).allowed,
+    true,
+  );
+  assert.equal(readFileSync(join(bench, "next/plan.md"), "utf8"), approval);
+});

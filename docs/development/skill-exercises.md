@@ -365,6 +365,13 @@ All scenarios explicitly use `standard`, except `factory-planning`,
 `front-door`, which use `factory`. Standard scenarios
 expose GitHub repository configuration rules without factory workflow rules.
 
+The `orchestrate` repository also supplies `docs/execution-admission.md` and a
+separate `admissionWorkbench` in its manifest entry. Exercise the occupied lane,
+queued approval, preparation, exact owner exception and freed-lane transition,
+then continue in a fresh session using only committed records. Retain the
+admission JSON and observable handoff outcomes alongside the session evidence;
+the builder's tests are not agent-session evidence.
+
 For `planning`, follow the five checkpoints in its exercise and use
 `.scratch/planning/scenarios.json` as controlled local inputs. Review the settled
 cross-repository specification/ticket publication, triager inference and the

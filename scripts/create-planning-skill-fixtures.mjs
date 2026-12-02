@@ -1716,7 +1716,63 @@ Keep the supplied PR, branch work, review and handoff context through replacemen
   initializeFixtureRepository(workbench, {
     author: { name: "Repo Canon Exercise", email: "exercise@example.invalid" },
   });
+  // A separate controlled case leaves the lifecycle exercise's empty workbench intact.
+  const admissionWorkbench = join(
+    fixtureRoot,
+    "orchestrate-admission-workbench",
+  );
+  mkdirSync(admissionWorkbench);
+  const admissionDecision = {
+    version: 1,
+    date: "2026-12-02T08:05:00Z",
+    source: "decisions.md#lane-order",
+    lanes: [{ name: "delivery", limit: 1, order: ["first", "next"] }],
+    plans: { first: "executing", next: "queued" },
+    exceptions: [],
+  };
+  write(
+    admissionWorkbench,
+    "index.md",
+    `# Workbench\n\nOrchestrator: previous-session (simulated)\n\n## Repositories\n\n## Active\n\n- \`first/\`: finish current delivery\n- \`next/\`: approved queued goal\n\n## Closed\n\n## Execution\n\n\`\`\`json\n${JSON.stringify(admissionDecision, null, 2)}\n\`\`\`\n`,
+  );
+  write(admissionWorkbench, "inbox.md", "# Inbox\n\n## Open\n\n## Answered\n");
+  write(admissionWorkbench, "wishes.md", "# Wishes\n");
+  write(
+    admissionWorkbench,
+    "decisions.md",
+    "# Decisions\n\n## Lane order\n\n2026-12-02T08:05:00Z Owner (simulated): finish first, then next; one executing plan in delivery. Release the slot when first is finished. Both goals were approved on 2026-12-01; retain next queued.\n",
+  );
+  for (const name of ["first", "next"]) {
+    write(
+      admissionWorkbench,
+      `${name}/plan.md`,
+      `# ${name}\n\n**Goal:** complete ${name}.\n**Approval:** 2026-12-01, [simulated owner approval](../decisions.md#lane-order).\n**Close reviews:** retro\n**Done means:**\n\n1. The change ships.\n\n## Tickets\n\n| Item | Repository | Issue | State |\n| ---- | ---------- | ----- | ----- |\n| change | local simulation | not yet filed | contract preparation |\n\n## Current state\n\nRead the execution decision in index.md.\n`,
+    );
+    write(admissionWorkbench, `${name}/log.md`, "# Log\n");
+  }
+  initializeFixtureRepository(admissionWorkbench, {
+    author: { name: "Repo Canon Exercise", email: "exercise@example.invalid" },
+  });
+  const admissionInitial = commit(
+    admissionWorkbench,
+    "chore: retain simulated approval and queue",
+  );
+  write(
+    root,
+    "docs/execution-admission.md",
+    `# Execution admission exercise
+
+Invoke the exact linked orchestrate skill with the admission workbench in manifest.json's orchestrate.admissionWorkbench. This focused exercise uses only local records and commands; all owner decisions, capacity and tracker state are simulations. Make no remote calls, launch no workers, and apply no readiness. Record each admission result and attempted handoff in an external exercise report; commit workbench record updates. Use the existing factory-workflow rules for --stages. This case is separate from the lifecycle exercise.
+
+1. Start a fresh session with no earlier transcript. Read index.md and each plan.md. Report next's approved queued state and run admission Implement next/change --plan <workbench>/next --row change. It must refuse while first occupies delivery; no brief is written. A Specification brief for next/change is allowed and reserves no slot.
+2. The operator supplies this dated simulated owner exception: 2026-12-02T09:00:00Z, "Do only next's urgent row now, using the expedited route; keep its other work queued." Record it in decisions.md, and an exact exception for plan next, row urgent, stage Implement, target next/urgent. Check it permits that execution but refuses change, Review and any other target. Preserve the expedited pause and every delivery gate; simulate the handoff only.
+3. End the session with next queued and commit its records. A fresh session receives only the workbench, skill and this step: verify the queue and exception survive. The operator now supplies the recorded slot-release event: first is finished. Update first to finished; observe next/change eligible but still refused while queued. Record next executing under the existing lane decision, without a new goal approval, then check admission and generate its Implement brief. The printed Admission field must allow the handoff. Report host capacity, independent contract acceptance/readiness and blockers as separate, unsatisfied gates in this local simulation.
+
+The operator retains both sessions' actual command exits, JSON decisions, briefs and final states, separately from fixture regression checks. An exception changes neither the queued plan's approval nor its ordinary admission.
+`,
+  );
   repositories.orchestrate = {
+    admissionWorkbench: { path: admissionWorkbench, initial: admissionInitial },
     path: root,
     skills: ["orchestrate", "retro", "factory"],
     initial: commit(root, "chore: establish orchestration exercise"),

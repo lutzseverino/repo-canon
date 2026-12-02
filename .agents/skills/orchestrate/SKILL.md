@@ -52,12 +52,12 @@ Route every observed unresolved grill request to its grill session; the inbox ho
 Link every row/decision code and issue number to its row, record or issue;
 expand unfamiliar codes once per owner-facing message.
 
-While two plans are being closed, propose no new plan or amendment and start no grill unless it is on their
-Done path or the owner asks for it now. Present goal and Done means for maintainer
-approval; route specification, ticket and Close-review decisions under the planning rules' Decision rights; [record proposal and approval](references/templates.md#planmd-and-logmd) before execution.
-Research, filing and contract preparation may precede it; execution readiness
-waits for approval, which replaces no independent review or readiness condition. An owner's
-request for work now skips only the plan: [Expedited change](references/launches.md#expedited-change).
+Present goal and Done means for maintainer approval; route specification, ticket and
+Close-review decisions under the planning rules' Decision rights. [Record approval](references/templates.md#planmd-and-logmd),
+then apply [execution admission](references/admission.md) before hand or factory execution.
+Research, filing and contract preparation may precede admission. Approval retains queued
+goals; admission replaces no independent acceptance, readiness, blockers or host-capacity gate.
+An owner's request for work now follows [Expedited change](references/launches.md#expedited-change).
 
 Read [intake](references/intake.md) for ideas, `state:grill` issues, retro/architecture
 reports, or questions from launch reports, issues or incoming messages. Follow
