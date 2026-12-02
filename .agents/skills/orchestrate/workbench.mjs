@@ -835,18 +835,23 @@ const writeRecord = async ({ workbench: root, record }, { input, waitToken }) =>
   return 0;
 };
 
-const unattributedRecordChange = (receipts, path, before, after, previous, revision) => {
-  let change = fileChange(before, after);
-  if (!receipts || !revision || revision === previous) return change;
+const unattributedRecordChange = (
+  receipts, path, beforeDigest, afterDigest, beforeRevision, afterRevision,
+) => {
+  let change = fileChange(beforeDigest, afterDigest);
+  if (!receipts || !afterRevision || afterRevision === beforeRevision) return change;
+  let revision = afterRevision;
   for (;;) {
     const text = readText(join(receipts, revision));
     if (text === null) return change;
     const edit = JSON.parse(text);
     if (edit.path !== path) return change;
-    if (previous === undefined ? edit.digest === before : edit.previous === previous)
+    if (beforeRevision === undefined
+      ? edit.digest === beforeDigest
+      : edit.previous === beforeRevision)
       return null;
-    // A receipt can expose an intervening edit even when the owner restored the original bytes.
-    if (edit.digest !== before) change ??= "changed";
+    // A broken receipt chain can expose another writer even when the final bytes match.
+    if (beforeRevision !== undefined || edit.digest !== beforeDigest) change ??= "changed";
     if (edit.previous === null) return change;
     revision = edit.previous;
   }

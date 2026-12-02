@@ -2461,38 +2461,58 @@ test("an intervening other writer on the same record wakes amid own edits", asyn
 });
 
 test("restoring a record wakes the wait only when the intervening edit was from another writer", async (t) => {
-  for (const ownIntermediate of [true, false]) {
-    const bench = workbench(t);
-    const output = capture();
-    const original = readFileSync(bench.path("inbox.md"), "utf8");
-    const intermediate = `${original}\n### Intervening edit\n`;
-    let pauses = 0;
-    assert.equal(
-      await main(waitArgs(bench.root), {
-        ...output.streams,
-        connect: unreachable,
-        waitToken,
-        pause: async () => {
-          pauses++;
-          if (pauses === 1) {
-            if (ownIntermediate) ownerWrite(bench, "inbox.md", intermediate);
-            else bench.write("inbox.md", intermediate);
-            ownerWrite(bench, "inbox.md", original);
-          } else {
-            bench.write("incoming/answer.md", "An answer.\n");
-          }
-        },
-      }),
-      0,
-      output.stderr,
-    );
-    assert.equal(pauses, ownIntermediate ? 2 : 1);
-    assert.equal(
-      output.stdout,
-      ownIntermediate
-        ? "incoming/: file answer.md created\n"
-        : "inbox.md: changed\n",
-    );
+  const cases = [
+    {
+      name: "all edits belong to the owning session",
+      edit: (bench, intermediate) =>
+        ownerWrite(bench, "inbox.md", intermediate),
+      wakes: false,
+    },
+    {
+      name: "another writer makes the intermediate edit",
+      edit: (bench, intermediate) => bench.write("inbox.md", intermediate),
+      wakes: true,
+    },
+    {
+      name: "another writer restores the original contents",
+      edit: (bench, intermediate, original) => {
+        ownerWrite(bench, "inbox.md", intermediate);
+        bench.write("inbox.md", original);
+      },
+      wakes: true,
+    },
+  ];
+  for (const { name, edit, wakes } of cases) {
+    await t.test(name, async (t) => {
+      const bench = workbench(t);
+      const output = capture();
+      const original = readFileSync(bench.path("inbox.md"), "utf8");
+      const intermediate = `${original}\n### Intervening edit\n`;
+      let pauses = 0;
+      assert.equal(
+        await main(waitArgs(bench.root), {
+          ...output.streams,
+          connect: unreachable,
+          waitToken,
+          pause: async () => {
+            pauses++;
+            if (pauses === 1) {
+              edit(bench, intermediate, original);
+              ownerWrite(bench, "inbox.md", original);
+            } else {
+              bench.write("incoming/answer.md", "An answer.\n");
+            }
+          },
+        }),
+        0,
+        output.stderr,
+      );
+      assert.equal(pauses, wakes ? 1 : 2);
+      assert.equal(
+        output.stdout,
+        wakes ? "inbox.md: changed\n" : "incoming/: file answer.md created\n",
+      );
+    });
   }
 });
 
