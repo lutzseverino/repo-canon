@@ -15,7 +15,7 @@ Follow the target's installed planning rules (contribution-guide fallback),
 
 Read [templates](references/templates.md) before you write a workbench file,
 [launches](references/launches.md) before you launch, take over, hand over,
-observe or arm a wait, and [close](references/close.md) before you close a plan.
+run status or arm a wait, and [close](references/close.md) before you close a plan.
 
 ## Workbench
 
@@ -28,10 +28,23 @@ instruction to consult it as input or provenance. Repository records may cite ea
 retains its own sources. Its files:
 
 - `index.md`: repositories, active plans, the `Orchestrator:` field.
-- `inbox.md`: decisions and owner chores; [reconcile and process answers](references/templates.md#inboxmd) before other work.
+- `inbox.md`: decisions and owner chores; [reconcile and process answers](references/templates.md#inboxmd) before other plan work.
 - `wishes.md`: ideas about this procedure, not repository ideas (planning rules' Findings rule).
 - `incoming/`: [other sessions' messages](references/templates.md#incoming).
 - `<plan>/`: current `plan.md`, append-only `log.md`, decision records, launch briefs and reports.
+
+## Scheduled liveness
+
+Use current wait and harness observations to verify continuous coverage and
+compare owner moves, decisions, deadlines and veto items with prior facts.
+Read the source for each unconfirmed fact. Name unavailable facts and their
+reasons immediately. If coverage is missing or anything
+changed, including a deadline now due, surface each change and required action
+immediately and follow [plan updates](references/updates.md). With healthy
+coverage and all facts confirmed unchanged, end the turn with one line or
+host-supported silence.
+
+Use [workbench status](references/launches.md#the-workbench-script) for owner-requested status.
 
 ## Lifecycle
 
@@ -43,14 +56,7 @@ log `Gap | <stage> | <repository> | <why>` in `log.md`.
 Intake of ideas is permanent orchestrating work, exempt from gap logging;
 [intake](references/intake.md) owns its method.
 
-A **plan update** includes proposals and heartbeat replies. Open with
-[`workbench status`](references/launches.md#the-workbench-script), never harness thread
-lists or a second view. Act on each My move line or turn it into a real wait: launch,
-factory, owner, named third party or date. Show Owner's move and every choice made
-alone since the last update, with dated sources for veto; log each.
-Route every observed unresolved grill request to its grill session; the inbox holds operational owner decisions and chores.
-Link every row/decision code and issue number to its row, record or issue;
-expand unfamiliar codes once per owner-facing message.
+Follow [plan updates](references/updates.md) for proposals and ordinary updates.
 
 Present goal and Done means for maintainer approval; route specification, ticket and
 Close-review decisions under the planning rules' Decision rights. [Record approval](references/templates.md#planmd-and-logmd),

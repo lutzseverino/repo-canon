@@ -1532,6 +1532,7 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
       "references/intake.md",
       "references/launches.md",
       "references/templates.md",
+      "references/updates.md",
       "workbench.mjs",
     ],
   );
