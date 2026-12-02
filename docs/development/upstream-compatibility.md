@@ -77,8 +77,8 @@ and apply the current ceilings and frozen allowances.
 
 `pnpm validate` checks read-set membership, word ceilings and frozen
 allowances through the conformance suite. `AGENTS.md` keeps its map line cap
-and `improve-codebase-architecture` keeps its 200-line limit. The PR check
-enforces exception history against the PR's base commit.
+and `improve-codebase-architecture` keeps its 200-line limit. The PR's `Read set`
+check enforces exception history against the PR's base commit.
 
 ## Vendored skills
 

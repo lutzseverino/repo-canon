@@ -10,6 +10,9 @@ version pinned by `packageManager` in `package.json`. From the repository
 root, run `pnpm install --frozen-lockfile`. The source has no build step.
 For source validation, use npm to install public Repository Standards CLI
 12.0.0 outside the checkout following the [source profile instructions](source-profile.md#executable-prerequisites).
+Node.js 24 is the default toolchain and installed automation runtime. Authored
+code stays JavaScript, typed with JSDoc where the checker needs it, so installed
+scripts run with plain `node` and adopters install no development dependencies.
 For a clean checkout with an external pnpm store, see the [store setup](sandbox-image-workflow.md#pnpm-store).
 
 **Before review**, run the following checks, every test file the change
@@ -40,7 +43,12 @@ three vendored bundles imported by authored code. Run
 **Full suite.** After the local pre-review checks, rely on the hosted required
 `Test` check. CI runs all tests on Node.js 24 and 26 and requires every planned
 job to pass. The local equivalent, `pnpm validate`, runs format, lint, syntax
-and type checks in the order above, then `pnpm test`.
+and type checks in the order above, then `pnpm test`. As one process,
+`test/repository-wide-rules.test.mjs` alone takes about 59 minutes
+([measured](https://github.com/lutzseverino/repo-canon/issues/1237#issuecomment-7045825504)
+on 2026-11-20), so CI splits the suite: more hosted jobs and minutes for a
+shorter required check, accepted because Repo Canon is public and hosted minutes
+cost nothing.
 
 **All-profile source validation** is a separate check. From the repository
 root, run the external CLI installed above, with no profile filter:
