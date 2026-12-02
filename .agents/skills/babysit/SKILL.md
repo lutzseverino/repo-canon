@@ -49,7 +49,8 @@ There is no alternate merge path.
    contract, worker handoff and PR comments holding designation provenance
    and approval. Apply the GitHub rules' Designated owner review gate;
    record approval under Delivery records. For missing approval, leave the PR
-   unmerged and follow its installed rule's gate-wait or owner-question route.
+   unmerged: use installed Gates while a live `gate:` label holds it; otherwise
+   use the owner-question handoff, including renewed approval after clearance.
 5. Once merge conditions hold, run
    `node <this skill's directory>/merge.mjs <number> <SHA>` with the full SHA
    starting wait's latest outcome. Read the merge [exit actions](COMMANDS.md#merge)

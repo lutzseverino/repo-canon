@@ -48,7 +48,10 @@ Merge reads gates before slow validation and again in final preflight after
 checks, reviewer threads and repository/release holds. A gate added during that
 work therefore blocks the merge write. Refusal leaves the PR open and changes
 no labels, issue states or review records. The delivery workflow records the
-existing owner handoff. Approval comments and passing reviews do not override
+gate wait under the factory rules' Gates section: report each label and its
+location, with no workflow stop label and with independent question stops
+preserved. Without factory rules, report the gates and leave the PR unmerged.
+Approval comments and passing reviews do not override
 remaining labels. After the owner removes every applicable gate, a fresh
 invocation can proceed only when all other merge conditions pass.
 
@@ -186,11 +189,13 @@ After a successful merge call, the script reads the PR's `state` through
 It then writes the merge result (the squash commit SHA) to stdout, followed by
 a newline. Failed or unconfirmed merges write no success output.
 
-Exit `0` means merged. Exit `3` means not merged and needs the owner: an active
-owner gate or unreadable/incomplete gate evidence, or a declared-deletions
-failure or unreadable evidence for that check, or
+Exit `0` means merged. Exit `3` means not merged. Confirmed active gates on
+the PR or closing issues use the gate-wait route above, retaining independent
+question stops; they do not call the owner-question handoff. Every other
+exit-3 cause needs that handoff: unreadable/incomplete gate evidence, a
+declared-deletions failure or unreadable evidence for that check, or
 an inconsistent, unreadable or invalid merge-hold read, or the base branch requires a merge queue, or a successful merge call left the
-PR in a state other than `merged`, or neither freshness enforcement nor the proven private-plan path can be confirmed, or required-check/reviewer-thread evidence cannot be established. The skill hands off with a question under
+PR in a state other than `merged`, or neither freshness enforcement nor the proven private-plan path can be confirmed, or required-check/reviewer-thread evidence cannot be established. For those other causes, the skill hands off with a question under
 [the comment rules' owner questions](../../rules/comments.md#owner-questions),
 without retrying the merge. Exit `2` means current-head validation has not succeeded, or the head changed
 before the merge call or after a refused merge;

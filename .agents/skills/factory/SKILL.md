@@ -27,7 +27,7 @@ Use configured label roles. Read the contract, comments, blockers and PR handoff
 
 ## Read a hold
 
-Read the run comment and labels; match its reason:
+Read the run comment and labels; match the reason, never clear a state to probe:
 
 | Observation | Next action |
 | --- | --- |

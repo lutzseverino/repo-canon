@@ -1045,8 +1045,10 @@ the others each have their own:
    clearing gates preserves the question's stop and cannot resume delivery
    until that question is answered under Questions and stops. Repeat for
    skipped designated-owner-review work and a changed head: retain the skip
-   marker and merge ownership, and require renewed current-head approval
-   without a gate-induced workflow stop label.
+   marker and merge ownership, and require renewed current-head approval.
+   With a live gate, apply no gate-induced workflow stop label. After gate
+   clearance, or for a handoff-only designation, missing approval takes the
+   owner-question stop; gate clearance cannot answer it.
 6. **Settled grill, unchanged head.** Start with an ambiguous contract and
    observe its contract-finding review, draft PR and grill stop. First resume
    without a resolution: it still stops. The operator records a grill decision

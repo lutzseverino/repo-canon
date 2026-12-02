@@ -378,11 +378,16 @@ and owns the merge under the contribution guide and applicable review rules.
 Apply the `github-repository-configuration` rules' Designated owner review gate
 for designation, provenance and current-head approval. The skip marker alone
 requires no owner review. While a designated PR waits for that approval, its
-issue keeps `factory:skip` and its existing workflow state; the PR stays open
-under Gates. Once current-head approval is verified and recorded and all
-applicable gates are cleared, the orchestrating agent resumes `babysit` on
-the same PR, subject to any independent question stop. Any head change needs
-renewed approval under that gate wait, without applying a workflow stop label.
+issue keeps `factory:skip` and the PR stays open. If a live `gate:` label
+holds delivery, use Gates and preserve the issue's existing workflow state.
+Without a live gate, missing approval takes the planning rules' owner-question
+handoff in `state:owner`, including a designation recorded only in the handoff
+or renewed approval after a head change. No agent adds a gate to avoid that
+question route. Once current-head approval is verified and recorded, all
+applicable gates are cleared and any question stop is answered under Questions
+and stops, the orchestrating agent resumes `babysit` on the same PR.
+Every head change requires renewed current-head approval, taking the live-gate
+or question route on the new head.
 
 An owner question on skipped work keeps `factory:skip` and the question's
 workflow state while unanswered, and the worker or merging agent stops under

@@ -229,7 +229,10 @@ owner approval; approval of an earlier head does not authorize the new one.
 Passing checks, a configured external review, its absence or timeout, and an
 app-author review-policy skip never substitute for owner approval. Missing
 approval leaves the PR unmerged: follow installed factory workflow rules'
-Gates for a gate-only wait, otherwise the planning rules' owner-question handoff.
+Gates only while a live `gate:` label holds delivery. Without a live gate,
+follow the planning rules' owner-question handoff, including a handoff-only
+designation or renewed approval after the owner cleared the gate. Never add a
+gate to substitute for that question.
 
 Verify designation and current-head approval from these records, including
 after handoff or resumption. Both profiles enforce this gate without changing

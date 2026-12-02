@@ -479,7 +479,8 @@ const trackerPageSize = 50;
 const trackerFields = {
   labels: "name",
   comments: "databaseId url",
-  closedByPullRequestsReferences: "url state",
+  closedByPullRequestsReferences: `id url state isDraft labels(first:${trackerPageSize}) { nodes { name } pageInfo { hasNextPage endCursor } }`,
+  closingIssuesReferences: `id url labels(first:${trackerPageSize}) { nodes { name } pageInfo { hasNextPage endCursor } }`,
   checkRuns: "databaseId name status conclusion",
   checkSuites: `id checkRuns(first:${trackerPageSize},filterBy:{checkType:ALL}) { nodes { databaseId name status conclusion } pageInfo { hasNextPage endCursor } }`,
 };
@@ -488,7 +489,7 @@ const trackerConnection = (field, after = null) =>
 const trackerSelection = (details) => `
   __typename
   ... on Issue { id state updatedAt ${details ? `${trackerConnection("labels")} ${trackerConnection("comments")} ${trackerConnection("closedByPullRequestsReferences")}` : ""} }
-  ... on PullRequest { id state updatedAt ${details ? `${trackerConnection("labels")} ${trackerConnection("comments")} headRefOid commits(last:1) { nodes { commit { id ${trackerConnection("checkSuites")} status { contexts { id context state } } } } }` : ""} }
+  ... on PullRequest { id state updatedAt ${details ? `${trackerConnection("labels")} ${trackerConnection("comments")} isDraft ${trackerConnection("closingIssuesReferences")} headRefOid commits(last:1) { nodes { commit { id ${trackerConnection("checkSuites")} status { contexts { id context state } } } } }` : ""} }
 `;
 const incompleteTracker = (what) => new Error(`GitHub returned incomplete tracker ${what}`);
 const trackerText = (value, what) => {
@@ -557,6 +558,7 @@ const readTrackerBatch = async (items, connection, saved, refused, now) => {
       pages.push({ id: trackerText(node.id, `${field} node id`), field, type, receive, after: cursor, cursors });
     }
   };
+  const delivery = new Map();
   const reads = items.map((item, index) => {
     try {
       if (failed.has(`item${index}`)) throw new Error(`GitHub's GraphQL API answered: ${failed.get(`item${index}`).join("; ")}`);
@@ -574,8 +576,24 @@ const readTrackerBatch = async (items, connection, saved, refused, now) => {
         if (!Number.isSafeInteger(databaseId) || databaseId < 1) throw incompleteTracker("comment id");
         facts.comments.push({ id: databaseId, url: trackerText(url, "comment URL") });
       });
-      if (!pull) consume(node, "closedByPullRequestsReferences", "Issue", ({ url, state }) => facts.linked.push({ url: trackerText(url, "closing pull URL"), state: trackerState(state) }));
+      const related = [];
+      const gates = (node, type) => {
+        const labels = [];
+        consume(node, "labels", type, ({ name }) => labels.push(trackerText(name, "label")));
+        return { url: trackerText(node.url, "gate location"), labels };
+      };
+      const ready = (node) => {
+        if (typeof node.isDraft !== "boolean") throw incompleteTracker("draft state");
+        return node.state === "OPEN" && !node.isDraft;
+      };
+      delivery.set(facts, { ready: pull && ready(node), related });
+      if (!pull) consume(node, "closedByPullRequestsReferences", "Issue", (node) => {
+        facts.linked.push({ url: trackerText(node.url, "closing pull URL"), state: trackerState(node.state) });
+        const entry = { ...gates(node, "PullRequest"), ready: ready(node) };
+        related.push(entry);
+      });
       else {
+        consume(node, "closingIssuesReferences", "PullRequest", (node) => related.push(gates(node, "Issue")));
         facts.head = trackerText(node.headRefOid, "pull head");
         facts.checks = { runs: [], statuses: [] };
         const commit = node.commits?.nodes?.[0]?.commit;
@@ -600,9 +618,18 @@ const readTrackerBatch = async (items, connection, saved, refused, now) => {
     const { data } = await trackerGraphql(connection, query, {}, refused, now);
     batch.forEach((page, index) => consume(data[`page${index}`], page.field, page.type, page.receive, page.after, page.cursors));
   }
-  for (const read of reads) {
+  for (const [index, read] of reads.entries()) {
     if (!read.facts) continue;
     read.facts.labels.sort();
+    const deliveryFacts = delivery.get(read.facts);
+    if (deliveryFacts) {
+      const { ready, related } = deliveryFacts;
+      const own = ready || (!read.facts.pull && related.some((entry) => entry.ready));
+      read.facts.gates = [
+        ...(own ? read.facts.labels.filter((label) => label.startsWith("gate:")).map((label) => `${label} on ${link(items[index], read.facts)}`) : []),
+        ...related.filter((entry) => read.facts.pull ? ready : entry.ready).flatMap(({ url, labels }) => labels.filter((label) => label.startsWith("gate:")).map((label) => `${label} on ${url}`)),
+      ].sort();
+    }
     if (read.facts.checks) {
       read.facts.checks.runs = byId(read.facts.checks.runs);
       read.facts.checks.statuses = byId(read.facts.checks.statuses);
@@ -824,6 +851,8 @@ const changes = (item, before, after) => {
         .filter(Boolean)
         .join("; ")}`,
     );
+  if (JSON.stringify(before.gates ?? []) !== JSON.stringify(after.gates ?? []))
+    found.push(`delivery gates changed from ${JSON.stringify(before.gates ?? [])} to ${JSON.stringify(after.gates ?? [])}`);
   const seen = new Set(before.comments.map((comment) => comment.id));
   for (const comment of after.comments)
     if (!seen.has(comment.id)) found.push(`new comment ${comment.url}`);
@@ -846,6 +875,8 @@ const place = (facts) => {
   const has = (label) => facts.labels.includes(label);
   if (has("state:triage")) return ["mine", "state:triage"];
   if (has("state:grill")) return ["mine", "state:grill"];
+  if (facts.gates?.length)
+    return ["owner", [...(has("state:owner") ? ["state:owner"] : []), ...facts.gates].join("; ")];
   if (has("state:owner")) return ["owner", "state:owner"];
   if (facts.pull || facts.linked.some(({ state }) => state === "open"))
     return ["quiet", "delivery"];
