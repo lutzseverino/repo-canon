@@ -1674,6 +1674,21 @@ test("entry-point read sets resolve every member at its source", () => {
   assert.ok(!orchestrate.includes(".agents/skills/codebase-design/SKILL.md"));
   for (const rule of ["factory-workflow", "github-repository-configuration"])
     assert.ok(sets.get("factory").members.includes(`rules/${rule}.md`));
+  const requiredCompanions = {
+    "create-adopted-repo": ["create-repository"],
+    "grill-with-docs": ["grilling", "domain-modeling", "to-spec", "to-tickets"],
+  };
+  for (const [entry, companions] of Object.entries(requiredCompanions)) {
+    const { members } = sets.get(entry);
+    const unique = new Set(members);
+    assert.equal(unique.size, members.length, entry);
+    for (const companion of companions)
+      for (const member of sets.get(companion).members)
+        assert.ok(
+          unique.has(member),
+          `${entry} must reach ${member} via ${companion}`,
+        );
+  }
   for (const { members } of sets.values()) {
     for (const member of members) {
       assert.match(member, /\.md$/);

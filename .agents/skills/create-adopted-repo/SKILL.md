@@ -21,6 +21,5 @@ installation. Invoke installed skills without borrowing a private checkout.
 
 ## Reads
 
-No repository files are read by this wrapper. `create-repository` owns its
-repository Reads and missing-file fallbacks, and the delegated methods own
-theirs.
+- The `create-repository` skill owns creation with adoption. If missing,
+  report it and pause for installation.
