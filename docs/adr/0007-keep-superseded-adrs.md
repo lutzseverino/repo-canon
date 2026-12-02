@@ -1,25 +1,19 @@
 # Keep superseded ADRs
 
-An ADR is never deleted. When a later ADR supersedes it, the older ADR stays
-with a status line under its title that names and links the ADR superseding it;
-every other superseded document is still deleted and its links repaired.
-Deleting superseded documents keeps documentation to maintained material, but
-applied to ADRs it deleted an adopting repository's decision record, as the
-[`v0.4.0` specification](https://github.com/lutzseverino/repo-canon/issues/122)
-records, and lost the reasoning behind a reversal that an ADR exists to keep. A
-superseded ADR is therefore maintained material: its status line stays current,
-and it is not a point-in-time record under
-[ADR 0006](0006-keep-point-in-time-records-with-their-event.md). Two
-alternatives were rejected: relying on Git history, because a deleted ADR no
-longer appears in the index and a reader of the superseding ADR cannot find
-what it reversed; and moving superseded ADRs to a separate archive, because it
-keeps them under exactly the historical label the documentation rules forbid.
+Amend an ADR in place when the same design question persists. For a full
+reversal, record the decisive reason for dropping the old approach with the
+current decision. Keep a cited ADR's numbered address and title as a pointer
+to the current decision or recorded fate and the last full revision. Delete
+unused superseded documents and repair their links. The
+[documentation rules](../../rules/documentation.md) govern retention.
 
-## Consequences
-
-- ADR directories grow with every reversal, and their indexes keep listing
-  superseded ADRs.
-- The [documentation rules](../../rules/documentation.md) state the rule
-  and its exception to deleting superseded documents.
-- It adds no migration work. A repository that deleted a superseded ADR before
-  this decision needs no restoration; Git history retains the deleted record.
+Deleting a replaced ADR once removed an adopting repository's decision
+record, as the [v0.4.0 specification](https://github.com/lutzseverino/repo-canon/issues/122)
+records. Readers lost the reasoning behind the reversal and had no cue in
+the index or the successor telling them what to look for in Git history.
+Keeping every full text solved that problem at the cost of maintaining
+obsolete guidance alongside current decisions. A compact pointer keeps cited
+addresses useful, and putting the rejection reason with the reversal lets
+readers understand the current choice before following the permalink for the
+original context. A separate archive would move cited addresses and add a
+second place to look for the decision.

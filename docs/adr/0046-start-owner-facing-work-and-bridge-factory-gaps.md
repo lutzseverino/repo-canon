@@ -1,34 +1,4 @@
 # Start owner-facing work; the factory session is a bridge with removal conditions
 
-Status: superseded (2026-11-26) by
-[ADR 0055](0055-delegate-downstream-decisions-with-five-maintainer-escalations.md), which records the owner's
-2026-11-19 drop of #1040, #1045 and #1048 ("yes to all"), ending the
-factory-session bridge. Owner-facing work continues under its surviving
-decision-rights rule. The original decision text below is kept as history.
-
-Status: accepted (2026-11-13); amends
-[ADR 0040](0040-watch-instead-of-launching.md).
-
-Besides the factory session, the orchestrating agent starts **owner-facing
-work**, a closed list: the grill, the retro, the Done check and the
-architecture review. Each reads the owner or the private plans, so none is a
-pipeline stage and none is a factory gap; the factory session never sees a
-plan. The factory session is a bridge: every stage it performs names the
-factory ticket that will remove it, or a recorded decision that the stage stays
-outside the factory, and the list lives in the workbench plan, not in the
-installed rules. The tickets closing the top gaps in the projects that own
-them keep their priority (serving the remaining repositories, review of any
-ready pull request in a served repository, an answered stop re-entering the
-factory, Release as a run kind), but a minimal factory session ships as the
-bridge, and removing hand launches from `orchestrate` does not wait for them.
-
-The owner agreed on 2026-11-13 ("Agreed to all"), after an audit found the
-factory session at risk of becoming a permanent second executor.
-
-## Considered options
-
-- Holding the factory session until the factory covers the top gaps: rejected,
-  because the largest deletion in `orchestrate` would wait on cross-repository
-  additions, and a host without a factory still needs the session (ADR 0040).
-- Running owner-facing work in the factory session: rejected, because the
-  session reads only the tracker and the factory's status.
+The factory-session bridge was retired in the [2026-11-19 fates recorded in ADR 0055](0055-delegate-downstream-decisions-with-five-maintainer-escalations.md#recorded-fates).
+[Last full revision and rationale](https://github.com/lutzseverino/repo-canon/blob/9a43a08d4bf2fdb7510ce4f8272fe7c3147f7e7a/docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md).

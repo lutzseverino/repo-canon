@@ -55,15 +55,28 @@ Orchestrator wouldn't make sense cause some users might not use it."
   approval is reused. Orchestrate carries the agent's side: decide downstream,
   report for veto, and open maintainer-facing grills only in the five cases.
 - This replaces the 2026-11-18 primarily technical delegation and its
-  carve-outs, and #1217's narrower operational-authority condition. It does
-  not revive the watch-only orchestrator, factory-session bridge or validated
-  owner-values engine: owner, 2026-11-19, "yes to all", dropped #1040, #1045
-  and #1048 ([recorded fates](https://github.com/lutzseverino/repo-canon/issues/1039#issuecomment-7015801315)).
-  ADRs 0040 and 0046 remain historical records; the glossary describes the
-  surviving design.
+  carve-outs, and #1217's narrower operational-authority condition. The
+  recorded fates below still apply.
 - Publication, independent contract acceptance, exact-revision readiness,
   credential grants and merge ownership keep their gates. Delegation never
   lets a writer accept their own contract or manufacture access.
+
+### Recorded fates
+
+On 2026-11-19 the owner said "yes to all" to dropping #1040, #1045 and #1048,
+retiring the watch-only operating model, factory-session bridge and validated
+owner-values engine. The watch-only handoff depended on a second executor for
+factory gaps. Its new code and cross-project coupling would add complexity
+while the gaps could close in Scriptorium itself.
+[Owner decision](https://github.com/lutzseverino/repo-canon/issues/1039#issuecomment-7015801315)
+· [Closing rationale](https://github.com/lutzseverino/repo-canon/issues/1040#issuecomment-7015793553)
+
+The numbered addresses of ADRs 0040 and 0046 point here and to their original
+rationales. Read the [full watch-only decision](https://github.com/lutzseverino/repo-canon/blob/9a43a08d4bf2fdb7510ce4f8272fe7c3147f7e7a/docs/adr/0040-watch-instead-of-launching.md) and
+[full bridge decision](https://github.com/lutzseverino/repo-canon/blob/9a43a08d4bf2fdb7510ce4f8272fe7c3147f7e7a/docs/adr/0046-start-owner-facing-work-and-bridge-factory-gaps.md) for the load and coverage constraints that
+led to those designs. The [glossary](../../GLOSSARY.md) describes the surviving
+launch design, including how the maintainer or delegated agent handles a
+factory gap through the stage's hand skill.
 
 ## Considered options
 

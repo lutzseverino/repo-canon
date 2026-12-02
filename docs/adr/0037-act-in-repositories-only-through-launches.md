@@ -1,6 +1,8 @@
 # Act in repositories only through launches
 
-Status: superseded by [ADR 0040](0040-watch-instead-of-launching.md).
+Status: superseded by ADR 0040's watch-only model, whose retirement is
+recorded in [ADR 0055's 2026-11-19 fates](0055-delegate-downstream-decisions-with-five-maintainer-escalations.md#recorded-fates).
+See the [glossary](../../GLOSSARY.md) for the surviving launch design.
 
 The orchestrating agent acts in a repository only by launching that stage's
 hand skill into the repository's own checkout, where the skill runs the

@@ -32,7 +32,7 @@
     },
     "domain-modeling": {
       "path": "skills/engineering/domain-modeling",
-      "edits": "It also has glossary and ADR edits made on a branch of their own in a checkout the session owns, never in a shared checkout on the default branch, and delivered as the repository's contribution guide directs. It creates `docs/adr/` with its index where the repo indexes its documentation directories, and `ADR-FORMAT.md` adds each new ADR to that index, and keeps a superseded ADR, marking it superseded with a link to the ADR that supersedes it."
+      "edits": "Glossary and ADR edits use a branch and checkout the session owns and follow the repository's contribution guide. It maintains the ADR directory index where the repository indexes documentation. It puts changes in the code or rule where they act, amends an existing ADR for the same question, and keeps the qualification tests in the format reference. The format follows the installed documentation rule for retention and shows a compact pointer in place of optional status metadata."
     },
     "factory": null,
     "grill-with-docs": {
