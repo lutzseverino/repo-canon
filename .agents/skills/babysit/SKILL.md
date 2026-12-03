@@ -88,6 +88,10 @@ Paths are relative to the repository root.
 - `.github/scripts/validate-pr-metadata.mjs`: validate the exact edited body;
   the standalone runtime supplies Canon's validator when the adopted copy
   is absent or mismatched.
+- `operations/lib/rendered-markdown.mjs`: read Delivery and owner evidence.
+  When absent, the standalone runtime supplies the same parser.
+- `.github/issue-contracts.json`: select the linked issue's contract using the
+  trusted base. An absent declaration uses prepared mode.
 - `.github/workflows/pr-metadata.yml`: read at `github` for the proven
   private-plan path; missing there requires the owner. Other locations omit it.
 - `.scriptorium/config.json`: hold labels; an absent file or key adds no hold.
