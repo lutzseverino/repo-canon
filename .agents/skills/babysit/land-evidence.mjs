@@ -4,14 +4,14 @@ import { ownerGates } from "./owner-gates.mjs";
 import { verifyOwnerEvidence } from "./land-owner.mjs";
 import { pages, requestData } from "./platform.mjs";
 import { runtimeModule } from "./runtime-module.mjs";
-import { LandingStop } from "./land-deadline.mjs";
+import { credentialRefused, LandingStop } from "./land-deadline.mjs";
 
 const { marked } =
   /** @type {typeof import("../../../vendor/marked/marked.esm.js")} */ (
     await import(runtimeModule("vendor/marked/marked.esm.js"))
   );
 
-const { markdownTokenSpans } =
+const { interpretMarkdown, markdownTokenSpans } =
   /** @type {typeof import("../../../operations/lib/rendered-markdown.mjs")} */ (
     await import(runtimeModule("operations/lib/rendered-markdown.mjs"))
   );
@@ -96,6 +96,30 @@ function deliverySection(body) {
 const field = (name) => new RegExp(`^(?:- \\*\\*${name}:\\*\\*)[ \\t]+`);
 const lineEnd = /(?:\r\n|\r|\n)$/;
 const editMarker = / <!-- repo-canon:delivery-edit [0-9a-f-]{36} -->$/;
+
+function deliveryFields(items) {
+  return Object.fromEntries(
+    ["Head", "Required checks", "Validation", "Findings"].map((name) => {
+      const matches = items.filter(({ source }) => field(name).test(source));
+      if (matches.length !== 1)
+        throw new LandingStop(
+          "owner",
+          `Delivery needs exactly one ${name} field.`,
+        );
+      return [name, matches[0]];
+    }),
+  );
+}
+
+export function currentDeliveryEdit(pull, revision) {
+  const fields = deliveryFields(deliverySection(pull.body).items);
+  const checks = fields["Required checks"].source.trimEnd();
+  return (
+    editMarker.test(checks) &&
+    checks.replace(editMarker, "").endsWith(` · declaration ${revision}`) &&
+    fields.Head.source.replace(field("Head"), "").trim() === pull.headCommit
+  );
+}
 const code = (value) => {
   const ticks = "`".repeat(
     Math.max(0, ...(value.match(/`+/g) ?? []).map((run) => run.length)) + 1,
@@ -113,17 +137,7 @@ export function deliveryBody(
   updates,
 ) {
   const { original, items } = deliverySection(pull.body);
-  const fields = Object.fromEntries(
-    ["Head", "Required checks", "Validation", "Findings"].map((name) => {
-      const match = items.filter(({ source }) => field(name).test(source));
-      if (match.length !== 1)
-        throw new LandingStop(
-          "owner",
-          `Delivery needs exactly one ${name} field.`,
-        );
-      return [name, match[0]];
-    }),
-  );
+  const fields = deliveryFields(items);
   const required = fields["Required checks"];
   const recorded = marked.Lexer.lexInline(required.markdown);
   const requiredCommand = recorded.filter(({ type }) => type === "codespan");
@@ -253,6 +267,7 @@ export async function metadataEvidence(
   edit,
   pull,
 ) {
+  if (!edit.id || !edit.editor) return { state: "unavailable" };
   const metadataWorkflow = ".github/workflows/pr-metadata.yml";
   const candidates = validation.latestRuns.filter(
     (run) =>
@@ -267,7 +282,14 @@ export async function metadataEvidence(
           (reference) => reference.number === pull.number,
         )),
   );
+  const digest = metadataEditDigest({
+    number: pull.number,
+    head: pull.headCommit,
+    title: pull.title,
+    body: pull.body,
+  });
   for (const run of candidates) {
+    if (run.status !== "completed" || run.conclusion !== "success") continue;
     const check = validation.checks.find(
       (item) =>
         item.name === "PR metadata" &&
@@ -283,8 +305,7 @@ export async function metadataEvidence(
         ),
     );
     const job = check?.link?.match(/\/job\/(\d+)(?:[?#].*)?$/)?.[1];
-    if (run.status !== "completed" || run.conclusion !== "success" || !job)
-      continue;
+    if (!job) continue;
     const annotations = (
       await pages(
         connection,
@@ -293,19 +314,21 @@ export async function metadataEvidence(
     )
       .flat()
       .filter(({ title }) => title === metadataEditAnnotation);
-    const digest = metadataEditDigest({
-      number: pull.number,
-      head: pull.headCommit,
-      title: pull.title,
-      body: pull.body,
-    });
     if (
       annotations.length === 1 &&
       annotations[0].annotation_level === "notice" &&
       annotations[0].message === digest
     )
-      return check.link;
+      return { state: "verified", link: check.link };
   }
+  return {
+    state:
+      candidates.length &&
+      candidates.every(({ status }) => status === "completed")
+        ? "unavailable"
+        : "pending",
+    link: candidates.find(({ status }) => status === "completed")?.html_url,
+  };
 }
 
 const standing = (review) =>
@@ -313,27 +336,34 @@ const standing = (review) =>
   review.author?.login &&
   !["PENDING", "DISMISSED"].includes(review.state);
 const relatedIssues = (pull) => {
-  const sections = marked.lexer(pull.body);
-  const start = sections.findIndex(
-    (token) =>
-      token.type === "heading" &&
-      token.depth === 2 &&
-      /^Related issue$/i.test(token.text),
+  const sections = interpretMarkdown(pull.body, {
+    additionalNonRenderedElements: ["blockquote", "pre", "code"],
+  }).sections(["related issue"], {
+    hierarchy: "matching",
+    nameSource: "rendered",
+    stripTrailingColon: true,
+  });
+  const issueUrl =
+    /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/([1-9]\d*)\b/gi;
+  const issueRef = /(?<![\w/.-])(?:([\w.-]+\/[\w.-]+))?#([1-9]\d*)\b/g;
+  return (sections.get("related issue") ?? []).flatMap(({ content }) =>
+    content.elements.flatMap((element) => {
+      const link = [...(element.target ?? "").matchAll(issueUrl)].find(
+        ({ index }) => index === 0,
+      );
+      const text = element.text ?? "";
+      const matches = link
+        ? [link]
+        : [
+            ...text.matchAll(issueUrl),
+            ...text.replace(issueUrl, " ").matchAll(issueRef),
+          ];
+      return matches.map(([, repository, number]) => ({
+        repository: repository ?? pull.repository,
+        number: Number(number),
+      }));
+    }),
   );
-  if (start < 0) return [];
-  const related = [];
-  for (const token of sections.slice(start + 1)) {
-    if (token.type === "heading" && token.depth <= 2) break;
-    const ownRepository = pull.repository.replace(/[.]/g, "\\.");
-    for (const match of token.raw.matchAll(
-      new RegExp(
-        `(?:https://github\\.com/${ownRepository}/issues/|(?<![\\w/])#)([1-9]\\d*)\\b`,
-        "gi",
-      ),
-    ))
-      related.push(Number(match[1]));
-  }
-  return related;
 };
 
 export async function reviewEvidence(
@@ -342,13 +372,20 @@ export async function reviewEvidence(
   original,
   carried,
   configuration,
-  { requireApproval = true } = {},
+  { requireApproval = true, connectRepository },
 ) {
   const { issues, gates } = await ownerGates(
     connection,
     pull.number,
     relatedIssues(pull),
-  );
+  ).catch((error) => {
+    if (credentialRefused(error)) throw error;
+    throw new LandingStop(
+      "owner",
+      `Could not establish linked issue and owner gate evidence: ${error.message}`,
+      pull.url,
+    );
+  });
   if (gates.length)
     throw new LandingStop(
       "held",
@@ -379,7 +416,9 @@ export async function reviewEvidence(
       eligible.has(review.commit) &&
       later(review) &&
       (review.state === "CHANGES_REQUESTED" ||
-        (review.body.trim() && !holdingReview(review.body, review.commit))),
+        (review.body.trim() &&
+          (review.state !== "APPROVED" || readReview(review.body) !== null) &&
+          !holdingReview(review.body, review.commit))),
   );
   if (laterFindings)
     throw new LandingStop(
@@ -415,6 +454,7 @@ export async function reviewEvidence(
     configuration,
     deliveryItems: deliverySection(pull.body).items,
     requireApproval,
+    connectRepository,
   });
   return { source };
 }

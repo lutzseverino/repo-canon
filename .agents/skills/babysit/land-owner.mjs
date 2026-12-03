@@ -12,10 +12,14 @@ const { interpretMarkdown } =
   );
 
 const designation =
-  /\b(?:(?:owner|maintainer)(?:['’]s)?[ -](?:review|approval)\s+(?:(?:is|are)\s+)?required|requires? (?:an? |the )?(?:owner|maintainer)(?:['’]s)? (?:review|approval)|(?:owner|maintainer)\s+(?:must|shall|needs? to|has to)\s+(?:review|approve)|designated owner (?:review|approval))\b/i;
+  /^(?:(?:the )?(?:owner|maintainer)(?:['’]s)?[ -](?:review|approval) is required|this (?:change|pull request|PR|ticket) requires (?:the )?(?:owner|maintainer)(?:['’]s)? (?:review|approval)|(?:the )?(?:owner|maintainer) (?:must|shall|needs? to|has to) (?:review|approve) (?:(?:this|the) (?:change|pull request|PR|implementation)|before merg(?:e|ing)))\b/im;
 const ownerField =
   /^owner[ -]review(?: (?:requirement|designation))?:[ \t]*(?![ \t]|not required\b|none\b|optional\b)\S/im;
 const ownerStates = new Set(["state:owner", "state:grill", "state:reporter"]);
+const factoryAction =
+  /<!-- scriptorium:action \{[^\r\n]*"occasion":"stop:[^"\r\n]+"\} -->\s*$/;
+const decision =
+  /^(?:✅\s+[^\n]*\b(?:settled|answered|resolved|approved)\b|(?:use|choose|proceed with|go ahead with|approved|agreed|I (?:approve|agree|choose|decided))\b)/i;
 
 function visible(body, { contract = false } = {}) {
   const options = { additionalNonRenderedElements: ["blockquote", "pre"] };
@@ -34,7 +38,12 @@ function visible(body, { contract = false } = {}) {
     includeCode: true,
     blockBreaks: true,
   });
-  return { text: text.trim(), links };
+  const prose = document.content.elements
+    .filter(({ type }) => type === "text" || type === "heading")
+    .map(({ text }) => text)
+    .join(" ")
+    .trim();
+  return { text: text.trim(), links, prose };
 }
 
 function sameLink(one, other) {
@@ -53,13 +62,17 @@ function verifyQuestions(comments, label) {
   for (const question of comments) {
     if (
       !/^👤\s/u.test(question.text) ||
-      question.author_association === "OWNER"
+      question.author_association === "OWNER" ||
+      (factoryAction.test(question.body) &&
+        question.text.includes("The factory waits in"))
     )
       continue;
     const answered = comments.some(
       (comment) =>
         comment.author_association === "OWNER" &&
         BigInt(comment.id) > BigInt(question.id) &&
+        decision.test(comment.prose) &&
+        !comment.text.split("\n", 1)[0].includes("?") &&
         comment.links.some((target) => sameLink(target, question.url)),
     );
     if (!answered)
@@ -85,17 +98,20 @@ function recordedApproval(comments, head) {
 export async function verifyOwnerEvidence(
   connection,
   pull,
-  { issues, configuration, deliveryItems, requireApproval },
+  { issues, configuration, deliveryItems, requireApproval, connectRepository },
 ) {
   const descriptor = `/repos/${connection.repository.path}`;
-  const commentsFor = async (number) =>
+  const commentsFor = async (source, number) =>
     (
       await pages(
-        connection,
-        `${descriptor}/issues/${number}/comments?per_page=100`,
+        source,
+        `/repos/${source.repository.path}/issues/${number}/comments?per_page=100`,
       )
     ).flat();
-  const comments = conversation(await commentsFor(pull.number), pull.url);
+  const comments = conversation(
+    await commentsFor(connection, pull.number),
+    pull.url,
+  );
   verifyQuestions(comments, "The PR");
   const designatedSources = [];
   if (
@@ -109,44 +125,43 @@ export async function verifyOwnerEvidence(
       `${pull.url}#user-content-delivery`,
     );
 
-  let contractMode;
-  for (const { number, labels } of issues) {
-    const url = `https://github.com/${connection.repository.path}/issues/${number}`;
+  const contractModes = new Map();
+  for (const { number, repository, labels } of issues) {
+    const key = repository.toLowerCase();
+    const local = key === connection.repository.path.toLowerCase();
+    const url = `https://github.com/${repository}/issues/${number}`;
     if (labels.some((label) => ownerStates.has(label)))
       throw new LandingStop(
         "owner",
         `Issue #${number} needs a decision. Resolve it before landing.`,
         url,
       );
-    const discussion = await commentsFor(number);
-    verifyQuestions(conversation(discussion, url), `Issue #${number}`);
-    const issue = await requestData(connection, {
-      path: `${descriptor}/issues/${number}`,
-    });
-    if (typeof issue?.body !== "string" && issue?.body !== null)
-      throw new LandingStop(
-        "owner",
-        `The implementation contract on issue #${number} could not be read.`,
-        url,
-      );
-    if (contractMode === undefined) {
-      const { files } = await pinnedFiles(
-        connection,
-        { contractSources: ".github/issue-contracts.json" },
-        configuration,
-      );
-      contractMode = files.contractSources;
-    }
+    const source = local ? connection : connectRepository(repository);
     let contract;
     try {
+      const discussion = await commentsFor(source, number);
+      verifyQuestions(conversation(discussion, url), `Issue #${number}`);
+      const issue = await requestData(source, {
+        path: `/repos/${source.repository.path}/issues/${number}`,
+      });
+      if (typeof issue?.body !== "string" && issue?.body !== null)
+        throw new Error("The issue body could not be read.");
+      if (!contractModes.has(key)) {
+        const { files } = await pinnedFiles(
+          source,
+          { contractSources: ".github/issue-contracts.json" },
+          local ? configuration : undefined,
+        );
+        contractModes.set(key, files.contractSources);
+      }
       contract = await readSelectedIssueContract(
-        connection,
+        source,
         { ...issue, number },
         discussion,
-        contractMode,
+        contractModes.get(key),
       );
     } catch (error) {
-      if (credentialRefused(error)) throw error;
+      if (error instanceof LandingStop || credentialRefused(error)) throw error;
       throw new LandingStop(
         "owner",
         `Could not select the implementation contract on issue #${number}: ${error.message}`,

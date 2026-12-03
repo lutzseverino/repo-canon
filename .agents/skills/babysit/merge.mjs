@@ -476,7 +476,7 @@ export async function mergePull(
   if (finalHold) return finalHold;
   const finalGate = await gated(connection, number);
   if (finalGate) return finalGate;
-  // All slow gates precede this final head, live destination and ancestry read.
+  // All additional evidence reads precede the final destination and ancestry checks.
   let finalPull;
   try {
     finalPull = await connection.pullRequests.pullRequest(number);
@@ -493,6 +493,7 @@ export async function mergePull(
     return needsOwner(
       "The PR title, body or state changed. Re-establish its delivery evidence.",
     );
+  await verifyFinal(finalPull);
   try {
     const finalRepository = await requestData(connection, {
       path: `/repos/${connection.repository.path}`,
@@ -507,7 +508,6 @@ export async function mergePull(
   } catch (error) {
     return unreadableFreshness(error);
   }
-  await verifyFinal(finalPull);
   let mergedCommit;
   try {
     mergedCommit = await write(() =>

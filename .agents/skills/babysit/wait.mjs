@@ -253,7 +253,9 @@ export const observeWait = async (
       reviewer
         ? pages(connection, `${path}/pulls/${number}/comments?per_page=100`)
         : [],
-    async () => pushTimes.get(pull.headCommit) ?? pushTime(pull, connection),
+    async () =>
+      pushTimes.get(pull.headCommit) ??
+      pushTime(pull, connection, { stopOnRefusal: serial }),
     async () =>
       reviewer?.request.onOpen &&
       !skipsExternalReview(policy, pull.author?.login)
