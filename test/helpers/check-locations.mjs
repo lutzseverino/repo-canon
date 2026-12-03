@@ -63,7 +63,12 @@ export function checkLocationSource(t, root, directory) {
   );
   const { source, env, git, publish } = fixtureSource(directory, validation);
   const manifestPath = join(source, "standards.yaml");
-  const manifest = readFileSync(manifestPath, "utf8");
+  // The simulated releases vary check-location metadata independently of
+  // the adopter action for the real source release.
+  const manifest = readFileSync(manifestPath, "utf8").replace(
+    /^adopter-action: .*\n/m,
+    "",
+  );
   const previous = manifest
     .replace('repo-standards: ">=12.0.0"', 'repo-standards: ">=11.0.0"')
     .replace(/^update-command: .*\n/m, "");
