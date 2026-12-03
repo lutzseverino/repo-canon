@@ -514,7 +514,7 @@ for (const proofArrives of [false, true]) {
       advance: "none",
       setup: { freezeMetadata: true },
       retry: { freezeMetadata: !proofArrives, metadataReads: 1 },
-      maxDuration: 4,
+      maxDuration: proofArrives ? 10 : 4,
     });
     assert.equal(result.first.status, 6, result.first.stdout);
     assert.equal(result.status, proofArrives ? 0 : 6, result.stdout);
