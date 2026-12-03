@@ -17,25 +17,14 @@ retains merge authority. Supply the trusted validation command and any setup
 it needs in a temporary worktree. The positive duration covers Git, local
 validation, platform requests, and polling.
 
-Land supports same-repository GitHub Actions PRs with a Delivery
-subsection that names the repository's required check command. It reads
-current validation and review evidence through request, wait, and merge,
-then leases any proven unchanged branch update, posts its carried internal
-review, and refreshes Delivery. It records `--validate` under Validation for
-each update it validates.
+Land supports same-repository GitHub Actions PRs with a Delivery record. It
+keeps the required check command and records `--validate` under Validation for
+each proven unchanged update. Body edits need a passing annotation from the
+destination's trusted PR metadata validator.
 
-The trusted PR metadata validator on the destination branch must publish a
-successful edit annotation for the body being merged. The annotation covers
-the exact title, body, PR number, and head. A hidden marker in the Required
-checks line gives each edit its own body identity. Land reads the annotation
-through GitHub Checks.
-
-Land reads the selected implementation contract, the Delivery handoff, and
-questions in the PR and related issues. Link an owner answer to its question.
-For designated owner review, the PR designation record links the current
-contract or Delivery source. The approval record links the owner's approval
-and states the full SHA under the installed comment rules' Delivery records.
-The caller handles evidence that Land cannot verify and all external review
+Link owner answers to their questions. Designated review needs a record linking
+the designation source and a record linking the owner's approval and naming
+the full SHA. The caller handles unresolved decisions and external review
 requests.
 
 Stdout contains one line of
