@@ -192,7 +192,13 @@ export async function executeLanding(input, progress, attempt, fetch) {
   );
   integrated.base = original.base;
 
-  const review = await reviewEvidence(connection, pull, original, carried);
+  const review = await reviewEvidence(
+    connection,
+    pull,
+    original,
+    carried,
+    firstConfiguration,
+  );
   original.source = review.source;
   attempt.completed("holding review verified");
 
@@ -285,7 +291,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         updates.length ? original.head : undefined,
       );
       enforceWait(prior);
-      await reviewEvidence(connection, pull, original, carried);
+      await reviewEvidence(connection, pull, original, carried, configuration);
       const previous = integrated;
       integrated = await git.update({
         original,
@@ -296,7 +302,13 @@ export async function executeLanding(input, progress, attempt, fetch) {
         validate,
         beforePush: async () => {
           const current = await live();
-          await reviewEvidence(connection, current, original, carried);
+          await reviewEvidence(
+            connection,
+            current,
+            original,
+            carried,
+            configuration,
+          );
           const policy = await mergePull(number, integrated.head, connection, {
             preflight: true,
           });
@@ -309,14 +321,21 @@ export async function executeLanding(input, progress, attempt, fetch) {
       updates.push(integrated.head);
       metadata = undefined;
       pull = await live();
-      await reviewEvidence(connection, pull, original, undefined, {
-        requireApproval: false,
-      });
+      await reviewEvidence(
+        connection,
+        pull,
+        original,
+        undefined,
+        configuration,
+        {
+          requireApproval: false,
+        },
+      );
       carried = await attempt.write("carried review", () =>
         carryReview(connection, pull, original, integrated, previous),
       );
       attempt.completed("carried review posted");
-      await reviewEvidence(connection, pull, original, carried);
+      await reviewEvidence(connection, pull, original, carried, configuration);
     } else if (preflight.kind === "stale") {
       // The API observed a newer base after the local destination read.
       await refreshAdvanced();
@@ -375,8 +394,15 @@ export async function executeLanding(input, progress, attempt, fetch) {
           updates.slice(written),
         );
         if (body !== pull.body) {
+          validateDeliveryBody({ ...pull, body });
           const priorEdit = await prRevision(connection, pull);
-          await reviewEvidence(connection, pull, original, carried);
+          await reviewEvidence(
+            connection,
+            pull,
+            original,
+            carried,
+            configuration,
+          );
           const beforeEdit = await live();
           if (
             (await pullDestination(connection, beforeEdit)).base !==
@@ -406,6 +432,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
           const edit = await prRevision(connection, pull);
           if (
             !edit.id ||
+            !edit.editor ||
             priorEdit.id === edit.id ||
             edit.count !== priorEdit.count + 1
           )
@@ -420,7 +447,6 @@ export async function executeLanding(input, progress, attempt, fetch) {
           };
           written = updates.length;
           attempt.completed("Delivery body edit");
-          validateDeliveryBody(pull);
           continue;
         }
         metadata = {
@@ -441,12 +467,13 @@ export async function executeLanding(input, progress, attempt, fetch) {
       await verifyEdit(pull);
       if (
         metadata.required &&
-        !metadataEvidence(
+        !(await metadataEvidence(
+          connection,
           evidence.validation,
           metadata.runs,
           metadata.edit,
           pull,
-        )
+        ))
       ) {
         await attempt.pause();
         continue;
@@ -459,7 +486,13 @@ export async function executeLanding(input, progress, attempt, fetch) {
         expectedRevision: configuration.revision,
         classifyRefusal: true,
         verify: (currentPull) =>
-          reviewEvidence(connection, currentPull, original, carried),
+          reviewEvidence(
+            connection,
+            currentPull,
+            original,
+            carried,
+            configuration,
+          ),
         verifyFinal: verifyEdit,
         write: (operation) => attempt.write("squash merge", operation),
       });

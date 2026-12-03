@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { holdingReview, readReview } from "./review-outcome.mjs";
 import { ownerGates } from "./owner-gates.mjs";
+import { verifyOwnerEvidence } from "./land-owner.mjs";
 import { pages, requestData } from "./platform.mjs";
 import { runtimeModule } from "./runtime-module.mjs";
 import { LandingStop } from "./land-deadline.mjs";
@@ -9,7 +11,16 @@ const { marked } =
     await import(runtimeModule("vendor/marked/marked.esm.js"))
   );
 
-const { evaluatePullRequestMetadata } =
+const { markdownTokenSpans } =
+  /** @type {typeof import("../../../operations/lib/rendered-markdown.mjs")} */ (
+    await import(runtimeModule("operations/lib/rendered-markdown.mjs"))
+  );
+
+const {
+  evaluatePullRequestMetadata,
+  metadataEditAnnotation,
+  metadataEditDigest,
+} =
   /** @type {typeof import("../../../.github/scripts/validate-pr-metadata.mjs")} */ (
     await import(runtimeModule(".github/scripts/validate-pr-metadata.mjs"))
   );
@@ -28,49 +39,63 @@ export function validateDeliveryBody(pull) {
 function deliverySection(body) {
   const normalized = body.replace(/\r\n?/g, "\n");
   const original = body.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g);
-  let offset = 0;
+  let spans;
+  try {
+    spans = markdownTokenSpans(normalized);
+  } catch {
+    throw new LandingStop(
+      "owner",
+      "The PR's Markdown could not be located without changing its bytes.",
+    );
+  }
+  const lineOf = (offset) => normalized.slice(0, offset).split("\n").length - 1;
   let section = "";
-  let start;
-  let end;
   let seen = false;
-  for (const token of marked.lexer(normalized)) {
-    const location = normalized.indexOf(token.raw, offset);
-    if (location < 0)
-      throw new LandingStop(
-        "owner",
-        "The PR's Markdown could not be located without changing its bytes.",
-      );
-    offset = location + token.raw.length;
-    if (token.type !== "heading") continue;
-    const line = normalized.slice(0, location).split("\n").length - 1;
-    if (start !== undefined && end === undefined && token.depth <= 3)
-      end = line;
-    if (token.depth <= 2) section = token.depth === 2 ? token.text : "";
-    if (
-      token.depth === 3 &&
-      token.text === "Delivery" &&
-      section === "Evidence"
-    ) {
-      if (seen)
-        throw new LandingStop(
-          "owner",
-          "The PR has multiple Delivery subsections.",
-        );
-      seen = true;
-      start = line + 1;
-      end = undefined;
+  let inDelivery = false;
+  const items = [];
+  for (const { token, index } of spans) {
+    if (token.type === "heading") {
+      if (token.depth <= 2) section = token.depth === 2 ? token.text : "";
+      if (token.depth <= 3) inDelivery = false;
+      if (
+        token.depth === 3 &&
+        token.text === "Delivery" &&
+        section === "Evidence"
+      ) {
+        if (seen)
+          throw new LandingStop(
+            "owner",
+            "The PR has multiple Delivery subsections.",
+          );
+        seen = inDelivery = true;
+      }
+    } else if (inDelivery && token.type === "list" && !token.ordered) {
+      let offset = index;
+      for (const item of token.items) {
+        const start = normalized.indexOf(item.raw, offset);
+        if (start < offset || start >= index + token.raw.length)
+          throw new LandingStop(
+            "owner",
+            "A Delivery field's source could not be verified.",
+          );
+        offset = start + item.raw.length;
+        const line = lineOf(start);
+        const last = lineOf(start + item.raw.trimEnd().length);
+        items.push({ line, last, source: item.raw, markdown: item.text });
+      }
     }
   }
-  if (start === undefined)
+  if (!seen)
     throw new LandingStop(
       "owner",
       "Add a Delivery subsection under Evidence before landing.",
     );
-  return { original, start, end: end ?? original.length };
+  return { original, items };
 }
 
 const field = (name) => new RegExp(`^(?:- \\*\\*${name}:\\*\\*)[ \\t]+`);
 const lineEnd = /(?:\r\n|\r|\n)$/;
+const editMarker = / <!-- repo-canon:delivery-edit [0-9a-f-]{36} -->$/;
 const code = (value) => {
   const ticks = "`".repeat(
     Math.max(0, ...(value.match(/`+/g) ?? []).map((run) => run.length)) + 1,
@@ -87,13 +112,10 @@ export function deliveryBody(
   command,
   updates,
 ) {
-  const { original, start, end } = deliverySection(pull.body);
+  const { original, items } = deliverySection(pull.body);
   const fields = Object.fromEntries(
     ["Head", "Required checks", "Validation", "Findings"].map((name) => {
-      const match = original
-        .slice(start, end)
-        .map((line, index) => (field(name).test(line) ? start + index : -1))
-        .filter((index) => index >= 0);
+      const match = items.filter(({ source }) => field(name).test(source));
       if (match.length !== 1)
         throw new LandingStop(
           "owner",
@@ -102,6 +124,19 @@ export function deliveryBody(
       return [name, match[0]];
     }),
   );
+  const required = fields["Required checks"];
+  const recorded = marked.Lexer.lexInline(required.markdown);
+  const requiredCommand = recorded.filter(({ type }) => type === "codespan");
+  if (
+    fields.Head.line !== fields.Head.last ||
+    required.line !== required.last ||
+    requiredCommand.length !== 1 ||
+    !requiredCommand[0].text.trim()
+  )
+    throw new LandingStop(
+      "owner",
+      "Record the repository's required check command in the Delivery field before landing.",
+    );
   const checkLines = configuration.requiredChecks.map((name) => {
     const found = validation.checks.filter((check) => check.name === name);
     return found
@@ -114,34 +149,36 @@ export function deliveryBody(
       .join(", ");
   });
   const put = (name, value) => {
-    const index = fields[name];
+    const index = fields[name].line;
     const line = original[index];
     original[index] =
       `${field(name).exec(line)[0]}${value}${lineEnd.exec(line)?.[0] ?? ""}`;
   };
   put("Head", pull.headCommit);
-  put(
-    "Required checks",
-    `${checkLines.join(", ")} · github · ${code(command.replace(/\s*\r?\n\s*/g, " "))} · declaration ${configuration.revision}`,
-  );
+  const marker = editMarker.exec(required.source.trimEnd())?.[0] ?? "";
+  const requiredChecks = `${checkLines.join(", ")} · ${configuration.location} · ${requiredCommand[0].raw} · declaration ${configuration.revision}`;
+  put("Required checks", requiredChecks + marker);
   if (updates.length) {
-    let lastValidationLine = fields.Validation;
-    while (
-      lastValidationLine + 1 < end &&
-      /^ {2,}\S/.test(original[lastValidationLine + 1])
-    )
-      lastValidationLine++;
+    const lastValidationLine = fields.Validation.last;
     const ending = lineEnd.exec(original[lastValidationLine])?.[0];
     const separator =
-      ending ?? lineEnd.exec(original[fields.Validation])?.[0] ?? "\n";
+      ending ?? lineEnd.exec(original[fields.Validation.line])?.[0] ?? "\n";
+    const localCommand = code(command.replace(/\s*[\r\n]+\s*/g, " "));
     const sentences = updates.map(
       (head) =>
-        `  Patch identity verified for this branch update and local validation passed on ${head}.`,
+        `  Patch identity verified for this branch update and local validation (${localCommand}) passed on ${head}.`,
     );
     const append =
       (ending ? "" : separator) + sentences.join(separator) + (ending ?? "");
     original.splice(lastValidationLine + 1, 0, append);
   }
+  // Give each write unique bytes so even a same-second prior edit of the same
+  // visible text cannot supply the hosted proof for this edit.
+  if (original.join("") !== pull.body)
+    put(
+      "Required checks",
+      `${requiredChecks} <!-- repo-canon:delivery-edit ${randomUUID()} -->`,
+    );
   return original.join("");
 }
 
@@ -153,7 +190,7 @@ export async function prRevision(connection, pull) {
     body: {
       query: `query BabysitDeliveryRevision($owner: String!, $name: String!, $number: Int!) {
         repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-          headRefOid title body isDraft lastEditedAt editor { login }
+          headRefOid title body isDraft lastEditedAt editor { __typename login }
           userContentEdits(first: 1) { totalCount nodes { id editedAt deletedAt } }
         } }
       }`,
@@ -195,17 +232,27 @@ export async function prRevision(connection, pull) {
       "review-needed",
       "The PR is a draft. The reviewer must authorize delivery.",
     );
+  const editor = one.editor?.login;
   return {
     id: edit?.id ?? null,
     editedAt: one.lastEditedAt,
     count: edits.totalCount,
-    editor: one.editor?.login,
+    editor:
+      editor && one.editor.__typename === "Bot" && !editor.endsWith("[bot]")
+        ? `${editor}[bot]`
+        : editor,
   };
 }
 
 // Fresh workflow creation and the edit identity bind the check to the
 // refreshed description. An earlier run's later attempt is insufficient.
-export function metadataEvidence(validation, previousRuns, edit, pull) {
+export async function metadataEvidence(
+  connection,
+  validation,
+  previousRuns,
+  edit,
+  pull,
+) {
   const metadataWorkflow = ".github/workflows/pr-metadata.yml";
   const candidates = validation.latestRuns.filter(
     (run) =>
@@ -213,7 +260,7 @@ export function metadataEvidence(validation, previousRuns, edit, pull) {
       run.event === "pull_request_target" &&
       run.path?.split("@")[0] === metadataWorkflow &&
       run.head_sha === pull.headCommit &&
-      (!edit.editor || run.actor?.login === edit.editor) &&
+      run.actor?.login?.toLowerCase() === edit.editor?.toLowerCase() &&
       Date.parse(run.created_at) >= Date.parse(edit.editedAt) &&
       (!run.pull_requests?.length ||
         run.pull_requests.some(
@@ -235,7 +282,28 @@ export function metadataEvidence(validation, previousRuns, edit, pull) {
             raw.conclusion === "SUCCESS",
         ),
     );
-    if (run.status === "completed" && run.conclusion === "success" && check)
+    const job = check?.link?.match(/\/job\/(\d+)(?:[?#].*)?$/)?.[1];
+    if (run.status !== "completed" || run.conclusion !== "success" || !job)
+      continue;
+    const annotations = (
+      await pages(
+        connection,
+        `/repos/${connection.repository.path}/check-runs/${job}/annotations?per_page=100`,
+      )
+    )
+      .flat()
+      .filter(({ title }) => title === metadataEditAnnotation);
+    const digest = metadataEditDigest({
+      number: pull.number,
+      head: pull.headCommit,
+      title: pull.title,
+      body: pull.body,
+    });
+    if (
+      annotations.length === 1 &&
+      annotations[0].annotation_level === "notice" &&
+      annotations[0].message === digest
+    )
       return check.link;
   }
 }
@@ -244,12 +312,6 @@ const standing = (review) =>
   review.submittedAt &&
   review.author?.login &&
   !["PENDING", "DISMISSED"].includes(review.state);
-const designation =
-  /\b(?:owner[ -]review(?:\s+(?:is\s+)?required|\s+designation|\s+requirement|\*{0,2}:)|gate:owner-review|designated owner (?:review|approval)|requires? (?:an? |the )?owner(?:'s)? (?:review|approval)|owner approval (?:source|required))\b|\*\*Owner review:\*\*/im;
-const ownerStates = new Set(["state:owner", "state:grill", "state:reporter"]);
-const isOwnerQuestion = (comment) =>
-  /^👤\s+\*\*/u.test(comment.body ?? "") &&
-  comment.author_association !== "OWNER";
 const relatedIssues = (pull) => {
   const sections = marked.lexer(pull.body);
   const start = sections.findIndex(
@@ -279,9 +341,9 @@ export async function reviewEvidence(
   pull,
   original,
   carried,
+  configuration,
   { requireApproval = true } = {},
 ) {
-  const descriptor = `/repos/${connection.repository.path}`;
   const { issues, gates } = await ownerGates(
     connection,
     pull.number,
@@ -348,74 +410,13 @@ export async function reviewEvidence(
       pull.url,
     );
 
-  const commentsFor = async (number) =>
-    (
-      await pages(
-        connection,
-        `${descriptor}/issues/${number}/comments?per_page=100`,
-      )
-    ).flat();
-  const comments = await commentsFor(pull.number);
-  let designated =
-    designation.test(pull.body) ||
-    comments.some((comment) => designation.test(comment.body));
-  const question = comments.findLast(isOwnerQuestion);
-  if (
-    question &&
-    !comments.some(
-      (comment) =>
-        comment.author_association === "OWNER" &&
-        BigInt(comment.id) > BigInt(question.id),
-    )
-  )
-    throw new LandingStop(
-      "owner",
-      "The PR has an owner question. Record its disposition before landing.",
-    );
-  for (const { number, labels } of issues) {
-    if (labels.some((label) => ownerStates.has(label)))
-      throw new LandingStop(
-        "owner",
-        `Issue #${number} needs a decision. Resolve it before landing.`,
-      );
-    const issue = await requestData(connection, {
-      path: `${descriptor}/issues/${number}`,
-    });
-    if (typeof issue?.body !== "string" && issue?.body !== null)
-      throw new LandingStop(
-        "owner",
-        `The implementation contract on issue #${number} could not be read.`,
-      );
-    // Include possible legacy Agent Briefs as well as the issue body. When
-    // designation is ambiguous, keep the decision with the caller.
-    const briefs = (await commentsFor(number)).filter((comment) =>
-      /^#{1,6}\s+Agent Brief\b/im.test(comment.body),
-    );
-    designated ||=
-      designation.test(issue.body ?? "") ||
-      briefs.some((comment) => designation.test(comment.body));
-  }
-  if (designated && requireApproval) {
-    const approvals = (
-      await pages(
-        connection,
-        `${descriptor}/pulls/${pull.number}/reviews?per_page=100`,
-      )
-    ).flat();
-    const owner = approvals.filter(
-      (review) =>
-        review.author_association === "OWNER" &&
-        review.commit_id === pull.headCommit &&
-        ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(review.state),
-    );
-    if (owner.at(-1)?.state !== "APPROVED")
-      throw new LandingStop(
-        "owner",
-        "Designated owner approval is required on the exact current head.",
-        pull.url,
-      );
-  }
-  return { source, designated };
+  await verifyOwnerEvidence(connection, pull, {
+    issues,
+    configuration,
+    deliveryItems: deliverySection(pull.body).items,
+    requireApproval,
+  });
+  return { source };
 }
 
 export async function carryReview(

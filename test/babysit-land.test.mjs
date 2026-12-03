@@ -1,6 +1,7 @@
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -55,7 +56,7 @@ const originalBody = [
   "### Delivery",
   "",
   "- **Head:** old head",
-  "- **Required checks:** old evidence",
+  "- **Required checks:** old evidence · github · `pnpm validate` · declaration old",
   "- **Validation:** Existing validation passed.  ",
   "- **Findings:** Keep this finding byte for byte.  ",
   "- **Internal review:** Holding review linked separately.",
@@ -161,7 +162,11 @@ if [ "$1" = "fetch" ] && [ -n "$LAND_DELAY_FETCH" ]; then
   exec sleep 30
 fi
 if [ "$1" = "push" ] && [ -n "$LAND_REFUSE_PUSH" ]; then
-  printf '%s\\n' "remote: Write access to repository not granted (403)." >&2
+  if [ "$LAND_REFUSE_PUSH" = ssh ]; then
+    printf '%s\\n' "ERROR: Permission to example/repository.git denied to app-user." >&2
+  else
+    printf '%s\\n' "remote: Write access to repository not granted (403)." >&2
+  fi
   exit 128
 fi
 exec "${realGit}" "$@"
@@ -206,6 +211,7 @@ exec "${realGit}" "$@"
     },
     committedAt: "2026-12-03T08:30:00Z",
     checks: passing,
+    bodyEditor: { __typename: "Bot", login: "delivery-app" },
     traceRequests: true,
   };
   writeFileSync(
@@ -225,6 +231,7 @@ exec "${realGit}" "$@"
 import { main } from ${JSON.stringify(pathToFileURL(target).href)};
 import { fixtureFetch } from ${JSON.stringify(transport.href)};
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
 const pathname = process.env.FAKE_GH_STATE;
@@ -254,31 +261,52 @@ process.exitCode = await main(argv, {
     }
     if (path.endsWith("/actions/runs") && state.bodyEdit && !state.freezeMetadata) {
       state.metadataReads = (state.metadataReads ?? 0) + 1;
+      const competing = state.metadataUnrelated && !state.competingProofRead;
+      const job = competing ? 23 : 24;
+      const id = (competing ? 123 : 223) + state.bodyEdit.count;
       const run = {
-        id: 123 + state.bodyEdit.count,
+        id,
         workflow_id: 321,
         run_attempt: 1,
         name: "PR metadata validation",
-        html_url: "https://github.com/example/repository/actions/runs/" + (123 + state.bodyEdit.count),
+        html_url: "https://github.com/example/repository/actions/runs/" + id,
         status: "completed", conclusion: "success",
         event: "pull_request_target", path: ".github/workflows/pr-metadata.yml",
         head_sha: state.head, created_at: state.bodyEdit.editedAt,
+        actor: { login: "delivery-app[bot]" },
         pull_requests: [{ number: 12 }],
       };
       // The first observation after the edit can still show the old success.
       if (state.metadataReads >= 2 && state.runs?.[0]?.id !== run.id) {
         state.runs = [run];
         state.attemptJobs = {
-          [run.id + "/1"]: [{ body: { total_count: 1, jobs: [{ id: 23, name: "PR metadata", run_id: run.id }] } }],
+          [run.id + "/1"]: [{ body: { total_count: 1, jobs: [{ id: job, name: "PR metadata", run_id: run.id }] } }],
         };
         state.checks = state.checks.filter((check) => (check.context ?? check.name) !== "PR metadata");
         state.checks.push({
           __typename: "CheckRun", name: "PR metadata", status: "COMPLETED", conclusion: "SUCCESS",
-          detailsUrl: run.html_url + "/job/23", startedAt: run.created_at,
+          detailsUrl: run.html_url + "/job/" + job, startedAt: run.created_at,
           workflowName: run.name,
         });
       }
       save();
+    }
+    if (path.endsWith("/annotations")) {
+      state.annotationReads = [...(state.annotationReads ?? []), path];
+      if (path.endsWith("/23/annotations")) {
+        state.competingProofRead = true;
+        save();
+        return Response.json([]);
+      }
+      save();
+      const digest = createHash("sha256")
+        .update(JSON.stringify([12, state.head, state.title ?? "fix: fixture title", state.body]))
+        .digest("hex");
+      return Response.json([{
+        title: "Repo Canon PR metadata body edit",
+        annotation_level: "notice",
+        message: digest,
+      }]);
     }
     if (query && query.includes("BabysitChecks") && state.pendingAfterRefusal) {
       state.pendingReads = (state.pendingReads ?? 0) + 1;
@@ -317,7 +345,10 @@ process.exitCode = await main(argv, {
         LAND_BARE: bare,
         LAND_REAL_GIT: realGit,
         LAND_DELAY_FETCH: switchOn("delayFetch"),
-        LAND_REFUSE_PUSH: switchOn("refusePush"),
+        LAND_REFUSE_PUSH:
+          typeof setup !== "function" && setup.refusePush
+            ? String(setup.refusePush)
+            : "",
         LAND_GIT_TRACE: trace,
         LAND_VALIDATION: validation,
       },
@@ -382,14 +413,18 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
   const expected = originalBody
     .replace("old head", replacement)
     .replace(
-      "old evidence",
-      `[CI](<${pullUrl}/checks>) passed, [PR metadata](<${pullUrl}/checks>) passed · github · \`git rev-parse HEAD > "$LAND_VALIDATION"\` · declaration ${result.tip}`,
+      "old evidence · github · `pnpm validate` · declaration old",
+      `[CI](<${pullUrl}/checks>) passed, [PR metadata](<${pullUrl}/checks>) passed · github · \`pnpm validate\` · declaration ${result.tip}`,
     )
     .replace(
       "Existing validation passed.  ",
-      `Existing validation passed.  \r\n  Patch identity verified for this branch update and local validation passed on ${replacement}.`,
+      `Existing validation passed.  \r\n  Patch identity verified for this branch update and local validation (\`git rev-parse HEAD > "$LAND_VALIDATION"\`) passed on ${replacement}.`,
     );
-  assert.equal(state.body, expected);
+  assert.match(state.body, / <!-- repo-canon:delivery-edit [0-9a-f-]{36} -->/);
+  assert.equal(
+    state.body.replace(/ <!-- repo-canon:delivery-edit [0-9a-f-]{36} -->/, ""),
+    expected,
+  );
   assert.equal(state.reviews.length, 2);
   assert.equal(state.reviews[1].commit_id, replacement);
   assert.match(
@@ -398,6 +433,93 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
   );
   assert.equal(state.emitted, undefined);
   assert.ok(state.metadataReads >= 2);
+});
+
+test("a same-second non-edit pass cannot authorize the edited body", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: { metadataUnrelated: true },
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(result.state.annotationReads.slice(0, 2), [
+    "/repos/example/repository/check-runs/23/annotations",
+    "/repos/example/repository/check-runs/24/annotations",
+  ]);
+  assert.equal(result.state.merge.body, result.state.body);
+  assert.match(result.state.body, / · github · `pnpm validate` · declaration /);
+  assert.doesNotMatch(result.state.body, /LAND_VALIDATION/);
+});
+
+test("the trusted metadata entry point attests only an edited body it validated", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "babysit-metadata-event-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const event = join(dir, "event.json");
+  const head = "b".repeat(40);
+  const title = "fix: fixture title";
+  const invoke = (action, body) => {
+    writeFileSync(
+      event,
+      JSON.stringify({
+        action,
+        changes: action === "edited" ? { body: { from: "prior body" } } : {},
+        pull_request: { number: 12, title, body, head: { sha: head } },
+      }),
+    );
+    return spawnSync(
+      process.execPath,
+      [".github/scripts/validate.mjs", "pr-metadata"],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: "pull_request_target",
+          GITHUB_EVENT_PATH: event,
+        },
+      },
+    );
+  };
+  const digest = createHash("sha256")
+    .update(JSON.stringify([12, head, title, originalBody]))
+    .digest("hex");
+  const edited = invoke("edited", originalBody);
+  assert.equal(edited.status, 0, edited.stderr);
+  assert.match(
+    edited.stdout,
+    new RegExp(`::notice title=Repo Canon PR metadata body edit::${digest}`),
+  );
+  const reopened = invoke("reopened", originalBody);
+  assert.equal(reopened.status, 0, reopened.stderr);
+  assert.doesNotMatch(reopened.stdout, /::notice/);
+  const invalid = invoke("edited", "");
+  assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);
+  assert.doesNotMatch(invalid.stdout, /::notice/);
+});
+
+test("the SSH permission diagnostic stops the attempted push with an owner handoff", (t) => {
+  const result = fixture(t, { setup: { refusePush: "ssh" } });
+  assert.equal(result.status, 3, result.stdout + result.stderr);
+  assert.match(result.stdout, /Git credential was refused/);
+  assert.equal(result.gitTrace.match(/^push /gm).length, 1);
+  assert.equal(result.replacement, result.head);
+  assert.equal(result.state.bodyEdit, undefined);
+  assert.equal(result.state.merge, undefined);
+});
+
+test("a fenced Delivery example cannot supply the actual fields", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: ({ body }) => ({
+      body: body
+        .replace("- **Head:** old head", "```markdown\r\n- **Head:** old head")
+        .replace(
+          "- **Internal review:** Holding review linked separately.",
+          "- **Internal review:** Holding review linked separately.\r\n```",
+        ),
+    }),
+  });
+  assert.equal(result.status, 3, result.stdout + result.stderr);
+  assert.match(result.stdout, /Delivery needs exactly one Head field/);
+  assert.equal(result.state.bodyEdit, undefined);
 });
 
 test("uses a typed pending check to continue after GitHub refuses merge", (t) => {
@@ -546,6 +668,12 @@ const cases = [
             body: "👤 **Owner decision required**",
             createdAt: "2026-12-03T08:30:00Z",
           },
+          {
+            login: "owner",
+            association: "OWNER",
+            body: "A separate note about the test environment.",
+            createdAt: "2026-12-03T08:31:00Z",
+          },
         ],
       },
     },
@@ -559,12 +687,14 @@ const cases = [
       advance: "none",
       setup: {
         closes: [44],
-        bodies: { 44: "## Owner review\n\nOwner review is required." },
+        bodies: {
+          44: "## What to build\n\nThe owner must approve this PR before merge.",
+        },
         issues: { 44: ["state:ready"] },
       },
     },
     3,
-    /approval is required on the exact current head/,
+    /Record the owner-review designation/,
     "owner",
   ],
   [
@@ -694,6 +824,104 @@ for (const [label, options, status, detail, outcome] of cases) {
   });
 }
 
+const prComment = (body, association = "CONTRIBUTOR") => ({
+  login: association === "OWNER" ? "owner" : "agent",
+  createdAt: "2026-12-03T08:31:00Z",
+  association,
+  body,
+});
+const issueUrl = `https://github.com/${repository}/issues/44`;
+
+test("the selected direct contract supersedes an older Agent Brief's designation", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: {
+      closes: [44],
+      bodies: { 44: "## What to build\n\nFix the regression." },
+      issueComments: {
+        44: [
+          prComment(
+            "## Agent Brief\n\nThe owner must approve this PR before merge.",
+          ),
+        ],
+      },
+    },
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+for (const answered of [false, true]) {
+  test(`a linked issue question ${answered ? "with" : "without"} an answer and no factory state label`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      setup: {
+        closes: [44],
+        bodies: { 44: "## What to build\n\nFix the regression." },
+        issueComments: {
+          44: [
+            prComment("👤 **Which version may we use?** · @owner"),
+            prComment(
+              answered
+                ? `Use v2. [Question](${issueUrl}#issuecomment-1)`
+                : "A separate note about the tools.",
+              "OWNER",
+            ),
+          ],
+        },
+      },
+    });
+    assert.equal(
+      result.status,
+      answered ? 0 : 3,
+      result.stdout + result.stderr,
+    );
+    if (!answered)
+      assert.match(result.stdout, /Issue #44 has an owner question/);
+  });
+}
+
+const designatedReview = (head) => ({
+  id: 2,
+  user: { login: "owner" },
+  author_association: "OWNER",
+  state: "APPROVED",
+  commit_id: head,
+  body: "",
+});
+const approvalRecord = (head) =>
+  prComment(
+    `Owner approval source: ${pullUrl}#pullrequestreview-2.\n\nApproved current head: ${head}.`,
+  );
+
+for (const recorded of [false, true]) {
+  test(`an owner approval ${recorded ? "with" : "without"} a matching delivery record`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      setup: ({ reviews, head }) => ({
+        closes: [44],
+        bodies: {
+          44: "## What to build\n\nThe owner must approve this PR before merge.",
+        },
+        comments: [
+          prComment(`Owner review is required by the [contract](${issueUrl}).`),
+          ...(recorded ? [approvalRecord(head)] : []),
+        ],
+        reviews: [...reviews, designatedReview(head)],
+      }),
+    });
+    assert.equal(
+      result.status,
+      recorded ? 0 : 3,
+      result.stdout + result.stderr,
+    );
+    if (!recorded)
+      assert.match(
+        result.stdout,
+        /owner approval is required on the exact current head/,
+      );
+  });
+}
+
 test("an older owner approval does not authorize the replacement head", (t) => {
   const result = fixture(t, {
     setup: ({ reviews, head, body }) => ({
@@ -701,17 +929,13 @@ test("an older owner approval does not authorize the replacement head", (t) => {
         "- **Internal review:**",
         "- **Owner review:** Required.\r\n- **Internal review:**",
       ),
-      reviews: [
-        ...reviews,
-        {
-          id: 2,
-          user: { login: "owner" },
-          author_association: "OWNER",
-          state: "APPROVED",
-          commit_id: head,
-          body: "",
-        },
+      comments: [
+        prComment(
+          `Owner review is required by [the handoff](${pullUrl}#delivery).`,
+        ),
+        approvalRecord(head),
       ],
+      reviews: [...reviews, designatedReview(head)],
     }),
   });
   assert.equal(result.status, 3, result.stdout + result.stderr);

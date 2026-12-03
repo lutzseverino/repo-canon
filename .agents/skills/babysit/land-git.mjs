@@ -9,7 +9,7 @@ const branchUpdate = fileURLToPath(
 );
 const sha = /^[a-f0-9]{40}$/;
 const permission =
-  /\b(?:permission denied|access denied|authentication failed|could not read username|write access .* not granted|not permitted|not authorized|repository not found|refusing to allow .* (?:App|token)|(?:403|401)\b)/i;
+  /\b(?:permission denied|permission to [\w.-]+\/[\w.-]+\.git denied to|access denied|authentication failed|could not read username|write access .* not granted|not permitted|not authorized|repository not found|refusing to allow .* (?:App|token)|(?:403|401)\b)/i;
 
 export function gitDelivery(attempt, root) {
   const git = async (args, cwd = root) => {
