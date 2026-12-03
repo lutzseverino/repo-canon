@@ -69,6 +69,13 @@ function assertCommandUsage(directory, skill) {
 test("a standalone babysit copy starts every command without adoption or npm", (t) => {
   const { directory, skill } = copiedInstallation(t);
   assertCommandUsage(directory, skill);
+  const land = runNode(directory, [join(skill, "land.mjs")]);
+  assert.equal(land.status, 1, land.stderr);
+  assert.match(
+    land.stdout,
+    /^error unknown\/unknown#0 000000000000 Usage: .* https:\/\/github\.com\n$/,
+  );
+  assert.equal(land.stderr, "");
 });
 
 for (const [name, command] of [

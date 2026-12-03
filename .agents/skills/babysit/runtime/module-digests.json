@@ -6,5 +6,6 @@
   "operations/lib/canonical-labels.mjs": "5cbff3cc62b3276823d787d269a4eaf5e9649920f54bb6d73dfffcc713b5147d",
   "operations/lib/rendered-markdown.mjs": "e2293bc0757571ce74767abff2d2274fac67beac199ff32bef0842e58b8ffbd3",
   "scripts/issue-contract-sources.mjs": "75edba9b1ac66854ddd7775694c7f604c71dd90efa7e15838e6cb986015703ae",
-  "scripts/issue-contract-store.mjs": "c10b8f9ca2464b0bb9b7671fb9664a9e2f12499aa1347bd2acff3c3f7601c37c"
+  "scripts/issue-contract-store.mjs": "c10b8f9ca2464b0bb9b7671fb9664a9e2f12499aa1347bd2acff3c3f7601c37c",
+  ".github/scripts/validate-pr-metadata.mjs": "6116ba8d2839315e44937e0ba6b5381602135a670e5cf63e37d40f7ef5fcd3e4"
 }

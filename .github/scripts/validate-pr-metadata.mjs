@@ -393,7 +393,7 @@ function writeSummary(errors, adoptionRecord) {
   appendFileSync(summaryPath, `${lines.join("\n")}\n`, "utf8");
 }
 
-export function validatePullRequestMetadata(pullRequest) {
+export function evaluatePullRequestMetadata(pullRequest) {
   if (!pullRequest || typeof pullRequest.title !== "string") {
     throw new Error("Provide neutral pull request title and body metadata.");
   }
@@ -411,6 +411,11 @@ export function validatePullRequestMetadata(pullRequest) {
   }
 
   validateTitle(pullRequest.title, document.content, sections, errors);
+  return { errors, adoptionRecord };
+}
+
+export function validatePullRequestMetadata(pullRequest) {
+  const { errors, adoptionRecord } = evaluatePullRequestMetadata(pullRequest);
   writeSummary(errors, adoptionRecord);
 
   if (errors.length) {
