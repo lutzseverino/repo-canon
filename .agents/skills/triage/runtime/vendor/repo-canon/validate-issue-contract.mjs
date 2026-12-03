@@ -38,6 +38,7 @@ import {
   sourceContentHistories,
   captureContractIntake,
   contractSourceConfiguration,
+  contractSourceMode,
 } from "../../scripts/issue-contract-store.mjs";
 
 // The on-Actions acting login and the sole fallback for result readers.
@@ -1338,6 +1339,51 @@ function assessStructure(snapshot, seamsRequired = false) {
         ? selectedSource(snapshot)
         : null),
   });
+}
+
+// Read-only consumer of the same selection used for issue evaluation. The
+// caller pins the repository configuration and supplies live issue evidence.
+export async function readSelectedIssueContract(
+  connection,
+  issue,
+  comments,
+  configurationText,
+) {
+  const configuration =
+    configurationText === null
+      ? { mode: "prepared" }
+      : contractSourceMode(JSON.parse(configurationText));
+  if (!configuration)
+    throw new Error("Unrecognized trusted issue-contract mode.");
+  const snapshot = { issue, comments, blockedBy: [], parent: null };
+  if (configuration.mode === "body") {
+    snapshot.contractSources = await loadContractSources(
+      connection,
+      issue.number,
+      configuration,
+    );
+    snapshot.sourceEdits = await sourceEditIdentities(connection, [
+      issue.node_id,
+      ...comments
+        .filter((comment) => agentBriefHeading(comment.body ?? ""))
+        .map((comment) => comment.node_id),
+    ]);
+    const identity = snapshot.sourceEdits[issue.node_id];
+    snapshot.bodyRevision = {
+      id: issue.node_id,
+      editId: identity.id,
+      lastEditedAt: identity.editedAt,
+    };
+    snapshot.selectedSource = selectedSource(snapshot);
+    if (snapshot.selectedSource.error)
+      throw new Error(snapshot.selectedSource.error);
+  }
+  return (
+    assessStructure(snapshot).contract ?? {
+      type: "issue-body",
+      body: issue.body,
+    }
+  );
 }
 
 function readinessTransitionLabel(event) {

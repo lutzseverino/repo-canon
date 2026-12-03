@@ -1,8 +1,19 @@
 #!/usr/bin/env node
 
 import { appendFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { interpretMarkdown } from "../../operations/lib/rendered-markdown.mjs";
 import { marked } from "../../vendor/marked/marked.esm.js";
+
+export const metadataEditAnnotation = "Repo Canon PR metadata body edit";
+
+// The trusted Actions trigger publishes this digest only for a successful
+// body edit validation. The landing command consumes the same evidence.
+export function metadataEditDigest({ number, head, title, body }) {
+  return createHash("sha256")
+    .update(JSON.stringify([number, head, title, body]))
+    .digest("hex");
+}
 
 const allowedTypes = [
   "feat",

@@ -18,15 +18,25 @@ it needs in a temporary worktree. The positive duration covers Git, local
 validation, platform requests, and polling.
 
 Land supports same-repository GitHub Actions PRs with a Delivery
-subsection. It reads current validation and review evidence through
-request, wait, and merge. It leases any proven unchanged
-branch update, posts its carried internal review, and refreshes the Delivery
-subsection. When the body changes, the edited bytes must pass the shared
-PR metadata validator and a new hosted PR metadata run must pass on that head
-before merge. A designated owner can authorize the current
-head with a submitted GitHub approval from an account the repository reports
-as its owner. Take other approval evidence or ambiguous designations back to
-the caller. External review requests stay with the caller.
+subsection that names the repository's required check command. It reads
+current validation and review evidence through request, wait, and merge,
+then leases any proven unchanged branch update, posts its carried internal
+review, and refreshes Delivery. It records `--validate` under Validation for
+each update it validates.
+
+The trusted PR metadata validator on the destination branch must publish a
+successful edit annotation for the body being merged. The annotation covers
+the exact title, body, PR number, and head. A hidden marker in the Required
+checks line gives each edit its own body identity. Land reads the annotation
+through GitHub Checks.
+
+Land reads the selected implementation contract, the Delivery handoff, and
+questions in the PR and related issues. Link an owner answer to its question.
+For designated owner review, the PR designation record links the current
+contract or Delivery source. The approval record links the owner's approval
+and states the full SHA under the installed comment rules' Delivery records.
+The caller handles evidence that Land cannot verify and all external review
+requests.
 
 Stdout contains one line of
 `<outcome> <owner/repo>#<pr> <head12> <detail> <evidence-url>`.

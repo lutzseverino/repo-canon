@@ -189,6 +189,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                 title: state.title ?? "fix: fixture title",
                 isDraft: state.isDraft ?? false,
                 lastEditedAt: edit?.editedAt ?? null,
+                editor: edit ? (state.bodyEditor ?? null) : null,
                 userContentEdits: {
                   totalCount: edit?.count ?? 0,
                   nodes: edit ? [edit] : [],
@@ -405,6 +406,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                 commit: { __typename: "Commit", oid: revision },
                 policy: blob(config.policy),
                 reviewer: blob(config.reviewer),
+                contractSources: blob(config.contractSources),
                 requiredChecks: blob(
                   Object.hasOwn(config, "requiredChecks")
                     ? config.requiredChecks
@@ -685,17 +687,20 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         return json({ id: state.comments.length, body: body.body }, 201);
       }
       values = [
-        (state.comments ?? []).map(
-          ({ login, createdAt, updatedAt, body }, index) => ({
-            id: index + 1,
-            node_id: `COMMENT_${index + 1}`,
-            html_url: `https://github.com/example/repository/pull/12#issuecomment-${index + 1}`,
-            user: { login, type: "User" },
-            created_at: createdAt,
-            updated_at: updatedAt ?? createdAt,
-            body,
-          }),
-        ),
+        (
+          state.issueComments?.[/\/issues\/(\d+)/.exec(path)[1]] ??
+          state.comments ??
+          []
+        ).map(({ login, createdAt, updatedAt, body, association }, index) => ({
+          id: index + 1,
+          node_id: `COMMENT_${index + 1}`,
+          html_url: `https://github.com/example/repository/pull/12#issuecomment-${index + 1}`,
+          user: { login, type: "User" },
+          created_at: createdAt,
+          updated_at: updatedAt ?? createdAt,
+          author_association: association,
+          body,
+        })),
       ];
     }
     if (values) {
