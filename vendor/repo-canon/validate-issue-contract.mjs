@@ -1355,7 +1355,13 @@ export async function readSelectedIssueContract(
       : contractSourceMode(JSON.parse(configurationText));
   if (!configuration)
     throw new Error("Unrecognized trusted issue-contract mode.");
-  const snapshot = { issue, comments, blockedBy: [], parent: null };
+  const snapshot = {
+    repository: connection.repository.path,
+    issue,
+    comments,
+    blockedBy: [],
+    parent: null,
+  };
   if (configuration.mode === "body") {
     snapshot.contractSources = await loadContractSources(
       connection,

@@ -76,6 +76,7 @@ const originalBody = [
  * setup?: Record<string, any> | ((state: any) => Record<string, any>),
  * installed?: boolean,
  * validate?: string | ((paths: Record<string, string>) => string),
+ * retry?: Record<string, any>,
  * maxDuration?: number
  * }} FixtureOptions
  */
@@ -87,6 +88,7 @@ function fixture(
     setup = {},
     installed = false,
     validate,
+    retry,
     maxDuration = 22,
   } = {},
 ) {
@@ -261,7 +263,7 @@ process.exitCode = await main(argv, {
     }
     if (path.endsWith("/actions/runs") && state.bodyEdit && !state.freezeMetadata) {
       state.metadataReads = (state.metadataReads ?? 0) + 1;
-      const competing = state.metadataUnrelated && !state.competingProofRead;
+      const competing = state.metadataUnrelated;
       const job = competing ? 23 : 24;
       const id = (competing ? 123 : 223) + state.bodyEdit.count;
       const run = {
@@ -294,7 +296,6 @@ process.exitCode = await main(argv, {
     if (path.endsWith("/annotations")) {
       state.annotationReads = [...(state.annotationReads ?? []), path];
       if (path.endsWith("/23/annotations")) {
-        state.competingProofRead = true;
         save();
         return Response.json([]);
       }
@@ -305,8 +306,13 @@ process.exitCode = await main(argv, {
       return Response.json([{
         title: "Repo Canon PR metadata body edit",
         annotation_level: "notice",
-        message: digest,
+        message: state.wrongMetadataDigest ? "0".repeat(64) : digest,
       }]);
+    }
+    if (query && query.includes("BabysitDeliveryRevision") && state.changeDestinationOnFinalRevision && state.annotationReads?.length) {
+      state.revisionsAfterProof = (state.revisionsAfterProof ?? 0) + 1;
+      if (state.revisionsAfterProof === 1) state.defaultBranch = "advanced";
+      save();
     }
     if (query && query.includes("BabysitChecks") && state.pendingAfterRefusal) {
       state.pendingReads = (state.pendingReads ?? 0) + 1;
@@ -331,10 +337,8 @@ process.exitCode = await main(argv, {
 });`;
   const switchOn = (name) =>
     typeof setup !== "function" && setup[name] ? "1" : "";
-  const result = spawnSync(
-    process.execPath,
-    ["--input-type=module", "-e", harness],
-    {
+  const land = () =>
+    spawnSync(process.execPath, ["--input-type=module", "-e", harness], {
       cwd: work,
       encoding: "utf8",
       timeout: (maxDuration + 8) * 1000,
@@ -352,8 +356,14 @@ process.exitCode = await main(argv, {
         LAND_GIT_TRACE: trace,
         LAND_VALIDATION: validation,
       },
-    },
-  );
+    });
+  const first = land();
+  assert.ifError(first.error);
+  if (retry) {
+    const state = JSON.parse(readFileSync(statePath, "utf8"));
+    writeFileSync(statePath, JSON.stringify({ ...state, ...retry }));
+  }
+  const result = retry ? land() : first;
   assert.ifError(result.error);
   assert.equal(gitAt(work, "rev-parse", "HEAD"), head);
   assert.equal(gitAt(work, "status", "--porcelain"), dirty);
@@ -373,6 +383,7 @@ process.exitCode = await main(argv, {
   assert.equal(result.stdout.trimEnd().split("\n").length, 1, result.stderr);
   return {
     ...result,
+    first,
     head,
     tip,
     replacement: gitAt(
@@ -435,20 +446,85 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
   assert.ok(state.metadataReads >= 2);
 });
 
-test("a same-second non-edit pass cannot authorize the edited body", (t) => {
+test("a settled same-second non-edit pass ends delivery without body proof", (t) => {
   const result = fixture(t, {
     advance: "none",
     setup: { metadataUnrelated: true },
   });
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.deepEqual(result.state.annotationReads.slice(0, 2), [
+  assert.equal(result.status, 3, result.stdout + result.stderr);
+  assert.match(
+    result.stdout,
+    /settled without proof of the current Delivery body/,
+  );
+  assert.deepEqual(result.state.annotationReads, [
     "/repos/example/repository/check-runs/23/annotations",
-    "/repos/example/repository/check-runs/24/annotations",
   ]);
-  assert.equal(result.state.merge.body, result.state.body);
+  assert.equal(result.state.merge, undefined);
   assert.match(result.state.body, / · github · `pnpm validate` · declaration /);
   assert.doesNotMatch(result.state.body, /LAND_VALIDATION/);
 });
+
+test("a completed check with the wrong body digest ends delivery", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: { wrongMetadataDigest: true },
+  });
+  assert.equal(result.status, 3, result.stdout);
+  assert.match(
+    result.stdout,
+    /settled without proof of the current Delivery body/,
+  );
+  assert.equal(result.state.annotationReads.length, 1);
+  assert.equal(result.state.merge, undefined);
+});
+
+test("landing stops when reading push activity is forbidden", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: { failActivity: true, activityStatus: 403 },
+  });
+  assert.equal(result.status, 3, result.stdout);
+  assert.match(result.stdout, /Credential refused/);
+  assert.equal(
+    result.state.requests.at(-1),
+    `GET /repos/${repository}/activity`,
+  );
+  assert.equal(result.state.merge, undefined);
+});
+
+test("the final edit check precedes the private-plan destination check", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: {
+      private: true,
+      planRulesets: true,
+      planProtection: true,
+      changeDestinationOnFinalRevision: true,
+    },
+  });
+  assert.equal(result.status, 3, result.stdout);
+  assert.match(result.stdout, /PR destination changed/);
+  assert.equal(result.state.revisionsAfterProof, 1);
+  assert.equal(result.state.merge, undefined);
+});
+
+for (const proofArrives of [false, true]) {
+  test(`retry after a confirmed Delivery edit ${proofArrives ? "uses the matching proof" : "cannot reuse the pre-edit pass"}`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      setup: { freezeMetadata: true },
+      retry: { freezeMetadata: !proofArrives, metadataReads: 1 },
+      maxDuration: 4,
+    });
+    assert.equal(result.first.status, 6, result.first.stdout);
+    assert.equal(result.status, proofArrives ? 0 : 6, result.stdout);
+    assert.equal(result.state.bodyEdit.count, 1);
+    if (proofArrives) {
+      assert.equal(result.state.merge.body, result.state.body);
+      assert.ok(result.state.annotationReads.length);
+    } else assert.equal(result.state.merge, undefined);
+  });
+}
 
 test("the trusted metadata entry point attests only an edited body it validated", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "babysit-metadata-event-"));
@@ -850,8 +926,9 @@ test("the selected direct contract supersedes an older Agent Brief's designation
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
-for (const answered of [false, true]) {
-  test(`a linked issue question ${answered ? "with" : "without"} an answer and no factory state label`, (t) => {
+for (const response of ["separate note", "link only", "answer"]) {
+  test(`a linked issue question with an owner response of ${response} and no factory state label`, (t) => {
+    const answered = response === "answer";
     const result = fixture(t, {
       advance: "none",
       setup: {
@@ -863,7 +940,9 @@ for (const answered of [false, true]) {
             prComment(
               answered
                 ? `Use v2. [Question](${issueUrl}#issuecomment-1)`
-                : "A separate note about the tools.",
+                : response === "link only"
+                  ? `[Use v2.](${issueUrl}#issuecomment-1)`
+                  : "A separate note about the tools.",
               "OWNER",
             ),
           ],
@@ -880,13 +959,97 @@ for (const answered of [false, true]) {
   });
 }
 
+test("a settled grill's factory action and general gate criterion do not designate owner review", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: {
+      closes: [44],
+      issues: { 44: ["state:ready"] },
+      bodies: {
+        44: "## What to build\n\nDeliver the change.\n\n## Acceptance criteria\n\n- [ ] Designated owner review and renewed approval after every head change remain current-head requirements.",
+      },
+      issueComments: {
+        44: [
+          prComment("👤 **Which version may we use?** · @owner"),
+          prComment(
+            '👤 **@owner, which version may we use?** The factory waits in `state:grill` for an answer.\n<!-- scriptorium:action {"run":42,"occasion":"stop:factory-run"} -->',
+          ),
+          prComment(
+            `✅ **Grill settled: use v2**\n\nAnswering the [version question](${issueUrl}#issuecomment-1).`,
+            "OWNER",
+          ),
+        ],
+      },
+    },
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+for (const link of ["markdown", "shorthand", "closing reference"]) {
+  test(`a cross-repository ${link} reads the linked issue with the same number`, (t) => {
+    const linked = "elsewhere/contracts";
+    const url = `https://github.com/${linked}/issues/44`;
+    const result = fixture(t, {
+      advance: "none",
+      setup: ({ body }) => ({
+        body:
+          link === "closing reference"
+            ? body
+            : body.replace(
+                "Direct change: Mechanical delivery fixture.",
+                link === "shorthand"
+                  ? `Part of ${linked}#44`
+                  : `Part of [#44](${url})`,
+              ),
+        closes: link === "closing reference" ? [44] : [],
+        closingRepositories: { 44: linked },
+        linkedIssues: {
+          [`/repos/${linked}/issues/44`]: {
+            comments: [prComment("👤 **Which version may we use?** · @owner")],
+          },
+        },
+      }),
+    });
+    assert.equal(result.status, 3, result.stdout);
+    assert.ok(result.stdout.includes(`${url}#issuecomment-1`), result.stdout);
+    assert.ok(
+      !result.state.requests.some((request) =>
+        request.includes(`/repos/${repository}/issues/44`),
+      ),
+    );
+    assert.equal(result.state.merge, undefined);
+  });
+}
+
+test("landing reads the selected external contract for a designation", (t) => {
+  const linked = "elsewhere/contracts";
+  const result = fixture(t, {
+    advance: "none",
+    setup: ({ body }) => ({
+      body: body.replace(
+        "Direct change: Mechanical delivery fixture.",
+        `Part of ${linked}#44`,
+      ),
+      linkedRepositories: { [linked]: linked },
+      linkedIssues: {
+        [`/repos/${linked}/issues/44`]: {
+          body: "## What to build\n\nThe owner must approve this PR before merge.",
+        },
+      },
+    }),
+  });
+  assert.equal(result.status, 3, result.stdout);
+  assert.match(result.stdout, /Record the owner-review designation/);
+  assert.equal(result.state.merge, undefined);
+});
+
 const designatedReview = (head) => ({
   id: 2,
   user: { login: "owner" },
   author_association: "OWNER",
   state: "APPROVED",
   commit_id: head,
-  body: "",
+  body: "Approved for merge.",
 });
 const approvalRecord = (head) =>
   prComment(

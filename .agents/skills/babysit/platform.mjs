@@ -562,14 +562,25 @@ export async function readyForReviewTime(connection, number) {
 // Whether GitHub recorded the push of the pull request's head, with its time
 // for the reviewer: the recorded time, else the committer date, never before
 // opening.
-export const pushTime = async (pull, connection) => {
+export const pushTime = async (
+  pull,
+  connection,
+  { stopOnRefusal = false } = {},
+) => {
   const head = pull.headCommit;
   const path = `/repos/${connection.repository.path}`;
   const activity = pushActivity(
     await pages(
       connection,
       `${path}/activity?ref=${encodeURIComponent(`refs/heads/${pull.headBranch}`)}&per_page=100`,
-    ).catch(() => []),
+    ).catch((error) => {
+      if (
+        stopOnRefusal &&
+        ["forbidden", "unauthenticated"].includes(error.reason)
+      )
+        throw error;
+      return [];
+    }),
   );
   const recorded = activity.find((entry) => entry.after === head);
   const pushedAt =

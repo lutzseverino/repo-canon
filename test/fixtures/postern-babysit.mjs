@@ -231,7 +231,10 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                     number,
                     body: state.bodies?.[number] ?? "",
                     repository: {
-                      nameWithOwner: state.repository ?? "example/repository",
+                      nameWithOwner:
+                        state.closingRepositories?.[number] ??
+                        state.repository ??
+                        "example/repository",
                     },
                   })),
                 ),
@@ -293,6 +296,12 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                   closingIssuesReferences: connection(
                     (state.closes ?? []).map((number) => ({
                       number,
+                      repository: {
+                        nameWithOwner:
+                          state.closingRepositories?.[number] ??
+                          state.repository ??
+                          "example/repository",
+                      },
                       labels: labels(state.issues?.[number] ?? []),
                     })),
                   ),
@@ -351,6 +360,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         );
       }
       if (body.query.includes("PinnedFilesRevision")) {
+        const requestedRepository = `${body.variables.owner}/${body.variables.name}`;
         if (state.traceReviewConfiguration) {
           state.configurationReads = [
             ...(state.configurationReads ?? []),
@@ -364,7 +374,10 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
           state.reviewRevisionResponse ?? {
             data: {
               repository: {
-                nameWithOwner: state.repository ?? "example/repository",
+                nameWithOwner:
+                  state.linkedRepositories?.[requestedRepository] ??
+                  state.repository ??
+                  "example/repository",
                 defaultBranchRef: {
                   name: state.defaultBranch ?? "main",
                   target: {
@@ -511,11 +524,15 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
       return json({ data: { repository: { pullRequest: pull } } });
     }
     const issueNumber = /\/issues\/(\d+)$/.exec(path)?.[1];
-    if (issueNumber)
+    if (issueNumber) {
+      const contract = state.linkedIssues?.[path];
       return json({
-        body: state.bodies?.[issueNumber] ?? "",
-        labels: (state.issues?.[issueNumber] ?? []).map((name) => ({ name })),
+        body: contract?.body ?? state.bodies?.[issueNumber] ?? "",
+        labels: (contract?.labels ?? state.issues?.[issueNumber] ?? []).map(
+          (name) => ({ name }),
+        ),
       });
+    }
     if (/\/pulls\/\d+$/.test(path) && options.method === "PATCH") {
       if (state.editStatus)
         return json({ message: "Body edit refused" }, state.editStatus);
@@ -607,7 +624,10 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         save();
       }
       if (state.failActivity || read < state.failActivityReads)
-        return json({ message: "Server Error" }, 502);
+        return json(
+          { message: "Activity read failed" },
+          state.activityStatus ?? 502,
+        );
       return json(
         state.pushedAt && read >= (state.recordAfter ?? 0)
           ? [{ after: state.head, timestamp: state.pushedAt }]
@@ -688,6 +708,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
       }
       values = [
         (
+          state.linkedIssues?.[path.replace(/\/comments$/, "")]?.comments ??
           state.issueComments?.[/\/issues\/(\d+)/.exec(path)[1]] ??
           state.comments ??
           []

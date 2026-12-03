@@ -1,6 +1,7 @@
 import { gitDelivery } from "./land-git.mjs";
 import {
   carryReview,
+  currentDeliveryEdit,
   deliveryBody,
   metadataEvidence,
   prRevision,
@@ -109,10 +110,13 @@ export async function executeLanding(input, progress, attempt, fetch) {
       "owner",
       "GitHub CLI supplied no credential. Ask the owner how to proceed.",
     );
-  const connection = connect(`https://github.com/${repository}`, {
+  const connectionOptions = {
     credential,
     fetch: attempt.fetch(fetch),
-  });
+  };
+  const connectRepository = (path) =>
+    connect(`https://github.com/${path}`, connectionOptions);
+  const connection = connectRepository(repository);
 
   // Refreshes never check out the PR branch in the caller's worktree.
   let destination = await git.refresh();
@@ -132,6 +136,16 @@ export async function executeLanding(input, progress, attempt, fetch) {
   let expectedTitle;
   let branch;
   const pushTimes = new Map();
+  const checkReview = (
+    pull,
+    carried,
+    configuration,
+    { requireApproval = true } = {},
+  ) =>
+    reviewEvidence(connection, pull, original, carried, configuration, {
+      connectRepository,
+      requireApproval,
+    });
 
   const live = async () => {
     const pull = await connection.pullRequests.pullRequest(number);
@@ -192,13 +206,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
   );
   integrated.base = original.base;
 
-  const review = await reviewEvidence(
-    connection,
-    pull,
-    original,
-    carried,
-    firstConfiguration,
-  );
+  const review = await checkReview(pull, carried, firstConfiguration);
   original.source = review.source;
   attempt.completed("holding review verified");
 
@@ -291,7 +299,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         updates.length ? original.head : undefined,
       );
       enforceWait(prior);
-      await reviewEvidence(connection, pull, original, carried, configuration);
+      await checkReview(pull, carried, configuration);
       const previous = integrated;
       integrated = await git.update({
         original,
@@ -302,13 +310,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         validate,
         beforePush: async () => {
           const current = await live();
-          await reviewEvidence(
-            connection,
-            current,
-            original,
-            carried,
-            configuration,
-          );
+          await checkReview(current, carried, configuration);
           const policy = await mergePull(number, integrated.head, connection, {
             preflight: true,
           });
@@ -321,21 +323,14 @@ export async function executeLanding(input, progress, attempt, fetch) {
       updates.push(integrated.head);
       metadata = undefined;
       pull = await live();
-      await reviewEvidence(
-        connection,
-        pull,
-        original,
-        undefined,
-        configuration,
-        {
-          requireApproval: false,
-        },
-      );
+      await checkReview(pull, undefined, configuration, {
+        requireApproval: false,
+      });
       carried = await attempt.write("carried review", () =>
         carryReview(connection, pull, original, integrated, previous),
       );
       attempt.completed("carried review posted");
-      await reviewEvidence(connection, pull, original, carried, configuration);
+      await checkReview(pull, carried, configuration);
     } else if (preflight.kind === "stale") {
       // The API observed a newer base after the local destination read.
       await refreshAdvanced();
@@ -386,22 +381,23 @@ export async function executeLanding(input, progress, attempt, fetch) {
       }
 
       if (!metadata) {
-        const body = deliveryBody(
-          pull,
-          configuration,
-          evidence.validation,
-          validate,
-          updates.slice(written),
-        );
+        const remainingUpdates = updates.slice(written);
+        const managedEdit = currentDeliveryEdit(pull, configuration.revision);
+        // A resumed edit still needs proof for the existing body. Rewriting
+        // its metadata job link would itself create another edit to validate.
+        const body =
+          managedEdit && !remainingUpdates.length
+            ? pull.body
+            : deliveryBody(
+                pull,
+                configuration,
+                evidence.validation,
+                validate,
+                remainingUpdates,
+              );
         if (body !== pull.body) {
           const priorEdit = await prRevision(connection, pull);
-          await reviewEvidence(
-            connection,
-            pull,
-            original,
-            carried,
-            configuration,
-          );
+          await checkReview(pull, carried, configuration);
           const beforeEdit = await live();
           if (
             (await pullDestination(connection, beforeEdit)).base !==
@@ -452,8 +448,9 @@ export async function executeLanding(input, progress, attempt, fetch) {
         metadata = {
           edit: await prRevision(connection, pull),
           runs: new Set(),
-          required: false,
+          required: Boolean(managedEdit),
         };
+        if (managedEdit) validateDeliveryBody(pull);
       }
 
       const verifyEdit = async (livePull) => {
@@ -465,18 +462,24 @@ export async function executeLanding(input, progress, attempt, fetch) {
           );
       };
       await verifyEdit(pull);
-      if (
-        metadata.required &&
-        !(await metadataEvidence(
+      if (metadata.required) {
+        const proof = await metadataEvidence(
           connection,
           evidence.validation,
           metadata.runs,
           metadata.edit,
           pull,
-        ))
-      ) {
-        await attempt.pause();
-        continue;
+        );
+        if (proof.state === "pending") {
+          await attempt.pause();
+          continue;
+        }
+        if (proof.state === "unavailable")
+          stop(
+            "owner",
+            "PR metadata settled without proof of the current Delivery body. Verify the trusted edit validation before retrying.",
+            proof.link,
+          );
       }
       attempt.completed("PR metadata validated");
 
@@ -486,13 +489,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         expectedRevision: configuration.revision,
         classifyRefusal: true,
         verify: (currentPull) =>
-          reviewEvidence(
-            connection,
-            currentPull,
-            original,
-            carried,
-            configuration,
-          ),
+          checkReview(currentPull, carried, configuration),
         verifyFinal: verifyEdit,
         write: (operation) => attempt.write("squash merge", operation),
       });
