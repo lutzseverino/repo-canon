@@ -394,7 +394,6 @@ export async function executeLanding(input, progress, attempt, fetch) {
           updates.slice(written),
         );
         if (body !== pull.body) {
-          validateDeliveryBody({ ...pull, body });
           const priorEdit = await prRevision(connection, pull);
           await reviewEvidence(
             connection,
@@ -447,6 +446,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
           };
           written = updates.length;
           attempt.completed("Delivery body edit");
+          validateDeliveryBody(pull);
           continue;
         }
         metadata = {
