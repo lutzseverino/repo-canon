@@ -4,6 +4,50 @@ Read the relevant table when request, wait or merge exits.
 All commands run from the repository root.
 For a startup failure, follow the stop in [SKILL.md](SKILL.md).
 
+## Land
+
+```sh
+node <this skill's directory>/land.mjs <number> <reviewed SHA> <holding-review URL> \
+  --validate '<required local command>' --max-duration <seconds>
+```
+
+From a clone whose `origin` is the destination repository, supply the full
+reviewed head SHA and the holding review's GitHub permalink. The caller
+retains merge authority. Supply the trusted validation command and any setup
+it needs in a temporary worktree. The positive duration covers Git, local
+validation, platform requests, and polling.
+
+Land supports same-repository GitHub Actions PRs with a Delivery record. It
+keeps the required check command and records `--validate` under Validation for
+each proven unchanged update. Body edits need a passing annotation from the
+destination's trusted PR metadata validator.
+
+Link owner answers to their questions. Designated review needs a record linking
+the designation source and a record linking the owner's approval and naming
+the full SHA. The caller handles unresolved decisions and external review
+requests.
+
+Stdout contains one line of
+`<outcome> <owner/repo>#<pr> <head12> <detail> <evidence-url>`.
+For usage errors without a usable PR URL or SHA, the corresponding fields
+are `unknown/unknown#0` and `000000000000`.
+
+| Exit | Outcome         | Next action                                                                     |
+| ---- | --------------- | ------------------------------------------------------------------------------- |
+| `0`  | `merged`        | Use the confirmed squash commit as delivery evidence.                           |
+| `1`  | `error`         | Correct the invocation, unsupported location, or platform error.                |
+| `2`  | `review-needed` | Establish current review or settle the findings or threads.                     |
+| `3`  | `owner`         | Hand off the named decision, conflict, access refusal, or correction.           |
+| `4`  | `held`          | Leave the live gate or hold in place and resume after it clears.                |
+| `5`  | `failed`        | Fix the failing local validation or checks before delivery.                     |
+| `6`  | `timeout`       | Check the last completed step and verify any uncertain write before continuing. |
+
+Continue a stopped run under the target's rules. A replacement head uses its
+own holding review link. Unchanged patch proof carries completed review only,
+with at most three updates in one attempt. Rebase conflicts, ambiguous merge
+history, and concurrent destination changes during publication need a caller
+decision.
+
 ## Request
 
 `node <this skill's directory>/request.mjs <number>`; for a verified unchanged

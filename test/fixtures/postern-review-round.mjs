@@ -89,6 +89,7 @@ export function roundConnection(state, connectTo = connect) {
                 closingIssuesReferences: {
                   nodes: (pull.closes ?? []).map((number) => ({
                     number,
+                    repository: { nameWithOwner: "example/repository" },
                     labels: {
                       nodes: (state.issues?.[number] ?? []).map((name) => ({
                         name,
