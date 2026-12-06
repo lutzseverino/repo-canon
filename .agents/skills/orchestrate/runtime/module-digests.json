@@ -7,7 +7,8 @@
   "operations/lib/rendered-markdown.mjs": "e2293bc0757571ce74767abff2d2274fac67beac199ff32bef0842e58b8ffbd3",
   "scripts/issue-contract-sources.mjs": "75edba9b1ac66854ddd7775694c7f604c71dd90efa7e15838e6cb986015703ae",
   "scripts/issue-contract-store.mjs": "c10b8f9ca2464b0bb9b7671fb9664a9e2f12499aa1347bd2acff3c3f7601c37c",
-  ".agents/skills/babysit/runtime/module-digests.json": "ba5cbbf8c3e395fe4b3a6756e4fe83abba6338af16b7931d0c56d400aef367f4",
-  ".agents/skills/babysit/platform.mjs": "d73a22496182f45feb8e72b86fd5ace32bdb3c124ad78e3403358926b202481f",
+  ".github/scripts/validate-pr-metadata.mjs": "4a8da846f6d6bbcfc4990e618ae1f3e628998b967f1fc4b3737fc84a95b3e3e8",
+  ".agents/skills/babysit/runtime/module-digests.json": "bba35a4fd034a6a3ee5d8e283b16310f693c83ef06b080f4c939b7c3f019e1bf",
+  ".agents/skills/babysit/platform.mjs": "9d6884b664ee06e740e3a65d88fb66ff1184401cb2c3bf2293136c94c3e5b83c",
   ".agents/skills/babysit/runtime-module.mjs": "0592ebc0a71ec14e31e94a8d77ac9a19725ba37ae6ca967a8a7d593c32304b81"
 }

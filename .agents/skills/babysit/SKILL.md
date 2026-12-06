@@ -28,6 +28,13 @@ There is no alternate merge path.
 
 ## Deliver
 
+For a ready PR with a holding review of its live head, use
+[land](COMMANDS.md#land) to complete mechanical delivery in one invocation.
+Supply the trusted local validation command, a duration, and explicit
+`--owner-approval none|<review link>` after the caller preflight in the command
+guide. The caller retains merge ownership and resolves approvals, conflicts,
+and findings.
+
 1. From the repository root, run
    `node <this skill's directory>/request.mjs <number>` before the first wait
    and each later or resumed head. Add `--fixes-review` when the head fixes a
@@ -80,6 +87,11 @@ Paths are relative to the repository root.
 - `.github/pull-request-reviewer.json` and `.github/factory-review-policy.json`:
   optional trusted declarations. When absent, no reviewer or no policy exemption,
   respectively.
+- `.github/scripts/validate-pr-metadata.mjs`: validate the exact edited body;
+  the standalone runtime supplies Canon's validator when the adopted copy
+  is absent or mismatched.
+- `operations/lib/rendered-markdown.mjs`: read Delivery and owner evidence.
+  When absent, the standalone runtime supplies the same parser.
 - `.github/workflows/pr-metadata.yml`: read at `github` for the proven
   private-plan path; missing there requires the owner. Other locations omit it.
 - `.scriptorium/config.json`: hold labels; an absent file or key adds no hold.

@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { connect } from "../../vendor/postern/postern.mjs";
 
+const fixtureCreatedAt = "2026-12-03T09:00:00Z";
+
 // The actual published adapter runs against an injected fetch transport. Each
 // request reads current fixture state, including a head changed during merge.
 export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
@@ -37,10 +39,16 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
       nodes,
       pageInfo: { hasNextPage: false, endCursor: null },
     });
+    if (path === "/user")
+      return json({ type: "User", login: state.viewerLogin ?? "merge-agent" });
     if (/\/repos\/[^/]+\/[^/]+$/.test(path))
       return json({
         default_branch: state.defaultBranch ?? "main",
         private: state.private ?? false,
+        owner: {
+          type: state.repositoryOwnerType ?? "User",
+          login: state.repositoryOwnerLogin ?? path.split("/")[2],
+        },
       });
     const planMessage = "Upgrade to GitHub Pro or make this repository public";
     if (path.endsWith("/rulesets")) {
@@ -178,7 +186,36 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
       );
     }
     if (path === "/graphql") {
+      if (body.query.includes("BabysitDeliveryRevision")) {
+        const edit = state.bodyEdit;
+        return json({
+          data: {
+            repository: {
+              pullRequest: {
+                headRefOid: state.head,
+                body: state.body,
+                title: state.title ?? "fix: fixture title",
+                isDraft: state.isDraft ?? false,
+                createdAt: state.createdAt ?? fixtureCreatedAt,
+                lastEditedAt: edit?.editedAt ?? null,
+                editor: edit ? (state.bodyEditor ?? null) : null,
+                userContentEdits: {
+                  totalCount: edit?.count ?? 0,
+                  nodes:
+                    edit && state.editInterruption === "unverifiable"
+                      ? []
+                      : edit
+                        ? [edit, ...(state.priorBodyEdits ?? []).slice(0, 1)]
+                        : [],
+                },
+              },
+            },
+          },
+        });
+      }
       if (body.query.includes("BabysitPullDestination")) {
+        if (state.pullDestinationErrors)
+          return json({ errors: state.pullDestinationErrors });
         if (state.failPullDestination)
           return json(
             { message: "destination read refused" },
@@ -210,7 +247,10 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                     number,
                     body: state.bodies?.[number] ?? "",
                     repository: {
-                      nameWithOwner: state.repository ?? "example/repository",
+                      nameWithOwner:
+                        state.closingRepositories?.[number] ??
+                        state.repository ??
+                        "example/repository",
                     },
                   })),
                 ),
@@ -272,6 +312,12 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                   closingIssuesReferences: connection(
                     (state.closes ?? []).map((number) => ({
                       number,
+                      repository: {
+                        nameWithOwner:
+                          state.closingRepositories?.[number] ??
+                          state.repository ??
+                          "example/repository",
+                      },
                       labels: labels(state.issues?.[number] ?? []),
                     })),
                   ),
@@ -330,6 +376,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         );
       }
       if (body.query.includes("PinnedFilesRevision")) {
+        const requestedRepository = `${body.variables.owner}/${body.variables.name}`;
         if (state.traceReviewConfiguration) {
           state.configurationReads = [
             ...(state.configurationReads ?? []),
@@ -343,7 +390,10 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
           state.reviewRevisionResponse ?? {
             data: {
               repository: {
-                nameWithOwner: state.repository ?? "example/repository",
+                nameWithOwner:
+                  state.linkedRepositories?.[requestedRepository] ??
+                  state.repository ??
+                  "example/repository",
                 defaultBranchRef: {
                   name: state.defaultBranch ?? "main",
                   target: {
@@ -385,6 +435,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                 commit: { __typename: "Commit", oid: revision },
                 policy: blob(config.policy),
                 reviewer: blob(config.reviewer),
+                contractSources: blob(config.contractSources),
                 requiredChecks: blob(
                   Object.hasOwn(config, "requiredChecks")
                     ? config.requiredChecks
@@ -407,7 +458,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
             },
           },
         });
-      if (body.query.includes("BabysitReviewThreads")) {
+      if (/(?:Babysit|Postern)ReviewThreads/.test(body.query)) {
         if (state.failThreads)
           return json({ message: "thread read refused" }, state.failThreads);
         if (state.afterThreads) {
@@ -488,6 +539,39 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
       };
       return json({ data: { repository: { pullRequest: pull } } });
     }
+    const issueNumber = /\/issues\/(\d+)$/.exec(path)?.[1];
+    if (issueNumber) {
+      const contract = state.linkedIssues?.[path];
+      return json({
+        body: contract?.body ?? state.bodies?.[issueNumber] ?? "",
+        labels: (contract?.labels ?? state.issues?.[issueNumber] ?? []).map(
+          (name) => ({ name }),
+        ),
+      });
+    }
+    if (/\/pulls\/\d+$/.test(path) && options.method === "PATCH") {
+      if (state.editStatus)
+        return json({ message: "Body edit refused" }, state.editStatus);
+      state.body = body.body;
+      // GitHub records the unedited original body as its own revision, dated
+      // at creation, when the body is first edited.
+      const prior = state.bodyEdit ?? {
+        id: "ORIGINAL_BODY",
+        count: 1,
+        deletedAt: null,
+        editedAt: state.createdAt ?? fixtureCreatedAt,
+      };
+      const count = prior.count + 1;
+      state.priorBodyEdits = [prior, ...(state.priorBodyEdits ?? [])];
+      state.bodyEdit = {
+        id: `EDIT_${count}`,
+        count,
+        deletedAt: null,
+        editedAt: new Date(Date.UTC(2026, 11, 3, 10, count)).toISOString(),
+      };
+      save();
+      return json({ body: state.body, head: { sha: state.head } });
+    }
     if (/\/pulls\/\d+$/.test(path))
       return json(
         state.pullDetails ?? {
@@ -565,7 +649,10 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         save();
       }
       if (state.failActivity || read < state.failActivityReads)
-        return json({ message: "Server Error" }, 502);
+        return json(
+          { message: "Activity read failed" },
+          state.activityStatus ?? 502,
+        );
       return json(
         state.pushedAt && read >= (state.recordAfter ?? 0)
           ? [{ after: state.head, timestamp: state.pushedAt }]
@@ -604,6 +691,19 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         return json({ message: "timeline read failed" }, state.failTimeline);
       values = state.timelinePages ?? [state.timeline ?? []];
     } else if (path.endsWith("/reviews")) {
+      if (options.method === "POST") {
+        const created = {
+          id: 100 + (state.reviews?.length ?? 0),
+          user: { login: "agent" },
+          state: "COMMENTED",
+          commit_id: body.commit_id,
+          submitted_at: "2026-12-03T10:01:00Z",
+          body: body.body,
+        };
+        state.reviews = [...(state.reviews ?? []), created];
+        save();
+        return json(created, 200);
+      }
       if (state.rejectReviewReads)
         return json({ message: "unexpected review read" }, 500);
       values = state.reviewPages ?? [state.reviews ?? []];
@@ -632,17 +732,21 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         return json({ id: state.comments.length, body: body.body }, 201);
       }
       values = [
-        (state.comments ?? []).map(
-          ({ login, createdAt, updatedAt, body }, index) => ({
-            id: index + 1,
-            node_id: `COMMENT_${index + 1}`,
-            html_url: `https://github.com/example/repository/pull/12#issuecomment-${index + 1}`,
-            user: { login, type: "User" },
-            created_at: createdAt,
-            updated_at: updatedAt ?? createdAt,
-            body,
-          }),
-        ),
+        (
+          state.linkedIssues?.[path.replace(/\/comments$/, "")]?.comments ??
+          state.issueComments?.[/\/issues\/(\d+)/.exec(path)[1]] ??
+          state.comments ??
+          []
+        ).map(({ login, createdAt, updatedAt, body, association }, index) => ({
+          id: index + 1,
+          node_id: `COMMENT_${index + 1}`,
+          html_url: `https://github.com/example/repository/pull/12#issuecomment-${index + 1}`,
+          user: { login, type: "User" },
+          created_at: createdAt,
+          updated_at: updatedAt ?? createdAt,
+          author_association: association,
+          body,
+        })),
       ];
     }
     if (values) {

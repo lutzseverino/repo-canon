@@ -184,6 +184,10 @@ test("the pull request metadata workflow runs on every configured pull request u
     ["opened", "edited", "synchronize", "reopened", "ready_for_review"],
   );
   assert.match(text, /pull_request_target:/);
+  assert.match(
+    text,
+    /^run-name:.*github\.event\.action == 'edited'.*github\.event\.changes\.body.*format\('Repo Canon PR body edit \{0\}', github\.event\.pull_request\.updated_at\)/m,
+  );
   assert.match(text, /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
   assert.match(text, /persist-credentials: false/);
   assert.doesNotMatch(text, /pull_request\.head\.(?:sha|ref)/);

@@ -31,11 +31,12 @@ export const runtimeFiles = [
   "scripts/issue-contract-sources.mjs",
   "scripts/issue-contract-store.mjs",
 ];
+const metadataValidator = ".github/scripts/validate-pr-metadata.mjs";
 const babysit = ".agents/skills/babysit";
 const resolver = `${babysit}/runtime-module.mjs`;
 const platform = `${babysit}/platform.mjs`;
 export const skillRuntimeFiles = {
-  babysit: runtimeFiles,
+  babysit: [...runtimeFiles, metadataValidator],
   triage: [
     ...runtimeFiles,
     "operations/lib/factory-labels.mjs",
@@ -57,7 +58,7 @@ export const skillRuntimeFiles = {
 };
 export const runtimeDirectory = ".agents/skills/babysit/runtime";
 export const moduleDigestsFile = "module-digests.json";
-export const runtimeModules = runtimeFiles.filter((path) =>
+export const runtimeModules = skillRuntimeFiles.babysit.filter((path) =>
   /\.m?js$/.test(path),
 );
 
