@@ -629,6 +629,41 @@ for (const precedingEditAt of [
   });
 }
 
+test("a stale Delivery marker after a later body edit is rewritten, not refused", (t) => {
+  const staleMarker = ` <!-- repo-canon:delivery-edit ${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}:${"0".repeat(64)} -->`;
+  const result = fixture(t, {
+    advance: "none",
+    setup: {
+      body: originalBody.replace(
+        "declaration old",
+        `declaration old${staleMarker}`,
+      ),
+      bodyEdit: {
+        id: "LATER_SUMMARY_EDIT",
+        count: 2,
+        deletedAt: null,
+        editedAt: "2026-12-03T09:00:00Z",
+      },
+      priorBodyEdits: [
+        {
+          id: "EARLIER_DELIVERY_EDIT",
+          count: 1,
+          deletedAt: null,
+          editedAt: "2026-12-03T08:50:00Z",
+        },
+      ],
+    },
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(!result.state.body.includes(staleMarker));
+  assert.match(
+    result.state.body,
+    / <!-- repo-canon:delivery-edit [0-9a-f-]{36}:[0-9a-f]{64} -->/,
+  );
+  assert.equal(result.state.bodyEdit.count, 3);
+  assert.equal(result.state.merge.body, result.state.body);
+});
+
 test("a same-second non-edit pass cannot end the wait for this edit's run", (t) => {
   const result = fixture(t, {
     advance: "none",

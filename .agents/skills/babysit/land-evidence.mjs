@@ -130,7 +130,13 @@ export function currentDeliveryEdit(pull, revision, edit) {
   const fields = deliveryFields(deliverySection(pull.body).items);
   const checks = fields["Required checks"].source.trimEnd();
   const marker = editMarker.exec(checks);
-  if (!marker) return false;
+  // A marker on stale Delivery claims nothing; the rewrite replaces it.
+  if (
+    !marker ||
+    !checks.slice(0, marker.index).endsWith(` · declaration ${revision}`) ||
+    fields.Head.source.replace(field("Head"), "").trim() !== pull.headCommit
+  )
+    return false;
   const binding = boundMarker.exec(marker[1])?.[1];
   if (!edit.id || binding !== revisionDigest(precedingRevision(edit)))
     throw new LandingStop(
@@ -138,10 +144,7 @@ export function currentDeliveryEdit(pull, revision, edit) {
       "The Delivery marker does not identify the current PR body revision. Inspect the edit history before retrying.",
       pull.url,
     );
-  return (
-    checks.slice(0, marker.index).endsWith(` · declaration ${revision}`) &&
-    fields.Head.source.replace(field("Head"), "").trim() === pull.headCommit
-  );
+  return true;
 }
 const code = (value) => {
   const ticks = "`".repeat(
