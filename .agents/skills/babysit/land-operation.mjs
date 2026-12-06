@@ -138,7 +138,14 @@ export async function executeLanding(input, progress, attempt, fetch) {
   let branch;
   const pushTimes = new Map();
   const checkReview = (pull, carriedReview = carried) =>
-    reviewEvidence(connection, pull, original, carriedReview, ownerApproval);
+    reviewEvidence(
+      connection,
+      pull,
+      original,
+      carriedReview,
+      ownerApproval,
+      updates,
+    );
   const ensureMergePreflight = async () => {
     const policy = await mergePull(number, integrated.head, connection, {
       preflight: true,

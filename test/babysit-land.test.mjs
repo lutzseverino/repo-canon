@@ -383,10 +383,26 @@ process.exitCode = await main(argv, {
     }
     const response = await transport(url, options);
     if (state.advanceOnCarry && options.method === "POST" && path.endsWith("/reviews")) {
-      const current = git("rev-parse", "refs/heads/main");
-      const next = git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
-        "commit-tree", current + "^{tree}", "-p", current, "-m", "advance after " + state.head);
-      git("update-ref", "refs/heads/main", next, current);
+      const after = JSON.parse(readFileSync(pathname, "utf8"));
+      const carried = after.reviews.filter((review) => review.id >= 100);
+      if (after.advanceOnCarry === true || carried.length <= after.advanceOnCarry) {
+        const current = git("rev-parse", "refs/heads/main");
+        const next = git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+          "commit-tree", current + "^{tree}", "-p", current, "-m", "advance after " + state.head);
+        git("update-ref", "refs/heads/main", next, current);
+      }
+      // A late review of an intermediate replacement head arrives after the next carry.
+      if (carried.length === after.lateFindingOnCarry) {
+        after.reviews.push({
+          id: 9,
+          user: { login: "external-reviewer" },
+          commit_id: carried[0].commit_id,
+          state: "COMMENTED",
+          submitted_at: "2026-12-03T11:00:00Z",
+          body: "Finding: the carried change needs disposition.",
+        });
+        writeFileSync(pathname, JSON.stringify(after));
+      }
     }
     return response;
   },
@@ -1342,6 +1358,21 @@ test("no more than three unchanged advances carry in one delivery attempt", (t) 
   assert.equal(result.gitTrace.match(/^push /gm).length, 3);
   assert.equal(result.state.merge, undefined);
   assert.equal(result.state.emitted, undefined);
+});
+
+test("a late finding on an intermediate carried head prevents the squash", (t) => {
+  const result = fixture(t, {
+    setup: { advanceOnCarry: 1, lateFindingOnCarry: 2 },
+  });
+  assert.equal(result.status, 2, result.stdout + result.stderr);
+  assert.match(
+    result.stdout,
+    /^review-needed .*A later review needs disposition/,
+  );
+  const carried = result.state.reviews.filter((review) => review.id >= 100);
+  assert.equal(carried.length, 2);
+  assert.notEqual(carried[0].commit_id, carried[1].commit_id);
+  assert.equal(result.state.merge, undefined);
 });
 
 test("a configured review dismissed after metadata proof prevents the squash", (t) => {

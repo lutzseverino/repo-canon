@@ -392,6 +392,7 @@ export async function reviewEvidence(
   original,
   carried,
   ownerApproval,
+  replacements = [],
 ) {
   const { issues, gates } = await ownerGates(
     connection,
@@ -426,7 +427,8 @@ export async function reviewEvidence(
       "The supplied review does not hold on the reviewed head.",
       original.url,
     );
-  const eligible = new Set([original.head, pull.headCommit]);
+  // Unchanged-patch replacements carry findings on any head of this attempt.
+  const eligible = new Set([original.head, ...replacements, pull.headCommit]);
   const laterFindings = reviews.some(
     (review) =>
       eligible.has(review.commit) &&
