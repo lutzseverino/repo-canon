@@ -3889,7 +3889,9 @@ const contributionGuide = readFileSync(
 const factoryGuide = readFileSync(installedStages, "utf8");
 const deliveryRevision = "b".repeat(40);
 
-function deliveryTracker(items, { factory = false, ...overrides } = {}) {
+/** @param {{factory?: boolean, contribution?: string | null, factoryRules?: string | null, factoryConfig?: string | null}} [policy] */
+function deliveryTracker(items, policy = {}) {
+  const { factory = false, ...overrides } = policy;
   const files = {
     contribution: contributionGuide,
     factoryRules: factory ? factoryGuide : null,
