@@ -551,15 +551,16 @@ claim that a reviewer made a sound semantic judgment.
 The issue-contract group includes `test/planning-shape-rules.test.mjs` for
 agreement between the planning shapes in the GitHub rules and the validator.
 
-Run `node --test test/triage-ready.test.mjs` for the source and installed
-readiness commands. The fixtures cover current grants, live stops, observed
-source edits, exact applications, new grants after withdrawal, and the parent
-latest-link fallback. The command uses the current GitHub CLI credential to
-request a grant and the trusted validator's result to report it. It compares
-the v5 verdict's revision, source observation and application with the live
-issue, attaches requested missing companions to a current grant, and removes
-triage once the validator confirms a new grant. Its caller bounds the
-foreground wait.
+Run `node --test test/triage-ready.test.mjs` for the source, adopted and
+standalone readiness commands. The fixtures cover current grants, live
+stops, observed source edits, exact applications, malformed verdicts, new
+grants after withdrawal, and the parent latest-link fallback. The command
+uses the current GitHub CLI credential to request a grant and the trusted
+validator's result to report it. The shared reader validates v5 against the
+published schema before the command compares the revision, source observation
+and application with the live issue. The command attaches requested missing
+companions to a current grant and removes the original triage application
+once the validator confirms a new grant. Its caller bounds the foreground wait.
 
 ## Shared validator and platform access
 

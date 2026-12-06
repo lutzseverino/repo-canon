@@ -64,6 +64,8 @@ const support = {
   "issue-contract-sources": "scripts/issue-contract-sources.mjs",
   "issue-contract-store": "scripts/issue-contract-store.mjs",
   "issue-contract-validator": "vendor/repo-canon/validate-issue-contract.mjs",
+  "issue-contract-verdict-schema":
+    "test/fixtures/issue-contract-v5.schema.json",
   "marked-license": "vendor/marked/LICENSE",
   "marked-parser": "vendor/marked/marked.esm.js",
   "marked-provenance": "vendor/marked/README.md",
@@ -166,8 +168,8 @@ test("public CLI 12.0.0 adopts the workbench profile into an empty repository an
     }
   }
   // The creation entry points, orchestrate and retro remain workbench-only.
-  assert.equal(validation.profiles.standard.declarations.length, 68);
-  assert.equal(validation.profiles.factory.declarations.length, 74);
+  assert.equal(validation.profiles.standard.declarations.length, 69);
+  assert.equal(validation.profiles.factory.declarations.length, 75);
   for (const name of workbenchOnly) {
     for (const profile of ["standard", "factory"])
       assert.ok(

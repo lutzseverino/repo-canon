@@ -78,7 +78,6 @@ async function snapshot(connection, number, validatorLogin) {
     ? verdict.evaluation.observedEventId
     : (state?.observedEventId ?? state?.reviewEventId ?? null);
   let processed = observed === evaluated;
-  if (verdict) checkVerdict(verdict);
   if (
     processed &&
     (verdict ||
@@ -146,6 +145,12 @@ function parentNeedsReapply({ issue, events }, label) {
   return !applied || Date.parse(applied.time) <= Date.parse(issue.linkTime);
 }
 
+function triageApplication({ issue, events }) {
+  if (!issue.labels.includes(triageLabel)) return null;
+  const latest = events.findLast(({ label }) => label === triageLabel);
+  return latest?.action === "added" ? latest.id : null;
+}
+
 // Creates each required companion the repository lacks, keeping existing
 // labels' metadata: model labels under the factory prefix and the skip label.
 async function provisionLabels(connection, prefix, companions) {
@@ -168,41 +173,11 @@ async function provisionLabels(connection, prefix, companions) {
 
 const revisionPattern = /^sha256:[a-f0-9]{64}$/;
 
-function checkVerdict({ contract, grant, observation, evaluation }) {
-  if (
-    !["valid", "invalid", "absent"].includes(contract.status) ||
-    (contract.status === "valid" &&
-      (!revisionPattern.test(contract.revision) ||
-        typeof contract.kind !== "string" ||
-        !["issue-body", "comment"].includes(contract.source?.type) ||
-        !contract.source.id ||
-        !contract.source.edit?.id)) ||
-    !["current", "absent", "stale", "refused", "withdrawn"].includes(
-      grant.status,
-    ) ||
-    (grant.status === "current" &&
-      (typeof grant.grantor !== "string" ||
-        !grant.grantor ||
-        grant.grantor !== grant.application?.actor ||
-        grant.revision !== contract.revision ||
-        !isDeepStrictEqual(grant.source, contract.source) ||
-        grant.endedBy !== null)) ||
-    !revisionPattern.test(observation.digest) ||
-    !observation.bodyEdit?.id ||
-    !Array.isArray(observation.commentEdits) ||
-    !(
-      evaluation.observedEventId === null ||
-      typeof evaluation.observedEventId === "string"
-    )
-  )
-    throw new Error("The validator's readiness verdict is malformed.");
-}
-
 function checkContract(current, revision) {
   if (!current.state)
     throw new Error(
       current.comment
-        ? "The validator's contract result has an unknown format; update this command."
+        ? "The validator's contract result has an unknown format or is malformed."
         : "The validator's contract revision notice is missing.",
     );
   const { status, revision: published } =
@@ -367,6 +342,10 @@ async function applyReadiness(
       (name) => !before.issue.labels.includes(name),
     );
     const grantor = currentGrant(before);
+    if (!grantor && before.issue.labels.includes(readyLabel))
+      throw new Error(
+        `${before.verdict?.grant.reason ?? "Readiness is already present."}\nRemove the existing ${readyLabel} label, then review the current revision notice and retry.`,
+      );
     const renewParent = grantor && parentNeedsReapply(before, readyLabel);
     if (grantor && !renewParent && !missing.length)
       return reportGrant(before, revision, grantor);
@@ -388,11 +367,6 @@ async function applyReadiness(
       await pause(2000);
       continue;
     }
-    if (!grantor && before.issue.labels.includes(readyLabel))
-      throw new Error(
-        before.verdict?.grant.reason ??
-          "Readiness is already present; remove the stale attempt and review the revision notice again.",
-      );
     if (
       !before.verdict &&
       !renewParent &&
@@ -430,8 +404,8 @@ async function applyReadiness(
   }
   await provisionLabels(connection, prefix, companions);
   await tracker.addLabels(number, [...companions, readyLabel]);
-  // Only a new, validator-confirmed grant answers the triage stop.
-  let removeTriage = before.issue.labels.includes(triageLabel);
+  // A new, validator-confirmed grant answers the original triage application.
+  let triageToRemove = triageApplication(before);
   for (;;) {
     const current = await snapshot(connection, number, validatorLogin);
     checkContract(current, revision);
@@ -460,11 +434,11 @@ async function applyReadiness(
       );
     if (
       current.verdict &&
-      removeTriage &&
-      current.issue.labels.includes(triageLabel)
+      triageToRemove !== null &&
+      triageToRemove === triageApplication(current)
     ) {
       await tracker.removeLabel(number, triageLabel);
-      removeTriage = false;
+      triageToRemove = null;
       await pause(2000);
       continue;
     }

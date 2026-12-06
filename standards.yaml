@@ -300,6 +300,11 @@ defaults:
       target: vendor/repo-canon/validate-issue-contract.mjs
       exact: vendor/repo-canon/validate-issue-contract.mjs
 
+    issue-contract-verdict-schema:
+      kind: file
+      target: test/fixtures/issue-contract-v5.schema.json
+      exact: test/fixtures/issue-contract-v5.schema.json
+
     issue-contract-sources:
       kind: file
       target: scripts/issue-contract-sources.mjs

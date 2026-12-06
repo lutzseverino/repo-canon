@@ -1,5 +1,8 @@
+import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { connect } from "../vendor/postern/postern.mjs";
 import { pathToFileURL } from "node:url";
@@ -52,7 +55,14 @@ function verdict(state, events, observation, options) {
   };
   const status =
     state.grantStatus ?? (state.status === "approved" ? "current" : "absent");
-  const applied = events.find(({ id }) => String(id) === state.reviewEventId);
+  const ended = status === "stale" || status === "withdrawn";
+  const applied =
+    events.find(({ id }) => String(id) === state.reviewEventId) ??
+    (ended
+      ? events.findLast(
+          (event) => event.event === "labeled" && event.label.name === label,
+        )
+      : null);
   return {
     format: "repo-canon/issue-contract-state/v5",
     contract: {
@@ -66,7 +76,12 @@ function verdict(state, events, observation, options) {
     },
     grant: {
       status,
-      grantor: status === "current" ? state.reviewer : null,
+      grantor:
+        status === "current"
+          ? state.reviewer
+          : ended
+            ? applied?.actor.login
+            : null,
       revision: applied ? state.revision : null,
       source: applied ? source : null,
       application: applied
@@ -78,7 +93,13 @@ function verdict(state, events, observation, options) {
           }
         : null,
       attestation: null,
-      endedBy: null,
+      endedBy: ended
+        ? {
+            kind: status === "stale" ? "source-changed" : "ready-removed",
+            id: status === "stale" ? "EDIT_BODY_1" : state.observedEventId,
+            at: time,
+          }
+        : null,
       reason: state.rejectionReason ?? null,
       ...options.grant,
     },
@@ -121,6 +142,8 @@ async function exercise(options = {}, command = main) {
     ]),
   ];
   const events = [...(options.events ?? [])];
+  if (labels.includes("state:triage"))
+    events.unshift(event(99, "state:triage"));
   let phase = "before";
   let waits = 0;
   // An incomplete contract's current result approves nothing; an earlier
@@ -1456,6 +1479,33 @@ test("the source and installed commands finish a new grant using the validator's
   }
 });
 
+test("source and installed commands preserve a triage stop reapplied during grant confirmation", async (t) => {
+  for (const command of await readinessCommands(t)) {
+    const world = contractWorld({ body: ticketBody, labels: ["state:triage"] });
+    const connection = world.connectionAs("maintainer");
+    world.label("priority:high", "maintainer");
+    assert.deepEqual(await world.deliver(), [0]);
+    const initial = issueContractResult(
+      await connection.issueTracker.comments(42),
+    ).state;
+    const pause = async () => {
+      if (world.issue.labels.includes(label) && !reapplied) {
+        reapplied = true;
+        world.unlabel("state:triage", "maintainer");
+        world.label("state:triage", "maintainer");
+      }
+      await world.pause();
+    };
+    let reapplied = false;
+    await assert.rejects(
+      command(["42", initial.contract.revision], connection, pause, world.now),
+      /Live stops hold readiness: state:triage/,
+    );
+    assert.ok(world.issue.labels.includes(label));
+    assert.ok(world.issue.labels.includes("state:triage"));
+  }
+});
+
 test("live stops hold a current grant and an answered stop needs no grant write", async (t) => {
   for (const command of await readinessCommands(t)) {
     const stops = [
@@ -1581,15 +1631,39 @@ test("the v5 reader waits for a new observation before reporting a grant", async
   }
 });
 
+test("source and installed commands reject a schema-invalid v5 verdict before writing readiness", async (t) => {
+  const standalone = mkdtempSync(join(tmpdir(), "triage-verdict-"));
+  t.after(() => rmSync(standalone, { recursive: true, force: true }));
+  cpSync(new URL("../.agents/skills/triage/", import.meta.url), standalone, {
+    recursive: true,
+  });
+  const { main: standaloneCommand } = await import(
+    pathToFileURL(join(standalone, "ready.mjs")).href
+  );
+  for (const command of [...(await readinessCommands(t)), standaloneCommand]) {
+    const options = {
+      v5: true,
+      observedStops: ["state:ready"],
+      argv: ["42", revision],
+      factory: false,
+    };
+    for (const input of [options, approved(options)]) {
+      const result = await exercise(input, command);
+      assert.match(result.error?.message ?? "", /contract result.*malformed/);
+      assert.deepEqual(writes(result), []);
+    }
+  }
+});
+
 test("source and installed commands refuse an untrusted, stale or mismatched verdict without writes", async (t) => {
   /** @type {[Record<string, any>, RegExp][]} */
   const cases = [
     [{ missingNotice: true }, /notice is missing/],
     [{ resultAuthor: "untrusted[bot]" }, /notice is missing/],
-    [{ grant: { status: "unrecognized" } }, /verdict is malformed/],
+    [{ grant: { status: "unrecognized" } }, /contract result.*malformed/],
     [
       { grant: { revision: `sha256:${"f".repeat(64)}` } },
-      /verdict is malformed/,
+      /contract result.*malformed/,
     ],
     [
       { verdictSourceEdit: { id: "EDIT_BODY_1", editedAt: time } },
@@ -1602,7 +1676,7 @@ test("source and installed commands refuse an untrusted, stale or mismatched ver
           rejectionReason: "The selected source changed.",
         },
       },
-      /selected source changed/,
+      /The selected source changed\.\s+Remove the existing state:ready label/,
     ],
     [
       { events: [event(100), event(200)], state: { observedEventId: "200" } },

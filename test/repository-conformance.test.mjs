@@ -115,7 +115,13 @@ test("GitHub document pins accept tags and full commits, and reject branches", (
 test("every lutzseverino GitHub document link in source inputs is pinned", () => {
   const refsByRepository = new Map();
   for (const path of sourceInputFiles()) {
-    const text = readFileSync(join(root, path), "utf8");
+    let text = readFileSync(join(root, path), "utf8");
+    if (path.endsWith(".schema.json")) {
+      // The schema identifier names a machine resource independently of prose links.
+      const schema = JSON.parse(text);
+      delete schema.$id;
+      text = JSON.stringify(schema);
+    }
     for (const [url, repository, encodedReference] of text.matchAll(
       /https?:\/\/github\.com\/lutzseverino\/([\w.-]+)\/(?:blob|tree)\/([^\s<>"'`()[\]{}]+)/gi,
     )) {

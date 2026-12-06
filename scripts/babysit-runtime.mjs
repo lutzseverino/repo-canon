@@ -26,6 +26,7 @@ export const runtimeFiles = [
   "vendor/parse5/LICENSE.parse5",
   "vendor/parse5/LICENSE.entities",
   "vendor/repo-canon/validate-issue-contract.mjs",
+  "test/fixtures/issue-contract-v5.schema.json",
   "operations/lib/canonical-labels.mjs",
   "operations/lib/rendered-markdown.mjs",
   "scripts/issue-contract-sources.mjs",
@@ -59,7 +60,7 @@ export const skillRuntimeFiles = {
 export const runtimeDirectory = ".agents/skills/babysit/runtime";
 export const moduleDigestsFile = "module-digests.json";
 export const runtimeModules = skillRuntimeFiles.babysit.filter((path) =>
-  /\.m?js$/.test(path),
+  /\.(?:m?js|json)$/.test(path),
 );
 
 export function canonicalModules(skill) {

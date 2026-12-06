@@ -338,6 +338,7 @@ function capture() {
     {
       repository: "owner/repo",
       validatorLogin: "github-actions[bot]",
+      evaluatedAt: "2026-11-01T00:00:02Z",
       issue: {
         number: 1,
         node_id: "ISSUE",

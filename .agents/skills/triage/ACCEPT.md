@@ -30,7 +30,7 @@
 
    Omit the model label when the installed rules ask for none. Additional companion labels, such as `factory:skip`, follow the revision. Use `--repo owner/name` to select another repository. Run it in the foreground with Node.js 24 or 26 and bound it by your command timeout. It uses the current `gh` credential and needs no install.
 
-   For a new grant, the command waits for the reviewed revision's notice, applies `state:ready` and waits for the validator's verdict. With a v5 verdict, it removes `state:triage` after the grant is confirmed. Exit zero reports the grantor and revision. A nonzero exit explains a refusal, a stale grant or a live stop. Review a changed revision before retrying.
+   For a new grant, the command waits for the reviewed revision's notice, applies `state:ready` and waits for the validator's verdict. Once a v5 verdict confirms the grant, it clears the original `state:triage` application and reports any live stop added during the wait. Exit zero reports the grantor and revision. If the grant is stale, remove the existing `state:ready` label and review the current notice before retrying.
 
    Repeating the command reports the existing current grant. To attach missing companions, pass their labels in the same command. Answer a live stop by removing its label. For a parent, the latest-link-time fallback renews readiness after the latest ticket link appears.
 
