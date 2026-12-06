@@ -306,6 +306,7 @@ export async function captureContractIntake(
   issue,
   edits,
   writerProof = null,
+  { persist = true } = {},
 ) {
   if (
     !facts.trusted ||
@@ -322,7 +323,8 @@ export async function captureContractIntake(
       triageResult,
     );
     const record = { ...facts.record, intake };
-    await saveContractSourceRecord(connection, number, facts, record);
+    if (persist)
+      await saveContractSourceRecord(connection, number, facts, record);
     return record;
   }
   if (facts.receipt.issues.some((entry) => entry.number === number))
@@ -358,7 +360,8 @@ export async function captureContractIntake(
       issue.nodeId,
       triageResult,
     );
-  await saveContractSourceRecord(connection, number, facts, record);
+  if (persist)
+    await saveContractSourceRecord(connection, number, facts, record);
   return record;
 }
 
@@ -576,15 +579,15 @@ export async function installContractCutoff(connection, receipt, inventory) {
 // Repository dispatch needs the same Contents-write host authority as ledger
 // persistence. Its only effect is a fresh trusted evaluation, never acceptance.
 // Retry even when proof was already recorded, so a failed wake is recoverable.
-export async function requestContractEvaluation(connection, number) {
+export async function requestContractEvaluation(connection, number, snapshot) {
   validateEvaluationNumber(number);
-  await evaluationDispatchAvailable(connection);
+  await evaluationDispatchAvailable(connection, snapshot);
   await dispatchContractEvaluation(connection, number);
 }
 
-// Seam (deferred): direct off-Actions evaluation adapter; consumers: 1; extract at 3.
-async function evaluationDispatchAvailable(connection) {
-  const snapshot = await pinnedFiles(connection, {
+// Seam (deferred): direct off-Actions evaluation adapter; consumers: 2; extract at 3.
+async function evaluationDispatchAvailable(connection, snapshot) {
+  snapshot ??= await pinnedFiles(connection, {
     requiredChecks: requiredChecksTarget,
   });
   if (snapshot.files.requiredChecks === null)

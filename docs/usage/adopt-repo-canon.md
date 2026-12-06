@@ -305,8 +305,8 @@ stacks and their checked/assessed boundary.
 
 ## Remote setup
 
-Remote setup is the part of adoption that changes the repository's settings on
-GitHub. Repo Canon has two remote setup fixes:
+Remote setup is the part of adoption that acts on the GitHub repository.
+Repo Canon has three remote setup fixes:
 
 - Canonical labels creates and reconciles the workflow state, category,
   priority and planning labels, and in the factory profile the gate and
@@ -315,8 +315,10 @@ GitHub. Repo Canon has two remote setup fixes:
   write, maintain, or admin access to the repository.
 - Pull request integration requires the `PR metadata` check and sets
   squash-only merging. Its account needs admin access.
+- Open issue contract evaluation requests one evaluation for each open issue
+  at `github`. Its account needs write, maintain, or admin access.
 
-Both also need Git 2.18.0 or newer, GitHub CLI 2.57.0 or newer signed in to
+Fixes that use GitHub also need Git 2.18.0 or newer, GitHub CLI 2.57.0 or newer signed in to
 `github.com` with `gh auth login`, and repository-local `github.com` remotes
 that all name the same repository. Before writing anything, `adopt` probes
 each fix read-only and reports it not ready, with the reason, when one of these
@@ -333,7 +335,7 @@ repository without the URL:
 npx @lutzseverino/repo-standards adopt
 ```
 
-Before changing a setting that already has a value, either fix asks for
+Before changing a setting that already has a value, the labels and PR fixes ask for
 confirmation, naming the current and proposed values. Settings still at
 GitHub's stock values for a new repository need no confirmation: a label named
 `wontfix` that still has GitHub's default color and description, a label still
@@ -346,6 +348,36 @@ and leaves the check unrequired, and the next `adopt` after the merge requires
 it. At `runner` and `self-reported`, no workflow reports the check, and the
 first adoption requires it. On a private repository whose GitHub plan offers neither branch protection
 nor rulesets, the check is unavailable, and adoption completes without it.
+
+At `github`, issue evaluation waits until the default branch carries the
+installed validator and its dispatch receiver. This includes upgrades where
+default still carries a working older validator. Defer the fix in that
+adoption, merge the installation, then run local `adopt`. Headless updates
+also defer the fix to that local run. The report lists any failed requests by
+issue and gives recovery. A successful request means GitHub accepted the
+dispatch. Check each resulting notice for the verdict.
+
+At `runner`, the report lists the issues for the repository runner to
+evaluate through the [neutral entry point](../development/issue-contract-validation.md#runner-evaluation).
+At `self-reported`, evaluation is not applicable.
+
+### Drain grants before the observation window
+
+For the breaking grant rollout, the orchestrator records the adopted versions
+and both inventories from the evaluation report. Resolve incomplete
+evaluation or inventory entries and confirm the resulting verdicts before
+acting on them.
+
+1. For each issue whose readiness did not carry over, have an authorized
+   person review its exact published revision and apply a fresh readiness
+   grant if approved. Follow the [grant procedure](../development/issue-contract-validation.md#feedback-and-readiness).
+   Log the issue, revision, granting person, and resulting grant or disposition.
+2. Record separately the factory-opened issues without a Canon writer line.
+   Preserve their historical notices and bodies. A later revision of one of
+   those issues requires a person's grant. Do not add a past writer's proof
+   after the fact.
+3. Start the seven-day post-install observation window after the approved
+   one-time hand re-grants are logged.
 
 For unattended delivery, `babysit` confirms strict required-check enforcement
 for the merging credential wherever GitHub offers it. A matching active

@@ -1,0 +1,251 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { githubLabelSetup, setup } from "./helpers/github-setup.mjs";
+import { retainedCheck } from "./helpers/operation.mjs";
+
+const script = "operations/setup-issue-contract-evaluation.mjs";
+const probe = "operations/probe-issue-contract-evaluation.mjs";
+const operation = {
+  ...githubLabelSetup.operation,
+  id: "issue-contract-evaluation",
+};
+
+function adoption(t, options = {}, phase = "fixes") {
+  return setup(
+    t,
+    {
+      ...githubLabelSetup,
+      script: retainedCheck(t, phase === "fixes" ? script : probe),
+      operation: { ...operation, phase },
+    },
+    { state: { issueEvaluation: true, ...options } },
+  );
+}
+
+function run(scenario, checks = "github") {
+  const outcome = scenario.invoke({ checks });
+  assert.equal(outcome.status, 0, outcome.stderr);
+  return outcome.result;
+}
+
+test("self-reported adoption needs no issue inventory or evaluation", (t) => {
+  const scenario = adoption(t, { authenticated: false });
+  const result = run(scenario, "self-reported");
+  assert.equal(result.status, "unchanged");
+  assert.match(result.message, /not applicable/i);
+  assert.deepEqual(scenario.readState().requests ?? [], []);
+});
+
+const workflow = ".github/workflows/issue-contracts.yml";
+const validator = "vendor/repo-canon/validate-issue-contract.mjs";
+const installedValidator = Object.fromEntries(
+  [
+    workflow,
+    ".github/scripts/validate.mjs",
+    "vendor/repo-canon/validate.mjs",
+    validator,
+    "scripts/issue-contract-sources.mjs",
+    "scripts/issue-contract-store.mjs",
+  ].map((path) => [
+    path,
+    readFileSync(new URL(`../${path}`, import.meta.url), "utf8"),
+  ]),
+);
+const checks = ".github/required-checks.json";
+
+test("the upgrade probe defers when default still has the previous validator", (t) => {
+  const scenario = adoption(
+    t,
+    {
+      files: {
+        ...installedValidator,
+        [validator]: "// previous validator",
+        [checks]: '{"version":1,"checks":["Test"]}',
+      },
+    },
+    "probes",
+  );
+  const result = run(scenario);
+  assert.equal(result.status, "not-ready");
+  assert.match(result.message, /incomplete.*after.*merge.*local adopt/i);
+  assert.deepEqual(scenario.readState().dispatches ?? [], []);
+});
+
+const time = "2026-02-01T10:00:00Z";
+const labeledAt = "2026-02-01T10:01:00Z";
+const noticeAt = "2026-02-01T10:02:00Z";
+const ticket =
+  "## What to build\n\nAdd the index.\n\n## Acceptance criteria\n\n- [ ] Search uses the index.\n\n## Blocked by\n\nNone.";
+const page = (nodes) => ({
+  nodes,
+  pageInfo: { hasNextPage: false, endCursor: null },
+});
+
+function issue(number, overrides = {}) {
+  return {
+    number,
+    fullDatabaseId: String(number),
+    id: `ISSUE_${number}`,
+    state: "OPEN",
+    url: `https://github.com/acme/widgets/issues/${number}`,
+    title: "Test contract",
+    body: "Original request.",
+    createdAt: time,
+    lastEditedAt: null,
+    author: { __typename: "User", login: "reporter" },
+    parent: null,
+    labels: page([]),
+    subIssues: page([]),
+    blockedBy: page([]),
+    timelineItems: page([]),
+    ...overrides,
+  };
+}
+
+function legacyApproval(item, eventId, login = "github-actions[bot]") {
+  const identity = {
+    type: "issue-body",
+    id: item.id,
+    editedAt: null,
+  };
+  const revision =
+    "sha256:" +
+    createHash("sha256")
+      .update(
+        JSON.stringify({
+          format: "repo-canon/issue-contract-revision/v1",
+          kind: "implementation ticket",
+          source: identity,
+          body: item.body,
+        }),
+      )
+      .digest("hex");
+  const recorded = {
+    status: "approved",
+    revision,
+    source: { type: "issue-body", editedAt: null },
+    label: "state:ready",
+    reviewer: "maintainer",
+    reviewEventId: String(eventId),
+    publishedAt: noticeAt,
+  };
+  return {
+    id: 100 + item.number,
+    node_id: `COMMENT_${item.number}`,
+    html_url: `${item.url}#issuecomment-${100 + item.number}`,
+    user: { type: "Bot", login },
+    body: `<!-- repo-canon:issue-contract-feedback -->\n<!-- repo-canon:issue-contract-state ${JSON.stringify(recorded)} -->`,
+    created_at: noticeAt,
+    updated_at: noticeAt,
+  };
+}
+
+const readinessApplication = {
+  id: 32,
+  event: "labeled",
+  label: { name: "state:ready" },
+  actor: { type: "User", login: "maintainer" },
+  created_at: labeledAt,
+};
+const factory = { __typename: "Bot", login: "factory" };
+const files = {
+  ...installedValidator,
+  [checks]: '{"version":1,"checks":["Test"]}',
+  ".scriptorium/config.json":
+    '{"triageResult":{"author":"factory[bot]","marker":"scriptorium:run"}}',
+};
+
+test("adoption and upgrade request each open issue once and report the two drains independently", (t) => {
+  const current = issue(11, {
+    body: ticket,
+    labels: page([{ name: "state:ready" }]),
+  });
+  const ends = issue(12, {
+    body: ticket,
+    labels: page([{ name: "state:ready" }]),
+  });
+  const legacy = issue(14, {
+    author: factory,
+    body: '<!-- scriptorium:run {"run":"legacy"} -->',
+  });
+  const canon = issue(15, {
+    author: factory,
+    body: '<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"writer"} -->',
+  });
+  const scenario = adoption(t, {
+    files: { ...files, [validator]: "// previous validator" },
+    issues: [
+      current,
+      ends,
+      issue(13, { state: "CLOSED" }),
+      legacy,
+      legacy,
+      canon,
+    ],
+    comments: {
+      11: [legacyApproval(current, 32)],
+      12: [legacyApproval(ends, 31)],
+    },
+    events: { 11: [readinessApplication], 12: [readinessApplication] },
+    failDispatch: 14,
+  });
+  const deferred = run(scenario);
+  assert.match(deferred.message, /Affected issues: #11, #12, #14, #15\./);
+  assert.deepEqual(scenario.readState().dispatches ?? [], []);
+  scenario.updateState({ files, issuePages: [] });
+  const delivered = run(scenario);
+  assert.equal(delivered.status, "changed", delivered.message);
+  assert.deepEqual(scenario.readState().issuePages, [0, 2, 4]);
+  assert.deepEqual(scenario.readState().dispatches, [11, 12, 14, 15]);
+  assert.match(delivered.message, /Requested evaluations for #11, #12, #15\./);
+  assert.match(
+    delivered.message,
+    /Evaluation incomplete\. Failed requests: #14 .*Dispatch refused by fixture/,
+  );
+  assert.match(delivered.message, /Readiness that does not carry over: #12\./);
+  assert.match(
+    delivered.message,
+    /Factory-opened issues without a Canon writer line: #14\./,
+  );
+  assert.doesNotMatch(delivered.message, /Grant inventory incomplete/);
+  assert.deepEqual(
+    scenario
+      .readState()
+      .requests.filter((request) =>
+        /^(PATCH|PUT|DELETE)|^POST .*\/comments/.test(request),
+      ),
+    [],
+  );
+
+  scenario.updateState({ dispatches: [], failDispatch: null });
+  const repeated = run(scenario);
+  assert.match(
+    repeated.message,
+    /Requested evaluations for #11, #12, #14, #15\./,
+  );
+  assert.deepEqual(scenario.readState().dispatches, [11, 12, 14, 15]);
+});
+
+test("runner reports its affected issues and the neutral recovery without dispatching", (t) => {
+  const scenario = adoption(t, {
+    files: {
+      ...files,
+      [checks]: '{"version":1,"checks":["PR metadata","Runner checks"]}',
+    },
+    issues: [issue(40, { author: factory }), issue(41, { state: "CLOSED" })],
+  });
+  const result = run(scenario, "runner");
+  assert.equal(result.status, "unchanged");
+  assert.match(
+    result.message,
+    /Evaluation incomplete at runner\. Affected issues: #40\./,
+  );
+  assert.match(
+    result.message,
+    /node vendor\/repo-canon\/validate\.mjs <neutral-input\.json>/,
+  );
+  assert.match(result.message, /without a Canon writer line: #40\./);
+  assert.deepEqual(scenario.readState().dispatches ?? [], []);
+});

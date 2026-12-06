@@ -2984,6 +2984,10 @@ export function factoryTriageResult(
     if (error.code === "ENOENT") return null;
     throw error;
   }
+  return parseFactoryTriageResult(source);
+}
+
+export function parseFactoryTriageResult(source) {
   const { triageResult } = JSON.parse(source) ?? {};
   if (triageResult === undefined) return null;
   const { marker, author } = triageResult ?? {};
@@ -3044,6 +3048,126 @@ export async function runIssueContractValidation(
   }
   const issueNumber = event.issue;
   const current = await tracker.issue(issueNumber);
+  if (current.state === "closed") {
+    console.log(decideIssueContract({ issue: current }).message);
+    return;
+  }
+  const { decision, facts, snapshot } = await readIssueContractDecision(
+    event,
+    connection,
+    current,
+    {
+      resolveIssue,
+      pause,
+      now,
+      triageResult,
+      sourceConfiguration,
+      resolveBoundary,
+      sourceConnectionFor,
+      validatorLogin,
+      persist: true,
+    },
+  );
+  if (facts?.mode === "body" && decision.sourceRecord)
+    await saveContractSourceRecord(
+      connection,
+      issueNumber,
+      facts,
+      decision.sourceRecord,
+    );
+  let writtenFeedback;
+  if (decision.feedback?.commentId == null && decision.feedback)
+    writtenFeedback = await tracker.createComment(
+      issueNumber,
+      decision.feedback.body,
+    );
+  else if (decision.feedback)
+    writtenFeedback = await tracker.updateComment(
+      decision.feedback.commentId,
+      decision.feedback.body,
+    );
+  if (facts?.mode === "body" && decision.feedback && facts.record) {
+    const notice = {
+      id: writtenFeedback?.id ?? decision.feedback.commentId,
+      body: decision.feedback.body,
+      user: { login: validatorLogin },
+      updated_at: writtenFeedback?.updatedAt ?? snapshot.evaluatedAt,
+    };
+    const record = { ...facts.record, notice };
+    if (
+      feedbackState(decision.feedback.body)?.factoryTriage &&
+      record.publication &&
+      !record.publication.noticedAt
+    )
+      record.publication = {
+        ...record.publication,
+        noticedAt: notice.updated_at,
+      };
+    await saveContractSourceRecord(connection, issueNumber, facts, record);
+  }
+  (decision.exitCode === 0 ? console.log : console.error)(decision.message);
+  return decision.exitCode;
+}
+
+// Adoption forecasts the installed validator's decision with the same live facts.
+// The forecast confers no readiness and makes no ledger or feedback writes.
+export async function inspectIssueContractGrant(
+  connection,
+  issue,
+  { sourceConfiguration, triageResult, validatorLogin, sourceConnectionFor },
+) {
+  const { decision, snapshot } = await readIssueContractDecision(
+    {
+      kind: "edited",
+      issue: issue.number,
+      repository: connection.repository.path,
+    },
+    connection,
+    issue,
+    {
+      resolveIssue: ({ repository, number }) =>
+        sourceConnectionFor(repository).issueTracker.issue(number),
+      pause: wait,
+      now: Date.now,
+      sourceConfiguration,
+      triageResult,
+      validatorLogin,
+      sourceConnectionFor,
+      resolveBoundary: resolveSeamsBoundary,
+      persist: false,
+    },
+  );
+  if (!decision.feedback) throw new Error(decision.message);
+  const grant = feedbackState(decision.feedback.body)?.grant;
+  if (!grant)
+    throw new Error("The validator did not produce a readiness verdict.");
+  if (grant.status !== "current") {
+    const refusal = Object.values(snapshot.permissions).find(
+      (role) => role.error,
+    );
+    if (refusal) throw new Error(refusal.error);
+  }
+  return grant;
+}
+
+async function readIssueContractDecision(
+  event,
+  connection,
+  current,
+  {
+    resolveIssue,
+    pause,
+    now,
+    triageResult,
+    sourceConfiguration,
+    resolveBoundary,
+    sourceConnectionFor,
+    validatorLogin,
+    persist,
+  },
+) {
+  const tracker = connection.issueTracker;
+  const issueNumber = event.issue;
   const legacyIssue = (issue) => ({
     ...issue,
     node_id: issue.nodeId,
@@ -3052,11 +3176,6 @@ export async function runIssueContractValidation(
     html_url: issue.url,
   });
   const issue = legacyIssue(current);
-  if (issue.state === "closed") {
-    const decision = decideIssueContract({ issue });
-    console.log(decision.message);
-    return;
-  }
   if (!tracker.capabilities.bodyEditTime)
     throw new Error(
       "Issue body edit time is unavailable; cannot validate readiness.",
@@ -3140,8 +3259,12 @@ export async function runIssueContractValidation(
     try {
       snapshot.seamsBoundary = await resolveBoundary(connection);
     } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
-      return 1;
+      return {
+        decision: issueDecision({
+          exitCode: 1,
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      };
     }
   }
   const discussion = observationComments(
@@ -3156,31 +3279,39 @@ export async function runIssueContractValidation(
   snapshot.bodyRevision.editId = snapshot.sourceEdits[current.nodeId].id;
   if (facts.mode === "body") {
     snapshot.contractSources = facts;
-    if (captureIntake)
-      await captureContractIntake(
+    if (captureIntake) {
+      const record = await captureContractIntake(
         connection,
         issueNumber,
         triageResult,
         facts,
         current,
         snapshot.sourceEdits,
+        null,
+        { persist },
       );
-    else if (initialRecord)
+      if (!persist) facts.record = record;
+    } else if (initialRecord) {
       // A native contract may mention Agent Brief as context. Preserve its
       // native shape without certifying that text as original triage intake.
+      if (persist)
+        await saveContractSourceRecord(
+          connection,
+          issueNumber,
+          facts,
+          initialRecord,
+        );
+      else facts.record = initialRecord;
+    }
+    const selected = selectedSource(snapshot);
+    if (persist)
       await saveContractSourceRecord(
         connection,
         issueNumber,
         facts,
-        initialRecord,
+        selected.record,
       );
-    const selected = selectedSource(snapshot);
-    await saveContractSourceRecord(
-      connection,
-      issueNumber,
-      facts,
-      selected.record,
-    );
+    else if (selected.record) facts.record = selected.record;
   }
   if (initialStructure.usesWorkflowState) {
     // The edit history records intervening source changes even after restoration.
@@ -3264,49 +3395,7 @@ export async function runIssueContractValidation(
   snapshot.evaluatedAt = new Date(Math.floor(now() / 1000) * 1000)
     .toISOString()
     .replace(".000Z", "Z");
-  const decision = decideIssueContract(snapshot);
-  if (facts.mode === "body" && decision.sourceRecord)
-    await saveContractSourceRecord(
-      connection,
-      issueNumber,
-      facts,
-      decision.sourceRecord,
-    );
-  let writtenFeedback;
-  if (decision.feedback?.commentId == null && decision.feedback)
-    writtenFeedback = await tracker.createComment(
-      issueNumber,
-      decision.feedback.body,
-    );
-  else if (decision.feedback)
-    writtenFeedback = await tracker.updateComment(
-      decision.feedback.commentId,
-      decision.feedback.body,
-    );
-  if (facts.mode === "body" && decision.feedback && facts.record) {
-    const notice = {
-      id: writtenFeedback?.id ?? decision.feedback.commentId,
-      body: decision.feedback.body,
-      user: { login: validatorLogin },
-      updated_at: writtenFeedback?.updatedAt ?? snapshot.evaluatedAt,
-    };
-    const record = {
-      ...facts.record,
-      notice,
-    };
-    if (
-      feedbackState(decision.feedback.body)?.factoryTriage &&
-      record.publication &&
-      !record.publication.noticedAt
-    )
-      record.publication = {
-        ...record.publication,
-        noticedAt: notice.updated_at,
-      };
-    await saveContractSourceRecord(connection, issueNumber, facts, record);
-  }
-  (decision.exitCode === 0 ? console.log : console.error)(decision.message);
-  return decision.exitCode;
+  return { decision: decideIssueContract(snapshot), facts, snapshot };
 }
 
 // Repository-facing cutoff input. Uses the same selector, revision and result

@@ -298,13 +298,16 @@ export async function prepareGithubRepository(request, operationName) {
   );
   if (!token.ok || !token.stdout.trim()) return { blocked: signIn };
 
-  let access;
-  try {
-    ({ access } = connect(`https://github.com/${inferred.identity}`, {
+  const connectionFor = (path) =>
+    connect(`https://github.com/${path}`, {
       credential: token.stdout.trim(),
       timeoutMs: 15_000,
-    }));
-    if (!(await access.viewer())) return { blocked: signIn };
+      relationshipSections: { parent: "Parent", blockedBy: "Blocked by" },
+    });
+  let connection;
+  try {
+    connection = connectionFor(inferred.identity);
+    if (!(await connection.access.viewer())) return { blocked: signIn };
   } catch (error) {
     if (error instanceof PlatformError && error.reason !== "unauthenticated") {
       return {
@@ -315,7 +318,7 @@ export async function prepareGithubRepository(request, operationName) {
   }
 
   const repositoryResponse = await githubRequest(
-    access,
+    connection.access,
     apiEndpoint(inferred.identity),
   );
   if (repositoryResponse.error) {
@@ -340,7 +343,13 @@ export async function prepareGithubRepository(request, operationName) {
       blocked: `GitHub resolved ${inferred.identity} as ${resolved}; resolve the mismatched target before ${operationName}.`,
     };
   }
-  return { identity: inferred.identity, repository, access };
+  return {
+    identity: inferred.identity,
+    repository,
+    access: connection.access,
+    connection,
+    connectionFor,
+  };
 }
 
 // The repository roles the GitHub fixes need, as GitHub reports them in the
