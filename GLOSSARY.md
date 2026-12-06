@@ -258,6 +258,15 @@ and the
 [factory triage rules](rules/factory-workflow.md#triage-run).
 _Avoid_: Orchestrating agent, reviewer
 
+**Investigation delegate**:
+The one bounded, synchronous call through which the orchestrating agent checks
+the unread ad hoc facts a maintainer reply, repository record or brief evidence
+would use. It returns a fact sheet giving each claim's source, read time and
+result: verified, contradicted or not found. It is no launch and settles no
+general investigation route; see
+[intake](.agents/skills/orchestrate/references/intake.md#facts).
+_Avoid_: Research run, fact-check launch
+
 **Readiness**:
 The reviewed state of an implementation contract considered sufficiently
 specified for work. See [Readiness](rules/planning.md#readiness), the
