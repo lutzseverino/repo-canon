@@ -3,6 +3,7 @@
 // readiness review leaves.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { contractFacts } from "./contract-facts.mjs";
 import { statusMarkers } from "../../vendor/repo-canon/validate-issue-contract.mjs";
 
 export const repository = "example/repository";
@@ -317,7 +318,7 @@ export function publishedState(body) {
   const encoded = body.match(
     /<!-- repo-canon:issue-contract-state (\{.*\}) -->/,
   )?.[1];
-  return encoded ? JSON.parse(encoded) : null;
+  return encoded ? contractFacts(JSON.parse(encoded)) : null;
 }
 
 // A feedback comment's layout: its result marker and state lines, its lead

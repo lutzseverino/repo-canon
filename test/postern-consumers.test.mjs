@@ -213,15 +213,9 @@ test("Access supplements reject missing workflow, review-thread and push facts",
   ]);
 });
 
-test("unavailable prerequisite reads abort; role failures reach authorization cleanup", async (t) => {
+test("unavailable prerequisite reads abort; role failures publish refusal", async (t) => {
   for (const reason of platformErrorReasons)
-    for (const stage of [
-      "issue",
-      "comments",
-      "labels",
-      "labelChanges",
-      "role",
-    ]) {
+    for (const stage of ["issue", "comments", "labelChanges", "role"]) {
       let mutations = 0;
       const issue = {
         number: 42,
@@ -310,7 +304,7 @@ test("unavailable prerequisite reads abort; role failures reach authorization cl
               ? "@maintainer is not authorized to grant readiness. Use a repository admin, maintainer, or collaborator with the triage role."
               : "Could not verify @maintainer's review authority: Fixture read failed.",
           ]);
-          assert.equal(mutations, 3); // Remove readiness, add triage, update feedback.
+          assert.equal(mutations, 1); // Update feedback only.
         } finally {
           error.mock.restore();
         }

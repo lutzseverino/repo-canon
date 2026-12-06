@@ -216,3 +216,7 @@ involve real alternatives.
   a per-file word guard supplements the all-skills byte ratchet; standalone
   installations ship command runtime and startup failures stop; amends
   ADRs 0048 and 0028.
+- [Bind readiness to a durable grant](0057-bind-readiness-to-a-durable-grant.md):
+  the validator publishes a revision-bound grant with zero label writes.
+  Live stops hold work while the grant stays current. Supersedes ADR 0050
+  and amends ADRs 0014, 0029 and 0031.

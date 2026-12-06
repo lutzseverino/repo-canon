@@ -24,7 +24,6 @@ import {
   ticketBody,
   completeAgentBrief,
   awaitingTicketFeedback,
-  bodyRevision,
   briefRevision,
   feedbackLayout,
   feedbackState,
@@ -445,6 +444,7 @@ function decisionFor({
   const issueId = issue.node_id ?? "ISSUE_42";
   return decideIssueContract({
     repository,
+    evaluatedAt: null,
     issue: { number: 42, state: "open", ...issue },
     comments: comments.map((comment) => ({ updated_at: time, ...comment })),
     // The fixture payload's defaults: an edit by the reporter.
@@ -538,7 +538,7 @@ test("Postern excludes pull request comments before any read", async (t) => {
   assert.deepEqual(result.requests, []);
 });
 
-test("a fetched closed issue clears workflow and factory labels on any trigger without context reads", async (t) => {
+test("a fetched closed issue leaves workflow and factory labels untouched on any trigger without context reads", async (t) => {
   for (const [action, reason, eventState, kindLabels] of [
     ["closed", "completed", "closed", []],
     ["closed", "not_planned", "closed", []],
@@ -578,15 +578,8 @@ test("a fetched closed issue clears workflow and factory labels on any trigger w
         ...(action === "labeled" ? { label: { name: "state:ready" } } : {}),
       },
     });
-    assertDecision(result, decisionFor({ issue }), [
-      ["DELETE", `${issuePath}/labels/state%3Atriage`, null],
-      ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-      ["DELETE", `${issuePath}/labels/gate%3Aowner-review`, null],
-      ["DELETE", `${issuePath}/labels/state%3Areporter`, null],
-      ["DELETE", `${issuePath}/labels/factory%3Afailed`, null],
-      ["DELETE", `${issuePath}/labels/factory%3Afuture`, null],
-    ]);
-    assert.equal(result.requests.length, 7);
+    assertDecision(result, decisionFor({ issue }), []);
+    assert.equal(result.requests.length, 1);
     assert.equal(result.requests[0].path, "/graphql");
   }
 });
@@ -629,7 +622,7 @@ test("native parent is resolved through the port and body-only links are not rea
   assert.equal(bodyOnly.code, 1, bodyOnly.error?.message);
   assert.equal(
     bodyOnly.requests.filter(({ path }) => path === "/graphql").length,
-    1,
+    2,
   );
   assert.match(writes(bodyOnly)[0].body.body, /native parent relationship/);
 });
@@ -799,22 +792,16 @@ test("timeline lag retries authoritative label changes within the existing bound
     assertDecision(
       result,
       decision,
-      recorded
-        ? [feedbackWrite(decision, 13)]
-        : [
-            ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-            ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-            feedbackWrite(decision, 13),
-          ],
+      recorded ? [feedbackWrite(decision, 13)] : [],
     );
     if (recorded)
       assert.equal(feedbackLayout(decision.feedback.body).marker, "✅");
-    else assert.match(decision.feedback.body, /timeline does not contain/);
+    else assert.match(decision.message, /timeline does not contain/);
   }
 });
 
 test("late prerequisite read failures abort before label or feedback mutation", async (t) => {
-  for (const path of ["/comments", "/events", `/repos/${repository}/labels`]) {
+  for (const path of ["/comments", "/events"]) {
     const issue = { number: 42, body: ticketBody, labels: ["state:ready"] };
     const result = await exercise(t, {
       issue,
@@ -864,60 +851,6 @@ test("prepared validation cannot carry a recorded approval through unavailable s
   }
 });
 
-test("comment global identifiers remain available through the actual published event adapter", async (t) => {
-  const current = {
-    id: 20,
-    node_id: "COMMENT_20",
-    body: completeAgentBrief,
-    user: account("triager"),
-  };
-  for (const [identity, marker] of [
-    ["COMMENT_25", "COMMENT_25"],
-    [undefined, "25"],
-  ]) {
-    const result = await exercise(t, {
-      issue: {
-        body: "Intake context",
-        labels: ["type:enhancement", "state:ready"],
-      },
-      comments: [current],
-      events: [readinessReview],
-      permissions: { maintainer: "admin" },
-      event: {
-        action: "deleted",
-        comment: {
-          id: 25,
-          body: completeAgentBrief,
-          ...(identity === undefined ? {} : { node_id: identity }),
-        },
-      },
-    });
-    const decision = decisionFor({
-      issue: {
-        body: "Intake context",
-        labels: ["type:enhancement", "state:ready"],
-      },
-      comments: [{ ...current, updated_at: time }],
-      events: [readinessReview],
-      permissions: { maintainer: "admin" },
-      event: {
-        kind: "commentDeleted",
-        comment: { id: "25", nodeId: identity, body: completeAgentBrief },
-      },
-    });
-    assert.equal(decision.exitCode, 1);
-    assert.match(
-      decision.feedback.body,
-      new RegExp(`deleted-comment:${marker}`),
-    );
-    assertDecision(result, decision, [
-      ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-      ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-      feedbackWrite(decision),
-    ]);
-  }
-});
-
 test("opening labels and author facts authorize only the existing creation review", async (t) => {
   const issue = { number: 42, body: ticketBody, labels: ["state:ready"] };
   for (const role of ["admin", "write"]) {
@@ -945,18 +878,12 @@ test("opening labels and author facts authorize only the existing creation revie
     assertDecision(
       result,
       decision,
-      role === "admin"
-        ? [feedbackWrite(decision)]
-        : [
-            ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-            ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-            feedbackWrite(decision),
-          ],
+      role === "admin" ? [feedbackWrite(decision)] : [feedbackWrite(decision)],
     );
     if (role === "admin")
       assert.match(
         decision.feedback.body,
-        /"reviewEventId":"opened:ISSUE_42:2026-09-14T16:00:00Z"/,
+        /"id":"opened:ISSUE_42:2026-09-14T16:00:00Z"/,
       );
   }
 });
@@ -990,10 +917,7 @@ test("native blockers supply relationship facts while named-section requirements
     const decision = decisionFor({ issue, blockedBy });
     assert.equal(decision.exitCode, expectedCode);
     assert.match(decision.feedback.body, expectedMessage);
-    assertDecision(result, decision, [
-      ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-      feedbackWrite(decision),
-    ]);
+    assertDecision(result, decision, [feedbackWrite(decision)]);
     assert.equal(
       result.requests.filter(
         ({ path, body }) =>
@@ -1085,8 +1009,6 @@ test("the adapter applies the decision's writes in order and exits with its stat
   };
   const invalidDecision = decisionFor({ issue: invalid });
   assertDecision(await exercise(t, { issue: invalid }), invalidDecision, [
-    ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-    ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
     feedbackWrite(invalidDecision),
   ]);
   const issue = { number: 42, body: ticketBody, labels: [], state: "open" };
@@ -1118,10 +1040,7 @@ test("the adapter applies the decision's writes in order and exits with its stat
   assertDecision(
     await exercise(t, { issue, comments, events, event }),
     decision,
-    [
-      ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-      feedbackWrite(decision, 13),
-    ],
+    [feedbackWrite(decision, 13)],
   );
 });
 
@@ -1153,14 +1072,10 @@ test("a missing reviewer role is a definite unauthorized answer", async (t) => {
     failure: 404,
     failurePath: (path) => path.endsWith("/permission"),
   });
-  assertDecision(result, decision, [
-    ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-    ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-    feedbackWrite(decision, 13),
-  ]);
+  assertDecision(result, decision, [feedbackWrite(decision, 13)]);
 });
 
-test("editing or commenting on a closed ready issue clears readiness and leaves feedback untouched", async (t) => {
+test("editing or commenting on a closed ready issue leaves labels and feedback untouched", async (t) => {
   const before = {
     number: 42,
     body: ticketBody,
@@ -1182,10 +1097,8 @@ test("editing or commenting on a closed ready issue clears readiness and leaves 
           issue: { number: 42, state: "closed" },
         },
       });
-      assertDecision(result, decisionFor({ issue }), [
-        ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-      ]);
-      assert.equal(result.requests.length, 2);
+      assertDecision(result, decisionFor({ issue }), []);
+      assert.equal(result.requests.length, 1);
       assert.equal(result.requests[0].path, "/graphql");
     }
   }
@@ -1203,10 +1116,8 @@ test("an edit received while open is skipped when the fetched issue is closed", 
     event: { action: "edited", issue: { number: 42, state: "open" } },
     comments: [approvedTicketFeedback(issue)],
   });
-  assertDecision(result, decisionFor({ issue }), [
-    ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-  ]);
-  assert.equal(result.requests.length, 2);
+  assertDecision(result, decisionFor({ issue }), []);
+  assert.equal(result.requests.length, 1);
 });
 
 test("reopening an issue with a changed contract invalidates readiness", async (t) => {
@@ -1243,21 +1154,14 @@ test("reopening an issue with a changed contract invalidates readiness", async (
     event: { action: "reopened" },
     permissions: { maintainer: "admin" },
   });
-  assertDecision(result, decision, [
-    ["DELETE", `${issuePath}/labels/state%3Aready`, null],
-    ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-    feedbackWrite(decision, 13),
-  ]);
+  assertDecision(result, decision, [feedbackWrite(decision, 13)]);
 });
 
-test("reopening a bare native issue restores state:triage", async (t) => {
+test("reopening a bare native issue publishes its revision without adding triage", async (t) => {
   const issue = { number: 42, body: ticketBody, labels: [], state: "open" };
   const decision = decisionFor({ issue, event: { kind: "reopened" } });
   const result = await exercise(t, { issue, event: { action: "reopened" } });
-  assertDecision(result, decision, [
-    ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-    feedbackWrite(decision),
-  ]);
+  assertDecision(result, decision, [feedbackWrite(decision)]);
 });
 
 test("an already-clean closed issue causes no label or feedback writes", async (t) => {
@@ -1277,13 +1181,10 @@ test("reopening a cleaned issue restores no historical routing labels", async (t
   };
   const result = await exercise(t, { issue, event: { action: "reopened" } });
   const decision = decisionFor({ issue, event: { kind: "reopened" } });
-  assertDecision(result, decision, [
-    ["POST", `${issuePath}/labels`, { labels: ["state:triage"] }],
-    feedbackWrite(decision),
-  ]);
+  assertDecision(result, decision, [feedbackWrite(decision)]);
 });
 
-test("unavailable reviewer roles reject readiness with cleanup and useful feedback", async (t) => {
+test("unavailable reviewer roles refuse an application and publish useful feedback", async (t) => {
   for (const failure of [401, 403, 409, 422, 429, 500]) {
     const issue = { number: 42, body: ticketBody, labels: ["state:ready"] };
     const result = await exercise(t, {
@@ -1302,21 +1203,12 @@ test("unavailable reviewer roles reject readiness with cleanup and useful feedba
     assert.equal(result.code, 1);
     assert.deepEqual(
       writes(result).map(({ method, path }) => [method, path]),
-      [
-        ["DELETE", `${issuePath}/labels/state%3Aready`],
-        ["POST", `${issuePath}/labels`],
-        ["PATCH", "/repos/example/repository/issues/comments/13"],
-      ],
+      [["PATCH", "/repos/example/repository/issues/comments/13"]],
     );
-    assert.deepEqual(writes(result)[1].body, { labels: ["state:triage"] });
     const feedback = writes(result).at(-1).body.body;
     assert.equal(feedbackLayout(feedback).marker, "❌");
-    assert.match(
-      feedback,
-      /^Readiness was removed: Could not verify @maintainer's review authority:/m,
-    );
-    assert.match(feedback, /The validator removed `state:ready` from the /);
-    assert.match(feedback, /A fresh authorized review is required/);
+    assert.match(feedback, /Could not verify @maintainer's review authority:/);
+    assert.match(feedback, /reviews the exact published revision/);
     assert.match(
       result.stderr,
       /Could not verify @maintainer's review authority:/,
@@ -1326,237 +1218,39 @@ test("unavailable reviewer roles reject readiness with cleanup and useful feedba
   }
 });
 
-test("role failures on an unchanged recorded approval publish the authority cause safely", async (t) => {
+test("an unchanged recorded approval does not recheck grant authority", async (t) => {
+  const issue = { number: 42, body: ticketBody, labels: ["state:ready"] };
+  const old = approvedTicketFeedback(issue);
+  const result = await exercise(t, {
+    issue,
+    comments: [old],
+    events: [readinessReview],
+    failure: 503,
+    failurePath: (path) => path.endsWith("/permission"),
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.code, 0);
+  assertResultOnly(result, recordedState(old.body));
+  assert.ok(result.requests.every(({ path }) => !path.endsWith("/permission")));
+});
+
+test("feedback write failures remain visible without label mutation", async (t) => {
+  const failedWrite = "/repos/example/repository/issues/comments/13";
   const issue = { number: 42, body: ticketBody, labels: ["state:ready"] };
   const result = await exercise(t, {
     issue,
     comments: [approvedTicketFeedback(issue)],
     events: [readinessReview],
     failure: 503,
-    failurePath: (path) => path.endsWith("/permission"),
+    failurePath: (path) => path === failedWrite,
   });
-  assert.equal(result.error, undefined);
-  assert.equal(result.code, 1);
+  assert.ok(result.error instanceof PlatformError);
+  assert.equal(result.error.status, 503);
+  assert.equal(result.code, undefined);
   assert.deepEqual(
-    writes(result).map(({ method, path }) => [method, path]),
-    [
-      ["DELETE", `${issuePath}/labels/state%3Aready`],
-      ["POST", `${issuePath}/labels`],
-      ["PATCH", "/repos/example/repository/issues/comments/13"],
-    ],
+    writes(result).map(({ path }) => path),
+    [failedWrite],
   );
-  assert.deepEqual(writes(result)[1].body, { labels: ["state:triage"] });
-  const feedback = writes(result).at(-1).body.body;
-  const reason = /Could not verify @maintainer's review authority:/;
-  assert.match(feedback, reason);
-  assert.match(result.stderr, reason);
-  assert.match(recordedState(feedback).rejectionReason, reason);
-  assert.match(feedback, /A fresh authorized review is required/);
-  assert.doesNotMatch(
-    feedback + result.stderr,
-    /Wait for the validator to publish/,
-  );
-  assert.doesNotMatch(feedback + result.stderr, /fixture-credential/);
-  assert.equal(result.stdout, "");
-});
-
-test("role failures clean up edited approved contracts and recovery requires fresh review", async (t) => {
-  for (const kind of ["brief", "direct"]) {
-    for (const edit of ["body", "revision metadata"]) {
-      for (const label of ["state:ready"]) {
-        await t.test(`${kind}, ${edit}, ${label}`, async (t) => {
-          const before = {
-            number: 42,
-            body: kind === "brief" ? "Intake context" : ticketBody,
-            labels: kind === "brief" ? ["type:enhancement", label] : [label],
-          };
-          const brief = {
-            id: 20,
-            node_id: "COMMENT_20",
-            body: completeAgentBrief,
-            user: account("triager"),
-            updated_at: time,
-          };
-          const feedback = {
-            id: 13,
-            user: account("github-actions[bot]"),
-            body: feedbackState({
-              status: "approved",
-              revision:
-                kind === "brief" ? briefRevision(brief) : bodyRevision(before),
-              label,
-              reviewer: "maintainer",
-              kind:
-                kind === "brief"
-                  ? "triaged Agent Brief"
-                  : "implementation ticket",
-            }),
-          };
-          const events = [{ ...readinessReview, label: { name: label } }];
-          const approved = await exercise(t, {
-            issue: before,
-            comments: kind === "brief" ? [brief, feedback] : [feedback],
-            events,
-            permissions: { maintainer: "admin" },
-          });
-          assert.equal(approved.error, undefined);
-          assert.equal(approved.code, 0);
-          assertResultOnly(approved, recordedState(feedback.body));
-
-          const editedAt = "2026-09-14T17:02:00Z";
-          const changedBrief = {
-            ...brief,
-            body: edit === "body" ? `${brief.body} and indexing` : brief.body,
-            updated_at: editedAt,
-          };
-          const issue = {
-            ...before,
-            body:
-              kind === "direct" && edit === "body"
-                ? before.body.replace("Add caching.", "Add indexing.")
-                : before.body,
-          };
-          const context = {
-            issue,
-            comments: kind === "brief" ? [changedBrief, feedback] : [feedback],
-            events,
-            bodyLastEditedAt: kind === "direct" ? editedAt : null,
-            event:
-              kind === "brief"
-                ? { action: "edited", comment: changedBrief }
-                : { action: "edited" },
-          };
-          const failed = await exercise(t, {
-            ...context,
-            failure: 503,
-            failurePath: (path) => path.endsWith("/permission"),
-          });
-          assert.equal(failed.error, undefined);
-          assert.equal(failed.code, 1);
-          assert.match(
-            failed.stderr,
-            /selected contract source|exact contract revision/,
-          );
-          assert.deepEqual(
-            writes(failed).map(({ method, path }) => [method, path]),
-            [
-              ["DELETE", `${issuePath}/labels/${encodeURIComponent(label)}`],
-              ["POST", `${issuePath}/labels`],
-              ["PATCH", "/repos/example/repository/issues/comments/13"],
-            ],
-          );
-          assert.deepEqual(writes(failed)[1].body, {
-            labels: ["state:triage"],
-          });
-          const noticeBody = writes(failed).at(-1).body.body;
-          assert.equal(recordedState(noticeBody).status, "awaiting-review");
-          assert.notEqual(
-            recordedState(noticeBody).revision,
-            recordedState(feedback.body).revision,
-          );
-          assert.match(noticeBody, /A fresh authorized review is required/);
-          const readPaths = failed.requests
-            .filter(({ method }) => method === "GET")
-            .map(({ path }) => path);
-          assert.ok(
-            readPaths.indexOf(`${issuePath}/comments`) < readPaths.length - 1,
-          );
-          assert.ok(
-            readPaths.indexOf(`${issuePath}/events`) < readPaths.length - 1,
-          );
-          assert.ok(readPaths.at(-1).endsWith("/permission"));
-
-          const notice = {
-            ...feedback,
-            body: noticeBody,
-            updated_at: "2026-09-14T17:05:00Z",
-          };
-          const removed = {
-            ...events[0],
-            id: 102,
-            event: "unlabeled",
-            actor: account("github-actions[bot]"),
-            created_at: editedAt,
-          };
-          const settled = {
-            ...context,
-            issue: {
-              ...issue,
-              labels: [
-                ...(kind === "brief" ? ["type:enhancement"] : []),
-                "state:triage",
-              ],
-            },
-            comments: kind === "brief" ? [changedBrief, notice] : [notice],
-            events: [
-              ...events,
-              removed,
-              {
-                ...removed,
-                id: 103,
-                event: "labeled",
-                label: { name: "state:triage" },
-              },
-            ],
-            permissions: { maintainer: "admin" },
-          };
-          const recovered = await exercise(t, settled);
-          assert.equal(recovered.error, undefined);
-          assert.equal(recovered.code, 0);
-          assertResultOnly(recovered, recordedState(noticeBody));
-
-          const reviewed = await exercise(t, {
-            ...settled,
-            issue: { ...issue, labels: [...settled.issue.labels, label] },
-            events: [
-              ...settled.events,
-              {
-                ...events[0],
-                id: 104,
-                created_at: "2026-09-14T17:10:00Z",
-              },
-            ],
-            event: {
-              action: "labeled",
-              sender: account("maintainer"),
-              label: { name: label },
-            },
-          });
-          assert.equal(reviewed.error, undefined);
-          assert.equal(reviewed.code, 0);
-          const approval = recordedState(writes(reviewed).at(-1).body.body);
-          assert.equal(approval.status, "approved");
-          assert.equal(approval.revision, recordedState(noticeBody).revision);
-          assert.equal(approval.label, label);
-          assert.equal(approval.reviewEventId, "104");
-        });
-      }
-    }
-  }
-});
-
-test("mutation failures during permission-error cleanup remain visible", async (t) => {
-  for (const failedWrite of [
-    `${issuePath}/labels/state%3Aready`,
-    `${issuePath}/labels`,
-    "/repos/example/repository/issues/comments/13",
-  ]) {
-    const issue = { number: 42, body: ticketBody, labels: ["state:ready"] };
-    const result = await exercise(t, {
-      issue,
-      comments: [approvedTicketFeedback(issue)],
-      events: [readinessReview],
-      failure: 503,
-      failurePath: (path) =>
-        path.endsWith("/permission") || path === failedWrite,
-    });
-    assert.ok(result.error instanceof PlatformError);
-    assert.equal(result.error.status, 503);
-    assert.equal(result.code, undefined);
-    assert.equal(writes(result).at(-1).path, failedWrite);
-    assert.equal(result.stdout, "");
-    assert.equal(result.stderr, "");
-  }
 });
 
 test("publication dispatch re-evaluates current state without treating its sender as acceptance", async (t) => {
@@ -1575,7 +1269,7 @@ test("publication dispatch re-evaluates current state without treating its sende
   );
 });
 
-test("the adapter uses live repository labels to attribute renamed workflow history", async (t) => {
+test("the adapter observes the live stop independently of renamed label history", async (t) => {
   for (const repositoryLabels of [[], ["needs-triage"]]) {
     const result = await exercise(t, {
       repositoryLabels,
@@ -1595,18 +1289,13 @@ test("the adapter uses live repository labels to attribute renamed workflow hist
     });
     assert.equal(result.error, undefined);
     assert.equal(result.code, 0);
-    const removed = writes(result).filter(({ method }) => method === "DELETE");
     assert.deepEqual(
-      removed.map(({ path }) => path),
-      [
-        `${issuePath}/labels/${repositoryLabels.length ? "state%3Aready" : "state%3Atriage"}`,
-      ],
+      writes(result).map(({ method }) => method),
+      ["PATCH"],
     );
     const body = writes(result).at(-1).body.body;
-    assert.equal(
-      feedbackLayout(body).marker,
-      repositoryLabels.length ? "❌" : "✅",
-    );
+    assert.equal(feedbackLayout(body).marker, "✅");
+    assert.match(body, /"observedStops":\["state:triage"\]/);
     assert.doesNotMatch(body, /needs-triage/);
   }
 });
@@ -1633,7 +1322,7 @@ test("the neutral entry point reuses its runner account's versioned result", asy
   assert.equal(update.path, `/repos/${repository}/issues/comments/17`);
   assert.match(
     update.body.body,
-    /"format":"repo-canon\/issue-contract-state\/v1"/,
+    /"format":"repo-canon\/issue-contract-state\/v5"/,
   );
   assert.equal(
     result.requests.some(({ path }) => path.includes("/actions/variables/")),

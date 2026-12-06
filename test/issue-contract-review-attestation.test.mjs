@@ -1,3 +1,4 @@
+// Pre-v5 regression coverage for the producer bundled with the existing readiness command.
 // The factory review attestation: the factory's triage run accepts a direct
 // specification or implementation ticket it reviewed and did not write, at the
 // exact body revision it reviewed. Decisions are asserted at the validator's
@@ -5,11 +6,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import {
-  issueContractResult,
-  resultFormat,
-  reviewResultFormat,
-} from "../vendor/repo-canon/validate-issue-contract.mjs";
+import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
+const { issueContractResult, resultFormat, reviewResultFormat } =
+  legacyContractRuntime;
 import {
   attestationPayload,
   bodyResultFormat,
@@ -19,8 +18,11 @@ import {
   verifyReviewAttestation,
 } from "../scripts/issue-contract-sources.mjs";
 import { main as ready } from "../.agents/skills/triage/ready.mjs";
-import { decideIssueContract } from "./helpers/contract-decision.mjs";
-import { contractWorld, worldRepository } from "./helpers/contract-world.mjs";
+import { decideLegacyIssueContract as decideIssueContract } from "./helpers/contract-decision.mjs";
+import {
+  legacyContractWorld as contractWorld,
+  worldRepository,
+} from "./helpers/contract-world.mjs";
 import {
   bodyRevision,
   bot,

@@ -1,7 +1,9 @@
+// Pre-v5 regression coverage for the producer bundled with the existing readiness command.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { issueContractResult } from "../vendor/repo-canon/validate-issue-contract.mjs";
-import { decideIssueContract } from "./helpers/contract-decision.mjs";
+import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
+const { issueContractResult } = legacyContractRuntime;
+import { decideLegacyIssueContract as decideIssueContract } from "./helpers/contract-decision.mjs";
 import { cutoffFormat } from "../scripts/issue-contract-sources.mjs";
 import {
   completeAgentBrief,

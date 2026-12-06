@@ -632,9 +632,9 @@ test("active adapter initializes new native tickets with incidental Brief headin
 
 import {
   runIssueContractValidation,
-  issueContractResult,
   readIssueContractObservation,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
+import { issueContractFacts as issueContractResult } from "./helpers/contract-facts.mjs";
 
 function firstBodyEvaluation(body, edited = false) {
   const { connection, files, writes, nodes } = store();
@@ -767,6 +767,7 @@ test("a Brief opened without intake reports the durable-record hold on every eva
     assert.match(result.selection.reason, reason);
     assert.match(error.mock.calls[evaluation - 1].arguments[0], reason);
     assert.ok(!issue.labels.includes("state:ready"));
+    assert.notEqual(result.grant.status, "current");
     assert.ok(!files.has("issues/42.json"));
   }
 });
@@ -1068,7 +1069,7 @@ test("active adapter durably records migration before feedback and cannot resurr
   const state = issueContractResult(comments).state;
   assert.equal(state.status, "awaiting-review");
   assert.equal(
-    state.observation,
+    state.observation.digest,
     await readIssueContractObservation(connection, issue, comments, []),
   );
   const persisted = files.get("issues/42.json").value;
@@ -1329,7 +1330,8 @@ test("a missing inventoried record cannot reset migration history or restore leg
   );
   const result = issueContractResult(comments).state;
   assert.equal(result.selection.state, "held");
-  assert.ok(!issue.labels.includes("state:ready"));
+  assert.ok(issue.labels.includes("state:ready"));
+  assert.notEqual(result.grant.status, "current");
   assert.equal(
     files.has("issues/42.json"),
     false,

@@ -1,3 +1,4 @@
+// Pre-v5 regression coverage for the producer bundled with the existing readiness command.
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -6,11 +7,9 @@ import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { installedValidator } from "./helpers/installed-validator.mjs";
-import {
-  factoryTriageResult,
-  observedChangeId,
-} from "../vendor/repo-canon/validate-issue-contract.mjs";
-import { decideIssueContract } from "./helpers/contract-decision.mjs";
+import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
+const { factoryTriageResult, observedChangeId } = legacyContractRuntime;
+import { decideLegacyIssueContract as decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   bot,
   briefRevision,

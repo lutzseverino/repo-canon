@@ -1,3 +1,4 @@
+// Historical Seams approval and the v1–v4 compatibility producer. V5 proof retention is exercised at the v5 wire seam.
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
 import {
@@ -10,13 +11,14 @@ import {
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import test from "node:test";
-import {
+import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
+const {
   decideIssueContract,
   issueContractResult,
   resolveSeamsBoundary,
   seamsResultFormat,
   runIssueContractValidation,
-} from "../vendor/repo-canon/validate-issue-contract.mjs";
+} = legacyContractRuntime;
 import {
   prepareRelease,
   releaseSeamsTag,

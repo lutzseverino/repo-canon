@@ -1,11 +1,11 @@
+// Pre-v5 regression coverage for the producer bundled with the existing readiness command.
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import test from "node:test";
-import {
-  issueContractResult,
-  readinessTriggerUnrecorded,
-} from "../vendor/repo-canon/validate-issue-contract.mjs";
-import { decideIssueContract as decide } from "./helpers/contract-decision.mjs";
+import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
+const { issueContractResult, readinessTriggerUnrecorded } =
+  legacyContractRuntime;
+import { decideLegacyIssueContract as decide } from "./helpers/contract-decision.mjs";
 import {
   approvedTicketFeedback,
   awaitingTicketFeedback,

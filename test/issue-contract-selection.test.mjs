@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import {
-  issueContractResult,
-  isSpecification,
-} from "../vendor/repo-canon/validate-issue-contract.mjs";
+import { isSpecification } from "../vendor/repo-canon/validate-issue-contract.mjs";
+import { issueContractFacts as issueContractResult } from "./helpers/contract-facts.mjs";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   bot,
@@ -143,10 +141,7 @@ test("a newer brief ending in an empty list item is selected and needs its own a
     updated_at: "2026-11-09T01:00:20Z",
   };
 
-  for (const { snapshot: s, removeLabels } of [
-    { snapshot: authenticatedSnapshot(), removeLabels: [] },
-    { snapshot: approvedSnapshot(), removeLabels: ["state:ready"] },
-  ]) {
+  for (const s of [authenticatedSnapshot(), approvedSnapshot()]) {
     s.comments.push(newer);
     s.sourceEdits.C20 = { id: "created:C20", editedAt: null };
     s.sourceHistory.C20 = { complete: true, edits: [] };
@@ -157,7 +152,7 @@ test("a newer brief ending in an empty list item is selected and needs its own a
     assert.equal(selected.source.id, "20");
     assert.equal(selected.revision, briefRevision(newer));
     assert.equal(selected.status, "awaiting-review");
-    assert.deepEqual(decision.removeLabels, removeLabels);
+    assert.deepEqual(decision.removeLabels, []);
   }
 });
 
@@ -177,8 +172,9 @@ test("an authenticated edit-and-restore never inherits approval even when v1 has
   const ended = decideIssueContract(s);
   assert.equal(state(ended).revision, revision);
   assert.equal(state(ended).status, "awaiting-review");
-  assert.deepEqual(ended.removeLabels, ["state:ready"]);
-  assert.match(ended.message, /ended approval cannot revive/);
+  assert.deepEqual(ended.removeLabels, []);
+  assert.equal(state(ended).grant.status, "stale");
+
   notice(s, ended, "2026-11-09T01:00:21Z");
   assert.equal(state(decideIssueContract(s)).status, "awaiting-review");
   s.issueEvents.push(
@@ -220,7 +216,7 @@ test("complete history catches an intermediate direct body even after the intake
   s.evaluatedAt = "2026-11-09T01:00:22Z";
   const changed = decideIssueContract(s);
   assert.equal(state(changed).status, "awaiting-review");
-  assert.match(changed.message, /authenticated edit history changed/);
+  assert.equal(state(changed).grant.endedBy.id, "BODY1");
   const unchanged = approvedSnapshot();
   unchanged.sourceHistory.I42.edits = [
     {
@@ -260,7 +256,7 @@ test("a newer comment that became a brief then ordinary prose ends the old sourc
   };
   const changed = decideIssueContract(s);
   assert.equal(state(changed).status, "awaiting-review");
-  assert.match(changed.message, /ended approval cannot revive/);
+  assert.equal(state(changed).grant.endedBy.id, "NEW1");
 });
 
 test("a prepared body Agent Brief is not a contract before body-mode activation", () => {
@@ -291,10 +287,10 @@ test("deleting the only brief falls back to the intake body without approval", (
   );
 });
 
-test("deleted feedback and missing authenticated history cannot reuse an old ready event", () => {
+test("deleting feedback cannot reuse the old ready event for a new grant", () => {
   const s = approvedSnapshot();
   delete s.sourceHistory.I42;
-  assert.equal(state(decideIssueContract(s)).status, "awaiting-review");
+  assert.equal(state(decideIssueContract(s)).grant.status, "current");
   s.comments = [brief];
   assert.equal(state(decideIssueContract(s)).status, "awaiting-review");
 });

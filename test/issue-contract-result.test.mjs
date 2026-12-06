@@ -1,16 +1,15 @@
+// Pre-v5 regression coverage for the producer bundled with the existing readiness command.
 // The issue-contract validator's published result: its format, its write on
 // every evaluated event, and the rules that decide whether readiness holds.
 // The shared examples run the validator's adapter and the `triage` readiness
 // command on one issue, so both interpret the result the same way.
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  issueContractResult,
-  resultFormat,
-} from "../vendor/repo-canon/validate-issue-contract.mjs";
-import { decideIssueContract } from "./helpers/contract-decision.mjs";
+import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
+const { issueContractResult, resultFormat } = legacyContractRuntime;
+import { decideLegacyIssueContract as decideIssueContract } from "./helpers/contract-decision.mjs";
 import { main as ready } from "../.agents/skills/triage/ready.mjs";
-import { contractWorld } from "./helpers/contract-world.mjs";
+import { legacyContractWorld as contractWorld } from "./helpers/contract-world.mjs";
 import {
   bodyRevision,
   bot,
