@@ -42,8 +42,12 @@ Grantors apply readiness. The factory writes its own machine state and its
 triage result's category, model and priority labels. The issue-contract
 validator writes feedback and makes zero label writes, including on close
 and reopen. `state:reporter` is for facts the reporter holds. `state:carried`
-points to the record that carries the request's fate. Follow the planning
-rules' Owner questions section for question routing.
+points to the record that carries the request's fate, and the factory leaves
+it. Facts the owner or filing agent lacks wait in `state:owner`, or
+`state:grill` for the owner's intent. `wontfix` marks an issue that will not be
+actioned. The repository owns `state:ready` readiness. Follow the planning
+rules' Owner questions section for question routing and their Triage section
+for inference.
 
 `type:` labels report classification. Missing, multiple or mismatched category
 labels are reported discrepancies only: they never select a contract, change
@@ -681,15 +685,19 @@ of an absent review is required.
 A person with repository `admin`, `maintain` or `triage` can grant
 readiness for the exact revision in the validator's notice. Apply
 `state:ready` and remove `state:triage` when granting. An orchestrating agent
-uses the owner account and records each grant.
+uses the owner account and records each grant. A `write` role, an author
+association, a bot identity or a passing structure check supplies no
+authority.
 
 The declared factory account can also grant readiness for its own unedited,
 authenticated Agent Brief when the triage run did not write the issue. For a
 direct specification or implementation ticket it needs an independent review
 attestation of the exact selected revision and a validator notice naming that
 attestation. Body-mode triage needs its exact-body publication proof and
-matching notice. The validator verifies writer separation and each proof at
-grant time.
+matching notice. An edited or deleted attestation backs no grant, and a review
+attestation backs none on an Agent Brief. A research run that wrote a brief
+never grants its readiness. The validator verifies writer separation and each
+proof at grant time.
 
 The posted verdict is the validator's grant judgment. Readers compare its
 application, selected source and observation with live facts and check the

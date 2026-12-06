@@ -1,5 +1,9 @@
 # Name labels by family
 
+Status: amended by [ADR 0057](0057-bind-readiness-to-a-durable-grant.md):
+`state:ready` can sit beside a workflow stop, and the validator no longer
+reconciles one workflow state, falls back to triage or clears closed issues.
+
 Every label Repo Canon defines belongs to one family named by its prefix:
 `state:` for the one workflow state an open issue carries, naming whom it
 waits on (`triage`, `reporter`, `grill`, `owner`, `ready`); `gate:` for owner

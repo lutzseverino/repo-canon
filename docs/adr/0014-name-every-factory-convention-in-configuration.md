@@ -4,6 +4,9 @@ The repository's ownership of values in the exact factory configuration,
 including its ready label, is superseded by
 [ADR 0033](0033-give-every-value-one-value-owner.md): those values belong to
 the standard. The factory's separation from Repo Canon conventions remains.
+[ADR 0057](0057-bind-readiness-to-a-durable-grant.md) amends its readiness
+check: the validator's grant verdict alone judges grant authority, and the
+factory applies live stops and factual freshness without rechecking roles.
 
 The factory knows no Repo Canon convention. A repository's factory
 configuration names its labels, its model label prefix and its prompt, and

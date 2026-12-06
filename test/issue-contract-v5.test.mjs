@@ -434,6 +434,25 @@ test("same-second edits and restoration stale the exact application at the first
   assert.deepEqual(labelWrites(world), []);
 });
 
+test("unrelated relabeling keeps a grant and a restoration after a stale verdict never revives it", async () => {
+  const world = contractWorld({ body: ticketBody, labels: [] });
+  world.label("priority:high", "maintainer");
+  await evaluateWorld(world);
+  world.label("state:ready", "maintainer");
+  const granted = await evaluateWorld(world);
+  assert.equal(granted.grant.status, "current");
+  world.unlabel("priority:high", "maintainer");
+  world.label("priority:low", "maintainer");
+  assert.deepEqual((await evaluateWorld(world, [0, 0])).grant, granted.grant);
+  world.editBody(ticketBody.replace("caching", "indexing"), "maintainer");
+  const stale = await evaluateWorld(world);
+  assert.equal(stale.grant.status, "stale");
+  world.editBody(ticketBody, "maintainer");
+  const restored = await evaluateWorld(world);
+  assert.deepEqual(restored.grant, stale.grant);
+  assert.deepEqual(labelWrites(world), []);
+});
+
 test("a removed Brief publishes stale with its exact deletion identity and never grants its fallback", async () => {
   const world = contractWorld({ body: featureBody, labels: [] });
   const first = world.comment(completeAgentBrief, "maintainer");

@@ -104,7 +104,10 @@ Applying `state:ready` is the review action. Grantors and factory exceptions
 follow the GitHub rules' Readiness roles. Wait for the validator's notice of
 the exact revision after publication or a source edit. When granting, remove
 `state:triage` and apply `state:ready`. The validator publishes the grant
-verdict and makes zero label writes, including on close and reopen.
+verdict and makes zero label writes, including on close and reopen. Wayfinder
+maps and children stay outside workflow states. Without the matching notice or
+authority, leave readiness to the maintainer and report the missing
+requirement under the comment rules.
 
 The grant survives stops and unrelated relabeling while its source and
 application stay current. Removing `state:ready` withdraws it. A selected-source

@@ -175,7 +175,7 @@ test("factory readiness matches only ASCII casing and retains the independent wr
   }
 });
 
-test("an edited factory brief confers no self-acceptance", () => {
+test("an edited or unproven factory brief confers no self-acceptance", () => {
   const edited = snapshot();
   edited.sourceEdits.COMMENT_12 = {
     id: "EDIT_1",
@@ -184,6 +184,13 @@ test("an edited factory brief confers no self-acceptance", () => {
   assertRefused(
     decideIssueContract(edited),
     /lacks authenticated unedited publication proof/,
+  );
+  // Without the brief's edit identity no source can carry a grant at all.
+  const unproven = snapshot();
+  unproven.sourceEdits.COMMENT_12 = undefined;
+  assertRefused(
+    decideIssueContract(unproven),
+    /requires a valid contract with an authenticated selected source/,
   );
   const person = snapshot({ actor: "maintainer" });
   person.sourceEdits.COMMENT_12 = edited.sourceEdits.COMMENT_12;

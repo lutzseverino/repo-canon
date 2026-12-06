@@ -1,6 +1,9 @@
 # Answer a stop by applying the issue's next state
 
-Status: accepted (2026-11-15).
+Status: superseded by
+[ADR 0057](0057-bind-readiness-to-a-durable-grant.md) (2026-11-25): a stop is
+answered by removing its label, swapping it for triage or carried, or closing
+the issue, and the validator no longer reconciles workflow states.
 
 A person answers a factory stop, whatever its run kind, by applying the state
 the issue should move to. They apply `state:ready` to resume work whose

@@ -332,8 +332,8 @@ follows the revision notice like any other review. An issue that `author`
 opened must name the run that wrote it with one marked line in its body, and
 that run must not be the triage run; an issue `author` opened without one is
 refused, because its writer is unknown. Any other refusal is recorded as the
-rejection reason, and the label is removed as for any unauthorized reviewer. The approval's
-`reviewer` is `author` and its notice names the run. Readiness by every other
+refusal reason of the new grant, and the label stays where its writer put it. The grant's
+`grantor` is `author` and its notice names the run. Readiness by every other
 account, `author` included when no triage result is configured, needs a role
 as before.
 
@@ -500,52 +500,35 @@ pnpm run test:issue-contracts
 ```
 
 Most fixtures are snapshot tables that call `decideIssueContract` directly with
-the snapshot the adapter would fetch, and assert the exact exit status, label
-changes, and feedback write. Adapter fixtures invoke the same trusted trigger interface as GitHub Actions
-with Postern's injected fetch transport. They cover event parsing,
-pagination, the role lookups, the bounded wait for a readiness trigger's
-timeline event, complete ordered write payloads, exact stdout and stderr, and
-exit outcomes. A missing reviewer role (404) follows normal authorization and
-grants no readiness; unavailable roles reach the fail-closed decision and its
-cleanup writes. Regression fixtures cover edited approved Agent Briefs and
-direct contracts, body and revision-metadata edits, both readiness labels,
-lookup recovery followed by fresh review, and cleanup mutation failures.
-Other failed or unavailable prerequisite reads fail closed before any mutation.
-Separate fixtures cover closed-issue edits and comments,
-a stale open event whose current issue is closed, changed-contract reopening,
-and reopening without a workflow state. Entrypoint fixtures cover the path
-fallback for releases without `import.meta.main`. The wait fixtures
-inject the adapter's pause function, whose production default is
-`setTimeout` from `node:timers/promises`, so they use no real time. They also show that importing
-the validator runs no adapter and, where `import.meta.main` exists, makes no
-file-system or network call; without it, an import only resolves the compared script paths,
-returning false when no script argument exists and throwing when a supplied
-script or module path cannot be resolved. One executes the validator from an
-installed layout containing only the command, trigger, policy modules,
-shared runtime and declared parser and Postern resources.
-Together they exercise the four public forms, native contracts,
-Agent Brief discussion pagination, parent and blocker relationships, planning
-labels, placeholder failures, readiness withdrawal and observed stops,
-superseding states, and return to review for triaged and direct contracts,
-the same decision from any trigger on the same state, every readiness and
-workflow-state row deciding nothing more on the state its own writes produced,
-repeat-safe feedback,
-timeline lag behind a fresh readiness label, including lag that ends at another
-reviewer's application of either readiness label,
-corrections, direct and Agent Brief revision changes, authorized and unauthorized
-actors, stale and repeated events, native creation by authorized and
-unauthorized openers in either run order,
-preservation of unauthorized-reviewer reasons across timeline catch-up, cleanup,
-and repeated events, their
-replacement by later review or contract edits,
-readiness withdrawal and reapplication
-ordering across paginated issue events, the one timeline ordering rule,
-contract edits, pull request exclusion, first state assignment to bare open
-issues, the validator's fallback applied after a creation review in either run
-order, and closed-issue cleanup of workflow-state and factory labels without
-further context reads (including an open event whose fetched issue is closed),
-readiness invalidation when a changed contract is reopened, and hostile Markdown
-that must remain inert. Run
+the snapshot the adapter would fetch, and assert the exact exit status, the
+feedback write and the absence of label changes. Adapter fixtures invoke the
+same trusted trigger interface as GitHub Actions with Postern's injected fetch
+transport. They cover event parsing, pagination, the role lookups, the bounded
+wait for a readiness trigger's timeline event, ordered feedback writes, exact
+stdout and stderr, and exit outcomes. A missing reviewer role (404) follows
+normal authorization and grants nothing; unavailable roles refuse a new
+application. Failed or unavailable prerequisite reads fail closed before any
+write. Separate fixtures cover closed-issue edits and comments, a stale open
+event whose current issue is closed, and reopening with and without a changed
+contract. Entrypoint fixtures cover the path fallback for releases without
+`import.meta.main`. The wait fixtures inject the adapter's pause function, whose
+production default is `setTimeout` from `node:timers/promises`, so they use no
+real time. They also show that importing the validator runs no adapter and,
+where `import.meta.main` exists, makes no file-system or network call; without
+it, an import only resolves the compared script paths, returning false when no
+script argument exists and throwing when a supplied script or module path
+cannot be resolved. One executes the validator from an installed layout
+containing only the command, trigger, policy modules, shared runtime and
+declared parser and Postern resources. Together they exercise the public
+forms, native contracts, Agent Brief discussion pagination, parent and blocker
+relationships, planning labels, placeholder failures, corrections, direct and
+Agent Brief revision changes, authorized and unauthorized actors, native
+creation by authorized and unauthorized openers, and hostile Markdown that
+must remain inert. Run `node --test test/issue-contract-v5.test.mjs` for the
+published schema and examples and the grant lifecycle: every live stop,
+withdrawal and reapplication, same-second edit and restoration, Brief
+deletion, factory attestations, durable body-mode republication and zero
+label writes from the installed validator. Run
 `node --test test/issue-contract-triage-readiness.test.mjs` for the factory
 triage path: approval with a matching result, refusal without one, for another
 revision, or for an issue the same or an unnamed run wrote, person readiness
@@ -558,13 +541,8 @@ edit, person readiness, no configuration, the v4 reader, the literal fixtures,
 and the platform route through the adapter and the readiness command. Run `node --test test/issue-contract-footprint.test.mjs` for the footprint
 fields, an approved contract keeping readiness with rejected items, the tally, and the supersession refusal in both the validator and the
 readiness command, with fated, unfated, closed and ADR-citing issues.
-Run `node --test test/issue-contract-result.test.mjs` for the published
-result: its complete v1 line, its write on every evaluated event, each rule
-above, and unknown formats and other authors. Its shared examples run the
-validator's adapter and the `triage` readiness command against one in-memory
-issue through Postern: edited, deleted and newer Agent Briefs, Briefs and
-results by bot and other authors, a bot reviewer without a role, and events in
-the same second. Run `node --test test/issue-contract-feedback.test.mjs` for
+Run `node --test test/issue-contract-result.test.mjs` for redacted
+discussion history around a selected Brief. Run `node --test test/issue-contract-feedback.test.mjs` for
 the notice's layout under each outcome and a refusal's shortened lead reason.
 The `CI` workflow runs the complete repository test suite
 with `pnpm test`. These fixtures exercise the authorization mechanism but do not
