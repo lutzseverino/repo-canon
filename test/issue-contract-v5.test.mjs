@@ -475,6 +475,23 @@ test("a removed Brief publishes stale with its exact deletion identity and never
   assert.deepEqual(labelWrites(world), []);
 });
 
+test("a replayed Brief deletion cannot end a grant made after it was recorded", async () => {
+  const world = contractWorld({ body: featureBody, labels: [] });
+  world.comment(completeAgentBrief, "maintainer");
+  await evaluateWorld(world);
+  const newer = world.comment(completeAgentBrief, "reporter");
+  await evaluateWorld(world);
+  world.deleteComment(newer, "reporter");
+  const deletion = world.pending.at(-1);
+  await evaluateWorld(world);
+  world.label("state:ready", "maintainer");
+  const granted = await evaluateWorld(world);
+  assert.equal(granted.grant.status, "current");
+  world.pending.push(deletion);
+  assert.deepEqual((await evaluateWorld(world)).grant, granted.grant);
+  assert.deepEqual(labelWrites(world), []);
+});
+
 test("the installed validator writes no labels on valid, invalid, unauthorized, closed or reopened issues", async (t) => {
   const path = installedValidator(
     t,

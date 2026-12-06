@@ -1818,7 +1818,9 @@ function assessReadiness({
       ending.id.startsWith("source-change:")
       ? ending.id
       : `source-change:${digest(ending.id).slice(7)}`
-    : sourceInvalidation;
+    : ((result.valid
+        ? supersedingDeletion(snapshot, result, recorded)
+        : null) ?? sourceInvalidation);
   let grant = previous ?? noGrant;
   if (ending)
     grant = {
@@ -2654,6 +2656,24 @@ function selectedSourceEvidence(snapshot, result) {
     : null;
 }
 
+// The deletion of an Agent Brief newer than the selected Brief source, as its
+// recorded invalidation names it; a direct body owns its own selection. A deletion already recorded is a replay and
+// changes nothing, so it cannot end a grant made after it.
+function supersedingDeletion(snapshot, result, recorded) {
+  const deleted =
+    snapshot.event?.kind === "commentDeleted" ? snapshot.event.comment : null;
+  const selected = result.contract?.comment;
+  if (
+    directContractKinds.includes(result.kind) ||
+    !deleted?.body ||
+    !agentBriefHeading(deleted.body) ||
+    (selected && BigInt(deleted.id) <= BigInt(selected.id))
+  )
+    return null;
+  const id = `deleted-comment:${deleted.nodeId ?? deleted.id}`;
+  return recorded?.sourceInvalidation === id ? null : id;
+}
+
 function selectedSourceTransition(snapshot, result, previousFeedback) {
   const recorded = previousState(previousFeedback?.body);
   if (!recorded?.revision || !result.contract || !snapshot.sourceHistory)
@@ -2676,18 +2696,9 @@ function selectedSourceTransition(snapshot, result, previousFeedback) {
   // A direct body owns selection while its edit stays unchanged.
   if (directContractKinds.includes(result.kind) || !since || !current)
     return null;
-  const deleted =
-    snapshot.event?.kind === "commentDeleted" ? snapshot.event.comment : null;
+  const deletion = supersedingDeletion(snapshot, result, recorded);
+  if (deletion) return { id: deletion, editedAt: snapshot.evaluatedAt };
   const selected = result.contract.comment;
-  if (
-    deleted?.body &&
-    agentBriefHeading(deleted.body) &&
-    (!selected || BigInt(deleted.id) > BigInt(selected.id))
-  )
-    return {
-      id: `deleted-comment:${deleted.nodeId ?? deleted.id}`,
-      editedAt: snapshot.evaluatedAt,
-    };
   const newer = observationComments(
     snapshot.comments,
     snapshot.validatorLogin,
