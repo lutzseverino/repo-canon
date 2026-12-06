@@ -4,6 +4,7 @@ import {
   currentDeliveryEdit,
   deliveryBody,
   metadataEvidence,
+  precedingRevision,
   prRevision,
   reviewEvidence,
   validateDeliveryBody,
@@ -204,7 +205,16 @@ export async function executeLanding(input, progress, attempt, fetch) {
   expectedBody = pull.body;
   expectedTitle = pull.title;
   await ensureMergePreflight();
-  await prRevision(connection, pull);
+  let bodyRevision = await prRevision(connection, pull);
+  const verifyEdit = async (livePull) => {
+    const revision = await prRevision(connection, livePull);
+    if (revision.id !== bodyRevision.id || revision.count !== bodyRevision.count)
+      stop(
+        "owner",
+        "The verified Delivery body was edited again. Refresh its metadata evidence.",
+      );
+    return revision;
+  };
   await git.verifyRemoteHead(branch, original.head);
   await git.requireCommit(original.head);
   original.base = await git.value(
@@ -322,6 +332,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
           await checkReview(await live());
           await requireDestination(await live());
           await verifyOrigin();
+          await verifyEdit(await live());
         },
       });
       progress.head = integrated.head;
@@ -391,10 +402,13 @@ export async function executeLanding(input, progress, attempt, fetch) {
 
       if (!metadata) {
         const remainingUpdates = updates.slice(written);
-        const managedEdit = currentDeliveryEdit(pull, configuration.revision);
+        const managedEdit = currentDeliveryEdit(
+          pull,
+          configuration.revision,
+          await verifyEdit(pull),
+        );
         // A resumed edit still needs proof for the existing body. Rewriting
         // its metadata job link would itself create another edit to validate.
-        let edit = await prRevision(connection, pull);
         if (!managedEdit || remainingUpdates.length) {
           await ensureMergePreflight();
           await checkReview(pull);
@@ -404,15 +418,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
             destination.base
           )
             break;
-          const verifiedBeforeEdit = await prRevision(connection, beforeEdit);
-          if (
-            verifiedBeforeEdit.id !== edit.id ||
-            verifiedBeforeEdit.count !== edit.count
-          )
-            stop(
-              "owner",
-              "The PR description was edited concurrently. Refresh the Delivery evidence.",
-            );
+          const verifiedBeforeEdit = await verifyEdit(beforeEdit);
 
           // GitHub offers no conditional body write. Rebuild from the last
           // verified snapshot, then check whether the write skipped a revision.
@@ -422,6 +428,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
             evidence.validation,
             validate,
             remainingUpdates,
+            verifiedBeforeEdit,
           );
           if (writeBody !== beforeEdit.body) {
             const path = `/repos/${repository}/pulls/${number}`;
@@ -442,22 +449,14 @@ export async function executeLanding(input, progress, attempt, fetch) {
               );
             expectedBody = writeBody;
             pull = await live();
-            edit = await prRevision(connection, pull);
-            // GitHub records an unedited body as its own revision, dated at
-            // creation, when that body is first edited.
-            const firstEdit =
-              verifiedBeforeEdit.count === 0 &&
-              edit.count === 2 &&
-              edit.previous?.id &&
-              Date.parse(edit.previous.editedAt) ===
-                Date.parse(edit.createdAt);
+            const edit = await prRevision(connection, pull);
+            const previous = precedingRevision(edit);
             if (
               !edit.id ||
               !edit.editor ||
               edit.id === verifiedBeforeEdit.id ||
-              (!firstEdit &&
-                (edit.count !== verifiedBeforeEdit.count + 1 ||
-                  (edit.previous?.id ?? null) !== verifiedBeforeEdit.id))
+              previous.count !== verifiedBeforeEdit.count ||
+              previous.id !== verifiedBeforeEdit.id
             ) {
               if (
                 edit.count > verifiedBeforeEdit.count + 1 &&
@@ -473,8 +472,8 @@ export async function executeLanding(input, progress, attempt, fetch) {
                 "The Delivery edit's revision history could not be verified. Inspect the PR before taking further action.",
               );
             }
+            bodyRevision = edit;
             metadata = {
-              edit,
               runs: new Set(evidence.validation.runs.map(({ id }) => id)),
               required: true,
             };
@@ -485,28 +484,20 @@ export async function executeLanding(input, progress, attempt, fetch) {
           }
         }
         metadata = {
-          edit,
           runs: new Set(),
           required: Boolean(managedEdit),
         };
         if (managedEdit) validateDeliveryBody(pull);
       }
 
-      const verifyEdit = async (livePull) => {
-        const edit = await prRevision(connection, livePull);
-        if (edit.id !== metadata.edit.id || edit.count !== metadata.edit.count)
-          stop(
-            "owner",
-            "The verified Delivery body was edited again. Refresh its metadata evidence.",
-          );
-      };
       await verifyEdit(pull);
+      let proof;
       if (metadata.required) {
-        const proof = await metadataEvidence(
+        proof = await metadataEvidence(
           connection,
           evidence.validation,
           metadata.runs,
-          metadata.edit,
+          bodyRevision,
           pull,
         );
         if (proof.state === "pending") {
@@ -527,7 +518,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         expectedTitle,
         expectedRevision: configuration.revision,
         classifyRefusal: true,
-        verifyFinal: async (currentPull) => {
+        verifyFinal: async (currentPull, validation) => {
           if (configuration.reviewer)
             enforceReviewer(
               await observed(
@@ -538,6 +529,16 @@ export async function executeLanding(input, progress, attempt, fetch) {
             );
           await checkReview(currentPull);
           await verifyEdit(currentPull);
+          return (
+            !proof ||
+            validation.latestRuns.some(
+              (run) =>
+                run.id === proof.runId &&
+                run.run_attempt === proof.attempt &&
+                run.status === "completed" &&
+                run.conclusion === "success",
+            )
+          );
         },
         write: (operation) => attempt.write("squash merge", operation),
       });

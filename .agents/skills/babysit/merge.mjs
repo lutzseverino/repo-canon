@@ -318,7 +318,7 @@ export async function mergePull(
     expectedTitle = undefined,
     expectedRevision = undefined,
     verify = async (_pull, _configuration) => {},
-    verifyFinal = async (_pull) => {},
+    verifyFinal = async (_pull, _validation) => true,
     write = async (operation) => operation(),
     classifyRefusal = false,
   } = {},
@@ -426,6 +426,7 @@ export async function mergePull(
       detail,
       validation.failing[0]?.link,
     );
+  let validation;
   try {
     // Off Actions, no workflow reports a result; the declaration is the gate.
     if (freshness === "plan-limited" && configuration.location === "github") {
@@ -438,7 +439,7 @@ export async function mergePull(
           "Could not confirm the default-branch PR metadata workflow; needs the owner.",
         );
     }
-    const validation = await readValidation();
+    validation = await readValidation();
     const required = validation.checks.filter((check) =>
       configuration.requiredChecks.includes(check.name),
     );
@@ -493,7 +494,8 @@ export async function mergePull(
     return needsOwner(
       "The PR title, body or state changed. Re-establish its delivery evidence.",
     );
-  await verifyFinal(finalPull);
+  if ((await verifyFinal(finalPull, validation)) === false)
+    return result(2, "pending", "Final delivery evidence is pending.");
   try {
     const finalRepository = await requestData(connection, {
       path: `/repos/${connection.repository.path}`,

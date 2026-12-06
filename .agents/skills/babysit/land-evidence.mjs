@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { holdingReview, readReview } from "./review-outcome.mjs";
 import { ownerGates } from "./owner-gates.mjs";
 import {
@@ -100,7 +100,17 @@ function deliverySection(body) {
 
 const field = (name) => new RegExp(`^(?:- \\*\\*${name}:\\*\\*)[ \\t]+`);
 const lineEnd = /(?:\r\n|\r|\n)$/;
-const editMarker = / <!-- repo-canon:delivery-edit [0-9a-f-]{36} -->$/;
+const editMarker = / <!-- repo-canon:delivery-edit (.*?) -->$/;
+const boundMarker = /^[0-9a-f-]{36}:([0-9a-f]{64})$/;
+
+const revisionDigest = ({ id, count }) =>
+  createHash("sha256").update(JSON.stringify([id, count])).digest("hex");
+
+// GitHub can materialize the creation snapshot when the first body edit lands.
+export function precedingRevision(edit) {
+  if (edit.includesCreatedEdit && edit.count === 2) return { id: null, count: 0 };
+  return { id: edit.previous?.id ?? null, count: edit.count - 1 };
+}
 
 function deliveryFields(items) {
   return Object.fromEntries(
@@ -116,12 +126,20 @@ function deliveryFields(items) {
   );
 }
 
-export function currentDeliveryEdit(pull, revision) {
+export function currentDeliveryEdit(pull, revision, edit) {
   const fields = deliveryFields(deliverySection(pull.body).items);
   const checks = fields["Required checks"].source.trimEnd();
+  const marker = editMarker.exec(checks);
+  if (!marker) return false;
+  const binding = boundMarker.exec(marker[1])?.[1];
+  if (!edit.id || binding !== revisionDigest(precedingRevision(edit)))
+    throw new LandingStop(
+      "owner",
+      "The Delivery marker does not identify the current PR body revision. Inspect the edit history before retrying.",
+      pull.url,
+    );
   return (
-    editMarker.test(checks) &&
-    checks.replace(editMarker, "").endsWith(` · declaration ${revision}`) &&
+    checks.slice(0, marker.index).endsWith(` · declaration ${revision}`) &&
     fields.Head.source.replace(field("Head"), "").trim() === pull.headCommit
   );
 }
@@ -140,6 +158,7 @@ export function deliveryBody(
   validation,
   command,
   updates,
+  priorRevision,
 ) {
   const { original, items } = deliverySection(pull.body);
   const fields = deliveryFields(items);
@@ -191,12 +210,12 @@ export function deliveryBody(
       (ending ? "" : separator) + sentences.join(separator) + (ending ?? "");
     original.splice(lastValidationLine + 1, 0, append);
   }
-  // Give each write unique bytes so even a same-second prior edit of the same
-  // visible text cannot supply the hosted proof for this edit.
+  // The nonce gives the workflow unique bytes. Binding it to the preceding
+  // revision prevents the same bytes from authorizing a restored edit on retry.
   if (original.join("") !== pull.body)
     put(
       "Required checks",
-      `${requiredChecks} <!-- repo-canon:delivery-edit ${randomUUID()} -->`,
+      `${requiredChecks} <!-- repo-canon:delivery-edit ${randomUUID()}:${revisionDigest(priorRevision)} -->`,
     );
   return original.join("");
 }
@@ -209,7 +228,7 @@ export async function prRevision(connection, pull) {
     body: {
       query: `query BabysitDeliveryRevision($owner: String!, $name: String!, $number: Int!) {
         repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-          headRefOid title body isDraft createdAt lastEditedAt editor { __typename login }
+          headRefOid title body isDraft createdAt includesCreatedEdit lastEditedAt editor { __typename login }
           userContentEdits(first: 2) { totalCount nodes { id editedAt deletedAt } }
         } }
       }`,
@@ -219,6 +238,7 @@ export async function prRevision(connection, pull) {
   const one = response?.data?.repository?.pullRequest;
   const edits = one?.userContentEdits;
   const [edit, previous] = Array.isArray(edits?.nodes) ? edits.nodes : [];
+  const creationIsPrevious = one?.includesCreatedEdit && edits?.totalCount === 2;
   if (one?.headRefOid && one.headRefOid !== pull.headCommit)
     throw new LandingStop(
       "review-needed",
@@ -233,9 +253,13 @@ export async function prRevision(connection, pull) {
     edits.totalCount < 0 ||
     !Array.isArray(edits.nodes) ||
     typeof one.isDraft !== "boolean" ||
+    typeof one.includesCreatedEdit !== "boolean" ||
     (one.lastEditedAt === null
-      ? edits.nodes.length !== 0 || edits.totalCount !== 0
+      ? edits.nodes.length !== 0 ||
+        edits.totalCount !== 0 ||
+        one.includesCreatedEdit
       : edits.totalCount < 1 ||
+        (one.includesCreatedEdit && edits.totalCount < 2) ||
         edits.nodes.length !== Math.min(edits.totalCount, 2) ||
         !Number.isFinite(Date.parse(one.lastEditedAt)) ||
         typeof edit?.id !== "string" ||
@@ -246,8 +270,11 @@ export async function prRevision(connection, pull) {
           (typeof previous?.id !== "string" ||
             !previous.id ||
             previous.id === edit.id ||
+            previous.deletedAt !== null ||
             !Number.isFinite(Date.parse(previous.editedAt)) ||
-            Date.parse(previous.editedAt) > Date.parse(edit.editedAt))))
+            Date.parse(previous.editedAt) > Date.parse(edit.editedAt) ||
+            (creationIsPrevious &&
+              Date.parse(previous.editedAt) !== Date.parse(one.createdAt)))))
   )
     throw new LandingStop(
       "owner",
@@ -262,7 +289,7 @@ export async function prRevision(connection, pull) {
   return {
     id: edit?.id ?? null,
     editedAt: one.lastEditedAt,
-    createdAt: one.createdAt,
+    includesCreatedEdit: one.includesCreatedEdit,
     count: edits.totalCount,
     previous,
     editor:
@@ -272,9 +299,8 @@ export async function prRevision(connection, pull) {
   };
 }
 
-// The trusted workflow identifies the body-edit event by timestamp. The
-// annotation proves its validated bytes (including this command's marker).
-// An older attempt or a same-second non-edit can supply neither together.
+// The run title identifies the event type. The annotation covers the full body,
+// including the unique marker already checked against the live edit history.
 export async function metadataEvidence(
   connection,
   validation,
@@ -283,14 +309,9 @@ export async function metadataEvidence(
   pull,
 ) {
   const editedAt = Date.parse(edit.editedAt);
-  if (
-    !edit.id ||
-    !edit.editor ||
-    Date.parse(edit.previous?.editedAt) === editedAt
-  )
-    return { state: "unavailable" };
+  if (!edit.id || !edit.editor) return { state: "unavailable" };
   const metadataWorkflow = ".github/workflows/pr-metadata.yml";
-  const candidates = validation.runs.filter(
+  const candidates = validation.latestRuns.filter(
     (run) =>
       !previousRuns.has(run.id) &&
       run.event === "pull_request_target" &&
@@ -298,9 +319,11 @@ export async function metadataEvidence(
       run.head_sha === pull.headCommit &&
       run.actor?.login?.toLowerCase() === edit.editor?.toLowerCase() &&
       Date.parse(run.created_at) >= editedAt &&
-      Date.parse(
-        /^Repo Canon PR body edit (.+)$/.exec(run.display_title ?? "")?.[1],
-      ) === editedAt &&
+      Number.isFinite(
+        Date.parse(
+          /^Repo Canon PR body edit (.+)$/.exec(run.display_title ?? "")?.[1],
+        ),
+      ) &&
       (!run.pull_requests?.length ||
         run.pull_requests.some(
           (reference) => reference.number === pull.number,
@@ -339,7 +362,12 @@ export async function metadataEvidence(
       annotations[0].annotation_level === "notice" &&
       annotations[0].message === digest
     )
-      return { state: "verified", link: check.detailsUrl };
+      return {
+        state: "verified",
+        runId: run.id,
+        attempt: run.run_attempt,
+        link: check.detailsUrl,
+      };
   }
   return {
     state:
