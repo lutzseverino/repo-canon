@@ -2,7 +2,7 @@ format: repo-standards/v2
 name: repo-canon
 description: Repository documentation, contribution, agent workflow, and GitHub validation standards
 update-command: npm exec --yes --package @lutzseverino/repo-standards@12.0.0 -- repo-standards-update
-adopter-action: Record execution-lane policy before resuming execution handoffs, verify source-reader visibility for cross-repository readiness, audit superseded ADR links, and update gate-wait queries where applicable.
+adopter-action: Before adopting the factory profile, upgrade its serving Scriptorium to v4.4.0 or later, then verify the effective carried role maps to state:carried.
 requires:
   repo-standards: ">=12.0.0"
 
