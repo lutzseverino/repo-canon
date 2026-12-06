@@ -45,6 +45,17 @@ that no open issue or pull request carries a legacy hold label. The factory
 profile installs the `factory` skill for ongoing operations, including pause
 and resume through the repository hold.
 
+## Model guidance and hand launches
+
+Review existing hand-launch instructions against the
+[Model selection rules](../rules/factory-workflow.md#model-selection) and the
+[Scriptorium v5.0.0 migration guidance](https://github.com/lutzseverino/scriptorium/blob/scriptorium-v5.0.0/docs/usage/host.md#migrating-from-the-original-191-selection).
+Retire unconditional status-based substitution advice and narrower-label
+stand-in promises. The verified release and migration decision are recorded in
+[Scriptorium #347](https://github.com/lutzseverino/scriptorium/issues/347#issuecomment-7338167221).
+Source publication, adoption of these rules and host migration retain their
+separate delivery and authorization gates.
+
 ## Canon label roles
 
 The R1 bridge installs Canon label-role policy while merge and readiness use

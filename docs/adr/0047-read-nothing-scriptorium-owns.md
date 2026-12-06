@@ -20,6 +20,25 @@ Copying another project's format had kept the coupling (two parsers, two
 contract texts, lockstep merge and release orders) without a seam a test could
 cross.
 
+## Choosing and hand-launch authority amendment
+
+The owner's 2026-12-02 approvals in
+[Scriptorium #333](https://github.com/lutzseverino/scriptorium/issues/333)
+retain Repo Canon's choosing and hand-launch authority guidance while leaving
+resolution, fallback and diversity mechanisms and formats with Scriptorium.
+[Scriptorium v5.0.0](https://github.com/lutzseverino/scriptorium/releases/tag/scriptorium-v5.0.0)
+is the verified release carrying that policy; the
+[Model selection rules](../../rules/factory-workflow.md#model-selection) link
+its resolution documentation and hand-launch limits.
+
+[#1031's recorded rescope](https://github.com/lutzseverino/repo-canon/issues/1031#issuecomment-7332453271)
+preserves its already-landed choosing order and retires its unconditional
+labelled hand-launch substitution rule.
+[#1373](https://github.com/lutzseverino/repo-canon/issues/1373) carries the
+remaining release-aligned guidance delta. This amendment preserves
+[#1062's completed deletion](https://github.com/lutzseverino/repo-canon/issues/1062):
+it restores neither resolution mechanics nor choosing tables or examples.
+
 ## Label-role transition
 
 Canon owns the standard repository-hold, release-hold and model-companion
