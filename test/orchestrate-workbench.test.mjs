@@ -3570,8 +3570,11 @@ test("the installed script runs with plain node and reports each exit", (t) => {
     "A reason.",
     "--stages",
     stages,
+    "--invocation",
+    "slash",
   );
   assert.equal(generated.status, 0, generated.stderr);
+  assert.match(generated.stdout, /^\/review\n/);
   assert.match(generated.stdout, /\n## Context\n\nCheck the guide\.\n/);
   const status = run(
     "status",
@@ -3902,6 +3905,8 @@ const briefArgs = (plan, stage, target, extra = {}) => {
     "--model": "claude-opus-5-5@high",
     "--reason": "Writing-heavy work the guidance gives Opus.",
     "--stages": installedStages,
+    "--invocation": "slash",
+    ...(stage === "Close" ? { "--skill": "retro" } : {}),
     ...extra,
   };
   return [
@@ -3942,6 +3947,142 @@ const fields = (text) =>
         return match ? [[match[1], match[2]]] : [];
       }),
   );
+
+const dispatch = (
+  bench,
+  prompt,
+  { stage = "Intake", invocation = "slash" } = {},
+) =>
+  spawnSync(
+    process.execPath,
+    [
+      script,
+      "launch",
+      stage,
+      "routing",
+      "--plan",
+      bench.path("review"),
+      "--row",
+      "routing",
+      "--stages",
+      installedStages,
+      "--invocation",
+      invocation,
+      "--launcher",
+      bench.path("host-launcher"),
+    ],
+    {
+      input: prompt,
+      encoding: "utf8",
+    },
+  );
+
+test("dispatch starts the host launcher with the generated prompt intact", async (t) => {
+  const bench = workbench(t);
+  const plan = bench.path("review");
+  const context =
+    "Read the decisions in the plan log.\n\nReport the remaining question.\n";
+  const generated = await runBrief(
+    briefArgs(plan, "Intake", "routing"),
+    context,
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  assert.equal(generated.stdout.split("\n")[0], "/triage");
+  assert.equal(fields(generated.stdout).Target, "routing");
+  assert.equal(
+    fields(generated.stdout)["Launch report"],
+    join(plan, "brief-intake-routing-2026-11-20-report.md"),
+  );
+  assert.ok(generated.stdout.includes(context));
+
+  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\ncat\n", {
+    mode: 0o700,
+  });
+  const dispatched = dispatch(bench, generated.stdout);
+  assert.equal(dispatched.status, 0, dispatched.stderr);
+  assert.equal(dispatched.stdout, generated.stdout);
+});
+
+test("dispatch refuses missing, wrong and inexact invocation lines before starting the child", async (t) => {
+  const bench = workbench(t);
+  const generated = await runBrief(
+    briefArgs(bench.path("review"), "Intake", "routing"),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  const body = generated.stdout.slice(generated.stdout.indexOf("\n") + 1);
+  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\necho started\n", {
+    mode: 0o700,
+  });
+  for (const [label, firstLine] of [
+    ["missing", ""],
+    ["wrong skill", "/implement\n"],
+    ["wrong format", "$triage\n"],
+    ["extra text", "/triage or /implement\n"],
+    ["later line", "\n/triage\n"],
+  ]) {
+    const result = dispatch(bench, firstLine + body);
+    assert.equal(result.status, 1, label);
+    assert.match(result.stderr, /put \/triage alone on the first line/, label);
+    assert.equal(result.stdout, "", label);
+  }
+});
+
+test("brief and dispatch use the host's invocation format and name an unsupported handoff", async (t) => {
+  const bench = workbench(t);
+  const plan = bench.path("review");
+  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\ncat\n", {
+    mode: 0o700,
+  });
+  const generated = await runBrief(
+    briefArgs(plan, "Intake", "routing", { "--invocation": "dollar" }),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  assert.equal(generated.stdout.split("\n")[0], "$triage");
+  const launched = dispatch(bench, generated.stdout, { invocation: "dollar" });
+  assert.equal(launched.status, 0, launched.stderr);
+  assert.equal(launched.stdout, generated.stdout);
+
+  const refused = await runBrief(
+    briefArgs(plan, "Intake", "unsupported", { "--invocation": "tool-only" }),
+  );
+  assert.equal(refused.code, 1);
+  assert.match(
+    refused.stderr,
+    /handoff required for Intake: unsupported \(triage\).*tool-only/,
+  );
+  assert.equal(refused.stdout, "");
+  assert.ok(
+    !readdirSync(plan).some((name) =>
+      name.startsWith("brief-intake-unsupported"),
+    ),
+  );
+  const blocked = dispatch(bench, generated.stdout, {
+    invocation: "tool-only",
+  });
+  assert.equal(blocked.status, 1);
+  assert.match(
+    blocked.stderr,
+    /handoff required for Intake: routing \(triage\).*tool-only/,
+  );
+  assert.equal(blocked.stdout, "");
+});
+
+test("dispatch refuses a previously admitted brief after the plan returns to the queue", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const generated = await runBrief(
+    briefArgs(bench.path("review"), "Implement", "routing"),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  writeExecution(bench, executionPolicy({ review: "queued" }));
+  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\necho started\n", {
+    mode: 0o700,
+  });
+  const result = dispatch(bench, generated.stdout, { stage: "Implement" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /admission refused: queued/);
+  assert.equal(result.stdout, "");
+});
 
 test("brief writes and prints each hand-skill stage's brief, copying its skill cell and deriving the report", async (t) => {
   const bench = workbench(t);
@@ -4039,10 +4180,15 @@ test("a Close brief gives the retro no worktree and an architecture review its r
   assert.doesNotMatch(header.Workspace, /worktree of/);
   assert.match(header.Workspace, /^no worktree\b.*only the report/i);
   assert.ok(existsSync(join(plan, "brief-close-retro-2026-11-20.md")));
+  assert.equal(retro.stdout.split("\n")[0], "/retro");
   const review = await runBrief(
-    briefArgs(plan, "Close", "example/tracker", close),
+    briefArgs(plan, "Close", "example/tracker", {
+      ...close,
+      "--skill": "improve-codebase-architecture",
+    }),
   );
   assert.equal(review.code, 0, review.stderr);
+  assert.equal(review.stdout.split("\n")[0], "/improve-codebase-architecture");
   assert.match(
     fields(review.stdout).Workspace,
     /fresh worktree of example\/tracker on its default branch.*only the report/,
@@ -4109,7 +4255,14 @@ test("brief refuses a stage without a hand skill, an unknown stage, a file witho
 test("brief requires each argument and refuses a malformed model or reason", async (t) => {
   const bench = workbench(t);
   const plan = bench.path("review");
-  for (const flag of ["--plan", "--row", "--model", "--reason", "--stages"]) {
+  for (const flag of [
+    "--plan",
+    "--row",
+    "--model",
+    "--reason",
+    "--stages",
+    "--invocation",
+  ]) {
     const { code, stderr } = await runBrief(
       briefArgs(plan, "Grill", "routing", { [flag]: undefined }),
     );

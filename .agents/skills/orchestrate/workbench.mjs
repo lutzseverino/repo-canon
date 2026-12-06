@@ -1,21 +1,13 @@
 #!/usr/bin/env node
 
-// The orchestrating agent's status and wait, read from the workbench records
-// that references/templates.md shapes and from live tracker state.
-// Usage: node workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file>
-//        node workbench.mjs brief <stage> <target> --plan <plan directory> --row <row>
-//          --model <model>@<effort> --reason <one line> --stages <rules file> < <context>
-//        node workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
-//        node workbench.mjs wait-token <workbench>
-//        node workbench.mjs write <workbench> <record> < <new content>
-//        node workbench.mjs append-log <workbench> <plan> < <event content>
+// The orchestrating agent's workbench commands. Run with --help for usage.
 // Durations are required positive finite caller choices, without defaults.
 // Status and wait save observed facts in the workbench's Git directory; wait compares
 // against them. Local plan-log edits and writes attributed to the armed wait's
 // owner reload watches. Other record changes wake it.
 // Brief checks tracker targets live, then writes and prints a new launch brief.
-// Exit 0: status or brief printed, or a change, finished report or maximum duration
-// (re-arm); exit 1: usage, refusal, read or platform error.
+// Exit 0: command succeeded. Re-arm wait after a change, finished report or
+// maximum duration. Exit 1: usage, refusal, read, launch or platform error.
 // Tracker requests and upstream fetches retain their 45-second timeout.
 // One command queues all tracker HTTP exchanges at 8 in flight; queue time
 // does not consume the request timeout. Wait persists its tracker poll cadence
@@ -23,7 +15,7 @@
 // Rate limits print `rate limited until <retryAt>` or `rate limited` and persist
 // a cooldown apart from saved facts. Wait keeps watching local records during
 // cooldown, using one interval after a refusal without retryAt.
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync,
@@ -161,15 +153,28 @@ const rateLimitLine = (item, cooldown, now) => {
   return `${retryAt ? `rate limited until ${retryAt}` : "rate limited"}: ${link(item)} · ${item.rows.join(", ")}`;
 };
 
-const usage =
-  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds> | workbench.mjs wait-token <workbench> | workbench.mjs write <workbench> <record> < <new content> | workbench.mjs append-log <workbench> <plan> < <event content>";
+const usage = `usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <rules file>
+       workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --stages <rules file> --invocation <format> [--skill <name>] --model <model>@<effort> --reason <one line> < <context>
+       workbench.mjs launch <stage> <target> --plan <plan directory> --row <row> --stages <rules file> --invocation <format> [--skill <name>] --launcher <executable> < <prompt>
+       workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file>
+       workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
+       workbench.mjs wait-token <workbench>
+       workbench.mjs write <workbench> <record> < <new content>
+       workbench.mjs append-log <workbench> <plan> < <event content>`;
+const handoffOptions = ["plan", "row", "stages", "invocation"];
 const commands = {
   admission: { positional: ["stage", "target"], options: ["plan", "row", "stages"] },
   "append-log": { positional: ["workbench", "plan"], options: [] },
   status: { positional: ["workbench"], options: ["stale-after", "stages"] },
   brief: {
     positional: ["stage", "target"],
-    options: ["plan", "row", "model", "reason", "stages"],
+    options: [...handoffOptions, "model", "reason"],
+    optional: ["skill"],
+  },
+  launch: {
+    positional: ["stage", "target"],
+    options: [...handoffOptions, "launcher"],
+    optional: ["skill"],
   },
   wait: { positional: ["workbench"], options: ["interval", "max-duration"] },
   "wait-token": { positional: ["workbench"], options: [] },
@@ -178,7 +183,7 @@ const commands = {
 
 // Durations are seconds; stage rules and brief options are text.
 const optionValue = (command, argument, value) => {
-  if (command === "brief" || command === "admission" || argument === "--stages") {
+  if (["brief", "launch", "admission"].includes(command) || argument === "--stages") {
     if (!value.trim()) throw new UsageError(`${argument} needs a value`);
     return value;
   }
@@ -193,7 +198,7 @@ const optionValue = (command, argument, value) => {
 const parseArguments = (argv) => {
   const [command, ...rest] = argv;
   if (!Object.hasOwn(commands, command)) throw new UsageError(usage);
-  const { positional, options: names } = commands[command];
+  const { positional, options: names, optional = [] } = commands[command];
   const options = { command };
   const given = [];
   for (let index = 0; index < rest.length; index += 1) {
@@ -205,7 +210,7 @@ const parseArguments = (argv) => {
       given.push(argument);
       continue;
     }
-    if (!names.includes(flag))
+    if (!names.includes(flag) && !optional.includes(flag))
       throw new UsageError(`unrecognized option ${argument}; ${usage}`);
     if (Object.hasOwn(options, flag))
       throw new UsageError(`${argument} is given more than once`);
@@ -1170,9 +1175,9 @@ const status = async (options, { readTrackers, now, stdout }) => {
 
 // Seam (deferred): skills declaring their inputs; consumers: 1 (brief); extract
 // at a second launcher. The host owns capacity, guidance and effort; the
-// standard owns the stages, read from the caller's rules file, never copied.
+// standard reads stages from the caller's rules file.
 const duties = [
-  "Run the hand skill the Skill line names, with this brief as its task context; where the line names more than one, run the one the Context names.",
+  "Use this brief as the invoked skill's task context.",
   "Before an operation makes relay late, expose prerequisite owner steps in the report, with the preceding operation's timing and evidence and the actual latest start when one exists; complete the owner-wait report before that opportunity passes.",
   "Write the complete launch report, with open questions in it, commit the workbench writes and push when the workbench has a remote. Hand back through the report only; send no closing message to the orchestrating thread. End the report with the final line exactly: status: done",
 ];
@@ -1208,22 +1213,37 @@ const slug = (text) =>
     .replaceAll(/[^\p{L}\p{N}]+/gu, "-")
     .replaceAll(/^-|-$/g, "");
 
-const brief = async (options, { connectionOf, input, now, stdout, waitToken }) => {
-  const { stage, target, plan, row, model, reason } = options;
-  if (!/^[^@\s]+@[^@\s]+$/.test(model))
-    throw new Error(
-      `--model must take the model: label's <model>@<effort> form, not ${model}`,
-    );
-  if (/[\r\n]/.test(reason)) throw new Error("--reason must be one line");
+// The host supplies its invocation format and launcher. Brief and launch share
+// the stage table lookup and render the required line from the same selection.
+const handoff = (options) => {
+  const { stage, target, plan } = options;
   const directory = resolve(plan);
   if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory())
     throw new Error(`--plan names no plan directory: ${directory}`);
   if (!slug(target)) throw new Error(`<target> ${target} names nothing`);
   const skill = handSkill(options.stages, stage);
+  const choices = [...skill.matchAll(/`([^`]+)`/g)].map(([, name]) => name);
+  const selected = options.skill ?? (choices.length === 1 ? choices[0] : undefined);
+  if (!choices.includes(selected))
+    throw new Error(
+      `stage ${stage} requires --skill with one of: ${choices.join(", ")}`,
+    );
+  const prefixes = { slash: "/", dollar: "$" };
+  const format = options.invocation;
+  if (!Object.hasOwn(prefixes, format))
+    throw new Error(
+      `handoff required for ${stage}: ${target} (${selected}): unsupported invocation format ${format}; use a host launcher with slash or dollar skill invocation`,
+    );
+  return { directory, skill, invocation: `${prefixes[format]}${selected}` };
+};
+
+const requireAdmission = (options) => {
   const admission = checkAdmission(options);
   if (!admission.allowed) throw new Error(`admission refused: ${admission.reason}`);
-  const context = (await input()).replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
-  if (!context) throw new Error("refused: an empty Context on standard input");
+  return admission;
+};
+
+const checkLaunchTarget = async ({ stage, target }, connectionOf) => {
   const tracked = trackerTarget(target);
   if (tracked) {
     let facts;
@@ -1237,6 +1257,21 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
     if (["Specification", "Tickets", "Implement"].includes(stage) && facts.state !== "open")
       throw new Error(`stage ${stage} is refused for target ${target}: ${facts.state}`);
   }
+  return tracked;
+};
+
+const brief = async (options, { connectionOf, input, now, stdout, waitToken }) => {
+  const { stage, target, row, model, reason } = options;
+  if (!/^[^@\s]+@[^@\s]+$/.test(model))
+    throw new Error(
+      `--model must take the model: label's <model>@<effort> form, not ${model}`,
+    );
+  if (/[\r\n]/.test(reason)) throw new Error("--reason must be one line");
+  const { directory, skill, invocation } = handoff(options);
+  const admission = requireAdmission(options);
+  const context = (await input()).replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
+  if (!context) throw new Error("refused: an empty Context on standard input");
+  const tracked = await checkLaunchTarget(options, connectionOf);
   // Only a Close review's architecture review names a bare <owner>/<name>.
   const repository = tracked
     ? tracked.repository
@@ -1252,6 +1287,8 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
   let name = stem;
   for (let number = 2; taken(name); number += 1) name = `${stem}-${number}`;
   const content = [
+    invocation,
+    "",
     `# ${stage}: ${target}`,
     "",
     `Operation: ${stage}`,
@@ -1282,6 +1319,27 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
     publishRecord(workbench, path, content, await editReceipts(workbench, waitToken), true);
   } else writeFileSync(path, content, { flag: "wx" });
   stdout.write(content);
+  return 0;
+};
+
+const launch = async (options, { connectionOf, input }) => {
+  const { invocation } = handoff(options);
+  const prompt = await input();
+  if (prompt.split(/\r?\n/, 1)[0] !== invocation)
+    throw new Error(
+      `launch refused for ${options.stage}: ${options.target}; put ${invocation} alone on the first line of the prompt printed by workbench brief`,
+    );
+  requireAdmission(options);
+  await checkLaunchTarget(options, connectionOf);
+  const result = spawnSync(options.launcher, [], {
+    input: prompt,
+    stdio: ["pipe", "inherit", "inherit"],
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw new Error(
+      `launcher ${options.launcher} exited with ${result.signal ?? `status ${result.status}`}`,
+    );
   return 0;
 };
 
@@ -1508,7 +1566,7 @@ const wait = async (
 // `now` gives the time; `stdout` and `stderr` receive the lines. Each is
 // replaceable for fixtures. For status and wait, `fetch` is the underlying
 // transport behind the shared queue; `connect` forwards its fetch option to
-// Postern. Brief retains its ordinary cached connections without the queue.
+// Postern. Brief and launch use cached connections without the queue.
 export const main = async (
   argv = process.argv.slice(2),
   {
@@ -1522,6 +1580,10 @@ export const main = async (
     waitToken = process.env.WORKBENCH_WAIT_TOKEN,
   } = {},
 ) => {
+  if (argv.length === 1 && argv[0] === "--help") {
+    stdout.write(`${usage}\n`);
+    return 0;
+  }
   let options;
   try {
     options = parseArguments(argv);
@@ -1545,14 +1607,16 @@ export const main = async (
       stdout.write(`${JSON.stringify(admission)}\n`);
       return admission.allowed ? 0 : 1;
     }
-    if (options.command === "brief") {
+    if (options.command === "brief" || options.command === "launch") {
       const connections = new Map();
       const connectionOf = (repository) => {
         const key = repository.toLowerCase();
         if (!connections.has(key)) connections.set(key, connect(repository));
         return connections.get(key);
       };
-      return await brief(options, { connectionOf, input, now, stdout, waitToken });
+      return options.command === "brief"
+        ? await brief(options, { connectionOf, input, now, stdout, waitToken })
+        : await launch(options, { connectionOf, input });
     }
     return options.command === "status"
       ? await status(options, { readTrackers, now, stdout })
