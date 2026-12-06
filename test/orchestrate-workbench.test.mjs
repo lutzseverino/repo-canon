@@ -4297,6 +4297,12 @@ test("brief gives plan rows and bare repositories outside a Close review no work
   for (const [stage, target, row, name] of [
     ["Grill", "plan-a/skill-size", "skill-size", "grill-plan-a-skill-size"],
     ["Close", "plan-a/skill-size", "skill-size", "close-plan-a-skill-size"],
+    [
+      "Implement",
+      "plan-a/skill-size",
+      "skill-size",
+      "implement-plan-a-skill-size",
+    ],
     ["Grill", "example/tracker", "Close reviews", "grill-example-tracker"],
   ]) {
     await t.test(`${stage} ${target} in ${row}`, async () => {
@@ -4308,6 +4314,11 @@ test("brief gives plan rows and bare repositories outside a Close review no work
         fields(stdout).Workspace,
         "no worktree; read the workbench and the tracker, and write in the workbench only the report",
       );
+      if (stage === "Implement")
+        assert.match(
+          fields(stdout)["Merge duty"],
+          /report to the orchestrating agent/,
+        );
       assert.equal(
         readFileSync(join(plan, `brief-${name}-2026-11-20.md`), "utf8"),
         stdout,

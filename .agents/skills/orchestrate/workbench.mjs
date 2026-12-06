@@ -1233,8 +1233,11 @@ const mergeDuty = async (options, skill, tracked, facts, connectionOf) => {
   }
   if (stage !== "Merge" && skill !== `\`${stage.toLowerCase()}\``)
     throw refuse(`the orchestrating agent must resolve the hand skill for ${stage}.`);
-  if (!tracked)
+  if (!tracked) {
+    if (stage === "Implement" && !origin && (!tool || tool === "none"))
+      return ["Merge duty: report to the orchestrating agent; PR delivery requires a tracked target"];
     throw refuse(`${stage} needs a tracked target to establish merge ownership.`);
+  }
   if (
     stage !== "Implement" &&
     (!facts.pull || facts.state !== "open" || !/^[a-f0-9]{40}$/i.test(facts.head ?? ""))
