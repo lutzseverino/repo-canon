@@ -309,16 +309,19 @@ process.exitCode = await main(argv, {
     if (path.endsWith("/actions/runs") && state.bodyEdit && !state.freezeMetadata) {
       state.metadataReads = (state.metadataReads ?? 0) + 1;
       const competing = state.metadataUnrelated && state.metadataReads < 3;
-      const earlier = state.earlierMetadataBody && !state.annotationReads?.length;
+      const earlier = state.earlierMetadataBody && state.metadataReads === 1;
       const attempt = state.metadataRerun ? 2 : 1;
       const job = competing || earlier ? 23 : 23 + attempt;
       const id = (competing || earlier ? 123 : 223) + state.bodyEdit.count;
+      // The earlier event's run can be created as late as the Delivery run.
+      const eventAt = (earlier ? state.earlierMetadataEventAt : undefined)
+        ?? state.metadataEventAt ?? state.bodyEdit.editedAt;
       const run = {
         id,
         workflow_id: 321,
         run_attempt: attempt,
         name: "PR metadata validation",
-        display_title: competing ? "PR metadata validation" : "Repo Canon PR body edit " + (state.metadataEventAt ?? state.bodyEdit.editedAt),
+        display_title: competing ? "PR metadata validation" : "Repo Canon PR body edit " + eventAt,
         html_url: "https://github.com/example/repository/actions/runs/" + id,
         status: "completed", conclusion: state.metadataConclusion ?? "success",
         event: "pull_request_target", path: ".github/workflows/pr-metadata.yml",
@@ -592,6 +595,40 @@ test("installed landing accepts the current edit when event and content edit tim
     /Keep this finding byte for byte\. {2}\r\n/,
   );
 });
+
+for (const precedingEditAt of [
+  "2026-12-06T07:05:54Z",
+  "2026-12-06T07:05:55Z",
+]) {
+  const deliveryEditAt = "2026-12-06T07:05:55Z";
+  const sameSecond = precedingEditAt === deliveryEditAt;
+  test(`installed initial delivery waits through a delayed ${sameSecond ? "same-second" : "earlier"} body-edit run`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      installed: true,
+      setup: {
+        bodyEdit: {
+          id: "PRECEDING_EDIT",
+          count: 1,
+          deletedAt: null,
+          editedAt: precedingEditAt,
+        },
+        bodyEditedAt: deliveryEditAt,
+        metadataEventAt: sameSecond ? deliveryEditAt : "2026-12-06T07:05:56Z",
+        earlierMetadataBody: originalBody,
+        earlierMetadataEventAt: precedingEditAt,
+      },
+      maxDuration: 12,
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.deepEqual(result.state.annotationReads, [
+      `/repos/${repository}/check-runs/23/annotations`,
+      `/repos/${repository}/check-runs/24/annotations`,
+    ]);
+    assert.equal(result.state.bodyEdit.count, 2);
+    assert.equal(result.state.merge.body, result.state.body);
+  });
+}
 
 test("a same-second non-edit pass cannot end the wait for this edit's run", (t) => {
   const result = fixture(t, {

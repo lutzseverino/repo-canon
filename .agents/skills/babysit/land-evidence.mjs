@@ -371,12 +371,18 @@ export async function metadataEvidence(
         link: check.detailsUrl,
       };
   }
-  // A retry has no pre-edit run snapshot. A completed candidate may be
-  // from an earlier edit until a digest identifies the current edit's run.
-  if (attestedRunId === undefined && !previousRuns) return { state: "pending" };
+  // An earlier edit's run can first appear after the Delivery write. On
+  // initial delivery, authenticated history can rule that out for the first
+  // edit, provided the run explicitly names this PR. Otherwise only a
+  // matching digest can identify the run whose completion ends the wait.
   const settled =
     attestedRunId === undefined
-      ? candidates.every(({ status }) => status === "completed") && candidates[0]
+      ? previousRuns &&
+        precedingRevision(edit).count === 0 &&
+        candidates.every(({ status }) => status === "completed") &&
+        candidates.find((run) =>
+          run.pull_requests?.some(({ number }) => number === pull.number),
+        )
       : candidates.find(
           ({ id, status }) => id === attestedRunId && status === "completed",
         );
