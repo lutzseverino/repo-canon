@@ -2841,7 +2841,51 @@ test("launch reports wake only at their exact final line until the plan's log ho
   }
 });
 
-test("a receipt reloads during wait while a different finished report still wakes it", async (t) => {
+test("the append command stamps a log entry at write time and quotes historical evidence", async (t) => {
+  const bench = workbench(t);
+  const output = capture();
+  const log = bench.path("review/log.md");
+  bench.write("review/log.md", "# Log\n\n- Prior entry");
+  let time = Date.parse("2026-12-06T21:24:59Z");
+  assert.equal(
+    await main(["append-log", bench.root, "review"], {
+      ...output.streams,
+      now: () => time,
+      input: async () => {
+        time += 1000;
+        return "Recorded the check.\n1999-01-01T00:00Z Historical evidence.\n";
+      },
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(
+    readFileSync(log, "utf8"),
+    "# Log\n\n- Prior entry\n- 2026-12-06T21:25Z Recorded the check.\n  > 1999-01-01T00:00Z Historical evidence.\n",
+  );
+});
+
+test("the append command rejects a supplied event timestamp on log entries and receipts", async (t) => {
+  const bench = workbench(t);
+  for (const payload of [
+    "1999-01-01T00:00Z Recorded the check.",
+    "- 1999-01-01T00:00Z Consumed: report-01.md Row ready.",
+  ]) {
+    const output = capture();
+    assert.equal(
+      await main(["append-log", bench.root, "review"], {
+        ...output.streams,
+        input: async () => payload,
+        now: () => Date.parse("2026-12-06T21:25Z"),
+      }),
+      1,
+    );
+    assert.match(output.stderr, /event content without a timestamp/);
+    assert.equal(readFileSync(bench.path("review/log.md"), "utf8"), "# Log\n");
+  }
+});
+
+test("a stamped receipt reloads during wait while a different finished report still wakes it", async (t) => {
   const bench = workbench(t, {
     plans: { review: planText(), other: planText() },
   });
@@ -2853,9 +2897,18 @@ test("a receipt reloads during wait while a different finished report still wake
     await main(waitArgs(bench.root), {
       ...dependencies,
       pause: async () => {
-        appendFileSync(
-          bench.path("review/log.md"),
-          "Consumed: ./report-01.md\n",
+        assert.equal(
+          await main(["append-log", bench.root, "review"], {
+            ...output.streams,
+            now: () => Date.parse("2026-12-06T21:26:27Z"),
+            input: async () =>
+              [
+                "Consumed: `./report-01.md` Row ready for review.",
+                "- 1999-01-01T00:00Z Consumed: ./report-02.md",
+              ].join("\n"),
+          }),
+          0,
+          output.stderr,
         );
         bench.write("review/report-01.md", "status: done\n");
         bench.write("review/report-02.md", "status: done\n");
@@ -2865,6 +2918,10 @@ test("a receipt reloads during wait while a different finished report still wake
     output.stderr,
   );
   assert.equal(output.stdout, "finished: read review/report-02.md\n");
+  assert.equal(
+    readFileSync(bench.path("review/log.md"), "utf8"),
+    "# Log\n\n- 2026-12-06T21:26Z Consumed: `./report-01.md` Row ready for review.\n  > - 1999-01-01T00:00Z Consumed: ./report-02.md\n",
+  );
   appendFileSync(
     bench.path("other/log.md"),
     "Consumed: ../review/report-02.md\n",
