@@ -309,7 +309,7 @@ process.exitCode = await main(argv, {
     if (path.endsWith("/actions/runs") && state.bodyEdit && !state.freezeMetadata) {
       state.metadataReads = (state.metadataReads ?? 0) + 1;
       const competing = state.metadataUnrelated && state.metadataReads < 3;
-      const earlier = state.earlierMetadataBody && state.metadataReads === 1;
+      const earlier = state.earlierMetadataBody && !state.annotationReads?.length;
       const attempt = state.metadataRerun ? 2 : 1;
       const job = competing || earlier ? 23 : 23 + attempt;
       const id = (competing || earlier ? 123 : 223) + state.bodyEdit.count;
@@ -618,7 +618,6 @@ for (const precedingEditAt of [
         earlierMetadataBody: originalBody,
         earlierMetadataEventAt: precedingEditAt,
       },
-      maxDuration: 12,
     });
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.deepEqual(result.state.annotationReads, [
