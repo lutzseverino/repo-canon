@@ -286,12 +286,12 @@ globalThis.fetch = async (input, options = {}) => {
   const notice = JSON.parse(
     /<!-- repo-canon:issue-contract-state (.*) -->/.exec(state.emitted[0])[1],
   );
-  assert.equal(notice.format, "repo-canon/issue-contract-state/v1");
-  assert.equal(notice.kind, "implementation ticket");
-  assert.equal(notice.status, "awaiting-review");
-  assert.equal(notice.source.type, "issue-body");
-  assert.equal(notice.reviewer, null);
-  assert.equal(notice.reviewEventId, null);
+  assert.equal(notice.format, "repo-canon/issue-contract-state/v5");
+  assert.equal(notice.contract.kind, "implementation ticket");
+  assert.equal(notice.grant.status, "absent");
+  assert.equal(notice.contract.source.type, "issue-body");
+  assert.equal(notice.grant.grantor, null);
+  assert.equal(notice.grant.application, null);
   assert.equal(
     state.requests.some(({ path }) =>
       /dispatches|actions\/variables/.test(path),

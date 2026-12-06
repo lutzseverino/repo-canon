@@ -1,20 +1,18 @@
+import { issueContractFacts as issueContractResult } from "./helpers/contract-facts.mjs";
 // A direct contract's footprint and the supersession refusal (ADR 0045): the
 // validator parses `Supersedes:`, `Adds:` and `Deletes:`, shows the adds and
 // deletes tally, and, with the `triage` readiness command, refuses readiness
 // to a specification while an open issue it supersedes has no fate.
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
-import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import test from "node:test";
 import {
   contractFootprint,
-  issueContractResult,
   supersededWithoutFate,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
-import { main as ready } from "../.agents/skills/triage/ready.mjs";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import { contractWorld, worldRepository } from "./helpers/contract-world.mjs";
 import { installedValidator } from "./helpers/installed-validator.mjs";
@@ -129,7 +127,7 @@ test("a malformed footprint refuses a new readiness grant without a structural e
     parent: null,
     bodyRevision: { id: "ISSUE_42", lastEditedAt: null },
   });
-  assert.deepEqual(decision.removeLabels, ["state:ready"]);
+  assert.deepEqual(decision.removeLabels, []);
   const state = publishedState(decision.feedback.body);
   assert.equal(state.status, "awaiting-review");
   for (const item of [
@@ -267,7 +265,7 @@ test("the decision refuses a specification's readiness while a superseded issue 
       supersession,
     });
   const refused = decide({ unfated: [{ repository, number: 7 }] });
-  assert.deepEqual(refused.removeLabels, ["state:ready"]);
+  assert.deepEqual(refused.removeLabels, []);
   assert.match(publishedState(refused.feedback.body).rejectionReason, /#7\.$/);
   const unread = decide({ error: "Issue #7 was not found." });
   assert.match(
@@ -301,43 +299,15 @@ async function published(world) {
   return stateOf(world).revision;
 }
 
-async function readiness(world, revision) {
-  try {
-    return {
-      code: await ready(
-        ["42", revision],
-        world.connectionAs("maintainer"),
-        world.pause,
-        world.now,
-      ),
-    };
-  } catch (error) {
-    return { error };
-  }
-}
-
-// Runs `check` against both programs: the readiness command, and the
-// validator deciding a label a reviewer applies by hand.
-async function bothRefuse(t, options, check) {
-  for (const program of ["the readiness command", "the validator"])
-    await t.test(program, async (t) => {
-      t.mock.method(console, "log", () => {});
-      const world = contractWorld({ labels: ["state:triage"], ...options });
-      const revision = await published(world);
-      let reason;
-      if (program === "the readiness command") {
-        const before = world.events.length;
-        reason = (await readiness(world, revision)).error?.message ?? "";
-        assert.equal(world.events.length, before, "no label write");
-      } else {
-        world.label("state:ready", "maintainer");
-        await world.deliver();
-        reason = stateOf(world).rejectionReason ?? "";
-        assert.equal(stateOf(world).status, "awaiting-review");
-      }
-      assert.equal(world.issue.labels.includes("state:ready"), false);
-      check(reason);
-    });
+async function refusingGrant(t, options, check) {
+  t.mock.method(console, "log", () => {});
+  const world = contractWorld({ labels: ["state:triage"], ...options });
+  await published(world);
+  world.label("state:ready", "maintainer");
+  assert.deepEqual(await world.deliver(), [1]);
+  assert.equal(stateOf(world).grant.status, "refused");
+  assert.equal(world.issue.labels.includes("state:ready"), true);
+  check(stateOf(world).grant.reason);
 }
 
 test("nine visible native children out of twelve refuse readiness even when every visible candidate has a fate", async (t) => {
@@ -373,7 +343,7 @@ test("a native child listing without GitHub's summary total refuses readiness", 
 });
 
 test("a superseding specification with one fated issue and one unfated issue is refused, naming the unfated one", async (t) => {
-  await bothRefuse(
+  await refusingGrant(
     t,
     {
       body: `${specificationBody}${fields("#7, #8, #9, #10")}`,
@@ -417,7 +387,7 @@ test("a superseding specification with one fated issue and one unfated issue is 
 });
 
 test("an issue citing a superseded ADR without a fate is refused", async (t) => {
-  await bothRefuse(
+  await refusingGrant(
     t,
     {
       body: `${specificationBody}${fields("ADR 0040")}`,
@@ -439,8 +409,8 @@ test("an issue citing a superseded ADR without a fate is refused", async (t) => 
   );
 });
 
-test("classification labels cannot bypass the readiness command's specification fate check", async (t) => {
-  await bothRefuse(
+test("classification labels cannot bypass the validator’s specification fate check", async (t) => {
+  await refusingGrant(
     t,
     {
       labels: ["state:triage", "type:bug", "type:enhancement"],
@@ -480,8 +450,9 @@ test("with every fate posted, readiness proceeds", async (t) => {
       },
     ],
   });
-  const revision = await published(world);
-  assert.deepEqual(await readiness(world, revision), { code: 0 });
+  await published(world);
+  world.label("state:ready", "maintainer");
+  assert.deepEqual(await world.deliver(), [0]);
   assert.equal(stateOf(world).status, "approved");
   assert.ok(world.issue.labels.includes("state:ready"));
   assert.match(
@@ -551,25 +522,6 @@ async function validatorEntries(t, world) {
       );
       return main([input], { credential, fetch: world.fetch });
     },
-    async copiedReady(revision) {
-      const skill = join(directory, "triage");
-      await cp(new URL("../.agents/skills/triage/", import.meta.url), skill, {
-        recursive: true,
-      });
-      const { main } = await import(
-        pathToFileURL(join(skill, "ready.mjs")).href
-      );
-      const { connect } = await import(
-        pathToFileURL(join(skill, "runtime/vendor/postern/postern.mjs")).href
-      );
-      const connection = connect(`https://github.com/${worldRepository}`, {
-        credential: world.credentialAs("maintainer"),
-        fetch: world.fetch,
-      });
-      return main(["42", revision], connection, world.pause, world.now, {
-        fetch: world.fetch,
-      });
-    },
   };
 }
 
@@ -579,21 +531,16 @@ async function installedEntriesRefuse(t, world, expected) {
   t.mock.method(console, "log", (value) => logs.push(value));
   t.mock.method(console, "error", (value) => logs.push(value));
   const entries = await validatorEntries(t, world);
-  const revision = await published(world);
-  const eventCount = world.events.length;
-  await assert.rejects(entries.copiedReady(revision), (error) => {
-    assert.ok(error instanceof Error);
-    logs.push(error.message);
-    return expected.test(error.message);
-  });
-  assert.equal(world.events.length, eventCount, "no readiness label write");
+  await published(world);
   for (const validate of [entries.actions, entries.neutral]) {
     world.label("state:ready", "maintainer");
     await validate();
     assert.equal(stateOf(world).status, "awaiting-review");
     assert.match(stateOf(world).rejectionReason, expected);
-    assert.equal(world.issue.labels.includes("state:ready"), false);
+    assert.equal(world.issue.labels.includes("state:ready"), true);
     notices.push(...world.comments.map(({ body }) => body));
+    world.unlabel("state:ready", "maintainer");
+    await world.deliver();
     world.wait();
   }
   return [...logs, ...notices].join("\n");
@@ -616,15 +563,13 @@ async function incompleteListingRefuses(t, options, expected) {
               body?.query?.includes("SpecificationChildren"),
             )
             .map(({ login }) => login),
-          configured
-            ? Array(3).fill("source-reader")
-            : ["maintainer", bot.login, bot.login],
+          configured ? Array(2).fill("source-reader") : [bot.login, bot.login],
         );
       },
     );
 }
 
-test("installed readiness and validator entry points use the read token for paginated source reads and check fresh fates on regrant", async (t) => {
+test("installed validator entry points use the read token for paginated source reads and check fresh fates on regrant", async (t) => {
   t.mock.method(console, "log", () => {});
   t.mock.method(console, "error", () => {});
   const privateRepository = "owner/private";
@@ -663,9 +608,9 @@ test("installed readiness and validator entry points use the read token for pagi
   });
   configureReadToken(t, world.credentialAs("source-reader"));
   const entries = await validatorEntries(t, world);
-  const revision = await published(world);
-  world.beforeDeliver = entries.actions;
-  assert.equal(await entries.copiedReady(revision), 0);
+  await published(world);
+  world.label("state:ready", "maintainer");
+  await entries.actions();
   assert.equal(stateOf(world).status, "approved");
   assert.equal(stateOf(world).reviewer, "maintainer");
   assert.deepEqual(
@@ -673,8 +618,6 @@ test("installed readiness and validator entry points use the read token for pagi
       .filter(({ body }) => body?.query?.includes("SpecificationChildren"))
       .map(({ login, body }) => [login, body.variables.after]),
     [
-      ["source-reader", null],
-      ["source-reader", "1"],
       ["source-reader", null],
       ["source-reader", "1"],
     ],
@@ -695,9 +638,9 @@ test("installed readiness and validator entry points use the read token for pagi
     ),
   );
   assert.ok(
-    world.requests.some(
+    world.requests.every(
       ({ method, path, login }) =>
-        method === "POST" && path.endsWith("/labels") && login === "maintainer",
+        method === "GET" || !path.includes("/labels") || login !== bot.login,
     ),
   );
   assert.ok(
@@ -723,10 +666,6 @@ test("installed readiness and validator entry points use the read token for pagi
   await world.deliver();
   world.wait();
   nativeChildren.total = 102;
-  await assert.rejects(
-    entries.copiedReady(revision),
-    /native sub-issue listing is incomplete/,
-  );
   world.label("state:ready", "maintainer");
   await entries.neutral();
   assert.match(
@@ -734,6 +673,8 @@ test("installed readiness and validator entry points use the read token for pagi
     /native sub-issue listing is incomplete/,
   );
   nativeChildren.total = 101;
+  world.unlabel("state:ready", "maintainer");
+  await world.deliver();
   world.wait();
   world.label("state:ready", "maintainer");
   await entries.neutral();
@@ -777,7 +718,7 @@ test("a failed configured read refuses without fallback or leaking API text or c
     world.requests
       .filter(({ body }) => body?.variables?.number === 7)
       .map(({ login }) => login),
-    ["source-reader", "source-reader", "source-reader"],
+    ["source-reader", "source-reader"],
   );
 });
 
@@ -837,7 +778,7 @@ test("an unreadable private source refuses at every entry point without a source
     world.requests
       .filter(({ body }) => body?.variables?.name === "private")
       .map(({ login }) => login),
-    ["maintainer", bot.login, bot.login],
+    [bot.login, bot.login],
   );
 });
 

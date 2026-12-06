@@ -7,7 +7,6 @@ import test from "node:test";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   awaitingTicketFeedback,
-  bot,
   featureBody,
   feedbackLayout,
   neutralEvent,
@@ -103,20 +102,13 @@ const outcomes = [
     marker: "✅",
   },
   {
-    name: "readiness removed",
+    name: "readiness refused",
     snapshot: snapshot({
       labels: ["state:ready"],
       comments: [awaiting()],
       event: labeled("writer"),
       issueEvents: [reviewBy("writer")],
       permissions: { writer: role("write") },
-    }),
-    marker: "❌",
-  },
-  {
-    name: "readiness refused, with no label to remove",
-    snapshot: snapshot({
-      comments: [awaiting({ rejectionReason: "The review was refused." })],
     }),
     marker: "❌",
   },
@@ -128,24 +120,6 @@ const outcomes = [
       comments: [awaiting()],
     }),
     marker: "⏭️",
-  },
-  {
-    name: "structure corrected",
-    snapshot: snapshot({
-      body: featureBody,
-      labels: ["type:enhancement", "wontfix"],
-      comments: [
-        {
-          id: 13,
-          body: decideIssueContract(
-            snapshot({ body: ticketBody.replace("Add caching.", "") }),
-          ).feedback.body,
-          user: bot,
-          updated_at: noticeAt,
-        },
-      ],
-    }),
-    marker: "✅",
   },
 ];
 
@@ -166,28 +140,35 @@ test("every feedback outcome leads with its outcome and collapses its explanatio
   assert.equal(leads.size, outcomes.length);
 });
 
+function refusal(reason) {
+  const grantor = "maintainer";
+  return decideIssueContract(
+    snapshot({
+      labels: ["state:ready"],
+      comments: [awaiting()],
+      event: labeled(grantor),
+      issueEvents: [reviewBy(grantor)],
+      permissions: { [grantor]: { error: reason } },
+    }),
+  ).feedback.body;
+}
+
 test("a refusal leads with a short reason and keeps the full reason collapsed", () => {
-  const reason = `${"A long refusal reason ".repeat(8)}with \`code\` at its end. A second sentence.`;
-  const { feedback } = decideIssueContract(
-    snapshot({ comments: [awaiting({ rejectionReason: reason })] }),
-  );
-  const layout = feedbackLayout(feedback.body);
+  const error = `${"A long refusal reason ".repeat(8)}with \`code\` at its end. A second sentence.`;
+  const body = refusal(error);
+  const reason = publishedState(body).grant.reason;
+  const layout = feedbackLayout(body);
   const [, short] = layout.facts;
   assert.ok(reason.startsWith(short.replace(/…$/, "")), short);
-  assert.ok(short.length < reason.indexOf(". "), short);
+  assert.match(short, /…$/);
   assert.equal((short.match(/`/g) ?? []).length % 2, 0);
   assert.ok(layout.details.includes(reason));
-  assert.equal(publishedState(feedback.body).rejectionReason, reason);
+  assert.ok(reason.endsWith(error));
 });
 
-test("a refusal's lead reason ends at a stop outside code", () => {
-  const reason =
-    "The label `state:foo. bar` supersedes readiness. A second sentence.";
-  const { feedback } = decideIssueContract(
-    snapshot({ comments: [awaiting({ rejectionReason: reason })] }),
-  );
-  const [, short] = feedbackLayout(feedback.body).facts;
-  assert.ok(reason.startsWith(short), short);
-  assert.ok(short.length > reason.indexOf(". "), short);
+test("a refusal's lead reason does not split a code span", () => {
+  const body = refusal("Denied `state:foo. bar`. A second sentence.");
+  const [, short] = feedbackLayout(body).facts;
   assert.equal((short.match(/`/g) ?? []).length % 2, 0);
+  assert.doesNotMatch(short, /second sentence/);
 });

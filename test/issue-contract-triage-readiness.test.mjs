@@ -110,8 +110,8 @@ function assertApproved(decision, reviewer, contract = brief()) {
 
 function assertRefused(decision, reason) {
   assert.equal(decision.exitCode, 1);
-  assert.deepEqual(decision.removeLabels, ["state:ready"]);
-  assert.match(decision.message, reason);
+  assert.deepEqual(decision.removeLabels, []);
+  if (reason) assert.match(decision.message, reason);
   assert.equal(recordedState(decision.feedback.body).status, "awaiting-review");
 }
 
@@ -181,13 +181,17 @@ test("an edited or unproven factory brief confers no self-acceptance", () => {
     id: "EDIT_1",
     editedAt: "2026-11-06T09:59:00Z",
   };
+  assertRefused(
+    decideIssueContract(edited),
+    /lacks authenticated unedited publication proof/,
+  );
+  // Without the brief's edit identity no source can carry a grant at all.
   const unproven = snapshot();
-  delete unproven.sourceEdits;
-  for (const s of [edited, unproven])
-    assertRefused(
-      decideIssueContract(s),
-      /lacks authenticated unedited publication proof/,
-    );
+  unproven.sourceEdits.COMMENT_12 = undefined;
+  assertRefused(
+    decideIssueContract(unproven),
+    /requires a valid contract with an authenticated selected source/,
+  );
   const person = snapshot({ actor: "maintainer" });
   person.sourceEdits.COMMENT_12 = edited.sourceEdits.COMMENT_12;
   assert.equal(decideIssueContract(person).exitCode, 0);
@@ -318,7 +322,7 @@ test("person readiness is unchanged whether triage names a result or not", () =>
   }
 });
 
-test("a recorded triage approval holds on later runs and ends with its result", () => {
+test("a recorded triage grant holds when the configured grantor changes", () => {
   const first = decideIssueContract(snapshot());
   const approved = { ...first.feedback, id: 13, user: bot };
   const later = snapshot();
@@ -329,7 +333,7 @@ test("a recorded triage approval holds on later runs and ends with its result", 
   later.event = neutralEvent({ action: "edited", sender: { login: "x" } });
   assertApproved(decideIssueContract(later), factory);
   later.triageResult = null;
-  assertRefused(decideIssueContract(later), /is not authorized/);
+  assertApproved(decideIssueContract(later), factory);
 });
 
 test("reads the triage result the factory configuration names", (t) => {

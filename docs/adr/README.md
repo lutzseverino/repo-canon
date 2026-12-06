@@ -56,7 +56,8 @@ involve real alternatives.
 - [Name every factory convention in configuration](0014-name-every-factory-convention-in-configuration.md):
   the repository's factory configuration names its labels and prompt with no
   defaults, and the factory checks readiness against roles the host names;
-  ADR 0033 supersedes repository ownership of the exact configuration's values.
+  ADR 0033 supersedes repository ownership of the exact configuration's values;
+  ADR 0057 amends its readiness check to the validator's grant verdict.
 - [Configure the pull request reviewer as repository data](0015-configure-the-pull-request-reviewer-as-repository-data.md):
   an optional data file names the reviewer `babysit` waits for, and its absence
   means no reviewer.
@@ -117,14 +118,15 @@ involve real alternatives.
   a versioned result, which the factory checks against platform facts without
   interpreting the contract itself; ADR 0035's prepared-mode selection
   amendment supersedes its category-dependent selection, validity and
-  readiness rule.
+  readiness rule, and ADR 0057 amends it with the v5 grant verdict.
 - [Let the factory's triage run accept its own brief](0030-let-factory-triage-accept-its-own-brief.md):
   the factory's triage run writes and accepts the brief for an issue it did
   not write, and the review run's Spec review is the independent check; ADR
   0053 extends it to a direct contract the run reviewed.
 - [Name labels by family](0031-name-labels-by-family.md): `state:`, `gate:`,
   `factory:`, `type:`, `priority:` and `model:` families, with one workflow
-  state naming whom an issue waits on.
+  state naming whom an issue waits on; ADR 0057 lets readiness sit beside a
+  stop.
 - [Test behaviour and structure, not wording](0032-test-behaviour-and-structure-not-wording.md):
   tests check code behaviour and file structure, never the wording of rules,
   skills or documents; license notices are compared byte for byte.
@@ -191,7 +193,8 @@ involve real alternatives.
   voice stays at upstream's defaults and the upload credential comes from
   whoever runs the work.
 - [Answer a stop by applying the issue's next state](0050-answer-a-stop-by-applying-the-issues-next-state.md):
-  one act returns every factory stop, and a comment alone starts nothing.
+  one act returns every factory stop, and a comment alone starts nothing;
+  superseded by ADR 0057.
 - [Carry a request whose fate a record settles](0051-carry-a-request-whose-fate-a-record-settles.md):
   `state:carried` cites the carrier, mentions nobody, and the orchestrating
   agent closes what is done.
@@ -216,3 +219,7 @@ involve real alternatives.
   a per-file word guard supplements the all-skills byte ratchet; standalone
   installations ship command runtime and startup failures stop; amends
   ADRs 0048 and 0028.
+- [Bind readiness to a durable grant](0057-bind-readiness-to-a-durable-grant.md):
+  the validator publishes a revision-bound grant with zero label writes.
+  Live stops hold work while the grant stays current. Supersedes ADR 0050
+  and amends ADRs 0014, 0029 and 0031.

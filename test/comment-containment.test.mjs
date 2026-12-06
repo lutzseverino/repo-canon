@@ -1,3 +1,4 @@
+import { contractFacts } from "./helpers/contract-facts.mjs";
 // Exercise the published contract seams; this suite deliberately knows no host
 // frame/state format. Inert host-marker examples are opaque payloads only.
 import assert from "node:assert/strict";
@@ -67,6 +68,16 @@ function snapshot(comments) {
       labels: [],
     },
     comments,
+    sourceEdits: {
+      I42: { id: "created:I42", editedAt: null },
+      ...Object.fromEntries(
+        comments.map(({ node_id }) => [
+          node_id,
+          { id: `created:${node_id}`, editedAt: null },
+        ]),
+      ),
+    },
+    evaluatedAt: "2026-11-10T00:00:00Z",
     blockedBy: [],
     parent: null,
     issueEvents: [],
@@ -104,12 +115,14 @@ for (const { name, reader } of [
   { name: "installed", reader: installed },
 ]) {
   const state = (comments) =>
-    reader.issueContractResult([
-      {
-        user: bot,
-        body: reader.decideIssueContract(snapshot(comments)).feedback.body,
-      },
-    ]).state;
+    contractFacts(
+      reader.issueContractResult([
+        {
+          user: bot,
+          body: reader.decideIssueContract(snapshot(comments)).feedback.body,
+        },
+      ]).state,
+    );
   test(`${name}: raw Brief inside plain details is a competing source`, () => {
     const before = state([brief]);
     assert.equal(before.source.id, "12");

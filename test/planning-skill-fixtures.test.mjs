@@ -1002,6 +1002,8 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
         state: "open",
       },
       bodyRevision: { id, lastEditedAt: null },
+      sourceEdits: { [id]: { id: `created:${id}`, editedAt: null } },
+      evaluatedAt: "2026-11-25T00:00:00Z",
       comments: [],
       issueEvents: [],
       blockedBy: [],
@@ -1013,7 +1015,9 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     assert.match(decision.message, /valid implementation ticket/i);
     const exact = /sha256:[0-9a-f]{64}/.exec(decision.feedback.body)?.[0];
     assert.ok(exact);
-    const notices = [...new Set(text.match(/sha256:[0-9a-f]{64}/g))];
+    const notices = [
+      ...text.matchAll(/"revision":"(sha256:[0-9a-f]{64})"/g),
+    ].map((match) => match[1]);
     if (notices.length) assert.deepEqual(notices, [exact], issue);
     noticed.push(notices.length > 0);
     if (number === 8)

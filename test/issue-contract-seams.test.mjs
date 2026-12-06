@@ -12,11 +12,11 @@ import { join, dirname } from "node:path";
 import test from "node:test";
 import {
   decideIssueContract,
-  issueContractResult,
   resolveSeamsBoundary,
   seamsResultFormat,
   runIssueContractValidation,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
+import { issueContractFacts as issueContractResult } from "./helpers/contract-facts.mjs";
 import {
   prepareRelease,
   releaseSeamsTag,
@@ -114,10 +114,10 @@ function historical(mode = "comment") {
     s.comments[s.comments.length - 1] = notice(state);
   }
   s.sourceEdits ??= {};
-  s.sourceEdits[s.bodyRevision.id] ??= {
-    id: `created:${s.bodyRevision.id}`,
-    editedAt: null,
-  };
+  s.sourceEdits[s.bodyRevision.id] ??=
+    mode === "body"
+      ? { id: s.bodyRevision.editId, editedAt: s.bodyRevision.lastEditedAt }
+      : { id: `created:${s.bodyRevision.id}`, editedAt: null };
   s.sourceHistory = Object.fromEntries(
     Object.entries(s.sourceEdits).map(([id, edit]) => [
       id,
@@ -178,17 +178,18 @@ for (const mode of ["prepared", "comment", "body"]) {
       setPrevious(s, { ...previous(s), label: "ready-for-agent" });
       s.issueEvents[0].label.name = eventLabel;
       const decision = decide(s);
-      const state = stateOf(decision);
       assert.doesNotMatch(decision.message, /Seams/);
-      assert.equal(state.format, seamsResultFormat);
-      assert.equal(state.seamsExemption.label, "state:ready");
-      assert.equal(state.seamsExemption.reviewEventId, "101");
       if (eventLabel === "state:ready") {
         assert.equal(decision.exitCode, 0, decision.message);
+        const state = stateOf(decision);
+        assert.equal(state.grant.status, "current");
+        assert.equal(state.seamsExemption.label, "state:ready");
+        assert.equal(state.seamsExemption.reviewEventId, "101");
         assert.deepEqual(decision.removeLabels, []);
         assert.deepEqual(decision.addLabels, []);
-        assert.equal(state.status, "approved");
-        assert.equal(state.label, "state:ready");
+      } else {
+        assert.match(decision.message, /timeline does not contain/);
+        assert.equal(decision.feedback, null);
       }
       // Current readiness for former event names belongs to #1060.
     });
@@ -196,17 +197,22 @@ for (const mode of ["prepared", "comment", "body"]) {
 
   test(`${mode}: retained v3 evidence reads former names and writes canonical names`, () => {
     const s = historical(mode);
-    rewrite(s, decide(s));
-    const state = previous(s);
-    state.label = "ready-for-agent";
-    state.seamsExemption.label = "ready-for-agent";
+    const legacy = previous(s);
+    const evidence = stateOf(decide(s)).seamsExemption;
+    const state = {
+      ...legacy,
+      format: seamsResultFormat,
+      baseFormat: legacy.format,
+      label: "ready-for-agent",
+      seamsExemption: { ...evidence, label: "ready-for-agent" },
+    };
     setPrevious(s, state);
     const decision = decide(s);
     assert.equal(decision.exitCode, 0, decision.message);
     assert.deepEqual(decision.removeLabels, []);
     assert.deepEqual(decision.addLabels, []);
     const written = stateOf(decision);
-    assert.equal(written.format, seamsResultFormat);
+    assert.equal(written.format, "repo-canon/issue-contract-state/v5");
     assert.equal(written.status, "approved");
     assert.equal(written.label, "state:ready");
     assert.deepEqual(written.seamsExemption, {
@@ -219,10 +225,16 @@ for (const mode of ["prepared", "comment", "body"]) {
     for (const label of ["ready-for-human", "state:owner", "unknown-label"]) {
       for (const retained of [false, true]) {
         const s = historical(mode);
-        if (retained) rewrite(s, decide(s));
         const state = previous(s);
+        if (retained) {
+          state.seamsExemption = {
+            ...stateOf(decide(s)).seamsExemption,
+            label,
+          };
+          state.baseFormat = state.format;
+          state.format = seamsResultFormat;
+        }
         state.label = label;
-        if (retained) state.seamsExemption.label = label;
         setPrevious(s, state);
         assert.match(decide(s).message, /Seams/);
       }
@@ -243,8 +255,8 @@ test("historical factory readiness cannot use repository role when its proof is 
         s.triageResult = { marker: "factory:run", author };
         const decision = decide(s);
         assert.equal(stateOf(decision).status, "needs-attention");
-        assert.equal(stateOf(decision).seamsExemption, undefined);
-        assert.ok(decision.removeLabels.includes("state:ready"));
+        assert.equal(stateOf(decision).seamsExemption, null);
+        assert.deepEqual(decision.removeLabels, []);
       }
     }
   }
@@ -258,11 +270,7 @@ for (const mode of ["prepared", "comment", "body"]) {
     assert.deepEqual(first.removeLabels, []);
     const state = stateOf(first);
     assert.equal(state.status, "approved");
-    assert.equal(state.format, seamsResultFormat);
-    assert.equal(
-      state.baseFormat,
-      `repo-canon/issue-contract-state/${mode === "prepared" ? "v1" : "v2"}`,
-    );
+    assert.equal(state.format, "repo-canon/issue-contract-state/v5");
     assert.equal(state.seamsExemption.evaluatedAt, "2026-11-09T01:00:20Z");
     assert.deepEqual(state.seamsExemption.boundary, seamsBoundary);
     rewrite(s, first);
@@ -668,7 +676,7 @@ test("a retired legacy selector retains authenticated historical factory proof i
   assert.ok(!repaired.addLabels.includes("state:ready"));
 });
 
-test("superseding states keep exemption evidence without preserving readiness", () => {
+test("workflow stops preserve the grant and its exemption evidence", () => {
   const s = historical("prepared");
   rewrite(s, decide(s));
   const evidence = previous(s).seamsExemption;
@@ -681,13 +689,14 @@ test("superseding states keep exemption evidence without preserving readiness", 
     created_at: "2026-11-11T00:00:10Z",
   });
   const d = decide(s);
-  assert.equal(stateOf(d).status, "awaiting-review");
-  assert.ok(d.removeLabels.includes("state:ready"));
+  assert.equal(stateOf(d).grant.status, "current");
+  assert.deepEqual(stateOf(d).observedStops, ["state:owner"]);
+  assert.deepEqual(d.removeLabels, []);
   assert.deepEqual(stateOf(d).seamsExemption, evidence);
 });
 
 for (const mode of ["prepared", "comment"]) {
-  test(`${mode}: first-cutover wontfix retains proof for a later workflow state`, () => {
+  test(`${mode}: wontfix retains historical proof and withdrawal through later stops`, () => {
     const s = historical(mode);
     s.issue.labels = ["type:enhancement", "wontfix"];
     s.issueEvents.push(
@@ -707,7 +716,7 @@ for (const mode of ["prepared", "comment"]) {
       },
     );
     const settled = decide(s);
-    assert.equal(stateOf(settled).status, "no-contract");
+    assert.equal(stateOf(settled).grant.status, "withdrawn");
     assert.equal(
       stateOf(settled).seamsExemption?.evaluatedAt,
       "2026-11-09T01:00:20Z",
@@ -728,7 +737,7 @@ for (const mode of ["prepared", "comment"]) {
       stateOf(resumed).seamsExemption?.evaluatedAt,
       "2026-11-09T01:00:20Z",
     );
-    assert.deepEqual(resumed.removeLabels, ["wontfix"]);
+    assert.deepEqual(resumed.removeLabels, []);
     assert.ok(!resumed.addLabels.includes("state:ready"));
   });
 }
@@ -750,7 +759,15 @@ test("missing or changed release identity holds without modifying approval or la
 });
 
 test("v3 readers reject tampered, malformed and mismatched exemption records", () => {
-  const state = stateOf(decide(historical("body")));
+  const s = historical("body");
+  const legacy = previous(s);
+  const state = {
+    ...legacy,
+    format: seamsResultFormat,
+    baseFormat: legacy.format,
+    seamsExemption: stateOf(decide(s)).seamsExemption,
+  };
+  assert.ok(issueContractResult([notice(state)]).state);
   for (const alter of [
     (s) => {
       s.seamsExemption.reviewedAt = seamsBoundary.publishedAt;
@@ -901,7 +918,7 @@ test("the adapter leaves labels and feedback untouched when release resolution f
   assert.deepEqual(writes, []);
 });
 
-test("the adapter resolves a comment Brief's boundary before timeline state can select it", async () => {
+test("the adapter resolves a comment Brief's boundary while stops coexist", async () => {
   for (const resolved of [true, false]) {
     let resolutions = 0;
     const writes = [];
@@ -963,19 +980,19 @@ test("the adapter resolves a comment Brief's boundary before timeline state can 
     if (resolved) {
       assert.deepEqual(
         writes.filter(([kind]) => kind !== "feedback"),
-        [["remove", "wontfix"]],
+        [],
       );
       assert.equal(writes.filter(([kind]) => kind === "feedback").length, 1);
       assert.match(
         writes.find(([kind]) => kind === "feedback")[1],
-        /awaiting-review/,
+        /"status":"absent"/,
       );
     } else assert.deepEqual(writes, []);
   }
 });
 
 for (const planningLabel of ["wayfinder:map", "wayfinder:research"]) {
-  test(`${planningLabel}: inherited Brief history never requires a timeline, role or Seams lookup`, async () => {
+  test(`${planningLabel}: inherited Brief history requires observation but no role or Seams lookup`, async () => {
     for (const v3 of [false, true]) {
       for (const boundaryAvailable of [true, false]) {
         const s = historical("prepared");
@@ -995,6 +1012,7 @@ for (const planningLabel of ["wayfinder:map", "wayfinder:research"]) {
         const reads = [];
         const connection = {
           access: {
+            request: sourceRequests(s),
             role: async () => {
               reads.push("role");
               return "admin";
@@ -1014,7 +1032,13 @@ for (const planningLabel of ["wayfinder:map", "wayfinder:research"]) {
             labels: async () => [],
             labelChanges: async () => {
               reads.push("timeline");
-              return [];
+              return s.issueEvents.map((event) => ({
+                id: String(event.id),
+                action: "added",
+                label: event.label.name,
+                actor: event.actor,
+                time: event.created_at,
+              }));
             },
             removeLabel: async (_number, label) => {
               issue.labels = issue.labels.filter((value) => value !== label);
@@ -1042,8 +1066,8 @@ for (const planningLabel of ["wayfinder:map", "wayfinder:research"]) {
           },
         );
         assert.equal(code, 1, "reject inherited readiness without throwing");
-        assert.deepEqual(reads, []);
-        assert.ok(!issue.labels.includes("state:ready"));
+        assert.deepEqual(reads, ["timeline"]);
+        assert.ok(issue.labels.includes("state:ready"));
         const state = previous(s);
         assert.equal(state.kind, child ? "Wayfinder child" : "Wayfinder map");
         assert.equal(state.status, "needs-attention");

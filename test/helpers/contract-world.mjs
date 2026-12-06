@@ -42,6 +42,7 @@ export function contractWorld({
   runnerAccount = null,
   variableFailure = 404,
   sourceConfiguration = { mode: "prepared" },
+  validateIssue = runIssueContractValidation,
 } = {}) {
   const requests = [];
   const files = new Map();
@@ -66,6 +67,7 @@ export function contractWorld({
   let nextEditId = 1;
   const pending = [];
   const issue = {
+    state: "open",
     body,
     labels: [...labels],
     createdAt: stamp(),
@@ -484,7 +486,7 @@ export function contractWorld({
         console.log = console.error = (message) => output.push(message);
         try {
           codes.push(
-            await runIssueContractValidation(
+            await validateIssue(
               event,
               validator,
               async () => null,
@@ -549,6 +551,14 @@ export function contractWorld({
     editBody(text, login) {
       editContent(issue, text, at());
       pending.push(neutral("edited", login, { bodyChanged: true }));
+    },
+    close(login) {
+      issue.state = "closed";
+      pending.push(neutral("closed", login));
+    },
+    reopen(login) {
+      issue.state = "open";
+      pending.push(neutral("reopened", login));
     },
     label: (name, login) => addLabel(name, login, true),
     unlabel: (name, login) => removeLabel(name, login, true),

@@ -164,7 +164,7 @@ export async function captureSourceInventory(
       ...events
         .filter((change) => change.label === "state:ready")
         .map((change) => change.actor?.login),
-      recorded?.reviewer,
+      recorded?.grant?.grantor ?? recorded?.reviewer,
     ]);
     for (const login of reviewers) {
       if (!login || Object.hasOwn(permissions, login)) continue;
@@ -261,6 +261,37 @@ function decisionState(decide, snapshot) {
       : [],
     snapshot.validatorLogin,
   );
+  if (state?.format === "repo-canon/issue-contract-state/v5") {
+    const { contract, grant } = state;
+    const source = contract.source;
+    return {
+      kind: contract.kind,
+      source: source && {
+        type: source.type,
+        ...(source.type === "comment" ? { id: source.id } : {}),
+        editedAt:
+          source.type === "comment"
+            ? (snapshot.comments.find(({ id }) => String(id) === source.id)
+                ?.updated_at ?? null)
+            : source.edit.editedAt,
+        ...(source.type === "issue-body" &&
+        contract.kind === "triaged Agent Brief" &&
+        state.selection
+          ? { editId: source.edit.id }
+          : {}),
+      },
+      revision: contract.revision,
+      status:
+        contract.status === "invalid"
+          ? "needs-attention"
+          : contract.status === "absent"
+            ? "no-contract"
+            : grant.status === "current"
+              ? "approved"
+              : "awaiting-review",
+      decision,
+    };
+  }
   return {
     kind: state?.kind ?? null,
     source: state?.source ?? null,

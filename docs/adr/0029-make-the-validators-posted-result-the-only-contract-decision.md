@@ -4,7 +4,10 @@ Status: superseded in part (2026-11-26) by
 [ADR 0035's prepared-mode selection amendment](0035-keep-the-implementation-contract-in-the-issue-body.md#prepared-mode-selection-amendment):
 its category-dependent selection, validity and readiness rule is superseded,
 and category labels report classification only. The validator's single
-posted decision still holds.
+posted decision still holds. Amended by
+[ADR 0057](0057-bind-readiness-to-a-durable-grant.md): the posted v5 verdict
+records the readiness grant, which readers compare with live labels and source
+facts without judging grant authority again.
 
 Repo Canon's issue-contract validator is the only program that decides what an
 issue's implementation contract is and whether its readiness holds. It posts

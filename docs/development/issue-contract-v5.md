@@ -1,16 +1,11 @@
 # Issue contract verdict v5 and Canon run identity
 
-This document publishes a standalone protocol for downstream readers. It does
-not activate v5: the validator still emits and reads its existing v1–v4 formats,
-and existing account and run-marker configuration still applies. A downstream
-reader pins the merged commit containing this document,
-[the machine schema](../../test/fixtures/issue-contract-v5.schema.json) and
-[the literal examples](../../test/fixtures/issue-contract-v5.json), recording
-that commit and each copied file's path. Reading these definitions requires no
-Canon release or adoption. Emission belongs to
-[issue #1251](https://github.com/lutzseverino/repo-canon/issues/1251); account and
-run-line consumption belongs to
-[issue #1253](https://github.com/lutzseverino/repo-canon/issues/1253).
+This is the validator's standalone v5 verdict protocol. Downstream readers
+pin [the machine schema](../../test/fixtures/issue-contract-v5.schema.json)
+and [the literal examples](../../test/fixtures/issue-contract-v5.json),
+recording the source commit and each copied file's path. Emission is tracked
+in [#1251](https://github.com/lutzseverino/repo-canon/issues/1251), and account
+and run-line consumption in [#1253](https://github.com/lutzseverino/repo-canon/issues/1253).
 
 ## Envelope and source identity
 
@@ -189,9 +184,8 @@ Historical evidence remains historical: recovery must neither reset its review
 or publication time nor infer proof from current text. The existing validator's
 `retainedEvidence` and `historicalSeamsApproval` recover the Seams proof;
 body selection and factory-association handling consume their respective
-records. The fixture captures #920's actual v3 proof and exercises a test-only
-v5 projection back through that historical-evaluation seam. This is evidence of
-lossless representation, not a production v5 reader or emission switch.
+records. The fixture captures #920's actual v3 proof and exercises its transition through the validator's existing
+historical-evaluation seam.
 
 ## Canon writer run line
 
@@ -223,8 +217,7 @@ neither marker consumption nor account storage.
 
 Run `node --test test/issue-contract-v5.test.mjs` for strict JSON Schema
 validation, malformed cases, factual eligibility examples, run payloads and the
-#920 transition. Existing verdict fixtures also assert unchanged production
-state lines, and the current reader still refuses v5. The fixture's other
+#920 transition. Historical fixtures also exercise retained v1–v4 evidence. The fixture's other
 platform facts are illustrative; its provenance distinguishes them from #920's
 copied historical proof. Full source validation stays in the
 [development guide](README.md#setup-and-validation).
