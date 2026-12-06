@@ -11,8 +11,7 @@ Send the complete updated inbox, index, plan or launch brief on standard input.
 WORKBENCH_WAIT_TOKEN="$wait_token" node <skill>/workbench.mjs write <workbench> <record-relative-path> < <updated-record>
 ```
 
-Use the usual `brief` command with the same token when starting a launch.
-Append to plan logs as usual, including report receipts. Workers write reports
-without the token. The wait reloads attributed writes and remains armed for
-incoming messages, finished unconsumed reports, observed upstream commits
-and other writers' edits.
+Pass the same token to `brief`. Use [`append-log`](templates.md#planmd-and-logmd)
+for plan logs and receipts. Log appends and worker reports need no token. The wait
+reloads logs and attributed writes and stays armed for incoming messages,
+unconsumed finished reports, upstream commits and other writers' edits.

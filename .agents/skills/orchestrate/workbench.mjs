@@ -8,6 +8,7 @@
 //        node workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
 //        node workbench.mjs wait-token <workbench>
 //        node workbench.mjs write <workbench> <record> < <new content>
+//        node workbench.mjs append-log <workbench> <plan> < <event content>
 // Durations are required positive finite caller choices, without defaults.
 // Status and wait save observed facts in the workbench's Git directory; wait compares
 // against them. Local plan-log edits and writes attributed to the armed wait's
@@ -26,6 +27,7 @@ import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync,
+  constants,
   existsSync,
   fstatSync,
   linkSync,
@@ -160,9 +162,10 @@ const rateLimitLine = (item, cooldown, now) => {
 };
 
 const usage =
-  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds> | workbench.mjs wait-token <workbench> | workbench.mjs write <workbench> <record> < <new content>";
+  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds> | workbench.mjs wait-token <workbench> | workbench.mjs write <workbench> <record> < <new content> | workbench.mjs append-log <workbench> <plan> < <event content>";
 const commands = {
   admission: { positional: ["stage", "target"], options: ["plan", "row", "stages"] },
+  "append-log": { positional: ["workbench", "plan"], options: [] },
   status: { positional: ["workbench"], options: ["stale-after", "stages"] },
   brief: {
     positional: ["stage", "target"],
@@ -832,6 +835,33 @@ const writeRecord = async ({ workbench: root, record }, { input, waitToken }) =>
   if (!topRecord && !planRecord)
     throw new Error(`${label} is not an index, inbox, plan or launch brief`);
   publishRecord(workbench, path, body, await editReceipts(workbench, waitToken));
+  return 0;
+};
+
+const appendLog = async ({ workbench: root, plan }, { input, now }) => {
+  const workbench = realpathSync(root);
+  const directory = resolve(workbench, plan);
+  const label = relative(workbench, directory);
+  if (!label || label.split(sep)[0] === ".." || directory !== realpathSync(directory) ||
+      workbenchOf(directory) !== workbench || !existsSync(join(directory, "plan.md")))
+    throw new Error("append-log requires a plan directory in the workbench");
+
+  const [first, ...evidence] = (await input()).trim().split(/\r\n?|\n/);
+  const event = first.replace(/^(?:[-*+]|\d+[.)])[ \t]+/, "");
+  if (!event) throw new Error("append-log requires event content on standard input");
+  if (/^\d{4}-\d{2}-\d{2}(?:[Tt\s]|$)/.test(event))
+    throw new Error("append-log takes event content without a timestamp");
+
+  const time = `${new Date(now()).toISOString().slice(0, 16)}Z`;
+  // Only the stamped line can act as a receipt. Quote continuation lines as evidence.
+  const entry = [`- ${time} ${event}`, ...evidence.map((line) => (line ? `  > ${line}` : "  >"))];
+  const { O_APPEND, O_CREAT, O_NOFOLLOW, O_WRONLY } = constants;
+  const log = openSync(join(directory, "log.md"), O_APPEND | O_CREAT | O_NOFOLLOW | O_WRONLY);
+  try {
+    writeFileSync(log, `\n${entry.join("\n")}\n`);
+  } finally {
+    closeSync(log);
+  }
   return 0;
 };
 
@@ -1508,6 +1538,7 @@ export const main = async (
       return 0;
     }
     if (options.command === "write") return await writeRecord(options, { input, waitToken });
+    if (options.command === "append-log") return await appendLog(options, { input, now });
     if (options.command === "admission") {
       handSkill(options.stages, options.stage);
       const admission = checkAdmission(options);
