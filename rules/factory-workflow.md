@@ -212,6 +212,7 @@ fit, choose the one the host declares narrower than another fitting model,
 otherwise the cheaper one. The host owns the fit, narrower-model and cost
 information; Repo Canon supplies no model ranking or task-difficulty ladder.
 The one-line model reason identifies the actual guidance used.
+Model guidance states fit and cost, never provider usage.
 
 A model without guidance is never chosen by judgment: it runs only when the
 owner explicitly names it for a launch or as a configured default. When guidance
@@ -219,8 +220,17 @@ leaves the choice open, use the configured host default (`models.default`), even
 if unguided, and say in the one-line model reason that guidance did not settle
 the choice.
 
-For model resolution, fallback and provider diversity, follow
-[Scriptorium's model selection documentation](https://github.com/lutzseverino/scriptorium/blob/scriptorium-v4.6.1/docs/usage/host.md#model-selection).
+A hand launch establishes its own model authority and checks applicable
+readiness, blockers, repository and owner holds, host capabilities and provider
+admission gates before launching. A selected issue model is binding: run it or
+wait. Status observations, including partial provider-only advice, grant no
+permission to substitute a model. When a fitting provider is draining or
+paused, wait, or choose another fitting model only when the launch's authority
+permits that choice. Never choose an unfitting model to avoid a hold.
+
+For model resolution, fallback, provider diversity and hand-launch limits, follow
+[Scriptorium v5.0.0's model selection documentation](https://github.com/lutzseverino/scriptorium/blob/scriptorium-v5.0.0/docs/usage/host.md#model-selection)
+and [model advice limits](https://github.com/lutzseverino/scriptorium/blob/scriptorium-v5.0.0/docs/usage/host.md#model-advice).
 
 The chosen model label uses
 `model:<slug>` or `model:<provider>/<slug>`, optionally followed by

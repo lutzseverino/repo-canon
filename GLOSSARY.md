@@ -334,18 +334,19 @@ _Avoid_: Factory settings, environment
 The host owner's short statement of which work a model in the host's catalog
 suits, from which every launcher chooses a model by fit: where several fit,
 the narrower model when the host declares one, otherwise the cheaper one.
+It describes fit and cost, not provider usage or permission to replace a choice.
 _Avoid_: Model profile, model card
 
 **Narrower model**:
 A model the host configuration declares suits a subset of the work another
-model in its catalog suits, so a launch chosen for it may run that broader
-model instead. Each such pair is declared on its own; the standard and the
-host declare no ranking of models.
+model in its catalog suits. Each pair is declared independently, without a model
+ranking or permission to replace a selected issue model.
 _Avoid_: Weaker model, cheaper model, lower-ranked model
 
 **Stand-in**:
-A broader model the factory runs in place of the narrower model chosen for
-a launch, decided at launch from its providers' usage.
+A broader model used in place of a narrower model only when Scriptorium's
+released policy authorizes it. The term also appears in historical run records;
+it promises no automatic substitution for a selected issue model.
 _Avoid_: Upgrade, fallback, substitution
 
 **Factory configuration**:
