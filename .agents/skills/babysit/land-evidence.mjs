@@ -304,7 +304,7 @@ export async function prRevision(connection, pull) {
 export async function metadataEvidence(
   connection,
   validation,
-  previousRuns,
+  { previousRuns, attestedRunId },
   edit,
   pull,
 ) {
@@ -315,7 +315,7 @@ export async function metadataEvidence(
   // Edit proof belongs to the matching run and that run's current attempt.
   const candidates = validation.runs.filter(
     (run) =>
-      !previousRuns.has(run.id) &&
+      !previousRuns?.has(run.id) &&
       run.event === "pull_request_target" &&
       run.path?.split("@")[0] === metadataWorkflow &&
       run.head_sha === pull.headCommit &&
@@ -371,14 +371,18 @@ export async function metadataEvidence(
         link: check.detailsUrl,
       };
   }
-  return {
-    state:
-      candidates.length &&
-      candidates.every(({ status }) => status === "completed")
-        ? "unavailable"
-        : "pending",
-    link: candidates.find(({ status }) => status === "completed")?.html_url,
-  };
+  // A retry has no pre-edit run snapshot. A completed candidate may be
+  // from an earlier edit until a digest identifies the current edit's run.
+  if (attestedRunId === undefined && !previousRuns) return { state: "pending" };
+  const settled =
+    attestedRunId === undefined
+      ? candidates.every(({ status }) => status === "completed") && candidates[0]
+      : candidates.find(
+          ({ id, status }) => id === attestedRunId && status === "completed",
+        );
+  return settled
+    ? { state: "unavailable", link: settled.html_url }
+    : { state: "pending" };
 }
 
 const standing = (review) =>

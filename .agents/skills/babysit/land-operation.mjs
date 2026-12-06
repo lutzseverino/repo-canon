@@ -474,7 +474,9 @@ export async function executeLanding(input, progress, attempt, fetch) {
             }
             bodyRevision = edit;
             metadata = {
-              runs: new Set(evidence.validation.runs.map(({ id }) => id)),
+              previousRuns: new Set(
+                evidence.validation.runs.map(({ id }) => id),
+              ),
               required: true,
             };
             written = updates.length;
@@ -484,7 +486,6 @@ export async function executeLanding(input, progress, attempt, fetch) {
           }
         }
         metadata = {
-          runs: new Set(),
           required: Boolean(managedEdit),
         };
         if (managedEdit) validateDeliveryBody(pull);
@@ -496,7 +497,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         proof = await metadataEvidence(
           connection,
           evidence.validation,
-          metadata.runs,
+          metadata,
           bodyRevision,
           pull,
         );
@@ -510,6 +511,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
             "PR metadata settled without proof of the current Delivery body. Verify the trusted edit validation before retrying.",
             proof.link,
           );
+        metadata.attestedRunId = proof.runId;
       }
       attempt.completed("PR metadata validated");
 

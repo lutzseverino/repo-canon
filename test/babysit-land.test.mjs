@@ -309,9 +309,10 @@ process.exitCode = await main(argv, {
     if (path.endsWith("/actions/runs") && state.bodyEdit && !state.freezeMetadata) {
       state.metadataReads = (state.metadataReads ?? 0) + 1;
       const competing = state.metadataUnrelated && state.metadataReads < 3;
+      const earlier = state.earlierMetadataBody && !state.annotationReads?.length;
       const attempt = state.metadataRerun ? 2 : 1;
-      const job = competing ? 23 : 23 + attempt;
-      const id = (competing ? 123 : 223) + state.bodyEdit.count;
+      const job = competing || earlier ? 23 : 23 + attempt;
+      const id = (competing || earlier ? 123 : 223) + state.bodyEdit.count;
       const run = {
         id,
         workflow_id: 321,
@@ -327,7 +328,7 @@ process.exitCode = await main(argv, {
         pull_requests: [{ number: state.metadataPull ?? 12 }],
       };
       // The first observation after the edit can still show the old success.
-      if ((state.metadataUnrelated || state.metadataReads >= 2) && state.runs?.[0]?.id !== run.id) {
+      if ((state.metadataUnrelated || earlier || state.metadataReads >= 2) && state.runs?.[0]?.id !== run.id) {
         state.runs = [run];
         state.attemptJobs = {
           [run.id + "/" + attempt]: [{ body: { total_count: 1, jobs: [{ id: job, name: "PR metadata", run_id: run.id }] } }],
@@ -343,9 +344,11 @@ process.exitCode = await main(argv, {
         if (state.metadataRerun) state.checks.push({
           ...state.checks.at(-1), detailsUrl: run.html_url + "/job/24",
         });
-        state.metadataDigests[state.metadataRerun ? 24 : job] = createHash("sha256")
-          .update(JSON.stringify([12, state.head, state.title ?? "fix: fixture title", state.body]))
-          .digest("hex");
+        if (!competing) {
+          state.metadataDigests[state.metadataRerun ? 24 : job] = createHash("sha256")
+            .update(JSON.stringify([12, state.head, state.title ?? "fix: fixture title", earlier ? state.earlierMetadataBody : state.body]))
+            .digest("hex");
+        }
         if (state.metadataUnrelatedLater) {
           const later = {
             ...run,
@@ -366,6 +369,7 @@ process.exitCode = await main(argv, {
       save();
     }
     if (path.endsWith("/annotations")) {
+      const job = path.split("/").at(-2);
       state.annotationReads = [...(state.annotationReads ?? []), path];
       if (state.reviewerChangesAfterProof) {
         const { id, kind } = state.reviewerChangesAfterProof;
@@ -391,14 +395,14 @@ process.exitCode = await main(argv, {
         };
         delete state.editBeforeSquash;
       }
-      if (state.metadataRerunAfterProof) {
+      if (state.metadataRerunAfterProof && job === "24") {
         rerunMetadata(state, "success");
         delete state.metadataRerunAfterProof;
       }
       save();
-      if (path.endsWith("/23/annotations") || state.missingMetadataDigest)
+      if (state.missingMetadataDigest)
         return Response.json([]);
-      const digest = state.metadataDigests?.[path.split("/").at(-2)];
+      const digest = state.metadataDigests?.[job];
       if (!digest) return Response.json([]);
       return Response.json([{
         title: "Repo Canon PR metadata body edit",
@@ -862,6 +866,43 @@ for (const proofArrives of [false, true]) {
       assert.equal(result.state.merge.body, result.state.body);
       assert.ok(result.state.annotationReads.length);
     } else assert.equal(result.state.merge, undefined);
+  });
+}
+
+for (const superseded of [false, true]) {
+  test(`installed retry ${superseded ? "refuses an unattested rerun of the identified edit" : "waits for the current edit after seeing an earlier body-edit attestation"}`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      installed: true,
+      setup: {
+        freezeMetadata: true,
+        bodyEditedAt: "2026-12-06T07:05:55Z",
+        metadataEventAt: "2026-12-06T07:05:56Z",
+      },
+      retry: {
+        freezeMetadata: false,
+        earlierMetadataBody: originalBody,
+        metadataRerunAfterProof: superseded,
+      },
+      maxDuration: superseded ? 22 : 12,
+    });
+    assert.equal(result.first.status, 6, result.first.stdout);
+    assert.match(result.first.stdout, /Last completed: Delivery body edit/);
+    const jobs = superseded ? [23, 24, 25] : [23, 24];
+    assert.deepEqual(
+      result.state.annotationReads,
+      jobs.map((job) => `/repos/${repository}/check-runs/${job}/annotations`),
+      result.stdout,
+    );
+    assert.equal(result.status, superseded ? 3 : 0, result.stdout);
+    assert.equal(result.state.bodyEdit.count, 2);
+    if (superseded) {
+      assert.match(
+        result.stdout,
+        /settled without proof of the current Delivery body/,
+      );
+      assert.equal(result.state.merge, undefined);
+    } else assert.equal(result.state.merge.body, result.state.body);
   });
 }
 
