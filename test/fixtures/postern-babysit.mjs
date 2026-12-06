@@ -197,6 +197,10 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                 title: state.title ?? "fix: fixture title",
                 isDraft: state.isDraft ?? false,
                 createdAt: state.createdAt ?? fixtureCreatedAt,
+                includesCreatedEdit:
+                  state.priorBodyEdits?.some(
+                    ({ id }) => id === "ORIGINAL_BODY",
+                  ) ?? false,
                 lastEditedAt: edit?.editedAt ?? null,
                 editor: edit ? (state.bodyEditor ?? null) : null,
                 userContentEdits: {
@@ -567,7 +571,9 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         id: `EDIT_${count}`,
         count,
         deletedAt: null,
-        editedAt: new Date(Date.UTC(2026, 11, 3, 10, count)).toISOString(),
+        editedAt:
+          state.bodyEditedAt ??
+          new Date(Date.UTC(2026, 11, 3, 10, count)).toISOString(),
       };
       save();
       return json({ body: state.body, head: { sha: state.head } });

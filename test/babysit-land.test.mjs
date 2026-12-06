@@ -95,7 +95,7 @@ const originalBody = [
  * setup?: Record<string, any> | ((state: any) => Record<string, any>),
  * installed?: boolean,
  * validate?: string | ((paths: Record<string, string>) => string),
- * retry?: Record<string, any>,
+ * retry?: Record<string, any> | ((state: any) => Record<string, any>),
  * maxDuration?: number,
  * ownerApproval?: string
  * }} FixtureOptions
@@ -260,6 +260,18 @@ import { setTimeout } from "node:timers/promises";
 const pathname = process.env.FAKE_GH_STATE;
 const transport = fixtureFetch(pathname);
 const git = (...args) => execFileSync(process.env.LAND_REAL_GIT, ["--git-dir", process.env.LAND_BARE, ...args], { encoding: "utf8" }).trim();
+const rerunMetadata = (state, conclusion) => {
+  const run = state.runs[0];
+  run.run_attempt = 2;
+  run.status = conclusion ? "completed" : "in_progress";
+  run.conclusion = conclusion;
+  const job = { id: 25, name: "PR metadata", run_id: run.id };
+  state.attemptJobs[run.id + "/2"] = [{ body: { total_count: 1, jobs: [job] } }];
+  state.checks.push({
+    ...state.checks.at(-1), detailsUrl: run.html_url + "/job/25",
+    status: run.status.toUpperCase(), conclusion: conclusion?.toUpperCase() ?? null,
+  });
+};
 const argv = ${JSON.stringify(["12", head, reviewUrl, "--validate", command, "--max-duration", String(maxDuration), "--owner-approval", ownerApproval])};
 process.exitCode = await main(argv, {
   fetch: async (url, options) => {
@@ -297,26 +309,32 @@ process.exitCode = await main(argv, {
     if (path.endsWith("/actions/runs") && state.bodyEdit && !state.freezeMetadata) {
       state.metadataReads = (state.metadataReads ?? 0) + 1;
       const competing = state.metadataUnrelated && state.metadataReads < 3;
-      const job = competing ? 23 : 24;
-      const id = (competing ? 123 : 223) + state.bodyEdit.count;
+      const earlier = state.earlierMetadataBody && !state.annotationReads?.length;
+      const attempt = state.metadataRerun ? 2 : 1;
+      const job = competing || earlier ? 23 : 23 + attempt;
+      const id = (competing || earlier ? 123 : 223) + state.bodyEdit.count;
+      // The earlier event's run can be created as late as the Delivery run.
+      const eventAt = (earlier ? state.earlierMetadataEventAt : undefined)
+        ?? state.metadataEventAt ?? state.bodyEdit.editedAt;
       const run = {
         id,
         workflow_id: 321,
-        run_attempt: 1,
+        run_attempt: attempt,
         name: "PR metadata validation",
-        display_title: competing ? "PR metadata validation" : "Repo Canon PR body edit " + state.bodyEdit.editedAt,
+        display_title: competing ? "PR metadata validation" : "Repo Canon PR body edit " + eventAt,
         html_url: "https://github.com/example/repository/actions/runs/" + id,
-        status: "completed", conclusion: "success",
+        status: "completed", conclusion: state.metadataConclusion ?? "success",
         event: "pull_request_target", path: ".github/workflows/pr-metadata.yml",
-        head_sha: state.head, created_at: state.bodyEdit.editedAt,
+        head_sha: state.metadataHead ?? state.head,
+        created_at: state.metadataEventAt ?? state.bodyEdit.editedAt,
         actor: { login: "delivery-app[bot]" },
-        pull_requests: [{ number: 12 }],
+        pull_requests: [{ number: state.metadataPull ?? 12 }],
       };
       // The first observation after the edit can still show the old success.
-      if ((state.metadataUnrelated || state.metadataReads >= 2) && state.runs?.[0]?.id !== run.id) {
+      if ((state.metadataUnrelated || earlier || state.metadataReads >= 2) && state.runs?.[0]?.id !== run.id) {
         state.runs = [run];
         state.attemptJobs = {
-          [run.id + "/1"]: [{ body: { total_count: 1, jobs: [{ id: job, name: "PR metadata", run_id: run.id }] } }],
+          [run.id + "/" + attempt]: [{ body: { total_count: 1, jobs: [{ id: job, name: "PR metadata", run_id: run.id }] } }],
         };
         state.checks = state.checks.filter((check) => (check.context ?? check.name) !== "PR metadata");
         state.checks.push({
@@ -324,10 +342,37 @@ process.exitCode = await main(argv, {
           detailsUrl: run.html_url + "/job/" + job, startedAt: run.created_at,
           workflowName: run.name,
         });
+        state.metadataDigests ??= {};
+        // A superseded job can still have a successful check and annotation.
+        if (state.metadataRerun) state.checks.push({
+          ...state.checks.at(-1), detailsUrl: run.html_url + "/job/24",
+        });
+        if (!competing) {
+          state.metadataDigests[state.metadataRerun ? 24 : job] = createHash("sha256")
+            .update(JSON.stringify([12, state.head, state.title ?? "fix: fixture title", earlier ? state.earlierMetadataBody : state.body]))
+            .digest("hex");
+        }
+        if (state.metadataUnrelatedLater) {
+          const later = {
+            ...run,
+            id: run.id + 100,
+            display_title: "PR metadata validation",
+            html_url: "https://github.com/example/repository/actions/runs/" + (run.id + 100),
+            created_at: new Date(Date.parse(run.created_at) + 1000).toISOString(),
+          };
+          state.runs.push(later);
+          state.attemptJobs[later.id + "/" + attempt] = [{ body: {
+            total_count: 1, jobs: [{ id: 23, name: "PR metadata", run_id: later.id }],
+          } }];
+          state.checks.push({
+            ...state.checks.at(-1), detailsUrl: later.html_url + "/job/23", startedAt: later.created_at,
+          });
+        }
       }
       save();
     }
     if (path.endsWith("/annotations")) {
+      const job = path.split("/").at(-2);
       state.annotationReads = [...(state.annotationReads ?? []), path];
       if (state.reviewerChangesAfterProof) {
         const { id, kind } = state.reviewerChangesAfterProof;
@@ -353,12 +398,15 @@ process.exitCode = await main(argv, {
         };
         delete state.editBeforeSquash;
       }
+      if (state.metadataRerunAfterProof && job === "24") {
+        rerunMetadata(state, "success");
+        delete state.metadataRerunAfterProof;
+      }
       save();
-      if (path.endsWith("/23/annotations") || state.missingMetadataDigest)
+      if (state.missingMetadataDigest)
         return Response.json([]);
-      const digest = createHash("sha256")
-        .update(JSON.stringify([12, state.head, state.title ?? "fix: fixture title", state.body]))
-        .digest("hex");
+      const digest = state.metadataDigests?.[job];
+      if (!digest) return Response.json([]);
       return Response.json([{
         title: "Repo Canon PR metadata body edit",
         annotation_level: "notice",
@@ -368,6 +416,14 @@ process.exitCode = await main(argv, {
     if (query && query.includes("BabysitDeliveryRevision") && state.changeDestinationOnFinalRevision && state.annotationReads?.length) {
       state.revisionsAfterProof = (state.revisionsAfterProof ?? 0) + 1;
       if (state.revisionsAfterProof === 1) state.defaultBranch = "advanced";
+      save();
+    }
+    if (query && query.includes("BabysitChecks") && state.metadataRerunOnReviewerRead && state.annotationReads?.length) {
+      state.checkReadsAfterProof = (state.checkReadsAfterProof ?? 0) + 1;
+      if (state.checkReadsAfterProof === 2) {
+        // The merge snapshot has passed. A rerun appears on the final reviewer read.
+        rerunMetadata(state, state.metadataRerunOnReviewerRead.conclusion);
+      }
       save();
     }
     if (query && query.includes("BabysitChecks") && state.pendingAfterRefusal) {
@@ -433,7 +489,8 @@ process.exitCode = await main(argv, {
   assert.ifError(first.error);
   if (retry) {
     const state = JSON.parse(readFileSync(statePath, "utf8"));
-    writeFileSync(statePath, JSON.stringify({ ...state, ...retry }));
+    const changes = typeof retry === "function" ? retry(state) : retry;
+    writeFileSync(statePath, JSON.stringify({ ...state, ...changes }));
   }
   const result = retry ? land() : first;
   assert.ifError(result.error);
@@ -503,11 +560,10 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
       "Existing validation passed.  ",
       `Existing validation passed.  \r\n  Patch identity verified for this branch update and local validation (\`git rev-parse HEAD > "$LAND_VALIDATION"\`) passed on ${replacement}.`,
     );
-  assert.match(state.body, / <!-- repo-canon:delivery-edit [0-9a-f-]{36} -->/);
-  assert.equal(
-    state.body.replace(/ <!-- repo-canon:delivery-edit [0-9a-f-]{36} -->/, ""),
-    expected,
-  );
+  const deliveryMarker =
+    / <!-- repo-canon:delivery-edit [0-9a-f-]{36}:[0-9a-f]{64} -->/;
+  assert.match(state.body, deliveryMarker);
+  assert.equal(state.body.replace(deliveryMarker, ""), expected);
   assert.equal(state.reviews.length, 2);
   assert.equal(state.reviews[1].commit_id, replacement);
   assert.equal(
@@ -520,6 +576,92 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
   );
   assert.equal(state.emitted, undefined);
   assert.ok(state.metadataReads >= 2);
+});
+
+test("installed landing accepts the current edit when event and content edit times differ", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    installed: true,
+    setup: {
+      bodyEditedAt: "2026-12-06T07:05:55Z",
+      metadataEventAt: "2026-12-06T07:05:56Z",
+    },
+    maxDuration: 12,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.state.merge.body, result.state.body);
+  assert.match(
+    result.state.merge.body,
+    /Keep this finding byte for byte\. {2}\r\n/,
+  );
+});
+
+for (const precedingEditAt of [
+  "2026-12-06T07:05:54Z",
+  "2026-12-06T07:05:55Z",
+]) {
+  const deliveryEditAt = "2026-12-06T07:05:55Z";
+  const sameSecond = precedingEditAt === deliveryEditAt;
+  test(`installed initial delivery waits through a delayed ${sameSecond ? "same-second" : "earlier"} body-edit run`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      installed: true,
+      setup: {
+        bodyEdit: {
+          id: "PRECEDING_EDIT",
+          count: 1,
+          deletedAt: null,
+          editedAt: precedingEditAt,
+        },
+        bodyEditedAt: deliveryEditAt,
+        metadataEventAt: sameSecond ? deliveryEditAt : "2026-12-06T07:05:56Z",
+        earlierMetadataBody: originalBody,
+        earlierMetadataEventAt: precedingEditAt,
+      },
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.deepEqual(result.state.annotationReads, [
+      `/repos/${repository}/check-runs/23/annotations`,
+      `/repos/${repository}/check-runs/24/annotations`,
+    ]);
+    assert.equal(result.state.bodyEdit.count, 2);
+    assert.equal(result.state.merge.body, result.state.body);
+  });
+}
+
+test("a stale Delivery marker after a later body edit is rewritten, not refused", (t) => {
+  const staleMarker = ` <!-- repo-canon:delivery-edit ${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}:${"0".repeat(64)} -->`;
+  const result = fixture(t, {
+    advance: "none",
+    setup: {
+      body: originalBody.replace(
+        "declaration old",
+        `declaration old${staleMarker}`,
+      ),
+      bodyEdit: {
+        id: "LATER_SUMMARY_EDIT",
+        count: 2,
+        deletedAt: null,
+        editedAt: "2026-12-03T09:00:00Z",
+      },
+      priorBodyEdits: [
+        {
+          id: "EARLIER_DELIVERY_EDIT",
+          count: 1,
+          deletedAt: null,
+          editedAt: "2026-12-03T08:50:00Z",
+        },
+      ],
+    },
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(!result.state.body.includes(staleMarker));
+  assert.match(
+    result.state.body,
+    / <!-- repo-canon:delivery-edit [0-9a-f-]{36}:[0-9a-f]{64} -->/,
+  );
+  assert.equal(result.state.bodyEdit.count, 3);
+  assert.equal(result.state.merge.body, result.state.body);
 });
 
 test("a same-second non-edit pass cannot end the wait for this edit's run", (t) => {
@@ -536,7 +678,22 @@ test("a same-second non-edit pass cannot end the wait for this edit's run", (t) 
   assert.doesNotMatch(result.state.body, /LAND_VALIDATION/);
 });
 
-for (const proof of ["missingMetadataDigest", "wrongMetadataDigest"]) {
+test("installed landing finds the current edit after a later unrelated metadata run succeeds", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    installed: true,
+    setup: { metadataUnrelatedLater: true },
+    maxDuration: 12,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.state.merge.body, result.state.body);
+});
+
+for (const proof of [
+  "missingMetadataDigest",
+  "wrongMetadataDigest",
+  "metadataRerun",
+]) {
   test(`a completed run for this edit with ${proof} ends delivery`, (t) => {
     const result = fixture(t, {
       advance: "none",
@@ -547,7 +704,30 @@ for (const proof of ["missingMetadataDigest", "wrongMetadataDigest"]) {
       result.stdout,
       /settled without proof of the current Delivery body/,
     );
-    assert.equal(result.state.annotationReads.length, 1);
+    assert.deepEqual(result.state.annotationReads, [
+      `/repos/example/repository/check-runs/${proof === "metadataRerun" ? 25 : 24}/annotations`,
+    ]);
+    assert.equal(result.state.merge, undefined);
+  });
+}
+
+for (const { label, setup, status } of [
+  { label: "another PR", setup: { metadataPull: 13 }, status: 6 },
+  { label: "another head", setup: { metadataHead: "e".repeat(40) }, status: 6 },
+  {
+    label: "an unsuccessful run",
+    setup: { metadataConclusion: "failure" },
+    status: 5,
+  },
+]) {
+  test(`land refuses metadata from ${label}`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      setup: { ...setup, metadataReads: 1 },
+      maxDuration: 6,
+    });
+    assert.equal(result.status, status, result.stdout);
+    assert.equal(result.state.annotationReads, undefined);
     assert.equal(result.state.merge, undefined);
   });
 }
@@ -660,31 +840,44 @@ for (const interruption of ["overwritten", "unverifiable"]) {
   });
 }
 
-test("a same-second restoration of previously edited bytes cannot reuse their attestation", (t) => {
-  const edit = { editedAt: "2026-12-03T10:01:00.000Z", deletedAt: null };
-  const result = fixture(t, {
-    advance: "none",
-    setup: ({ body, head, defaultRevision }) => ({
-      body: body
-        .replace("- **Head:** old head", `- **Head:** ${head}`)
-        .replace(
-          "declaration old",
-          `declaration ${defaultRevision} <!-- repo-canon:delivery-edit 31db9c0f-bf41-4a14-88af-5f752e731c5c -->`,
-        ),
-      bodyEdit: { ...edit, id: "RESTORED_REVISION", count: 3 },
-      priorBodyEdits: [{ ...edit, id: "INTERVENING_REVISION", count: 2 }],
-      metadataReads: 1,
-    }),
+for (const restoredAt of ["2026-12-06T07:05:55Z", "2026-12-06T07:05:56Z"]) {
+  test(`retry refuses a restoration at ${restoredAt} even with a matching older attestation`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      setup: {
+        bodyEditedAt: "2026-12-06T07:05:55Z",
+        metadataEventAt: "2026-12-06T07:05:56Z",
+        delayRequest: `PUT /repos/${repository}/pulls/12/merge`,
+      },
+      retry: ({ bodyEdit, priorBodyEdits }) => ({
+        freezeMetadata: true,
+        delayRequest: null,
+        bodyEdit: {
+          ...bodyEdit,
+          id: "RESTORED",
+          editedAt: restoredAt,
+          count: 4,
+        },
+        priorBodyEdits: [
+          { ...bodyEdit, id: "INTERVENING", count: 3 },
+          bodyEdit,
+          ...priorBodyEdits,
+        ],
+      }),
+      maxDuration: 12,
+    });
+    assert.equal(result.first.status, 6, result.first.stdout);
+    assert.match(result.first.stdout, /PR metadata validated/);
+    assert.equal(result.status, 3, result.stdout);
+    assert.match(
+      result.stdout,
+      /Delivery marker does not identify the current PR body revision/,
+    );
+    assert.equal(result.state.bodyEdit.id, "RESTORED");
+    assert.equal(result.state.annotationReads.length, 1);
+    assert.equal(result.state.merge, undefined);
   });
-  assert.equal(result.status, 3, result.stdout);
-  assert.match(
-    result.stdout,
-    /settled without proof of the current Delivery body/,
-  );
-  assert.equal(result.state.bodyEdit.id, "RESTORED_REVISION");
-  assert.equal(result.state.annotationReads, undefined);
-  assert.equal(result.state.merge, undefined);
-});
+}
 
 test("a new body revision after metadata validation prevents the squash even when the bytes match", (t) => {
   const result = fixture(t, {
@@ -693,6 +886,19 @@ test("a new body revision after metadata validation prevents the squash even whe
   });
   assert.equal(result.status, 3, result.stdout);
   assert.match(result.stdout, /verified Delivery body was edited again/);
+  assert.equal(result.state.merge, undefined);
+});
+
+test("landing rechecks the attestation if a newer attempt supersedes it before squash", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: { metadataRerunAfterProof: true },
+  });
+  assert.equal(result.status, 3, result.stdout);
+  assert.deepEqual(result.state.annotationReads, [
+    `/repos/${repository}/check-runs/24/annotations`,
+    `/repos/${repository}/check-runs/25/annotations`,
+  ]);
   assert.equal(result.state.merge, undefined);
 });
 
@@ -716,7 +922,11 @@ for (const proofArrives of [false, true]) {
   test(`retry after a confirmed Delivery edit ${proofArrives ? "uses the matching proof" : "cannot reuse the pre-edit pass"}`, (t) => {
     const result = fixture(t, {
       advance: "none",
-      setup: { freezeMetadata: true },
+      setup: {
+        freezeMetadata: true,
+        bodyEditedAt: "2026-12-06T07:05:55Z",
+        metadataEventAt: "2026-12-06T07:05:56Z",
+      },
       retry: { freezeMetadata: !proofArrives, metadataReads: 1 },
       maxDuration: proofArrives ? 10 : 4,
     });
@@ -727,6 +937,43 @@ for (const proofArrives of [false, true]) {
       assert.equal(result.state.merge.body, result.state.body);
       assert.ok(result.state.annotationReads.length);
     } else assert.equal(result.state.merge, undefined);
+  });
+}
+
+for (const superseded of [false, true]) {
+  test(`installed retry ${superseded ? "refuses an unattested rerun of the identified edit" : "waits for the current edit after seeing an earlier body-edit attestation"}`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      installed: true,
+      setup: {
+        freezeMetadata: true,
+        bodyEditedAt: "2026-12-06T07:05:55Z",
+        metadataEventAt: "2026-12-06T07:05:56Z",
+      },
+      retry: {
+        freezeMetadata: false,
+        earlierMetadataBody: originalBody,
+        metadataRerunAfterProof: superseded,
+      },
+      maxDuration: superseded ? 22 : 12,
+    });
+    assert.equal(result.first.status, 6, result.first.stdout);
+    assert.match(result.first.stdout, /Last completed: Delivery body edit/);
+    const jobs = superseded ? [23, 24, 25] : [23, 24];
+    assert.deepEqual(
+      result.state.annotationReads,
+      jobs.map((job) => `/repos/${repository}/check-runs/${job}/annotations`),
+      result.stdout,
+    );
+    assert.equal(result.status, superseded ? 3 : 0, result.stdout);
+    assert.equal(result.state.bodyEdit.count, 2);
+    if (superseded) {
+      assert.match(
+        result.stdout,
+        /settled without proof of the current Delivery body/,
+      );
+      assert.equal(result.state.merge, undefined);
+    } else assert.equal(result.state.merge.body, result.state.body);
   });
 }
 
@@ -1404,6 +1651,58 @@ test("a configured review dismissed after metadata proof prevents the squash", (
   assert.ok(result.state.annotationReads?.length);
   assert.equal(result.state.merge, undefined);
 });
+
+for (const { attempt, conclusion, status, diagnostic } of [
+  {
+    attempt: "failed",
+    conclusion: "failure",
+    status: 5,
+    diagnostic: /Validation failed: PR metadata/,
+  },
+  {
+    attempt: "pending",
+    conclusion: null,
+    status: 6,
+    diagnostic: /Delivery deadline expired/,
+  },
+  {
+    attempt: "successful but unattested",
+    conclusion: "success",
+    status: 3,
+    diagnostic: /settled without proof of the current Delivery body/,
+  },
+]) {
+  test(`landing with a configured reviewer refuses a ${attempt} metadata rerun observed before squash`, (t) => {
+    const reviewer = JSON.parse(
+      readFileSync(
+        new URL("./fixtures/reviewers/codex.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    const result = fixture(t, {
+      advance: "none",
+      maxDuration: 12,
+      setup: ({ reviews, head, reviewConfiguration }) => ({
+        reviews: [
+          ...reviews,
+          {
+            id: 2,
+            user: { login: reviewer.account },
+            state: "APPROVED",
+            commit_id: head,
+            body: "",
+          },
+        ],
+        reviewConfiguration: { ...reviewConfiguration, reviewer },
+        metadataRerunOnReviewerRead: { conclusion },
+      }),
+    });
+    assert.equal(result.status, status, result.stdout + result.stderr);
+    assert.match(result.stdout, diagnostic);
+    assert.ok(result.state.checkReadsAfterProof >= 2);
+    assert.equal(result.state.merge, undefined);
+  });
+}
 
 test("an older review request or a pending external review cannot carry", (t) => {
   const reviewer = JSON.parse(
