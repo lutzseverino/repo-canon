@@ -519,25 +519,27 @@ export async function executeLanding(input, progress, attempt, fetch) {
         expectedRevision: configuration.revision,
         classifyRefusal: true,
         verifyFinal: async (currentPull, validation) => {
-          if (configuration.reviewer)
-            enforceReviewer(
-              await observed(
-                configuration,
-                undefined,
-                updates.length ? original.head : undefined,
-              ),
+          if (configuration.reviewer) {
+            const latest = await observed(
+              configuration,
+              undefined,
+              updates.length ? original.head : undefined,
             );
+            enforceWait(latest);
+            validation = latest.validation;
+          }
           await checkReview(currentPull);
           await verifyEdit(currentPull);
           return (
-            !proof ||
-            validation.latestRuns.some(
-              (run) =>
-                run.id === proof.runId &&
-                run.run_attempt === proof.attempt &&
-                run.status === "completed" &&
-                run.conclusion === "success",
-            )
+            !validation.checksPending &&
+            (!proof ||
+              validation.runs.some(
+                (run) =>
+                  run.id === proof.runId &&
+                  run.run_attempt === proof.attempt &&
+                  run.status === "completed" &&
+                  run.conclusion === "success",
+              ))
           );
         },
         write: (operation) => attempt.write("squash merge", operation),

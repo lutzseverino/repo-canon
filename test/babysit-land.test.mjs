@@ -260,6 +260,18 @@ import { setTimeout } from "node:timers/promises";
 const pathname = process.env.FAKE_GH_STATE;
 const transport = fixtureFetch(pathname);
 const git = (...args) => execFileSync(process.env.LAND_REAL_GIT, ["--git-dir", process.env.LAND_BARE, ...args], { encoding: "utf8" }).trim();
+const rerunMetadata = (state, conclusion) => {
+  const run = state.runs[0];
+  run.run_attempt = 2;
+  run.status = conclusion ? "completed" : "in_progress";
+  run.conclusion = conclusion;
+  const job = { id: 25, name: "PR metadata", run_id: run.id };
+  state.attemptJobs[run.id + "/2"] = [{ body: { total_count: 1, jobs: [job] } }];
+  state.checks.push({
+    ...state.checks.at(-1), detailsUrl: run.html_url + "/job/25",
+    status: run.status.toUpperCase(), conclusion: conclusion?.toUpperCase() ?? null,
+  });
+};
 const argv = ${JSON.stringify(["12", head, reviewUrl, "--validate", command, "--max-duration", String(maxDuration), "--owner-approval", ownerApproval])};
 process.exitCode = await main(argv, {
   fetch: async (url, options) => {
@@ -334,6 +346,22 @@ process.exitCode = await main(argv, {
         state.metadataDigests[state.metadataRerun ? 24 : job] = createHash("sha256")
           .update(JSON.stringify([12, state.head, state.title ?? "fix: fixture title", state.body]))
           .digest("hex");
+        if (state.metadataUnrelatedLater) {
+          const later = {
+            ...run,
+            id: run.id + 100,
+            display_title: "PR metadata validation",
+            html_url: "https://github.com/example/repository/actions/runs/" + (run.id + 100),
+            created_at: new Date(Date.parse(run.created_at) + 1000).toISOString(),
+          };
+          state.runs.push(later);
+          state.attemptJobs[later.id + "/" + attempt] = [{ body: {
+            total_count: 1, jobs: [{ id: 23, name: "PR metadata", run_id: later.id }],
+          } }];
+          state.checks.push({
+            ...state.checks.at(-1), detailsUrl: later.html_url + "/job/23", startedAt: later.created_at,
+          });
+        }
       }
       save();
     }
@@ -364,11 +392,7 @@ process.exitCode = await main(argv, {
         delete state.editBeforeSquash;
       }
       if (state.metadataRerunAfterProof) {
-        const run = state.runs[0];
-        run.run_attempt = 2;
-        const job = { id: 25, name: "PR metadata", run_id: run.id };
-        state.attemptJobs[run.id + "/2"] = [{ body: { total_count: 1, jobs: [job] } }];
-        state.checks.push({ ...state.checks.at(-1), detailsUrl: run.html_url + "/job/25" });
+        rerunMetadata(state, "success");
         delete state.metadataRerunAfterProof;
       }
       save();
@@ -385,6 +409,14 @@ process.exitCode = await main(argv, {
     if (query && query.includes("BabysitDeliveryRevision") && state.changeDestinationOnFinalRevision && state.annotationReads?.length) {
       state.revisionsAfterProof = (state.revisionsAfterProof ?? 0) + 1;
       if (state.revisionsAfterProof === 1) state.defaultBranch = "advanced";
+      save();
+    }
+    if (query && query.includes("BabysitChecks") && state.metadataRerunOnReviewerRead && state.annotationReads?.length) {
+      state.checkReadsAfterProof = (state.checkReadsAfterProof ?? 0) + 1;
+      if (state.checkReadsAfterProof === 2) {
+        // The merge snapshot has passed. A rerun appears on the final reviewer read.
+        rerunMetadata(state, state.metadataRerunOnReviewerRead.conclusion);
+      }
       save();
     }
     if (query && query.includes("BabysitChecks") && state.pendingAfterRefusal) {
@@ -569,6 +601,17 @@ test("a same-second non-edit pass cannot end the wait for this edit's run", (t) 
   assert.equal(result.state.merge.body, result.state.body);
   assert.match(result.state.body, / · github · `pnpm validate` · declaration /);
   assert.doesNotMatch(result.state.body, /LAND_VALIDATION/);
+});
+
+test("installed landing finds the current edit after a later unrelated metadata run succeeds", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    installed: true,
+    setup: { metadataUnrelatedLater: true },
+    maxDuration: 12,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.state.merge.body, result.state.body);
 });
 
 for (const proof of [
@@ -1496,6 +1539,58 @@ test("a configured review dismissed after metadata proof prevents the squash", (
   assert.ok(result.state.annotationReads?.length);
   assert.equal(result.state.merge, undefined);
 });
+
+for (const { attempt, conclusion, status, diagnostic } of [
+  {
+    attempt: "failed",
+    conclusion: "failure",
+    status: 5,
+    diagnostic: /Validation failed: PR metadata/,
+  },
+  {
+    attempt: "pending",
+    conclusion: null,
+    status: 6,
+    diagnostic: /Delivery deadline expired/,
+  },
+  {
+    attempt: "successful but unattested",
+    conclusion: "success",
+    status: 3,
+    diagnostic: /settled without proof of the current Delivery body/,
+  },
+]) {
+  test(`landing with a configured reviewer refuses a ${attempt} metadata rerun observed before squash`, (t) => {
+    const reviewer = JSON.parse(
+      readFileSync(
+        new URL("./fixtures/reviewers/codex.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    const result = fixture(t, {
+      advance: "none",
+      maxDuration: 12,
+      setup: ({ reviews, head, reviewConfiguration }) => ({
+        reviews: [
+          ...reviews,
+          {
+            id: 2,
+            user: { login: reviewer.account },
+            state: "APPROVED",
+            commit_id: head,
+            body: "",
+          },
+        ],
+        reviewConfiguration: { ...reviewConfiguration, reviewer },
+        metadataRerunOnReviewerRead: { conclusion },
+      }),
+    });
+    assert.equal(result.status, status, result.stdout + result.stderr);
+    assert.match(result.stdout, diagnostic);
+    assert.ok(result.state.checkReadsAfterProof >= 2);
+    assert.equal(result.state.merge, undefined);
+  });
+}
 
 test("an older review request or a pending external review cannot carry", (t) => {
   const reviewer = JSON.parse(

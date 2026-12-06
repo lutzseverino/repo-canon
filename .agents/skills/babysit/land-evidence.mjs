@@ -311,7 +311,9 @@ export async function metadataEvidence(
   const editedAt = Date.parse(edit.editedAt);
   if (!edit.id || !edit.editor) return { state: "unavailable" };
   const metadataWorkflow = ".github/workflows/pr-metadata.yml";
-  const candidates = validation.latestRuns.filter(
+  // Required-check selection can prefer another run of the same workflow.
+  // Edit proof belongs to the matching run and that run's current attempt.
+  const candidates = validation.runs.filter(
     (run) =>
       !previousRuns.has(run.id) &&
       run.event === "pull_request_target" &&
