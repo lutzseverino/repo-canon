@@ -754,6 +754,7 @@ test("standards.yaml declares no repository-owned optional policy file", () => {
 // ignoring case. Triage needs the triage result its readiness is checked
 // against (ADR 0030). This repository imports no factory code, so the shape
 // is checked here.
+// Seam (deferred): Scriptorium's label-role set, copied from its released schema; consumers: 1; extract at 3.
 const runKindNames = ["triage", "implement", "review"];
 const labelRoles = [
   "triage",
