@@ -10,19 +10,21 @@ Name each hand launch and its thread, where supported, `<stage>: <item>` using t
 under [Workbench](../SKILL.md#workbench). For heavy reads, use a covering
 installed skill or read a bounded tail; without one, pass context only.
 
-Generate each hand launch's brief with [`workbench brief`](#the-workbench-script), naming the
-stage exactly as the Canonical stages table does, its issue or PR as target (else its plan row; a Close
-review as [close](close.md#run-the-close-reviews) says), and the plan row. It copies the
-stage's hand skill, refuses a stage without one and derives the workspace, report and duties; run a
-gap missing its hand skill by hand under its gap line and note the missing skill once under Findings. Write only its
-Context on standard input: issue links, evidence (including status JSON), recorded decisions with dates
-and quoted words, scope and deliverables, and destinations beyond the workspace. Start the session with
-the brief's skill invocation and the printed brief. The brief and its report are the launch's wait; on
-resumption generate a fresh brief. On every hand launch, append a dated, free-form
-announcement to the plan's `log.md`, naming the brief and its pending report. The
-announcement is never parsed and cannot consume the report. The report's final line
-is the only completion mark; consume it by appending its
-[receipt](templates.md#planmd-and-logmd) with the row's new state.
+Generate each hand launch with [`workbench brief`](#the-workbench-script), the Canonical stages
+name, its issue or PR (else its row, or the [Close review](close.md#run-the-close-reviews)) and
+the plan row. For a stage lacking a skill, use its gap line and record one Finding. Write its
+Context on stdin: issue links, evidence including status JSON, dated and quoted decisions,
+scope, deliverables and external destinations. Start with the skill invocation and printed
+brief. Generate a fresh brief on resumption. Append a dated announcement in `log.md` naming
+the brief and pending report. Consume a finished report with its
+[receipt](templates.md#planmd-and-logmd) and the row's new state.
+
+For a factory PR, pass `--delivery-origin hand|factory` from its worker handoff or
+factory run record. For Review, pass `--merge-tool merge.mjs` only when the receiving
+session supports that command. Pass `none` for a known restriction. Follow the
+brief's Merge duty or the named refusal before starting a session. A Merge
+handoff resumes with the existing owner on the same PR through `babysit`'s live
+preconditions. Resolve ownership conflicts through the owner-question route.
 Immediately before **every** launch, read validated Scriptorium status **once**, from that host's
 installation:
 
@@ -30,12 +32,10 @@ installation:
 node <scriptorium>/src/main.ts status <host-configuration> --json > <budget.json>
 ```
 
-Check version 1; consume capacity, holds/provenance, unavailable observations and model
-catalog/defaults/effort/guidance. Use the installed factory-workflow **Model selection** rule, including
-for hand reviews. Pass the launch's actual model and effective effort from this read, with its reason,
-to `brief`; honor capacity and holds, inspecting unavailable facts before launching. Counts cover factory
-work only: account for your running launches too; the observation is no reservation or grant. Refresh for
-each later launch.
+Check version 1, capacity, holds and provenance, unavailable observations and model guidance,
+catalog, defaults and effort. Apply factory-workflow **Model selection**, including for hand reviews.
+Pass the actual model, effective effort and reason. Honor capacity and holds, resolve unavailable
+facts and count running hand launches alongside factory work. Refresh for each launch.
 
 ## Owner steps
 
@@ -95,7 +95,7 @@ With Node.js 24 or 26 and current GitHub CLI credentials, run from records only:
 
 ```sh
 node <skill>/workbench.mjs status <workbench> --stale-after <seconds> --stages <installed factory-workflow rules>
-node <skill>/workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <installed factory-workflow rules> < <context>
+node <skill>/workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <installed factory-workflow rules> [--delivery-origin hand|factory] [--merge-tool merge.mjs|none] < <context>
 node <skill>/workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
 ```
 
@@ -108,11 +108,9 @@ Grill session with that skill; an unfinished Grill launch for the issue stays
 under Running and suppresses that action. An Open inbox entry linking the issue
 or naming its exact plan/row refuses status, naming the issue, row and entry;
 other operational decisions and chores stay under Owner's move.
-Brief reads tracker targets live before writing: Specification, Tickets and
-Implement refuse closed issues and closed or merged pull requests. Close and
-Grill still allow closed targets; non-tracker targets need no tracker read.
-An unreadable tracker target refuses any brief with its target and reason and
-writes nothing. A failed status read prints `unavailable: <item> (<reason>)`, never "nothing changed". The
+Brief reads tracker targets live. Specification, Tickets and Implement need open targets.
+Review needs an open PR, full head, pinned delivery rules and a compatible session.
+Brief refusals write nothing. A failed status read prints `unavailable: <item> (<reason>)`. The
 [records](templates.md) are the watches, from the moment a row names an issue: link a
 row's blockers on it. Each status or wait invocation shares one queue across repository
 connections, capped at 8 HTTP requests in flight, including pagination and response
