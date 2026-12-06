@@ -14,10 +14,9 @@ import {
   requestContractEvaluation,
 } from "../../scripts/issue-contract-store.mjs";
 import {
-  actionsValidatorLogin,
   inspectIssueContractGrant,
-  parseFactoryTriageResult,
-  readTrustedResultAccount,
+  issueContractAccountSelection,
+  readIssueContractAccounts,
 } from "../../vendor/repo-canon/validate-issue-contract.mjs";
 import {
   labelManagementRole,
@@ -42,7 +41,7 @@ const validatorFiles = {
 const policyFiles = {
   requiredChecks: requiredChecksTarget,
   mode: ".github/issue-contracts.json",
-  factory: ".scriptorium/config.json",
+  selection: issueContractAccountSelection,
 };
 
 async function openIssues(connection) {
@@ -85,7 +84,9 @@ async function setup(request, phase) {
       probing ? "not-ready" : "unchanged",
       `${operation} is incomplete. ${message}`,
     );
-  const prepared = await prepareGithubRepository(request, operation);
+  // Leave time to return the report before the CLI's 90s/900s limits.
+  const deadline = AbortSignal.timeout(probing ? 75_000 : 880_000);
+  const prepared = await prepareGithubRepository(request, operation, deadline);
   if (prepared.blocked) {
     incomplete(
       `Affected issues: all open issues. ${prepared.blocked} Run local adopt after resolving access.`,
@@ -130,10 +131,6 @@ async function setup(request, phase) {
         : contractSourceMode(JSON.parse(snapshot.files.mode));
     if (!sourceConfiguration)
       throw new Error("Trusted issue-contract mode is invalid.");
-    const triageResult =
-      snapshot.files.factory === null
-        ? null
-        : parseFactoryTriageResult(snapshot.files.factory);
     if (probing) {
       writeOperationResult(
         "ready",
@@ -142,19 +139,24 @@ async function setup(request, phase) {
       return;
     }
     const candidates = await openIssues(connection);
-    const resultAccount =
-      location === "runner" ? await readTrustedResultAccount(connection) : null;
+    const accounts = await readIssueContractAccounts(connection, {
+      selection: snapshot.files.selection,
+      location,
+      async readPinnedFile(path) {
+        const pinned = await pinnedFiles(
+          connection,
+          { accountFile: path },
+          snapshot,
+        );
+        return pinned.files.accountFile;
+      },
+    });
     await evaluateOpenIssues(candidates, connection, snapshot, {
       sourceConfiguration,
-      triageResult,
+      ...accounts,
       sourceConnectionFor: connectionFor,
-      validatorLogin: resultAccount?.login ?? actionsValidatorLogin,
-      grantInspectionError:
-        resultAccount &&
-        (resultAccount.error ||
-          (!resultAccount.configured &&
-            "Configure the repository's runner result account.")),
       location,
+      deadline,
     });
   } catch (error) {
     incomplete(
@@ -165,55 +167,83 @@ async function setup(request, phase) {
 
 async function evaluateOpenIssues(issues, connection, snapshot, options) {
   const regrants = [];
-  const missingWriter = [];
   const unknownGrants = [];
-  const requested = [];
+  const inspectedGrants = new Set();
+  const requested = new Set();
   const failed = [];
-  for (const issue of issues) {
-    const { number } = issue;
-    if (
-      isFactoryTriageAuthor(issue.author?.login, options.triageResult) &&
-      !writerLinePresent(issue.body)
+  let unconfirmed;
+  const { deadline, location, triageResult } = options;
+  const missingWriter = issues
+    .filter(
+      (issue) =>
+        isFactoryTriageAuthor(issue.author?.login, triageResult) &&
+        !writerLinePresent(issue.body),
     )
-      missingWriter.push(number);
-    if (!issue.labels.includes("state:ready")) continue;
-    try {
-      if (options.grantInspectionError)
-        throw new Error(options.grantInspectionError);
-      const grant = await inspectIssueContractGrant(connection, issue, options);
-      if (grant.status !== "current") regrants.push(number);
-    } catch (error) {
-      unknownGrants.push(`#${number} (${error.message})`);
+    .map(({ number }) => number);
+  for (const issue of issues) {
+    if (deadline.aborted) break;
+    const { number } = issue;
+    if (issue.labels.includes("state:ready")) {
+      inspectedGrants.add(number);
+      try {
+        if (options.grantInspectionError)
+          throw new Error(options.grantInspectionError);
+        const grant = await inspectIssueContractGrant(
+          connection,
+          issue,
+          options,
+        );
+        if (grant.status !== "current") regrants.push(number);
+      } catch (error) {
+        unknownGrants.push(`#${number} (${error.message})`);
+      }
     }
-  }
-  if (options.location === "github") {
-    for (const { number } of issues) {
+    if (location === "github" && !deadline.aborted) {
       try {
         await requestContractEvaluation(connection, number, snapshot);
-        requested.push(number);
+        requested.add(number);
       } catch (error) {
-        failed.push(`#${number} (${error.message})`);
+        if (deadline.aborted) unconfirmed = number;
+        else failed.push(`#${number} (${error.message})`);
       }
     }
   }
 
-  const affected = issueList(issues.map(({ number }) => number));
+  const issueNumbers = issues.map(({ number }) => number);
+  const affected = issueList(issueNumbers);
+  const outstanding = issueNumbers.filter((number) => !requested.has(number));
+  const timedOut =
+    location === "github" && deadline.aborted && outstanding.length;
+  const uninspectedGrants = issues
+    .filter(
+      ({ number, labels }) =>
+        labels.includes("state:ready") && !inspectedGrants.has(number),
+    )
+    .map(({ number }) => `#${number} (deadline reached)`);
+  const incompleteGrants = [...unknownGrants, ...uninspectedGrants];
   const requests =
-    options.location === "runner" && issues.length
+    location === "runner" && issues.length
       ? `Evaluation incomplete at runner. Affected issues: ${affected}. ${runnerRecovery}`
-      : `Requested evaluations for ${issueList(requested)}.`;
+      : `Requested evaluations for ${issueList([...requested])}.`;
   const message = [
     requests,
     failed.length &&
       `Evaluation incomplete. Failed requests: ${failed.join(", ")}. Resolve the dispatch failures and run local adopt again or request those issue evaluations directly.`,
+    timedOut &&
+      `Evaluation deadline reached. Outstanding issues: ${issueList(outstanding)}.`,
+    unconfirmed && `Unconfirmed request: #${unconfirmed}.`,
+    timedOut &&
+      "Check for a fresh notice on any unconfirmed issue, then evaluate the outstanding issues that still need a request.",
     `Readiness that does not carry over: ${issueList(regrants)}.`,
-    unknownGrants.length &&
-      `Grant inventory incomplete for ${unknownGrants.join(", ")}. Restore the missing facts and repeat the inventory before hand re-grants.`,
-    `Factory-opened issues without a Canon writer line: ${issueList(missingWriter)}.`,
+    incompleteGrants.length &&
+      `Grant inventory incomplete for ${incompleteGrants.join(", ")}. Restore the missing facts and repeat the inventory before hand re-grants.`,
+    options.factoryError && issues.length
+      ? `Factory writer inventory unavailable for ${affected}. ${options.factoryError} Restore the account facts and run local adopt again.`
+      : `Factory-opened issues without a Canon writer line: ${issueList(missingWriter)}.`,
   ]
     .filter(Boolean)
     .join(" ");
-  writeOperationResult(requested.length ? "changed" : "unchanged", message);
+  writeOperationResult(requested.size ? "changed" : "unchanged", message);
 }
 
 export async function runIssueContractEvaluationSetup(phase) {

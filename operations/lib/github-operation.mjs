@@ -259,7 +259,12 @@ function repositoryReadFailure(operationName, identity, failure) {
   return `${operationName} could not verify ${identity}${status} ${next} ${diagnostic}`;
 }
 
-export async function prepareGithubRepository(request, operationName) {
+/** @param {AbortSignal} [deadline] */
+export async function prepareGithubRepository(
+  request,
+  operationName,
+  deadline,
+) {
   const nodeVersion = process.versions.node.match(/^(24|26)\.\d+\.\d+$/);
   if (!nodeVersion) {
     return { blocked: `${operationName} requires stable Node.js 24 or 26.` };
@@ -302,6 +307,15 @@ export async function prepareGithubRepository(request, operationName) {
     connect(`https://github.com/${path}`, {
       credential: token.stdout.trim(),
       timeoutMs: 15_000,
+      ...(deadline && {
+        fetch: (input, options) =>
+          globalThis.fetch(input, {
+            ...options,
+            signal: options?.signal
+              ? AbortSignal.any([options.signal, deadline])
+              : deadline,
+          }),
+      }),
       relationshipSections: { parent: "Parent", blockedBy: "Blocked by" },
     });
   let connection;

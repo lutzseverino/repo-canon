@@ -3,6 +3,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const statePath = process.env.FAKE_GH_STATE;
+const operationDeadline = new AbortController();
+const requestTimeout = AbortSignal.timeout;
+AbortSignal.timeout = (milliseconds) =>
+  milliseconds > 60_000
+    ? operationDeadline.signal
+    : requestTimeout(milliseconds);
+
 globalThis.fetch = async (input, options = {}) => {
   const state = JSON.parse(readFileSync(statePath, "utf8"));
   const save = () => writeFileSync(statePath, `${JSON.stringify(state)}\n`);
@@ -143,6 +150,12 @@ globalThis.fetch = async (input, options = {}) => {
         throw new Error("Invalid evaluation event type.");
       state.dispatches = [...(state.dispatches ?? []), issue];
       save();
+      if (state.expireOnDispatch === issue) {
+        operationDeadline.abort(
+          new DOMException("Adoption budget expired", "TimeoutError"),
+        );
+        options.signal?.throwIfAborted();
+      }
       return state.failDispatch === issue
         ? error(403, "Dispatch refused by fixture")
         : new Response(null, { status: 204 });

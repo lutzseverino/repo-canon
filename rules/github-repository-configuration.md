@@ -371,6 +371,15 @@ target refreshes the item; the same target leaves it untouched. Remote setup
 waits for the next local `adopt`. The installed caller never sets
 `agent-command`; that input needs a repository-owned caller workflow.
 
+At `runner` and `self-reported`, run the same rolling update with Node.js 24
+or 26 from a clean, dedicated checkout of the default branch, with
+`REPO_STANDARDS_TOKEN` in the environment holding the four write permissions
+above:
+
+```sh
+npm exec --yes --package @lutzseverino/repo-standards@12.0.0 -- repo-standards-update
+```
+
 ### Evaluate open issue contracts after installation
 
 Local adoption and upgrade request one evaluation per open issue at
@@ -381,23 +390,16 @@ Headless updates defer the fix under the ordinary remote-setup rule. At
 `runner`, the repository runner owns evaluation through the neutral entry
 point. At `self-reported` the evaluation fix is inapplicable.
 
-The evaluation report names incomplete requests and recovery, readiness
-grants that do not carry over, and factory-opened issues without the Canon
-writer line as a separate inventory. A request grants no readiness. For the
+The evaluation report names acknowledged and outstanding requests and their
+recovery. It also lists readiness grants that do not carry over and
+factory-opened issues without the Canon writer line. When account evidence
+is unavailable, the report marks the affected inventory incomplete. A request
+grants no readiness. For the
 breaking grant rollout, the orchestrator records the inventory and adopted
 versions and logs the approved one-time hand re-grants before starting the
 seven-day observation window. Later revisions of legacy factory-opened
 issues without Canon writer provenance require a person's grant. Preserve
 historical notice and writer evidence as published.
-
-At `runner` and `self-reported`, run the same rolling update with Node.js 24
-or 26 from a clean, dedicated checkout of the default branch, with
-`REPO_STANDARDS_TOKEN` in the environment holding the four write permissions
-above:
-
-```sh
-npm exec --yes --package @lutzseverino/repo-standards@12.0.0 -- repo-standards-update
-```
 
 ## Trusted review configuration
 

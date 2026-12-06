@@ -249,3 +249,96 @@ test("runner reports its affected issues and the neutral recovery without dispat
   assert.match(result.message, /without a Canon writer line: #40\./);
   assert.deepEqual(scenario.readState().dispatches ?? [], []);
 });
+
+test("adoption inventories factory issues from the destination selection after migration", (t) => {
+  const scenario = adoption(t, {
+    files: {
+      ...installedValidator,
+      [checks]: files[checks],
+      ".repo-standards/selection.yaml":
+        'platform: github\naccounts:\n  factory: "Factory[bot]"\n',
+    },
+    issues: [issue(40, { author: factory }), issue(41)],
+  });
+  const result = run(scenario);
+  assert.match(result.message, /Requested evaluations for #40, #41\./);
+  assert.match(result.message, /without a Canon writer line: #40\./);
+});
+
+test("adoption reports unreadable writer inventory and still requests evaluation", (t) => {
+  const scenario = adoption(t, {
+    files: {
+      ...files,
+      ".repo-standards/selection.yaml":
+        "accounts:\n  factory: factory[bot]\n  factory: other[bot]\n",
+    },
+    issues: [issue(40, { author: factory })],
+  });
+  const result = run(scenario);
+  assert.match(result.message, /Requested evaluations for #40\./);
+  assert.match(result.message, /Factory writer inventory unavailable for #40/);
+  assert.doesNotMatch(result.message, /without a Canon writer line: none/);
+});
+
+test("runner inventory uses the pinned runner account without reading the legacy variable", (t) => {
+  const ready = issue(40, {
+    body: ticket,
+    labels: page([{ name: "state:ready" }]),
+  });
+  const runnerFiles = {
+    ...files,
+    [checks]: '{"version":1,"checks":["PR metadata","Runner checks"]}',
+  };
+  const scenario = adoption(t, {
+    files: runnerFiles,
+    issues: [ready],
+    comments: { 40: [legacyApproval(ready, 32, "runner[bot]")] },
+    events: { 40: [readinessApplication] },
+  });
+  const unavailable = run(scenario, "runner");
+  assert.match(
+    unavailable.message,
+    /Grant inventory incomplete for #40.*accounts\.runner/,
+  );
+  scenario.updateState({
+    files: {
+      ...runnerFiles,
+      ".repo-standards/selection.yaml":
+        "accounts:\n  factory: factory[bot]\n  runner: runner[bot]\n",
+    },
+  });
+  const migrated = run(scenario, "runner");
+  assert.match(migrated.message, /Readiness that does not carry over: none\./);
+  assert.doesNotMatch(migrated.message, /Grant inventory incomplete/);
+  assert.deepEqual(scenario.readState().dispatches ?? [], []);
+  assert.ok(
+    scenario
+      .readState()
+      .requests.every(
+        (request) => !request.includes("REPO_CANON_RUNNER_ACCOUNT"),
+      ),
+  );
+});
+
+test("adoption reports accepted and outstanding issues when the batch reaches its deadline", (t) => {
+  const scenario = adoption(t, {
+    files,
+    issues: [
+      issue(40),
+      issue(41),
+      issue(42, { labels: page([{ name: "state:ready" }]) }),
+    ],
+    expireOnDispatch: 41,
+  });
+  const result = run(scenario);
+  assert.equal(result.status, "changed", result.message);
+  assert.deepEqual(scenario.readState().dispatches, [40, 41]);
+  assert.match(result.message, /Requested evaluations for #40\./);
+  assert.match(result.message, /Outstanding issues: #41, #42\./);
+  assert.match(result.message, /Unconfirmed request: #41\./);
+  assert.match(result.message, /Grant inventory incomplete for #42/);
+  assert.match(
+    result.message,
+    /Check for a fresh notice.*evaluate the outstanding issues/,
+  );
+});

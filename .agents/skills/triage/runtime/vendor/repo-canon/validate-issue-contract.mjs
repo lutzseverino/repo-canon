@@ -43,6 +43,8 @@ import {
 // The on-Actions acting login and the sole fallback for result readers.
 export const actionsValidatorLogin = "github-actions[bot]";
 export const sourceReadCredentialName = "REPO_CANON_SOURCE_READ_TOKEN";
+export const issueContractAccountSelection = ".repo-standards/selection.yaml";
+const legacyFactoryConfiguration = ".scriptorium/config.json";
 
 /**
  * @param {ReturnType<typeof connect>} connection
@@ -71,7 +73,17 @@ export function specificationSourceConnections(
 // validator never uses it to identify its own results. Its trimming and login
 // matching live in babysit's trusted-result-account.mjs, which the installed
 // required-checks check carries as a resource without this validator.
-export async function readTrustedResultAccount(connection) {
+export async function readTrustedResultAccount(connection, declaredAccounts) {
+  if (declaredAccounts) {
+    const login = declaredAccounts.get("runner");
+    return {
+      login: login ?? actionsValidatorLogin,
+      configured: Boolean(login),
+      error: login
+        ? null
+        : "Declare accounts.runner in the repository selection.",
+    };
+  }
   let data;
   try {
     ({ data } = await connection.access.request({
@@ -2975,7 +2987,7 @@ const triggerWaitBound = 30000;
 // readiness.
 /** @param {string | URL} [path] */
 export function factoryTriageResult(
-  path = new URL("../../.scriptorium/config.json", import.meta.url),
+  path = new URL(`../../${legacyFactoryConfiguration}`, import.meta.url),
 ) {
   let source;
   try {
@@ -2984,10 +2996,10 @@ export function factoryTriageResult(
     if (error.code === "ENOENT") return null;
     throw error;
   }
-  return parseFactoryTriageResult(source);
+  return configuredFactory(null, source);
 }
 
-export function parseFactoryTriageResult(source) {
+function parseFactoryTriageResult(source) {
   const { triageResult } = JSON.parse(source) ?? {};
   if (triageResult === undefined) return null;
   const { marker, author } = triageResult ?? {};
@@ -3000,6 +3012,110 @@ export function parseFactoryTriageResult(source) {
       `The factory configuration's triageResult needs a non-empty trimmed marker and author.`,
     );
   return { marker, author };
+}
+
+// Read the block map emitted by Repo Standards. An unsupported declaration
+// must not fall through to a legacy account or look like an empty inventory.
+function selectionAccounts(source) {
+  if (source === null) return null;
+  const invalid = () =>
+    new Error(`Invalid accounts map in ${issueContractAccountSelection}.`);
+  const lines = source
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*(?:#.*)?$/.test(line));
+  if (lines.some((line) => !/^ |^[\w"'-]+ *:(?: |$)/.test(line)))
+    throw invalid();
+  const starts = lines.flatMap((line, index) =>
+    /^(?:accounts|"accounts"|'accounts')\s*:/.test(line) ? [index] : [],
+  );
+  if (!starts.length) return null;
+  const [start] = starts;
+  if (starts.length !== 1 || !/^[^:]+: *(?:#.*)?$/.test(lines[start]))
+    throw invalid();
+  const accounts = new Map();
+  const accountEntry =
+    /^ {2}(?:([a-z0-9-]+)|"([a-z0-9-]+)"|'([a-z0-9-]+)'): +(?:([^ '"\t]+)|"([^"]+)"|'([^']+)')(?: +#.*| *)$/;
+  const roleSyntax = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  const loginSyntax = /^[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?(?:\[bot\])?$/;
+  for (const line of lines.slice(start + 1)) {
+    if (!/^\s/.test(line)) break;
+    const entry = accountEntry.exec(line);
+    if (!entry) throw invalid();
+    const [
+      ,
+      bareRole,
+      doubleRole,
+      singleRole,
+      bareLogin,
+      doubleLogin,
+      singleLogin,
+    ] = entry;
+    const role = bareRole ?? doubleRole ?? singleRole;
+    const login = bareLogin ?? doubleLogin ?? singleLogin;
+    if (
+      !roleSyntax.test(role) ||
+      !loginSyntax.test(login) ||
+      /^(?:null|true|false|\d+(?:e-?\d+)?|0[ox][\da-f]+)$/i.test(
+        bareLogin ?? "",
+      ) ||
+      accounts.has(role)
+    )
+      throw invalid();
+    accounts.set(role, login);
+  }
+  if (!accounts.size) throw invalid();
+  return accounts;
+}
+
+function configuredFactory(accounts, legacySource) {
+  if (accounts) {
+    const author = accounts.get("factory");
+    return author ? { author, marker: "repo-canon:run" } : null;
+  }
+  return legacySource === null ? null : parseFactoryTriageResult(legacySource);
+}
+
+// Remote adoption uses account facts from the same pinned checkout as the
+// installed validator. The legacy readers above remain the migration seam.
+export async function readIssueContractAccounts(
+  connection,
+  { selection, readPinnedFile, location },
+) {
+  const unavailable = (error) => ({
+    triageResult: null,
+    factoryError: error,
+    validatorLogin: actionsValidatorLogin,
+    grantInspectionError: error,
+  });
+  let declaredAccounts;
+  let triageResult;
+  try {
+    declaredAccounts = selectionAccounts(selection);
+    triageResult = configuredFactory(
+      declaredAccounts,
+      declaredAccounts
+        ? null
+        : await readPinnedFile(legacyFactoryConfiguration),
+    );
+  } catch (error) {
+    return unavailable(error.message);
+  }
+  const resultAccount =
+    location === "runner"
+      ? await readTrustedResultAccount(
+          connection,
+          declaredAccounts ?? new Map(),
+        )
+      : null;
+  return {
+    triageResult,
+    factoryError: triageResult
+      ? null
+      : "The destination does not declare a factory account.",
+    validatorLogin: resultAccount?.login ?? actionsValidatorLogin,
+    grantInspectionError: resultAccount?.error ?? null,
+  };
 }
 
 // A tracker label change as the decision's timeline reads it.
@@ -3114,7 +3230,13 @@ export async function runIssueContractValidation(
 export async function inspectIssueContractGrant(
   connection,
   issue,
-  { sourceConfiguration, triageResult, validatorLogin, sourceConnectionFor },
+  {
+    sourceConfiguration,
+    triageResult,
+    validatorLogin,
+    sourceConnectionFor,
+    deadline,
+  },
 ) {
   const { decision, snapshot } = await readIssueContractDecision(
     {
@@ -3127,7 +3249,8 @@ export async function inspectIssueContractGrant(
     {
       resolveIssue: ({ repository, number }) =>
         sourceConnectionFor(repository).issueTracker.issue(number),
-      pause: wait,
+      pause: (milliseconds) =>
+        wait(milliseconds, undefined, { signal: deadline }),
       now: Date.now,
       sourceConfiguration,
       triageResult,
