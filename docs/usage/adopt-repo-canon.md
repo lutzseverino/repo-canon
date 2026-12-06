@@ -128,13 +128,13 @@ behavior.
 
 ## Coordinate the factory host
 
-The `factory` profile installs configuration version 3, which requires
-[Scriptorium major version 4](https://github.com/lutzseverino/scriptorium/releases).
-Coordinate repository updates with the host operator. A factory-served repository
-that updates while its host runs Scriptorium v3.x stays paused until the host
-installs v4, so update the repository and its host together. After the host
-upgrade, confirm configuration acceptance and resumed pickups. The `standard`
-and `workbench` profiles need no host migration.
+The `factory` profile installs configuration version 3 with a `carried` role.
+Upgrade the serving host to
+[Scriptorium v4.4.0 or later](https://github.com/lutzseverino/scriptorium/releases)
+before merging a first adoption or an update. Older hosts reject this
+configuration and pause the repository. After merging, confirm that the host
+accepts the configuration, resumes pickups, and uses `state:carried` for the
+carried role. The `standard` and `workbench` profiles need no host migration.
 
 The factory input paths are now `.scriptorium/config.json` and
 `.scriptorium/Dockerfile`. Follow the [canonical input migration](../development/adoption-compatibility.md#scriptorium-canonical-input-migration)
