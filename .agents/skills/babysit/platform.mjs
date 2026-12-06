@@ -327,12 +327,17 @@ export async function checkRollup(connection, head) {
         variables: { owner, name, head, after },
       },
     });
-    if (Array.isArray(data?.errors) && data.errors.length) {
-      const refusal = data.errors.find((error) =>
-        ["FORBIDDEN", "INSUFFICIENT_SCOPES", "UNAUTHENTICATED"].includes(
-          error?.type,
-        ),
-      );
+    if (
+      data?.errors !== undefined &&
+      (!Array.isArray(data.errors) || data.errors.length)
+    ) {
+      const refusal = Array.isArray(data.errors)
+        ? data.errors.find((error) =>
+            ["FORBIDDEN", "INSUFFICIENT_SCOPES", "UNAUTHENTICATED"].includes(
+              error?.type,
+            ),
+          )
+        : undefined;
       if (refusal)
         throw new PlatformError(
           refusal.type === "UNAUTHENTICATED" ? "unauthenticated" : "forbidden",

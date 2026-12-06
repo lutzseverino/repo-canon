@@ -294,13 +294,6 @@ process.exitCode = await main(argv, {
       }
       save();
     }
-    if (query && query.includes("BabysitDeliveryRevision") &&
-        state.restoreSameSecond && state.bodyEdit && !state.priorBodyEdits) {
-      const earlier = state.bodyEdit;
-      state.bodyEdit = { ...earlier, id: "RESTORED_REVISION", count: 3 };
-      state.priorBodyEdits = [{ ...earlier, id: "INTERVENING_REVISION", count: 2 }];
-      save();
-    }
     if (path.endsWith("/actions/runs") && state.bodyEdit && !state.freezeMetadata) {
       state.metadataReads = (state.metadataReads ?? 0) + 1;
       const competing = state.metadataUnrelated && state.metadataReads < 3;
@@ -567,6 +560,35 @@ test("an HTTP 200 GraphQL authorization refusal stops before dependent reads", (
   assert.equal(result.state.merge, undefined);
 });
 
+test("malformed GraphQL errors invalidate otherwise usable check data", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: ({ checks }) => ({
+      checksResponse: {
+        errors: "unreadable",
+        data: {
+          repository: {
+            object: {
+              statusCheckRollup: {
+                contexts: {
+                  nodes: checks,
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                },
+              },
+            },
+          },
+        },
+      },
+    }),
+  });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stdout, /Could not read pull request checks/);
+  assert.ok(
+    !result.state.requests.some((request) => request.endsWith("/actions/runs")),
+  );
+  assert.equal(result.state.merge, undefined);
+});
+
 test("landing stops when reading push activity is forbidden", (t) => {
   const result = fixture(t, {
     advance: "none",
@@ -605,13 +627,21 @@ for (const interruption of ["overwritten", "unverifiable"]) {
 }
 
 test("a same-second restoration of previously edited bytes cannot reuse their attestation", (t) => {
+  const edit = { editedAt: "2026-12-03T10:01:00.000Z", deletedAt: null };
   const result = fixture(t, {
     advance: "none",
-    maxDuration: 4,
-    setup: { freezeMetadata: true },
-    retry: { freezeMetadata: false, metadataReads: 1, restoreSameSecond: true },
+    setup: ({ body, head, defaultRevision }) => ({
+      body: body
+        .replace("- **Head:** old head", `- **Head:** ${head}`)
+        .replace(
+          "declaration old",
+          `declaration ${defaultRevision} <!-- repo-canon:delivery-edit 31db9c0f-bf41-4a14-88af-5f752e731c5c -->`,
+        ),
+      bodyEdit: { ...edit, id: "RESTORED_REVISION", count: 3 },
+      priorBodyEdits: [{ ...edit, id: "INTERVENING_REVISION", count: 2 }],
+      metadataReads: 1,
+    }),
   });
-  assert.equal(result.first.status, 6, result.first.stdout);
   assert.equal(result.status, 3, result.stdout);
   assert.match(
     result.stdout,

@@ -9,7 +9,7 @@
   "scripts/issue-contract-store.mjs": "c10b8f9ca2464b0bb9b7671fb9664a9e2f12499aa1347bd2acff3c3f7601c37c",
   ".github/scripts/validate-pr-metadata.mjs": "4a8da846f6d6bbcfc4990e618ae1f3e628998b967f1fc4b3737fc84a95b3e3e8",
   ".agents/skills/babysit/runtime/module-digests.json": "d561da2ddbdd62193946abbe922c7f478dea7a7b6200c96eec95738c793aa621",
-  ".agents/skills/babysit/platform.mjs": "7d270022545ad58faa8feddc2b832da9d2120e521916c23fd604c28e71e2bad7",
+  ".agents/skills/babysit/platform.mjs": "442591999a641bfc92040f26ecf12144c23088d3f0518f9f0172e44f1a0c5b2a",
   ".agents/skills/babysit/review-outcome.mjs": "e6c8895b261ce779ab0e3cceb439d7fe289561e00ce5dd9000b2d23ecd71b845",
   ".agents/skills/babysit/owner-gates.mjs": "27c0a9875eeb2cb3e0bade1b4a2b466e1a65c0a9bfeb5b52043089b383271e74",
   ".agents/skills/babysit/runtime-module.mjs": "0592ebc0a71ec14e31e94a8d77ac9a19725ba37ae6ca967a8a7d593c32304b81"

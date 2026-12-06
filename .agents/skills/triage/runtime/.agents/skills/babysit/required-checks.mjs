@@ -175,7 +175,7 @@ export function workflowAttempts(runs) {
   };
 }
 
-function attemptJobs(pages, run) {
+export function attemptJobs(pages, run) {
   const evidence = `jobs for workflow run ${run.id} attempt ${run.run_attempt}`;
   const count = pages[0]?.total_count;
   const jobs = new Map();
@@ -343,6 +343,7 @@ export async function currentHeadValidation(
     rollup,
     runs,
     latestRuns: workflows.latestRuns,
+    readAttemptJobs,
     ...checkVerdict(checks, runs),
   };
 }
