@@ -560,6 +560,24 @@ test("an HTTP 200 GraphQL authorization refusal stops before dependent reads", (
   assert.equal(result.state.merge, undefined);
 });
 
+test("an HTTP 200 GraphQL refusal of the destination read stops as owner", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: {
+      pullDestinationErrors: [
+        {
+          type: "FORBIDDEN",
+          message: "Destination requires additional access",
+        },
+      ],
+    },
+  });
+  assert.equal(result.status, 3, result.stdout);
+  assert.match(result.stdout, /^owner .*Credential refused: /);
+  assert.equal(result.state.bodyEdit, undefined);
+  assert.equal(result.state.merge, undefined);
+});
+
 test("malformed GraphQL errors invalidate otherwise usable check data", (t) => {
   const result = fixture(t, {
     advance: "none",
@@ -688,7 +706,7 @@ for (const proofArrives of [false, true]) {
     });
     assert.equal(result.first.status, 6, result.first.stdout);
     assert.equal(result.status, proofArrives ? 0 : 6, result.stdout);
-    assert.equal(result.state.bodyEdit.count, 1);
+    assert.equal(result.state.bodyEdit.count, 2);
     if (proofArrives) {
       assert.equal(result.state.merge.body, result.state.body);
       assert.ok(result.state.annotationReads.length);

@@ -209,7 +209,7 @@ export async function prRevision(connection, pull) {
     body: {
       query: `query BabysitDeliveryRevision($owner: String!, $name: String!, $number: Int!) {
         repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-          headRefOid title body isDraft lastEditedAt editor { __typename login }
+          headRefOid title body isDraft createdAt lastEditedAt editor { __typename login }
           userContentEdits(first: 2) { totalCount nodes { id editedAt deletedAt } }
         } }
       }`,
@@ -262,6 +262,7 @@ export async function prRevision(connection, pull) {
   return {
     id: edit?.id ?? null,
     editedAt: one.lastEditedAt,
+    createdAt: one.createdAt,
     count: edits.totalCount,
     previous,
     editor:

@@ -436,12 +436,21 @@ export async function executeLanding(input, progress, attempt, fetch) {
             expectedBody = writeBody;
             pull = await live();
             edit = await prRevision(connection, pull);
+            // GitHub records an unedited body as its own revision, dated at
+            // creation, when that body is first edited.
+            const firstEdit =
+              verifiedBeforeEdit.count === 0 &&
+              edit.count === 2 &&
+              edit.previous?.id &&
+              Date.parse(edit.previous.editedAt) ===
+                Date.parse(edit.createdAt);
             if (
               !edit.id ||
               !edit.editor ||
               edit.id === verifiedBeforeEdit.id ||
-              edit.count !== verifiedBeforeEdit.count + 1 ||
-              (edit.previous?.id ?? null) !== verifiedBeforeEdit.id
+              (!firstEdit &&
+                (edit.count !== verifiedBeforeEdit.count + 1 ||
+                  (edit.previous?.id ?? null) !== verifiedBeforeEdit.id))
             ) {
               if (
                 edit.count > verifiedBeforeEdit.count + 1 &&

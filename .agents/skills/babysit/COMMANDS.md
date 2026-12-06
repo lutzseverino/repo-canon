@@ -27,9 +27,8 @@ changes requested by that owner. Both forms recheck linked issue decision
 states, gates, and holds before squash. Gates and holds take precedence.
 
 Org-owned, comment-style, and self-account approvals return `owner`. Use the
-existing babysit procedure, including for designated Repo Canon PRs, where
-interactive agents and the owner share `lutzseverino`. Land cannot detect
-another session holding the owner's token. A replacement push with a supplied
+existing babysit procedure. Land cannot detect another session holding the
+owner's token. A replacement push with a supplied
 review link returns `owner` with the full new SHA for renewed approval before
 any Delivery edit or merge.
 

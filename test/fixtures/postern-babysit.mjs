@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { connect } from "../../vendor/postern/postern.mjs";
 
+const fixtureCreatedAt = "2026-12-03T09:00:00Z";
+
 // The actual published adapter runs against an injected fetch transport. Each
 // request reads current fixture state, including a head changed during merge.
 export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
@@ -194,6 +196,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                 body: state.body,
                 title: state.title ?? "fix: fixture title",
                 isDraft: state.isDraft ?? false,
+                createdAt: state.createdAt ?? fixtureCreatedAt,
                 lastEditedAt: edit?.editedAt ?? null,
                 editor: edit ? (state.bodyEditor ?? null) : null,
                 userContentEdits: {
@@ -211,6 +214,8 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         });
       }
       if (body.query.includes("BabysitPullDestination")) {
+        if (state.pullDestinationErrors)
+          return json({ errors: state.pullDestinationErrors });
         if (state.failPullDestination)
           return json(
             { message: "destination read refused" },
@@ -548,12 +553,16 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
       if (state.editStatus)
         return json({ message: "Body edit refused" }, state.editStatus);
       state.body = body.body;
-      const count = (state.bodyEdit?.count ?? 0) + 1;
-      if (state.bodyEdit)
-        state.priorBodyEdits = [
-          state.bodyEdit,
-          ...(state.priorBodyEdits ?? []),
-        ];
+      // GitHub records the unedited original body as its own revision, dated
+      // at creation, when the body is first edited.
+      const prior = state.bodyEdit ?? {
+        id: "ORIGINAL_BODY",
+        count: 1,
+        deletedAt: null,
+        editedAt: state.createdAt ?? fixtureCreatedAt,
+      };
+      const count = prior.count + 1;
+      state.priorBodyEdits = [prior, ...(state.priorBodyEdits ?? [])];
       state.bodyEdit = {
         id: `EDIT_${count}`,
         count,
