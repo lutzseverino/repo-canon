@@ -235,6 +235,41 @@ for the pre-commit ready-to-commit verdict and delivery of one completed run.
 Keep repository-owned compatibility fixes in their prerequisite pull requests.
 This preparation adds no CLI gate or universal test command.
 
+## Rebuild an open adoption pull request
+
+When a newer Repo Canon release ships while an adoption pull request is still
+open and unmerged, rebuild that same pull request with one new run:
+
+1. Preserve the earlier branch, any uncommitted work, contextual files and
+   conclusions, and the pull request's review and handoff context. Record its
+   remote head as the expected old head for the push. Fetch the base branch
+   again, then reset the pull request branch to that refreshed base.
+2. From the clean committed tree, run one adoption at the new release through
+   the public CLI, selecting it with `--standards-version <new release>`.
+   This is an initial adoption when the base holds no adoption, and an update
+   when it does. Continue the started run with its pinned runtime.
+3. Earlier contextual files and conclusions may enter the new run as inputs,
+   reviewed against the new base and target rules. Give this run all its own
+   scope confirmations, assessments and checks. Do not claim CLI answer reuse
+   after the reset, or treat byte-identical rules as assessment evidence; see
+   the CLI's [reused-answers reference](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/adoption-run.md#reused-answers).
+4. Record the new run's ready-to-commit verdict before committing, following
+   the installed contribution guide's
+   [Adoption pull requests rules](../../CONTRIBUTING.md#adoption-pull-requests).
+   Replace the pull request body's adoption record with this run's complete
+   `status --summary` output, byte for byte, as the CLI's
+   [status reference](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/adoption-run.md#summarize-status)
+   describes. The rebuilt pull request holds exactly this one run and its
+   summary, rather than combining old and new records.
+5. Commit and validate the rebuilt change, then force-push to the same pull
+   request branch with a lease naming the expected old head explicitly
+   (`--force-with-lease=<branch>:<expected old head>`). A changed remote head
+   requires reconciliation before publication.
+
+Rebuilding never works around a merge or credential refusal. Follow the
+installed contribution guide's [credential rules](../../CONTRIBUTING.md#credentials)
+and its owner handoff when delivery is refused.
+
 ## Check contract source changes
 
 Before adopting content selection, inventory every open issue, including held,
