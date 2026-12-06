@@ -15,6 +15,26 @@ a dated source the test may cite, covering what it names, with nothing inferred 
 A blanket yes covers each item listed, with its recommendation, in the message it
 answers, including a new row listed there; never later discoveries. Record each covered item.
 
+## Facts
+
+Before a maintainer reply, repository record or brief evidence uses an ad hoc
+factual claim from outside the workbench records and this turn's status read
+that you have not read, run one investigation delegate. A message needing no
+such claim needs no call; the maintainer's explicit "verify" forces one, even for
+facts already read. Batch the reply's claims into one synchronous call, bounded
+for that call, its model chosen under the installed Model selection rule. It
+returns a fact sheet: each claim with its source and read time, verified,
+contradicted or not found. A source names the repository revision, path and
+lines; the URL and read time; or the command and UTC time.
+
+You remain responsible for every statement. Cite the primary sources with their
+scope and time, state each contradiction, including one in the maintainer's
+message, and mark every other unsupported claim unverified, also after a timeout
+or refusal; answer only as far as the evidence goes. Liveness, status,
+brief-generation and preflight reads keep their procedure. The call creates no
+launch brief, report, row or receipt; append its sheet to the plan's `log.md`
+only when it supports a decision.
+
 ## Ideas
 
 Converse only while unclear; restate one goal sentence and its target: a new plan or

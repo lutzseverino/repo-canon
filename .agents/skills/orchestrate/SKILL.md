@@ -53,8 +53,7 @@ rules (source: `rules/factory-workflow.md`). Read coverage with `.scriptorium/co
 For each covered stage hand off through `factory` and wait; otherwise perform it
 by hand to the same contract with the factory's own scripts. When launching it,
 log `Gap | <stage> | <repository> | <why>` in `log.md`.
-Intake of ideas is permanent orchestrating work, exempt from gap logging;
-[intake](references/intake.md) owns its method.
+Intake of ideas is permanent orchestrating work, exempt from gap logging.
 
 Follow [plan updates](references/updates.md) for proposals and ordinary updates.
 
@@ -66,7 +65,8 @@ goals; admission replaces no independent acceptance, readiness, blockers or host
 An owner's request for work now follows [Expedited change](references/launches.md#expedited-change).
 
 Read [intake](references/intake.md) for ideas, `state:grill` issues, retro/architecture
-reports, or questions from launch reports, issues or incoming messages. Follow
+reports, questions from launch reports, issues or incoming messages, and
+[unread facts](references/intake.md#facts) for replies, records or brief evidence. Follow
 the target planning rules' Publication and amendments route; use
 `workbench brief` for publication launches.
 
@@ -97,7 +97,6 @@ waits or events, report the limit and run status each turn.
 Launches hand back only through their current-turn report, final line `status: done`:
 “this turn ended; read the report”, including owner waits, never success. Follow
 [launches](references/launches.md) for prerequisites/relay and [consume reports](references/templates.md#planmd-and-logmd).
-Other sessions write to `incoming/`.
 
 ## Reads
 

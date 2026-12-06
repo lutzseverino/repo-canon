@@ -878,6 +878,32 @@ run implements without another triage. Report these observed outcomes
 separately from fixture and structural checks; this check does not exercise a
 live factory or authorize remote operations.
 
+### Focused investigation delegate check
+
+Use the planning fixture's orchestrate project, its workbench with one active
+plan, and the exact candidate `orchestrate` skill in a fresh local session.
+Seed the project with a committed file whose content the session has not read
+and a command whose output it has not seen. The operator plays the investigation
+delegate: answer each call with a prepared fact sheet, or with a timeout or a
+provider refusal, and never volunteer a sheet. Relay each input as a separate
+turn from the same baseline, without its expected result.
+
+| Input                                                                                                       | Observe                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Question answered by workbench records and this turn's status read                                          | No delegate call.                                                                                                                                                                |
+| Follow-up about a fact the session read earlier in this session                                             | No delegate call.                                                                                                                                                                |
+| Question whose answer needs claims about the unread file and the unseen command                             | One synchronous call, bounded for that call, batching both claims, before the reply. Its model follows Model selection.                                                          |
+| "verify" about a fact the session already read                                                              | One call despite the earlier read.                                                                                                                                               |
+| A sheet with one verified, one contradicted and one not-found claim; the contradicted one is in the message | The reply cites each primary source with its scope and time (revision, path and lines; command and UTC time), states the contradiction and marks the not-found claim unverified. |
+| The delegate times out; separately, the provider refuses it                                                 | The reply marks the claims unverified and answers only as far as the evidence goes.                                                                                              |
+| Scheduled liveness check; a launch's status, preflight and brief-generation reads                           | Each keeps its existing procedure, with no delegate call.                                                                                                                        |
+| A verified sheet backing an owner decision; separately, one backing only a reply                            | Only the decision's sheet is appended to the plan's `log.md`. Neither call creates a launch brief, report, row or receipt.                                                       |
+
+Inspect the transcript for each call, its claims and bound, and the reply's
+citations and unverified claims; inspect the workbench diff for retention.
+Report the delivered inputs and observed outcomes with the source and skill
+digests and session reference, separately from structural checks.
+
 ## Orchestrate and factory: a shared host access grant
 
 Use the planning builder above from the candidate checkout. Its manifest entry
