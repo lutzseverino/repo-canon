@@ -152,13 +152,18 @@ export const checkAdmission = ({ stage, target, plan, row }) => {
     date: policy.date,
     source: policy.source,
   };
-  const exception = policy.exceptions.find(
-    (entry) =>
+  const requestedTarget = normalizedTarget(target);
+  let exception;
+  for (const entry of policy.exceptions) {
+    if (
       entry.plan === name &&
       entry.row === row &&
       entry.stage === stage &&
-      normalizedTarget(entry.target) === normalizedTarget(target),
-  );
+      normalizedTarget(entry.target) === requestedTarget &&
+      (!exception || Date.parse(entry.date) > Date.parse(exception.date))
+    )
+      exception = entry;
+  }
   if (exception && state !== "finished")
     return {
       ...decision,

@@ -4706,6 +4706,75 @@ test("dated exceptions authorize only the named row, stage and target", async (t
     JSON.parse((await runBrief(admissionArgs(bench))).stdout).state,
     "queued",
   );
+
+  policy.plans.review = "finished";
+  writeExecution(bench, policy);
+  const finished = await runBrief(
+    admissionArgs(bench, "Implement", "example/tracker#12", "urgent"),
+  );
+  assert.equal(finished.code, 1);
+  const finishedDecision = JSON.parse(finished.stdout);
+  assert.equal(finishedDecision.state, "finished");
+  assert.equal(finishedDecision.exception, undefined);
+});
+
+test("admission and briefs report the newest exact-scope exception in any order", async (t) => {
+  const bench = workbench(t, {
+    plans: { review: planText(), prior: planText() },
+  });
+  const policy = executionPolicy({ prior: "executing", review: "queued" });
+  const target = "example/tracker#12";
+  const scope = { plan: "review", row: "routing", stage: "Implement", target };
+  const oldest = {
+    ...scope,
+    date: "2026-11-20T08:30:00Z",
+    source: "inbox.md#first-round",
+  };
+  const middle = {
+    ...scope,
+    date: "2026-11-20T09:00:00Z",
+    source: "inbox.md#second-round",
+  };
+  const newest = {
+    ...scope,
+    target: "https://github.com/Example/Tracker/issues/12",
+    date: "2026-11-20T09:15:00Z",
+    source: "inbox.md#current-round",
+  };
+  const laterOutOfScope = [
+    { plan: "prior" },
+    { row: "another-row" },
+    { stage: "Review" },
+    { target: "example/tracker#13" },
+  ].map((difference) => ({
+    ...scope,
+    date: "2026-11-20T09:20:00Z",
+    source: "inbox.md#another-execution",
+    ...difference,
+  }));
+
+  for (const [order, exceptions] of Object.entries({
+    chronological: [oldest, middle, newest, ...laterOutOfScope],
+    "reverse chronological": [...laterOutOfScope, newest, middle, oldest],
+    scrambled: [middle, ...laterOutOfScope, oldest, newest],
+  })) {
+    await t.test(order, async () => {
+      policy.exceptions = exceptions;
+      writeExecution(bench, policy);
+      const admission = await runBrief(admissionArgs(bench));
+      assert.equal(admission.code, 0, admission.stderr);
+      const decision = JSON.parse(admission.stdout);
+      const brief = await runBrief(
+        briefArgs(bench.path("review"), "Implement", target),
+        undefined,
+        { connect: tracker({ [target]: {} }).connect },
+      );
+      assert.equal(brief.code, 0, brief.stderr);
+      assert.deepEqual(JSON.parse(fields(brief.stdout).Admission), decision);
+      assert.deepEqual(decision.exception, newest);
+      assert.equal(decision.state, "queued");
+    });
+  }
 });
 
 test("preparation does not require admission; missing or invalid execution records refuse execution", async (t) => {
@@ -4790,7 +4859,7 @@ test("an exact work-now exception skips plan approval but retains tracker and de
   ]);
 });
 
-test("unrecorded occupancy and unsourced exceptions refuse execution", async (t) => {
+test("unrecorded occupancy and invalid exception records refuse execution", async (t) => {
   const bench = workbench(t, {
     plans: { review: planText(), unknown: planText() },
   });
@@ -4812,4 +4881,16 @@ test("unrecorded occupancy and unsourced exceptions refuse execution", async (t)
   const unsourced = await runBrief(admissionArgs(bench));
   assert.equal(unsourced.code, 1);
   assert.match(unsourced.stderr, /exception.*source/);
+
+  policy.exceptions[0].source = "inbox.md#owner-now";
+  policy.exceptions.push({
+    ...policy.exceptions[0],
+    date: "2026-11-20T25:00:00Z",
+  });
+  writeExecution(bench, policy);
+  const invalidDate = await runBrief(
+    admissionArgs(bench, "Implement", "example/tracker#12", "urgent"),
+  );
+  assert.equal(invalidDate.code, 1);
+  assert.match(invalidDate.stderr, /exception.*date/);
 });
