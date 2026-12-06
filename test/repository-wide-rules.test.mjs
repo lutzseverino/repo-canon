@@ -262,9 +262,18 @@ test("the published CLI validates the source and resolves the required operation
       ["required-checks", "pull-request-reviewer", "factory-review-policy"],
       `${name} validates required check names and both optional review configurations`,
     );
+    assert.deepEqual(
+      github.fixes.map(({ id }) => id),
+      [
+        "canonical-labels",
+        "pull-request-integration",
+        "issue-contract-evaluation",
+      ],
+      `${name} includes issue contract evaluation in remote setup`,
+    );
   }
   // Every authored Node prerequisite must retain the same stable-major union,
-  // including discovery and the two nested remote-setup probes.
+  // including discovery and the nested remote-setup probes.
   const prerequisites = new Map();
   for (const profile of Object.values(validation.profiles))
     for (const declaration of profile.declarations) {
@@ -281,7 +290,7 @@ test("the published CLI validates the source and resolves the required operation
             operation.prerequisite.version,
           );
     }
-  assert.equal(prerequisites.size, 18);
+  assert.equal(prerequisites.size, 20);
   for (const [script, range] of prerequisites)
     assert.equal(range, ">=24.0.0 <25.0.0 || >=26.0.0 <27.0.0", script);
 });
