@@ -30,8 +30,10 @@ There is no alternate merge path.
 
 For a ready PR with a holding review of its live head, use
 [land](COMMANDS.md#land) to complete mechanical delivery in one invocation.
-Supply the trusted local validation command and a duration. The caller retains
-merge ownership and decides any returned approval, conflict, or finding.
+Supply the trusted local validation command, a duration, and explicit
+`--owner-approval none|<review link>` after the caller preflight in the command
+guide. The caller retains merge ownership and resolves approvals, conflicts,
+and findings.
 
 1. From the repository root, run
    `node <this skill's directory>/request.mjs <number>` before the first wait

@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { holdingReview, readReview } from "./review-outcome.mjs";
 import { ownerGates } from "./owner-gates.mjs";
-import { verifyOwnerEvidence } from "./land-owner.mjs";
+import {
+  reviewIsLater,
+  verifyOwnerApproval,
+  verifyOwnerStates,
+} from "./land-owner.mjs";
+import { attemptJobs } from "./required-checks.mjs";
 import { pages, requestData } from "./platform.mjs";
 import { runtimeModule } from "./runtime-module.mjs";
 import { credentialRefused, LandingStop } from "./land-deadline.mjs";
@@ -205,7 +210,7 @@ export async function prRevision(connection, pull) {
       query: `query BabysitDeliveryRevision($owner: String!, $name: String!, $number: Int!) {
         repository(owner: $owner, name: $name) { pullRequest(number: $number) {
           headRefOid title body isDraft lastEditedAt editor { __typename login }
-          userContentEdits(first: 1) { totalCount nodes { id editedAt deletedAt } }
+          userContentEdits(first: 2) { totalCount nodes { id editedAt deletedAt } }
         } }
       }`,
       variables: { owner, name, number: pull.number },
@@ -213,7 +218,7 @@ export async function prRevision(connection, pull) {
   });
   const one = response?.data?.repository?.pullRequest;
   const edits = one?.userContentEdits;
-  const edit = edits?.nodes?.[0];
+  const [edit, previous] = Array.isArray(edits?.nodes) ? edits.nodes : [];
   if (one?.headRefOid && one.headRefOid !== pull.headCommit)
     throw new LandingStop(
       "review-needed",
@@ -230,12 +235,19 @@ export async function prRevision(connection, pull) {
     typeof one.isDraft !== "boolean" ||
     (one.lastEditedAt === null
       ? edits.nodes.length !== 0 || edits.totalCount !== 0
-      : edits.nodes.length !== 1 ||
-        edits.totalCount < 1 ||
+      : edits.totalCount < 1 ||
+        edits.nodes.length !== Math.min(edits.totalCount, 2) ||
         !Number.isFinite(Date.parse(one.lastEditedAt)) ||
-        !edit?.id ||
+        typeof edit?.id !== "string" ||
+        !edit.id ||
         edit.deletedAt !== null ||
-        edit.editedAt !== one.lastEditedAt)
+        edit.editedAt !== one.lastEditedAt ||
+        (edits.totalCount >= 2 &&
+          (typeof previous?.id !== "string" ||
+            !previous.id ||
+            previous.id === edit.id ||
+            !Number.isFinite(Date.parse(previous.editedAt)) ||
+            Date.parse(previous.editedAt) > Date.parse(edit.editedAt))))
   )
     throw new LandingStop(
       "owner",
@@ -251,6 +263,7 @@ export async function prRevision(connection, pull) {
     id: edit?.id ?? null,
     editedAt: one.lastEditedAt,
     count: edits.totalCount,
+    previous,
     editor:
       editor && one.editor.__typename === "Bot" && !editor.endsWith("[bot]")
         ? `${editor}[bot]`
@@ -258,8 +271,9 @@ export async function prRevision(connection, pull) {
   };
 }
 
-// Fresh workflow creation and the edit identity bind the check to the
-// refreshed description. An earlier run's later attempt is insufficient.
+// The trusted workflow identifies the body-edit event by timestamp. The
+// annotation proves its validated bytes (including this command's marker).
+// An older attempt or a same-second non-edit can supply neither together.
 export async function metadataEvidence(
   connection,
   validation,
@@ -267,16 +281,25 @@ export async function metadataEvidence(
   edit,
   pull,
 ) {
-  if (!edit.id || !edit.editor) return { state: "unavailable" };
+  const editedAt = Date.parse(edit.editedAt);
+  if (
+    !edit.id ||
+    !edit.editor ||
+    Date.parse(edit.previous?.editedAt) === editedAt
+  )
+    return { state: "unavailable" };
   const metadataWorkflow = ".github/workflows/pr-metadata.yml";
-  const candidates = validation.latestRuns.filter(
+  const candidates = validation.runs.filter(
     (run) =>
       !previousRuns.has(run.id) &&
       run.event === "pull_request_target" &&
       run.path?.split("@")[0] === metadataWorkflow &&
       run.head_sha === pull.headCommit &&
       run.actor?.login?.toLowerCase() === edit.editor?.toLowerCase() &&
-      Date.parse(run.created_at) >= Date.parse(edit.editedAt) &&
+      Date.parse(run.created_at) >= editedAt &&
+      Date.parse(
+        /^Repo Canon PR body edit (.+)$/.exec(run.display_title ?? "")?.[1],
+      ) === editedAt &&
       (!run.pull_requests?.length ||
         run.pull_requests.some(
           (reference) => reference.number === pull.number,
@@ -290,22 +313,18 @@ export async function metadataEvidence(
   });
   for (const run of candidates) {
     if (run.status !== "completed" || run.conclusion !== "success") continue;
-    const check = validation.checks.find(
+    const jobs = attemptJobs(await validation.readAttemptJobs(run), run);
+    const check = validation.rollup.find(
       (item) =>
+        item.__typename === "CheckRun" &&
         item.name === "PR metadata" &&
-        item.link?.includes(`/runs/${run.id}/job`) &&
-        item.state === "pass" &&
-        validation.rollup.some(
-          (raw) =>
-            raw.__typename === "CheckRun" &&
-            raw.detailsUrl === item.link &&
-            raw.name === item.name &&
-            raw.status === "COMPLETED" &&
-            raw.conclusion === "SUCCESS",
-        ),
+        item.status === "COMPLETED" &&
+        item.conclusion === "SUCCESS" &&
+        item.detailsUrl?.startsWith(`${run.html_url}/job/`) &&
+        jobs.get(Number(item.detailsUrl.split("/").at(-1))) === item.name,
     );
-    const job = check?.link?.match(/\/job\/(\d+)(?:[?#].*)?$/)?.[1];
-    if (!job) continue;
+    if (!check) continue;
+    const job = check.detailsUrl.split("/").at(-1);
     const annotations = (
       await pages(
         connection,
@@ -319,7 +338,7 @@ export async function metadataEvidence(
       annotations[0].annotation_level === "notice" &&
       annotations[0].message === digest
     )
-      return { state: "verified", link: check.link };
+      return { state: "verified", link: check.detailsUrl };
   }
   return {
     state:
@@ -371,8 +390,7 @@ export async function reviewEvidence(
   pull,
   original,
   carried,
-  configuration,
-  { requireApproval = true, connectRepository },
+  ownerApproval,
 ) {
   const { issues, gates } = await ownerGates(
     connection,
@@ -391,9 +409,10 @@ export async function reviewEvidence(
       "held",
       `Live gate: ${gates.join(", ")}. Resume after clearance.`,
     );
-  const reviews = (await connection.pullRequests.reviews(pull.number)).filter(
-    standing,
-  );
+  verifyOwnerStates(issues);
+  const allReviews = await connection.pullRequests.reviews(pull.number);
+  await verifyOwnerApproval(connection, pull, allReviews, ownerApproval);
+  const reviews = allReviews.filter(standing);
   const source = reviews.find((review) => String(review.id) === original.id);
   if (
     !source ||
@@ -407,14 +426,10 @@ export async function reviewEvidence(
       original.url,
     );
   const eligible = new Set([original.head, pull.headCommit]);
-  const later = (review) =>
-    Date.parse(review.submittedAt) > Date.parse(source.submittedAt) ||
-    (review.submittedAt === source.submittedAt &&
-      BigInt(review.id) > BigInt(source.id));
   const laterFindings = reviews.some(
     (review) =>
       eligible.has(review.commit) &&
-      later(review) &&
+      reviewIsLater(review, source) &&
       (review.state === "CHANGES_REQUESTED" ||
         (review.body.trim() &&
           (review.state !== "APPROVED" || readReview(review.body) !== null) &&
@@ -449,13 +464,6 @@ export async function reviewEvidence(
       pull.url,
     );
 
-  await verifyOwnerEvidence(connection, pull, {
-    issues,
-    configuration,
-    deliveryItems: deliverySection(pull.body).items,
-    requireApproval,
-    connectRepository,
-  });
   return { source };
 }
 
@@ -471,7 +479,7 @@ export async function carryReview(
   // A fresh internal record names the replacement; the original review
   // (including any fixed or filed findings) remains available by permalink.
   const body = [
-    `✅ **Round ${round} holds: no open findings.**`,
+    `✅ **Round ${round} holds: no findings.** Merging.`,
     "",
     "**Standards** ✅ Pass · **Spec** ✅ Pass",
     "",

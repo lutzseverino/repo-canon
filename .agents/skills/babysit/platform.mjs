@@ -327,11 +327,22 @@ export async function checkRollup(connection, head) {
         variables: { owner, name, head, after },
       },
     });
-    if (data?.errors?.length)
+    if (Array.isArray(data?.errors) && data.errors.length) {
+      const refusal = data.errors.find((error) =>
+        ["FORBIDDEN", "INSUFFICIENT_SCOPES", "UNAUTHENTICATED"].includes(
+          error?.type,
+        ),
+      );
+      if (refusal)
+        throw new PlatformError(
+          refusal.type === "UNAUTHENTICATED" ? "unauthenticated" : "forbidden",
+          `Could not read pull request checks: ${refusal.message}`,
+        );
       throw new PlatformError(
         "invalidResponse",
         "Could not read pull request checks.",
       );
+    }
     const rollup = data?.data?.repository?.object?.statusCheckRollup;
     if (rollup === null && after === null) return [];
     const page = rollup?.contexts;

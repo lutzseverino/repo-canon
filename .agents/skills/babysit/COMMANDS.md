@@ -8,45 +8,57 @@ For a startup failure, follow the stop in [SKILL.md](SKILL.md).
 
 ```sh
 node <this skill's directory>/land.mjs <number> <reviewed SHA> <holding-review URL> \
-  --validate '<required local command>' --max-duration <seconds>
+  --validate '<required local command>' --max-duration <seconds> \
+  --owner-approval none
 ```
 
-From a clone whose `origin` is the destination repository, supply the full
-reviewed head SHA and the holding review's GitHub permalink. The caller
-retains merge authority. Supply the trusted validation command and any setup
-it needs in a temporary worktree. The positive duration covers Git, local
-validation, platform requests, and polling.
+Use the destination as `origin`, the full reviewed SHA, and its GitHub
+holding-review permalink. Supply trusted validation and its temporary-worktree
+setup. The duration bounds Git, validation, API calls, and waits.
 
-Land supports same-repository GitHub Actions PRs with a Delivery record. It
-keeps the required check command and records `--validate` under Validation for
-each proven unchanged update. Body edits need a passing annotation from the
-destination's trusted PR metadata validator.
+`--owner-approval none|<review link>` is required with no default. Under both
+forms, read the selected contract, Delivery handoff, and discussion. Resolve
+open owner questions, verify or post applicable designation and approval
+records, and stop before invoking if any of that evidence is uncertain.
+`none` asserts no designation and no open owner question. Otherwise link this
+PR's native `APPROVED` review of the full live head by the owning user, who
+must differ from the merging account. Land rechecks for dismissal and later
+changes requested by that owner. Both forms recheck linked issue decision
+states, gates, and holds before squash. Gates and holds take precedence.
 
-Link owner answers to their questions. Designated review needs a record linking
-the designation source and a record linking the owner's approval and naming
-the full SHA. The caller handles unresolved decisions and external review
-requests.
+Org-owned, comment-style, and self-account approvals return `owner`. Use the
+existing babysit procedure, including for designated Repo Canon PRs, where
+interactive agents and the owner share `lutzseverino`. Land cannot detect
+another session holding the owner's token. A replacement push with a supplied
+review link returns `owner` with the full new SHA for renewed approval before
+any Delivery edit or merge.
 
-Stdout contains one line of
-`<outcome> <owner/repo>#<pr> <head12> <detail> <evidence-url>`.
-For usage errors without a usable PR URL or SHA, the corresponding fields
-are `unknown/unknown#0` and `000000000000`.
+Land supports same-repository GitHub Actions PRs with Delivery. Keep the
+repository check command in Required checks. Each verified unchanged update
+records local validation. The trusted default-branch workflow
+must identify and attest to the body edit. GitHub allows concurrent edits
+between the final read and write and between the verified read and squash.
+Land names an identifiable overwritten revision and returns `owner` for
+intervening or unverifiable history. The caller handles recovery. Squash uses
+the verified body verbatim.
 
-| Exit | Outcome         | Next action                                                                     |
-| ---- | --------------- | ------------------------------------------------------------------------------- |
-| `0`  | `merged`        | Use the confirmed squash commit as delivery evidence.                           |
-| `1`  | `error`         | Correct the invocation, unsupported location, or platform error.                |
-| `2`  | `review-needed` | Establish current review or settle the findings or threads.                     |
-| `3`  | `owner`         | Hand off the named decision, conflict, access refusal, or correction.           |
-| `4`  | `held`          | Leave the live gate or hold in place and resume after it clears.                |
-| `5`  | `failed`        | Fix the failing local validation or checks before delivery.                     |
-| `6`  | `timeout`       | Check the last completed step and verify any uncertain write before continuing. |
+Stdout is one `<outcome> <owner/repo>#<pr> <head12> <detail> <evidence-url>`
+line. Unusable PR and SHA inputs appear as `unknown/unknown#0` and `000000000000`.
 
-Continue a stopped run under the target's rules. A replacement head uses its
-own holding review link. Unchanged patch proof carries completed review only,
-with at most three updates in one attempt. Rebase conflicts, ambiguous merge
-history, and concurrent destination changes during publication need a caller
-decision.
+| Exit | Outcome         | Next action                                               |
+| ---- | --------------- | --------------------------------------------------------- |
+| `0`  | `merged`        | Use the confirmed squash commit as delivery evidence.     |
+| `1`  | `error`         | Correct the invocation, check location, or platform error. |
+| `2`  | `review-needed` | Establish current review or settle findings and threads.   |
+| `3`  | `owner`         | Hand off the named decision, conflict, or refusal.         |
+| `4`  | `held`          | Resume after the live gate or hold clears.                |
+| `5`  | `failed`        | Fix the failing local validation or checks.               |
+| `6`  | `timeout`       | Check the last completed step and any uncertain write.    |
+
+Unchanged patch proof carries completed review only, for up to three updates
+per attempt. Resume with a holding review for the live head. The caller
+handles conflicts, ambiguous history, and concurrent destination advances
+during publication.
 
 ## Request
 
@@ -71,8 +83,8 @@ update, use `--updated-from` from recovery.
 | `2` | Listed checks failed. Continue with findings. |
 | `3`, `4` | Checks passed; reviewer did not review this head (`3`: unavailable; `4`: reason in output). Continue with findings; apply the rules for merging without review and record its absence under `.repo-standards/rules/comments.md#delivery-records`. |
 | `5` | Still waiting; rerun wait. |
-| `6` | Checks passed; app-author policy skipped external review. Continue with findings; after both internal reviews, read `.repo-standards/rules/comments.md#reviews`, fill every placeholder in the printed full-head template and post it as a PR review. An unfilled template is not completed evidence. |
-| `7` | Invalid trusted configuration. Post an owner question under `.repo-standards/rules/comments.md#owner-questions`, naming the diagnostic's destination repository, selected revision, declaration, validation problem and needed correction. Correct it under the installed GitHub rules' Trusted review configuration section, follow installed continuation rules, leave the PR open and stop babysitting; no unchanged-configuration retry or merge. |
+| `6` | Checks passed and app-author policy skipped external review. Continue with findings. Complete both internal reviews and post the filled full-head template under `.repo-standards/rules/comments.md#reviews`. |
+| `7` | Invalid trusted configuration. Leave the PR open and stop. Under `.repo-standards/rules/comments.md#owner-questions`, name the repository, revision, declaration, diagnostic and correction. Resume under the installed Trusted review configuration and continuation rules once corrected. |
 | `1` | For permission refusal, follow `CONTRIBUTING.md`'s Credentials section; otherwise fix the invocation or platform error and rerun. |
 
 ## Merge
@@ -83,7 +95,7 @@ update, use `--updated-from` from recovery.
 | --- | --- |
 | `0` | Merged. Record any installed-rule-required outcome under `.repo-standards/rules/comments.md#delivery-records`: delivered head, validation/review results and printed merge commit SHA. |
 | `2` | Head changed or current-head validation has not succeeded. Run request and wait again. |
-| `3` | Not merged. For confirmed live gates on the PR or closing issues, leave it open and ready, report each gate and its location, and end under installed factory rules' Gates without a workflow stop label; retain independent question stops. Without factory rules, report the gates and leave it unmerged. Every other exit-3 cause uses `.repo-standards/rules/comments.md#owner-questions`, retaining the diagnostic: unreadable/incomplete gate or deletion evidence, deletion conflicts, invalid/inconsistent hold reads, merge queues, unconfirmed merge results or freshness, and unavailable check/review evidence or trusted configuration. Unreadable evidence never qualifies as a gate-only wait. No merge retry in this run. |
+| `3` | Leave the PR open. For confirmed gates, retain ready and independent question stops, report each gate and location, then follow installed factory Gates without a workflow stop label. For any other exit-3 diagnostic, hand it off under `.repo-standards/rules/comments.md#owner-questions` and end the attempt. |
 | `4` | Stale base. Enter [branch-update recovery](BRANCH-UPDATE.md). |
 | `5` | Current-head policy-skip review missing/incomplete. Complete both internal reviews, post under `.repo-standards/rules/comments.md#reviews` using wait's full-head template, verify other merge conditions and rerun merge. No owner handoff. |
 | `6` | Configured-reviewer threads remain unresolved. Resolve them on the platform, verify the other gates and rerun merge. Replies alone do not resolve threads. |

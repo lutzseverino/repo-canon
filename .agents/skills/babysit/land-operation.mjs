@@ -67,7 +67,7 @@ async function configurationFor(connection) {
 }
 
 export async function executeLanding(input, progress, attempt, fetch) {
-  const { number, repository, validate } = input;
+  const { number, repository, validate, ownerApproval } = input;
   const root = (
     await attempt.run("git", ["rev-parse", "--show-toplevel"])
   ).trim();
@@ -114,9 +114,10 @@ export async function executeLanding(input, progress, attempt, fetch) {
     credential,
     fetch: attempt.fetch(fetch),
   };
-  const connectRepository = (path) =>
-    connect(`https://github.com/${path}`, connectionOptions);
-  const connection = connectRepository(repository);
+  const connection = connect(
+    `https://github.com/${repository}`,
+    connectionOptions,
+  );
 
   // Refreshes never check out the PR branch in the caller's worktree.
   let destination = await git.refresh();
@@ -136,16 +137,15 @@ export async function executeLanding(input, progress, attempt, fetch) {
   let expectedTitle;
   let branch;
   const pushTimes = new Map();
-  const checkReview = (
-    pull,
-    carried,
-    configuration,
-    { requireApproval = true } = {},
-  ) =>
-    reviewEvidence(connection, pull, original, carried, configuration, {
-      connectRepository,
-      requireApproval,
+  const checkReview = (pull, carriedReview = carried) =>
+    reviewEvidence(connection, pull, original, carriedReview, ownerApproval);
+  const ensureMergePreflight = async () => {
+    const policy = await mergePull(number, integrated.head, connection, {
+      preflight: true,
     });
+    if (!["ready", "stale"].includes(policy.kind)) mergeStop(policy);
+    return policy;
+  };
 
   const live = async () => {
     const pull = await connection.pullRequests.pullRequest(number);
@@ -196,6 +196,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
   branch = pull.headBranch;
   expectedBody = pull.body;
   expectedTitle = pull.title;
+  await ensureMergePreflight();
   await prRevision(connection, pull);
   await git.verifyRemoteHead(branch, original.head);
   await git.requireCommit(original.head);
@@ -206,7 +207,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
   );
   integrated.base = original.base;
 
-  const review = await checkReview(pull, carried, firstConfiguration);
+  const review = await checkReview(pull);
   original.source = review.source;
   attempt.completed("holding review verified");
 
@@ -247,18 +248,22 @@ export async function executeLanding(input, progress, attempt, fetch) {
     };
   };
 
-  const enforceWait = ({ validation, outcome }) => {
+  const enforceReviewer = ({ outcome }) => {
+    if (outcome.reviewer && !["reviewed", "skipped"].includes(outcome.reviewer))
+      stop(
+        "review-needed",
+        `Required external review is incomplete (${outcome.reviewer}). Settle the review before delivery.`,
+      );
+  };
+  const enforceWait = (evidence) => {
+    const { validation } = evidence;
     if (validation.failing.length)
       stop(
         "failed",
         `Validation failed: ${validation.failing.map(({ name }) => name).join(", ")}. Fix the failing checks before delivery.`,
         validation.failing[0].link,
       );
-    if (outcome.reviewer && !["reviewed", "skipped"].includes(outcome.reviewer))
-      stop(
-        "review-needed",
-        `Required external review is incomplete (${outcome.reviewer}). Settle the review before delivery.`,
-      );
+    enforceReviewer(evidence);
   };
 
   // Each loop has either a confirmed stale base or pending validation.
@@ -286,10 +291,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         "owner",
         "The trusted check declaration changed while preparing delivery.",
       );
-    const preflight = await mergePull(number, integrated.head, connection, {
-      preflight: true,
-    });
-    if (!["ready", "stale"].includes(preflight.kind)) mergeStop(preflight);
+    const preflight = await ensureMergePreflight();
     if (integrated.base !== destination.base) {
       // The first stale head and each replacement must have real completed review.
       if (updates.length >= 3) stop("owner", "base did not settle");
@@ -299,7 +301,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         updates.length ? original.head : undefined,
       );
       enforceWait(prior);
-      await checkReview(pull, carried, configuration);
+      await checkReview(pull);
       const previous = integrated;
       integrated = await git.update({
         original,
@@ -309,12 +311,8 @@ export async function executeLanding(input, progress, attempt, fetch) {
         branch,
         validate,
         beforePush: async () => {
-          const current = await live();
-          await checkReview(current, carried, configuration);
-          const policy = await mergePull(number, integrated.head, connection, {
-            preflight: true,
-          });
-          if (!["ready", "stale"].includes(policy.kind)) mergeStop(policy);
+          await ensureMergePreflight();
+          await checkReview(await live());
           await requireDestination(await live());
           await verifyOrigin();
         },
@@ -322,15 +320,19 @@ export async function executeLanding(input, progress, attempt, fetch) {
       progress.head = integrated.head;
       updates.push(integrated.head);
       metadata = undefined;
+      if (ownerApproval !== "none")
+        stop(
+          "owner",
+          `Replacement head ${integrated.head} was validated and pushed. Obtain renewed owner approval before delivery.`,
+          pull.url,
+        );
       pull = await live();
-      await checkReview(pull, undefined, configuration, {
-        requireApproval: false,
-      });
+      await checkReview(pull, null);
       carried = await attempt.write("carried review", () =>
         carryReview(connection, pull, original, integrated, previous),
       );
       attempt.completed("carried review posted");
-      await checkReview(pull, carried, configuration);
+      await checkReview(pull);
     } else if (preflight.kind === "stale") {
       // The API observed a newer base after the local destination read.
       await refreshAdvanced();
@@ -385,19 +387,10 @@ export async function executeLanding(input, progress, attempt, fetch) {
         const managedEdit = currentDeliveryEdit(pull, configuration.revision);
         // A resumed edit still needs proof for the existing body. Rewriting
         // its metadata job link would itself create another edit to validate.
-        const body =
-          managedEdit && !remainingUpdates.length
-            ? pull.body
-            : deliveryBody(
-                pull,
-                configuration,
-                evidence.validation,
-                validate,
-                remainingUpdates,
-              );
-        if (body !== pull.body) {
-          const priorEdit = await prRevision(connection, pull);
-          await checkReview(pull, carried, configuration);
+        let edit = await prRevision(connection, pull);
+        if (!managedEdit || remainingUpdates.length) {
+          await ensureMergePreflight();
+          await checkReview(pull);
           const beforeEdit = await live();
           if (
             (await pullDestination(connection, beforeEdit)).base !==
@@ -406,47 +399,77 @@ export async function executeLanding(input, progress, attempt, fetch) {
             break;
           const verifiedBeforeEdit = await prRevision(connection, beforeEdit);
           if (
-            verifiedBeforeEdit.id !== priorEdit.id ||
-            verifiedBeforeEdit.count !== priorEdit.count
+            verifiedBeforeEdit.id !== edit.id ||
+            verifiedBeforeEdit.count !== edit.count
           )
             stop(
               "owner",
               "The PR description was edited concurrently. Refresh the Delivery evidence.",
             );
-          const path = `/repos/${repository}/pulls/${number}`;
-          const edited = await attempt.write("Delivery body edit", () =>
-            requestData(connection, { method: "PATCH", path, body: { body } }),
+
+          // GitHub offers no conditional body write. Rebuild from the last
+          // verified snapshot, then check whether the write skipped a revision.
+          const writeBody = deliveryBody(
+            beforeEdit,
+            configuration,
+            evidence.validation,
+            validate,
+            remainingUpdates,
           );
-          if (edited?.body !== body || edited?.head?.sha !== integrated.head)
-            stop(
-              "owner",
-              "GitHub did not confirm the requested Delivery edit on this head.",
+          if (writeBody !== beforeEdit.body) {
+            const path = `/repos/${repository}/pulls/${number}`;
+            const edited = await attempt.write("Delivery body edit", () =>
+              requestData(connection, {
+                method: "PATCH",
+                path,
+                body: { body: writeBody },
+              }),
             );
-          expectedBody = body;
-          pull = await live();
-          const edit = await prRevision(connection, pull);
-          if (
-            !edit.id ||
-            !edit.editor ||
-            priorEdit.id === edit.id ||
-            edit.count !== priorEdit.count + 1
-          )
-            stop(
-              "owner",
-              "The Delivery edit could not be tied to a single PR body revision.",
-            );
-          metadata = {
-            edit,
-            runs: new Set(evidence.validation.runs.map(({ id }) => id)),
-            required: true,
-          };
-          written = updates.length;
-          attempt.completed("Delivery body edit");
-          validateDeliveryBody(pull);
-          continue;
+            if (
+              edited?.body !== writeBody ||
+              edited?.head?.sha !== integrated.head
+            )
+              stop(
+                "owner",
+                "GitHub did not confirm the requested Delivery edit on this head.",
+              );
+            expectedBody = writeBody;
+            pull = await live();
+            edit = await prRevision(connection, pull);
+            if (
+              !edit.id ||
+              !edit.editor ||
+              edit.id === verifiedBeforeEdit.id ||
+              edit.count !== verifiedBeforeEdit.count + 1 ||
+              (edit.previous?.id ?? null) !== verifiedBeforeEdit.id
+            ) {
+              if (
+                edit.count > verifiedBeforeEdit.count + 1 &&
+                edit.previous?.id &&
+                edit.previous.id !== verifiedBeforeEdit.id
+              )
+                stop(
+                  "owner",
+                  `The Delivery write overwrote intervening PR body revision ${edit.previous.id}. Inspect the revision history before taking further action.`,
+                );
+              stop(
+                "owner",
+                "The Delivery edit's revision history could not be verified. Inspect the PR before taking further action.",
+              );
+            }
+            metadata = {
+              edit,
+              runs: new Set(evidence.validation.runs.map(({ id }) => id)),
+              required: true,
+            };
+            written = updates.length;
+            attempt.completed("Delivery body edit");
+            validateDeliveryBody(pull);
+            continue;
+          }
         }
         metadata = {
-          edit: await prRevision(connection, pull),
+          edit,
           runs: new Set(),
           required: Boolean(managedEdit),
         };
@@ -488,9 +511,18 @@ export async function executeLanding(input, progress, attempt, fetch) {
         expectedTitle,
         expectedRevision: configuration.revision,
         classifyRefusal: true,
-        verify: (currentPull) =>
-          checkReview(currentPull, carried, configuration),
-        verifyFinal: verifyEdit,
+        verifyFinal: async (currentPull) => {
+          if (configuration.reviewer)
+            enforceReviewer(
+              await observed(
+                configuration,
+                undefined,
+                updates.length ? original.head : undefined,
+              ),
+            );
+          await checkReview(currentPull);
+          await verifyEdit(currentPull);
+        },
         write: (operation) => attempt.write("squash merge", operation),
       });
       if (outcome.kind === "merged") {

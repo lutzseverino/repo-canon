@@ -40,6 +40,25 @@ test("land requires a caller-selected deadline and emits one outcome line", () =
   );
 });
 
+test("land requires an explicit owner-approval argument", () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(entry),
+      "12",
+      "a".repeat(40),
+      reviewUrl,
+      "--validate",
+      "pnpm validate",
+      "--max-duration",
+      "10",
+    ],
+    { encoding: "utf8", timeout: 5000 },
+  );
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /--owner-approval none\|<review link>/);
+});
+
 const repository = "example/repository";
 const pullUrl = `https://github.com/${repository}/pull/12`;
 const reviewUrl = `${pullUrl}#pullrequestreview-1`;
@@ -77,7 +96,8 @@ const originalBody = [
  * installed?: boolean,
  * validate?: string | ((paths: Record<string, string>) => string),
  * retry?: Record<string, any>,
- * maxDuration?: number
+ * maxDuration?: number,
+ * ownerApproval?: string
  * }} FixtureOptions
  */
 /** @param {import("node:test").TestContext} t @param {FixtureOptions} [options] */
@@ -90,6 +110,7 @@ function fixture(
     validate,
     retry,
     maxDuration = 22,
+    ownerApproval = "none",
   } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), "babysit-land-fixture-"));
@@ -239,7 +260,7 @@ import { setTimeout } from "node:timers/promises";
 const pathname = process.env.FAKE_GH_STATE;
 const transport = fixtureFetch(pathname);
 const git = (...args) => execFileSync(process.env.LAND_REAL_GIT, ["--git-dir", process.env.LAND_BARE, ...args], { encoding: "utf8" }).trim();
-const argv = ${JSON.stringify(["12", head, reviewUrl, "--validate", command, "--max-duration", String(maxDuration)])};
+const argv = ${JSON.stringify(["12", head, reviewUrl, "--validate", command, "--max-duration", String(maxDuration), "--owner-approval", ownerApproval])};
 process.exitCode = await main(argv, {
   fetch: async (url, options) => {
     const path = new URL(url).pathname;
@@ -261,9 +282,28 @@ process.exitCode = await main(argv, {
       state.baseCommit = state.defaultRevision = git("rev-parse", "refs/heads/main");
       save();
     }
+    if (options.method === "PATCH" && state.editInterruption) {
+      if (state.editInterruption === "overwritten") {
+        state.body = "A concurrent edit to the summary.";
+        state.bodyEdit = {
+          id: "OVERWRITTEN_REVISION",
+          count: 1,
+          deletedAt: null,
+          editedAt: "2026-12-03T10:01:00.000Z",
+        };
+      }
+      save();
+    }
+    if (query && query.includes("BabysitDeliveryRevision") &&
+        state.restoreSameSecond && state.bodyEdit && !state.priorBodyEdits) {
+      const earlier = state.bodyEdit;
+      state.bodyEdit = { ...earlier, id: "RESTORED_REVISION", count: 3 };
+      state.priorBodyEdits = [{ ...earlier, id: "INTERVENING_REVISION", count: 2 }];
+      save();
+    }
     if (path.endsWith("/actions/runs") && state.bodyEdit && !state.freezeMetadata) {
       state.metadataReads = (state.metadataReads ?? 0) + 1;
-      const competing = state.metadataUnrelated;
+      const competing = state.metadataUnrelated && state.metadataReads < 3;
       const job = competing ? 23 : 24;
       const id = (competing ? 123 : 223) + state.bodyEdit.count;
       const run = {
@@ -271,6 +311,7 @@ process.exitCode = await main(argv, {
         workflow_id: 321,
         run_attempt: 1,
         name: "PR metadata validation",
+        display_title: competing ? "PR metadata validation" : "Repo Canon PR body edit " + state.bodyEdit.editedAt,
         html_url: "https://github.com/example/repository/actions/runs/" + id,
         status: "completed", conclusion: "success",
         event: "pull_request_target", path: ".github/workflows/pr-metadata.yml",
@@ -279,7 +320,7 @@ process.exitCode = await main(argv, {
         pull_requests: [{ number: 12 }],
       };
       // The first observation after the edit can still show the old success.
-      if (state.metadataReads >= 2 && state.runs?.[0]?.id !== run.id) {
+      if ((state.metadataUnrelated || state.metadataReads >= 2) && state.runs?.[0]?.id !== run.id) {
         state.runs = [run];
         state.attemptJobs = {
           [run.id + "/1"]: [{ body: { total_count: 1, jobs: [{ id: job, name: "PR metadata", run_id: run.id }] } }],
@@ -295,11 +336,33 @@ process.exitCode = await main(argv, {
     }
     if (path.endsWith("/annotations")) {
       state.annotationReads = [...(state.annotationReads ?? []), path];
-      if (path.endsWith("/23/annotations")) {
-        save();
-        return Response.json([]);
+      if (state.reviewerChangesAfterProof) {
+        const { id, kind } = state.reviewerChangesAfterProof;
+        if (kind === "dismiss")
+          state.reviews.find((review) => review.id === id).state = "DISMISSED";
+        else
+          state.reviews.push({
+            ...state.reviews.find((review) => review.id === id),
+            id: 8,
+            state: "CHANGES_REQUESTED",
+            submitted_at: "2026-12-03T11:00:00Z",
+          });
+        delete state.reviewerChangesAfterProof;
+      }
+      if (state.issueLabelsAfterProof)
+        state.issues = state.issueLabelsAfterProof;
+      if (state.editBeforeSquash) {
+        state.priorBodyEdits = [state.bodyEdit];
+        state.bodyEdit = {
+          ...state.bodyEdit,
+          id: "FINAL_REVISION",
+          count: state.bodyEdit.count + 1,
+        };
+        delete state.editBeforeSquash;
       }
       save();
+      if (path.endsWith("/23/annotations") || state.missingMetadataDigest)
+        return Response.json([]);
       const digest = createHash("sha256")
         .update(JSON.stringify([12, state.head, state.title ?? "fix: fixture title", state.body]))
         .digest("hex");
@@ -438,6 +501,10 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
   );
   assert.equal(state.reviews.length, 2);
   assert.equal(state.reviews[1].commit_id, replacement);
+  assert.equal(
+    state.reviews[1].body.split("\n")[0],
+    "✅ **Round 1 holds: no findings.** Merging.",
+  );
   assert.match(
     state.reviews[1].body,
     /non-overlapping advance and unchanged full patch/,
@@ -446,35 +513,57 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
   assert.ok(state.metadataReads >= 2);
 });
 
-test("a settled same-second non-edit pass ends delivery without body proof", (t) => {
+test("a same-second non-edit pass cannot end the wait for this edit's run", (t) => {
   const result = fixture(t, {
     advance: "none",
     setup: { metadataUnrelated: true },
   });
-  assert.equal(result.status, 3, result.stdout + result.stderr);
-  assert.match(
-    result.stdout,
-    /settled without proof of the current Delivery body/,
-  );
+  assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.deepEqual(result.state.annotationReads, [
-    "/repos/example/repository/check-runs/23/annotations",
+    "/repos/example/repository/check-runs/24/annotations",
   ]);
-  assert.equal(result.state.merge, undefined);
+  assert.equal(result.state.merge.body, result.state.body);
   assert.match(result.state.body, / · github · `pnpm validate` · declaration /);
   assert.doesNotMatch(result.state.body, /LAND_VALIDATION/);
 });
 
-test("a completed check with the wrong body digest ends delivery", (t) => {
+for (const proof of ["missingMetadataDigest", "wrongMetadataDigest"]) {
+  test(`a completed run for this edit with ${proof} ends delivery`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      setup: { [proof]: true },
+    });
+    assert.equal(result.status, 3, result.stdout);
+    assert.match(
+      result.stdout,
+      /settled without proof of the current Delivery body/,
+    );
+    assert.equal(result.state.annotationReads.length, 1);
+    assert.equal(result.state.merge, undefined);
+  });
+}
+
+test("an HTTP 200 GraphQL authorization refusal stops before dependent reads", (t) => {
   const result = fixture(t, {
     advance: "none",
-    setup: { wrongMetadataDigest: true },
+    setup: {
+      checksResponse: {
+        errors: [
+          { type: "FORBIDDEN", message: "Checks require additional access" },
+        ],
+      },
+    },
   });
   assert.equal(result.status, 3, result.stdout);
   assert.match(
     result.stdout,
-    /settled without proof of the current Delivery body/,
+    /Credential refused: .*Checks require additional access/,
   );
-  assert.equal(result.state.annotationReads.length, 1);
+  assert.equal(result.state.requests.at(-1), "POST /graphql");
+  assert.ok(
+    !result.state.requests.some((request) => request.endsWith("/actions/runs")),
+  );
+  assert.equal(result.state.bodyEdit, undefined);
   assert.equal(result.state.merge, undefined);
 });
 
@@ -489,6 +578,57 @@ test("landing stops when reading push activity is forbidden", (t) => {
     result.state.requests.at(-1),
     `GET /repos/${repository}/activity`,
   );
+  assert.equal(result.state.merge, undefined);
+});
+
+for (const interruption of ["overwritten", "unverifiable"]) {
+  test(`a Delivery write leaves ${interruption} history for the caller without restoring any bytes`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      setup: { editInterruption: interruption },
+    });
+    assert.equal(result.status, 3, result.stdout);
+    assert.match(
+      result.stdout,
+      interruption === "overwritten"
+        ? /overwrote intervening PR body revision OVERWRITTEN_REVISION/
+        : /exact edit identity could not be confirmed/,
+    );
+    assert.equal(
+      result.state.requests.filter(
+        (line) => line === `PATCH /repos/${repository}/pulls/12`,
+      ).length,
+      1,
+    );
+    assert.equal(result.state.merge, undefined);
+  });
+}
+
+test("a same-second restoration of previously edited bytes cannot reuse their attestation", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    maxDuration: 4,
+    setup: { freezeMetadata: true },
+    retry: { freezeMetadata: false, metadataReads: 1, restoreSameSecond: true },
+  });
+  assert.equal(result.first.status, 6, result.first.stdout);
+  assert.equal(result.status, 3, result.stdout);
+  assert.match(
+    result.stdout,
+    /settled without proof of the current Delivery body/,
+  );
+  assert.equal(result.state.bodyEdit.id, "RESTORED_REVISION");
+  assert.equal(result.state.annotationReads, undefined);
+  assert.equal(result.state.merge, undefined);
+});
+
+test("a new body revision after metadata validation prevents the squash even when the bytes match", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: { editBeforeSquash: true },
+  });
+  assert.equal(result.status, 3, result.stdout);
+  assert.match(result.stdout, /verified Delivery body was edited again/);
   assert.equal(result.state.merge, undefined);
 });
 
@@ -735,45 +875,6 @@ const cases = [
     "review-needed",
   ],
   [
-    "an unresolved owner question",
-    {
-      setup: {
-        comments: [
-          {
-            login: "agent",
-            body: "👤 **Owner decision required**",
-            createdAt: "2026-12-03T08:30:00Z",
-          },
-          {
-            login: "owner",
-            association: "OWNER",
-            body: "A separate note about the test environment.",
-            createdAt: "2026-12-03T08:31:00Z",
-          },
-        ],
-      },
-    },
-    3,
-    /has an owner question/,
-    "owner",
-  ],
-  [
-    "a contract's designation without approval",
-    {
-      advance: "none",
-      setup: {
-        closes: [44],
-        bodies: {
-          44: "## What to build\n\nThe owner must approve this PR before merge.",
-        },
-        issues: { 44: ["state:ready"] },
-      },
-    },
-    3,
-    /Record the owner-review designation/,
-    "owner",
-  ],
-  [
     "a later review with findings",
     {
       setup: ({ reviews, head }) => ({
@@ -900,93 +1001,86 @@ for (const [label, options, status, detail, outcome] of cases) {
   });
 }
 
-const prComment = (body, association = "CONTRIBUTOR") => ({
-  login: association === "OWNER" ? "owner" : "agent",
-  createdAt: "2026-12-03T08:31:00Z",
-  association,
-  body,
-});
-const issueUrl = `https://github.com/${repository}/issues/44`;
-
-test("the selected direct contract supersedes an older Agent Brief's designation", (t) => {
-  const result = fixture(t, {
-    advance: "none",
-    setup: {
-      closes: [44],
-      bodies: { 44: "## What to build\n\nFix the regression." },
-      issueComments: {
-        44: [
-          prComment(
-            "## Agent Brief\n\nThe owner must approve this PR before merge.",
-          ),
-        ],
-      },
-    },
-  });
-  assert.equal(result.status, 0, result.stdout + result.stderr);
+const ownerReviewUrl = `${pullUrl}#pullrequestreview-2`;
+const designatedReview = (head, overrides = {}) => ({
+  id: 2,
+  user: { login: "example" },
+  state: "APPROVED",
+  commit_id: head,
+  body: "Approved for merge.",
+  ...overrides,
 });
 
-for (const response of ["separate note", "link only", "answer"]) {
-  test(`a linked issue question with an owner response of ${response} and no factory state label`, (t) => {
-    const answered = response === "answer";
-    const result = fixture(t, {
-      advance: "none",
-      setup: {
-        closes: [44],
-        bodies: { 44: "## What to build\n\nFix the regression." },
-        issueComments: {
-          44: [
-            prComment("👤 **Which version may we use?** · @owner"),
-            prComment(
-              answered
-                ? `Use v2. [Question](${issueUrl}#issuecomment-1)`
-                : response === "link only"
-                  ? `[Use v2.](${issueUrl}#issuecomment-1)`
-                  : "A separate note about the tools.",
-              "OWNER",
-            ),
-          ],
-        },
-      },
-    });
-    assert.equal(
-      result.status,
-      answered ? 0 : 3,
-      result.stdout + result.stderr,
-    );
-    if (!answered)
-      assert.match(result.stdout, /Issue #44 has an owner question/);
-  });
-}
-
-test("a settled grill's factory action and general gate criterion do not designate owner review", (t) => {
+test("none uses the caller's designation and question decision without inferring either from prose", (t) => {
   const result = fixture(t, {
     advance: "none",
     setup: {
       closes: [44],
       issues: { 44: ["state:ready"] },
       bodies: {
-        44: "## What to build\n\nDeliver the change.\n\n## Acceptance criteria\n\n- [ ] Designated owner review and renewed approval after every head change remain current-head requirements.",
+        44: "## What to build\n\nMerging this PR requires maintainer approval.",
       },
-      issueComments: {
-        44: [
-          prComment("👤 **Which version may we use?** · @owner"),
-          prComment(
-            '👤 **@owner, which version may we use?** The factory waits in `state:grill` for an answer.\n<!-- scriptorium:action {"run":42,"occasion":"stop:factory-run"} -->',
-          ),
-          prComment(
-            `✅ **Grill settled: use v2**\n\nAnswering the [version question](${issueUrl}#issuecomment-1).`,
-            "OWNER",
-          ),
-        ],
-      },
+      comments: [
+        {
+          login: "agent",
+          body: 'Owner decision required? <!-- scriptorium:action {"occasion":"stop:factory-run"} -->',
+          createdAt: "2026-12-03T08:30:00Z",
+        },
+      ],
     },
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(
+    !result.state.requests.some((request) => request.endsWith("/comments")),
+  );
+  assert.ok(!result.state.requests.includes("GET /user"));
+});
+
+for (const ownerApproval of ["none", ownerReviewUrl]) {
+  for (const label of ["state:owner", "state:grill", "state:reporter"]) {
+    test(`${ownerApproval === "none" ? "none" : "a review link"} stops for linked issue ${label}`, (t) => {
+      const result = fixture(t, {
+        advance: "none",
+        ownerApproval,
+        setup: { closes: [44], issues: { 44: [label] } },
+      });
+      assert.equal(result.status, 3, result.stdout);
+      assert.match(result.stdout, /Issue #44 needs a decision/);
+      assert.equal(result.state.merge, undefined);
+    });
+  }
+
+  test(`a live gate takes precedence over owner conditions with ${ownerApproval}`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      ownerApproval,
+      setup: {
+        closes: [44],
+        issues: { 44: ["state:owner", "gate:owner-review"] },
+      },
+    });
+    assert.equal(result.status, 4, result.stdout);
+    assert.match(result.stdout, /gate:owner-review/);
+    assert.equal(result.state.merge, undefined);
+  });
+}
+
+test("a repository hold takes precedence over a linked issue owner stop", (t) => {
+  const result = fixture(t, {
+    advance: "none",
+    setup: {
+      closes: [44],
+      issues: { 44: ["state:owner"] },
+      factoryConfiguration: { version: 3, labels: { hold: "factory:hold" } },
+      releaseIssues: [{ number: 45, state: "open", labels: ["factory:hold"] }],
+    },
+  });
+  assert.equal(result.status, 4, result.stdout);
+  assert.match(result.stdout, /merge hold.*#45/);
 });
 
 for (const link of ["markdown", "shorthand", "closing reference"]) {
-  test(`a cross-repository ${link} reads the linked issue with the same number`, (t) => {
+  test(`a cross-repository ${link} preserves issue identity and its owner state`, (t) => {
     const linked = "elsewhere/contracts";
     const url = `https://github.com/${linked}/issues/44`;
     const result = fixture(t, {
@@ -1003,15 +1097,14 @@ for (const link of ["markdown", "shorthand", "closing reference"]) {
               ),
         closes: link === "closing reference" ? [44] : [],
         closingRepositories: { 44: linked },
+        issues: link === "closing reference" ? { 44: ["state:owner"] } : {},
         linkedIssues: {
-          [`/repos/${linked}/issues/44`]: {
-            comments: [prComment("👤 **Which version may we use?** · @owner")],
-          },
+          [`/repos/${linked}/issues/44`]: { labels: ["state:owner"] },
         },
       }),
     });
     assert.equal(result.status, 3, result.stdout);
-    assert.ok(result.stdout.includes(`${url}#issuecomment-1`), result.stdout);
+    assert.ok(result.stdout.includes(url), result.stdout);
     assert.ok(
       !result.state.requests.some((request) =>
         request.includes(`/repos/${repository}/issues/44`),
@@ -1021,91 +1114,151 @@ for (const link of ["markdown", "shorthand", "closing reference"]) {
   });
 }
 
-test("landing reads the selected external contract for a designation", (t) => {
-  const linked = "elsewhere/contracts";
+test("the owning user's native current-head review authorizes a distinct merging account", (t) => {
   const result = fixture(t, {
     advance: "none",
-    setup: ({ body }) => ({
-      body: body.replace(
-        "Direct change: Mechanical delivery fixture.",
-        `Part of ${linked}#44`,
-      ),
-      linkedRepositories: { [linked]: linked },
-      linkedIssues: {
-        [`/repos/${linked}/issues/44`]: {
-          body: "## What to build\n\nThe owner must approve this PR before merge.",
-        },
-      },
+    ownerApproval: ownerReviewUrl,
+    setup: ({ reviews, head }) => ({
+      reviews: [...reviews, designatedReview(head)],
     }),
   });
-  assert.equal(result.status, 3, result.stdout);
-  assert.match(result.stdout, /Record the owner-review designation/);
-  assert.equal(result.state.merge, undefined);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(result.state.requests.includes("GET /user"));
+  assert.equal(result.state.reviews.length, 2);
 });
 
-const designatedReview = (head) => ({
-  id: 2,
-  user: { login: "owner" },
-  author_association: "OWNER",
-  state: "APPROVED",
-  commit_id: head,
-  body: "Approved for merge.",
-});
-const approvalRecord = (head) =>
-  prComment(
-    `Owner approval source: ${pullUrl}#pullrequestreview-2.\n\nApproved current head: ${head}.`,
-  );
-
-for (const recorded of [false, true]) {
-  test(`an owner approval ${recorded ? "with" : "without"} a matching delivery record`, (t) => {
+for (const [label, link, overrides, setup, detail] of [
+  [
+    "a comment permalink",
+    `${pullUrl}#issuecomment-2`,
+    {},
+    {},
+    /native GitHub review on this PR/,
+  ],
+  [
+    "another PR's review",
+    ownerReviewUrl.replace("/12#", "/13#"),
+    {},
+    {},
+    /native GitHub review on this PR/,
+  ],
+  [
+    "an organization-owned repository",
+    ownerReviewUrl,
+    {},
+    { repositoryOwnerType: "Organization" },
+    /user-owned repository/,
+  ],
+  [
+    "the same merging account",
+    ownerReviewUrl,
+    {},
+    { viewerLogin: "example" },
+    /differ from the merging account/,
+  ],
+  [
+    "another author's review",
+    ownerReviewUrl,
+    { user: { login: "contributor" } },
+    {},
+    /owning user.*current head/,
+  ],
+  [
+    "an older head",
+    ownerReviewUrl,
+    { commit_id: "b".repeat(40) },
+    {},
+    /owning user.*current head/,
+  ],
+  [
+    "a dismissed review",
+    ownerReviewUrl,
+    { state: "DISMISSED" },
+    {},
+    /owning user.*current head/,
+  ],
+  [
+    "comment text that claims approval",
+    ownerReviewUrl,
+    {
+      state: "COMMENTED",
+      body: "Approved the plan. I do not approve merging.",
+    },
+    {},
+    /owning user.*current head/,
+  ],
+]) {
+  test(`land hands back ${label}`, (t) => {
     const result = fixture(t, {
       advance: "none",
+      ownerApproval: String(link),
       setup: ({ reviews, head }) => ({
-        closes: [44],
-        bodies: {
-          44: "## What to build\n\nThe owner must approve this PR before merge.",
-        },
-        comments: [
-          prComment(`Owner review is required by the [contract](${issueUrl}).`),
-          ...(recorded ? [approvalRecord(head)] : []),
-        ],
-        reviews: [...reviews, designatedReview(head)],
+        ...Object(setup),
+        reviews: [...reviews, designatedReview(head, overrides)],
       }),
     });
-    assert.equal(
-      result.status,
-      recorded ? 0 : 3,
-      result.stdout + result.stderr,
-    );
-    if (!recorded)
-      assert.match(
-        result.stdout,
-        /owner approval is required on the exact current head/,
-      );
+    assert.equal(result.status, 3, result.stdout);
+    assert.match(result.stdout, /** @type {RegExp} */ (detail));
+    assert.equal(result.state.merge, undefined);
   });
 }
 
-test("an older owner approval does not authorize the replacement head", (t) => {
+for (const kind of ["dismiss", "request changes"]) {
+  test(`owner approval is rechecked before squash after the owner can ${kind}`, (t) => {
+    const result = fixture(t, {
+      advance: "none",
+      ownerApproval: ownerReviewUrl,
+      setup: ({ reviews, head }) => ({
+        reviews: [...reviews, designatedReview(head)],
+        reviewerChangesAfterProof: { id: 2, kind },
+      }),
+    });
+    assert.equal(result.status, 3, result.stdout);
+    assert.match(
+      result.stdout,
+      kind === "dismiss"
+        ? /owning user.*current head/
+        : /requested changes after the supplied approval/,
+    );
+    assert.equal(result.state.merge, undefined);
+  });
+}
+
+for (const ownerApproval of ["none", ownerReviewUrl]) {
+  for (const [labels, status] of [
+    { labels: ["state:reporter"], status: 3 },
+    { labels: ["state:reporter", "gate:owner-review"], status: 4 },
+  ].map(({ labels, status }) => /** @type {const} */ ([labels, status]))) {
+    test(`landing rechecks linked issue labels before squash with ${ownerApproval} and returns ${status}`, (t) => {
+      const result = fixture(t, {
+        advance: "none",
+        ownerApproval,
+        setup: ({ reviews, head }) => ({
+          closes: [44],
+          reviews: [...reviews, designatedReview(head)],
+          issueLabelsAfterProof: { 44: labels },
+        }),
+      });
+      assert.equal(result.status, status, result.stdout);
+      assert.equal(result.state.merge, undefined);
+    });
+  }
+}
+
+test("a permitted replacement push spends linked owner approval before any Delivery edit", (t) => {
   const result = fixture(t, {
-    setup: ({ reviews, head, body }) => ({
-      body: body.replace(
-        "- **Internal review:**",
-        "- **Owner review:** Required.\r\n- **Internal review:**",
-      ),
-      comments: [
-        prComment(
-          `Owner review is required by [the handoff](${pullUrl}#delivery).`,
-        ),
-        approvalRecord(head),
-      ],
+    ownerApproval: ownerReviewUrl,
+    setup: ({ reviews, head }) => ({
       reviews: [...reviews, designatedReview(head)],
     }),
   });
   assert.equal(result.status, 3, result.stdout + result.stderr);
-  assert.match(result.stdout, /approval is required on the exact current head/);
+  assert.match(result.stdout, /renewed owner approval/);
+  assert.ok(result.stdout.includes(result.replacement));
   assert.notEqual(result.replacement, result.head);
+  assert.equal(result.validated, result.replacement);
   assert.equal(result.state.merge, undefined);
-  assert.equal(result.state.reviews.length, 3);
+  assert.equal(result.state.reviews.length, 2);
   assert.equal(result.state.bodyEdit, undefined);
 });
 
@@ -1141,6 +1294,36 @@ test("no more than three unchanged advances carry in one delivery attempt", (t) 
   assert.equal(result.gitTrace.match(/^push /gm).length, 3);
   assert.equal(result.state.merge, undefined);
   assert.equal(result.state.emitted, undefined);
+});
+
+test("a configured review dismissed after metadata proof prevents the squash", (t) => {
+  const reviewer = JSON.parse(
+    readFileSync(
+      new URL("./fixtures/reviewers/codex.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const result = fixture(t, {
+    advance: "none",
+    setup: ({ reviews, head, reviewConfiguration }) => ({
+      reviews: [
+        ...reviews,
+        {
+          id: 2,
+          user: { login: reviewer.account },
+          state: "APPROVED",
+          commit_id: head,
+          body: "",
+        },
+      ],
+      reviewConfiguration: { ...reviewConfiguration, reviewer },
+      reviewerChangesAfterProof: { id: 2, kind: "dismiss" },
+    }),
+  });
+  assert.equal(result.status, 2, result.stdout + result.stderr);
+  assert.match(result.stdout, /Required external review is incomplete/);
+  assert.ok(result.state.annotationReads?.length);
+  assert.equal(result.state.merge, undefined);
 });
 
 test("an older review request or a pending external review cannot carry", (t) => {

@@ -37,10 +37,16 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
       nodes,
       pageInfo: { hasNextPage: false, endCursor: null },
     });
+    if (path === "/user")
+      return json({ type: "User", login: state.viewerLogin ?? "merge-agent" });
     if (/\/repos\/[^/]+\/[^/]+$/.test(path))
       return json({
         default_branch: state.defaultBranch ?? "main",
         private: state.private ?? false,
+        owner: {
+          type: state.repositoryOwnerType ?? "User",
+          login: state.repositoryOwnerLogin ?? path.split("/")[2],
+        },
       });
     const planMessage = "Upgrade to GitHub Pro or make this repository public";
     if (path.endsWith("/rulesets")) {
@@ -192,7 +198,12 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
                 editor: edit ? (state.bodyEditor ?? null) : null,
                 userContentEdits: {
                   totalCount: edit?.count ?? 0,
-                  nodes: edit ? [edit] : [],
+                  nodes:
+                    edit && state.editInterruption === "unverifiable"
+                      ? []
+                      : edit
+                        ? [edit, ...(state.priorBodyEdits ?? []).slice(0, 1)]
+                        : [],
                 },
               },
             },
@@ -538,6 +549,11 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         return json({ message: "Body edit refused" }, state.editStatus);
       state.body = body.body;
       const count = (state.bodyEdit?.count ?? 0) + 1;
+      if (state.bodyEdit)
+        state.priorBodyEdits = [
+          state.bodyEdit,
+          ...(state.priorBodyEdits ?? []),
+        ];
       state.bodyEdit = {
         id: `EDIT_${count}`,
         count,

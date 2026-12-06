@@ -5,7 +5,7 @@ import { executedAsScript } from "./platform.mjs";
 import { LandingAttempt } from "./land-deadline.mjs";
 
 const usage =
-  "Usage: land.mjs <number> <reviewed SHA> <holding-review URL> --validate '<cmd>' --max-duration <seconds>";
+  "Usage: land.mjs <number> <reviewed SHA> <holding-review URL> --validate '<cmd>' --max-duration <seconds> --owner-approval none|<review link>";
 const exitCodes = {
   merged: 0,
   error: 1,
@@ -32,7 +32,7 @@ function options(argv, match) {
   for (let index = 0; index < flags.length; index += 2) {
     const [flag, value] = flags.slice(index, index + 2);
     if (
-      !["--validate", "--max-duration"].includes(flag) ||
+      !["--validate", "--max-duration", "--owner-approval"].includes(flag) ||
       !value?.trim() ||
       values.has(flag)
     )
@@ -40,9 +40,11 @@ function options(argv, match) {
     values.set(flag, value);
   }
   const validate = values.get("--validate");
+  const ownerApproval = values.get("--owner-approval");
   const seconds = Number(values.get("--max-duration"));
   if (
     !validate ||
+    !ownerApproval ||
     !Number.isFinite(seconds) ||
     seconds <= 0 ||
     seconds * 1000 > 2_147_483_647
@@ -55,6 +57,7 @@ function options(argv, match) {
     repository: match[1],
     id: match[3],
     validate,
+    ownerApproval,
     seconds,
   };
 }
