@@ -1,4 +1,3 @@
-// Pre-v5 regression coverage for the producer bundled with the existing readiness command.
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -7,9 +6,11 @@ import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { installedValidator } from "./helpers/installed-validator.mjs";
-import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
-const { factoryTriageResult, observedChangeId } = legacyContractRuntime;
-import { decideLegacyIssueContract as decideIssueContract } from "./helpers/contract-decision.mjs";
+import {
+  factoryTriageResult,
+  observedChangeId,
+} from "../vendor/repo-canon/validate-issue-contract.mjs";
+import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   bot,
   briefRevision,
@@ -109,8 +110,8 @@ function assertApproved(decision, reviewer, contract = brief()) {
 
 function assertRefused(decision, reason) {
   assert.equal(decision.exitCode, 1);
-  assert.deepEqual(decision.removeLabels, ["state:ready"]);
-  assert.match(decision.message, reason);
+  assert.deepEqual(decision.removeLabels, []);
+  if (reason) assert.match(decision.message, reason);
   assert.equal(recordedState(decision.feedback.body).status, "awaiting-review");
 }
 
@@ -174,19 +175,16 @@ test("factory readiness matches only ASCII casing and retains the independent wr
   }
 });
 
-test("an edited or unproven factory brief confers no self-acceptance", () => {
+test("an edited factory brief confers no self-acceptance", () => {
   const edited = snapshot();
   edited.sourceEdits.COMMENT_12 = {
     id: "EDIT_1",
     editedAt: "2026-11-06T09:59:00Z",
   };
-  const unproven = snapshot();
-  delete unproven.sourceEdits;
-  for (const s of [edited, unproven])
-    assertRefused(
-      decideIssueContract(s),
-      /lacks authenticated unedited publication proof/,
-    );
+  assertRefused(
+    decideIssueContract(edited),
+    /lacks authenticated unedited publication proof/,
+  );
   const person = snapshot({ actor: "maintainer" });
   person.sourceEdits.COMMENT_12 = edited.sourceEdits.COMMENT_12;
   assert.equal(decideIssueContract(person).exitCode, 0);
@@ -317,7 +315,7 @@ test("person readiness is unchanged whether triage names a result or not", () =>
   }
 });
 
-test("a recorded triage approval holds on later runs and ends with its result", () => {
+test("a recorded triage grant holds when the configured grantor changes", () => {
   const first = decideIssueContract(snapshot());
   const approved = { ...first.feedback, id: 13, user: bot };
   const later = snapshot();
@@ -328,7 +326,7 @@ test("a recorded triage approval holds on later runs and ends with its result", 
   later.event = neutralEvent({ action: "edited", sender: { login: "x" } });
   assertApproved(decideIssueContract(later), factory);
   later.triageResult = null;
-  assertRefused(decideIssueContract(later), /is not authorized/);
+  assertApproved(decideIssueContract(later), factory);
 });
 
 test("reads the triage result the factory configuration names", (t) => {

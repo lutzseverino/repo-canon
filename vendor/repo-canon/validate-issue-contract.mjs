@@ -1797,7 +1797,9 @@ function assessReadiness({
   const application = hasReady ? readinessApplication(applicationEvent) : null;
   const previous =
     recorded?.grant ??
-    legacyGrant(snapshot, recorded, contract, source, timeline);
+    (result.valid
+      ? legacyGrant(snapshot, recorded, contract, source, timeline)
+      : null);
   const ending =
     previous?.status === "current"
       ? grantEnding(
@@ -1844,7 +1846,7 @@ function assessReadiness({
   // The timeline can finish recording the same authenticated opening
   // application after the opening payload already established its grant.
   if (
-    grant.status === "current" &&
+    ["current", "refused"].includes(grant.status) &&
     application &&
     timeline.namesOpeningApplication(grant.application, application)
   )
@@ -1992,11 +1994,14 @@ function legacyGrant(snapshot, recorded, contract, source, timeline) {
     (recorded.source?.editId
       ? { id: recorded.source.editId, editedAt: recorded.source.editedAt }
       : null);
-  if (
-    !application ||
-    application.actor !== recorded.reviewer ||
-    !(exactEdit ? same(exactEdit, source.edit) : source.edit.editedAt === null)
-  )
+  const noticedAt = recorded.evaluatedAt ?? recorded.publishedAt;
+  // Old notices without exact identities can carry only an edit strictly
+  // before the recorded evaluation. Equal-second edits cannot prove it.
+  const unchanged = exactEdit
+    ? same(exactEdit, source.edit)
+    : source.edit.editedAt === null ||
+      (noticedAt && source.edit.editedAt < noticedAt);
+  if (!application || application.actor !== recorded.reviewer || !unchanged)
     return null;
   const factory = isFactoryTriageAuthor(
     recorded.reviewer,

@@ -13,13 +13,8 @@ import {
   contractFootprint,
   supersededWithoutFate,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
-import { main as ready } from "../.agents/skills/triage/ready.mjs";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
-import {
-  contractWorld,
-  legacyContractWorld,
-  worldRepository,
-} from "./helpers/contract-world.mjs";
+import { contractWorld, worldRepository } from "./helpers/contract-world.mjs";
 import { installedValidator } from "./helpers/installed-validator.mjs";
 import {
   approvedTicketFeedback,
@@ -304,50 +299,15 @@ async function published(world) {
   return stateOf(world).revision;
 }
 
-async function readiness(world, revision) {
-  try {
-    return {
-      code: await ready(
-        ["42", revision],
-        world.connectionAs("maintainer"),
-        world.pause,
-        world.now,
-      ),
-    };
-  } catch (error) {
-    return { error };
-  }
-}
-
-// Runs `check` against both programs: the readiness command, and the
-// validator deciding a label a reviewer applies by hand.
-async function bothRefuse(t, options, check) {
-  for (const program of ["the readiness command", "the validator"])
-    await t.test(program, async (t) => {
-      t.mock.method(console, "log", () => {});
-      const world = (
-        program === "the readiness command"
-          ? legacyContractWorld
-          : contractWorld
-      )({ runnerAccount: bot.login, labels: ["state:triage"], ...options });
-      const revision = await published(world);
-      let reason;
-      if (program === "the readiness command") {
-        const before = world.events.length;
-        reason = (await readiness(world, revision)).error?.message ?? "";
-        assert.equal(world.events.length, before, "no label write");
-      } else {
-        world.label("state:ready", "maintainer");
-        await world.deliver();
-        reason = stateOf(world).rejectionReason ?? "";
-        assert.equal(stateOf(world).status, "awaiting-review");
-      }
-      assert.equal(
-        world.issue.labels.includes("state:ready"),
-        program !== "the readiness command",
-      );
-      check(reason);
-    });
+async function refusingGrant(t, options, check) {
+  t.mock.method(console, "log", () => {});
+  const world = contractWorld({ labels: ["state:triage"], ...options });
+  await published(world);
+  world.label("state:ready", "maintainer");
+  assert.deepEqual(await world.deliver(), [1]);
+  assert.equal(stateOf(world).grant.status, "refused");
+  assert.equal(world.issue.labels.includes("state:ready"), true);
+  check(stateOf(world).grant.reason);
 }
 
 test("nine visible native children out of twelve refuse readiness even when every visible candidate has a fate", async (t) => {
@@ -383,7 +343,7 @@ test("a native child listing without GitHub's summary total refuses readiness", 
 });
 
 test("a superseding specification with one fated issue and one unfated issue is refused, naming the unfated one", async (t) => {
-  await bothRefuse(
+  await refusingGrant(
     t,
     {
       body: `${specificationBody}${fields("#7, #8, #9, #10")}`,
@@ -427,7 +387,7 @@ test("a superseding specification with one fated issue and one unfated issue is 
 });
 
 test("an issue citing a superseded ADR without a fate is refused", async (t) => {
-  await bothRefuse(
+  await refusingGrant(
     t,
     {
       body: `${specificationBody}${fields("ADR 0040")}`,
@@ -449,8 +409,8 @@ test("an issue citing a superseded ADR without a fate is refused", async (t) => 
   );
 });
 
-test("classification labels cannot bypass the readiness command's specification fate check", async (t) => {
-  await bothRefuse(
+test("classification labels cannot bypass the validator’s specification fate check", async (t) => {
+  await refusingGrant(
     t,
     {
       labels: ["state:triage", "type:bug", "type:enhancement"],

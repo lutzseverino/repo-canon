@@ -696,7 +696,7 @@ application, selected source and observation with live facts and check the
 live stops. A stop keeps the grant intact. Removing ready withdraws it, and
 any subsequent application is a new grant. Changing the selected source or
 its authenticated edit identity permanently ends the old grant. See the
-[issue contract verdict protocol](https://github.com/lutzseverino/repo-canon/blob/main/docs/development/issue-contract-v5.md).
+[issue contract verdict protocol](https://github.com/lutzseverino/repo-canon/blob/8950b2f7c62ca1f6ffbf678955b88afb8ead3991/docs/development/issue-contract-v5.md).
 
 ## Native blockers
 

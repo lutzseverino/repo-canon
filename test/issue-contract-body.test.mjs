@@ -1,9 +1,7 @@
-// Pre-v5 regression coverage for the producer bundled with the existing readiness command.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
-const { issueContractResult } = legacyContractRuntime;
-import { decideLegacyIssueContract as decideIssueContract } from "./helpers/contract-decision.mjs";
+import { issueContractFacts as issueContractResult } from "./helpers/contract-facts.mjs";
+import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import { cutoffFormat } from "../scripts/issue-contract-sources.mjs";
 import {
   completeAgentBrief,
@@ -78,11 +76,11 @@ function snapshot() {
     },
   };
 }
-test("body mode preserves the exact eligible legacy revision in v2", () => {
+test("body mode preserves the exact eligible legacy revision in v5", () => {
   const result = issueContractResult([
     { ...bot, user: bot, body: decideIssueContract(snapshot()).feedback.body },
   ]).state;
-  assert.equal(result.format, "repo-canon/issue-contract-state/v2");
+  assert.equal(result.format, "repo-canon/issue-contract-state/v5");
   assert.equal(result.revision, revision);
   assert.equal(result.selection.state, "eligible");
 });
@@ -186,11 +184,11 @@ function bodyProof(s) {
   };
   return comment;
 }
-test("prepared mode retains v1 regardless of body-mode facts and keeps existing legacy approval", () => {
+test("prepared v5 keeps existing legacy approval independently of body-mode facts", () => {
   const s = snapshot();
   s.contractSources.mode = "prepared";
   const state = result(decideIssueContract(s));
-  assert.equal(state.format, "repo-canon/issue-contract-state/v1");
+  assert.equal(state.format, "repo-canon/issue-contract-state/v5");
   s.comments.push(noticeFor(state));
   ready(s);
   const approved = result(decideIssueContract(s));
@@ -264,7 +262,7 @@ test("missing, partial, wrong-repository and unauthenticated cutoff facts hold",
       ready(s);
       const d = decideIssueContract(s);
       assert.equal(result(d).status, "needs-attention");
-      assert.ok(d.removeLabels.includes("state:ready"));
+      assert.deepEqual(d.removeLabels, []);
     });
 });
 test("first body migration and later edits publish new revisions and invalidate old readiness", () => {
@@ -279,7 +277,7 @@ test("first body migration and later edits publish new revisions and invalidate 
     state = result(d);
   assert.equal(state.source.type, "issue-body");
   assert.notEqual(state.revision, revision);
-  assert.ok(d.removeLabels.includes("state:ready"));
+  assert.deepEqual(d.removeLabels, []);
   s.issue.labels = ["type:enhancement"];
   s.comments = [brief, noticeFor(state)];
   ready(s, "maintainer", 102);
@@ -480,7 +478,7 @@ test("arbitrary or edited factory evidence cannot grant the exception; independe
       ready(s, "factory[bot]");
       const d = decideIssueContract(s);
       assert.notEqual(result(d).status, "approved");
-      assert.ok(d.removeLabels.includes("state:ready"));
+      assert.deepEqual(d.removeLabels, []);
       s.issue.labels = ["type:enhancement"];
       s.comments = s.comments.filter((c) => c.id !== 90);
       s.comments.push(noticeFor(result(decideIssueContract(s))));
@@ -498,7 +496,7 @@ test("factory proof must appear in a notice before its acceptance, and new proof
 });
 
 import { readFileSync } from "node:fs";
-test("public v2 platform snapshots reproduce the literal wire decisions", () => {
+test("published platform snapshots keep their selections and factory proof in v5", () => {
   const fixtures = JSON.parse(
     readFileSync(
       new URL("./fixtures/issue-contract-v2.json", import.meta.url),
@@ -507,7 +505,8 @@ test("public v2 platform snapshots reproduce the literal wire decisions", () => 
   );
   for (const fixture of fixtures.cases) {
     const state = result(decideIssueContract(fixture.snapshot));
-    assert.deepEqual(state, fixture.state, fixture.name);
+    assert.equal(state.revision, fixture.state.revision, fixture.name);
+    assert.deepEqual(state.selection, fixture.state.selection, fixture.name);
     assert.equal(state.status, fixture.expectedStatus, fixture.name);
     assert.equal(
       state.factoryTriage?.run ?? null,
@@ -527,7 +526,7 @@ test("factory triage logins fold ASCII letters only", () => {
   assert.ok(!isFactoryTriageAuthor("", { ...configured, author: "" }));
 });
 
-test("configured factory login casing preserves every v2 decision and recorded proof", () => {
+test("configured factory login casing preserves every decision and recorded proof", () => {
   const fixtures = JSON.parse(
     readFileSync(
       new URL("./fixtures/issue-contract-v2.json", import.meta.url),
@@ -538,11 +537,11 @@ test("configured factory login casing preserves every v2 decision and recorded p
     const canonical = decideIssueContract(fixture.snapshot);
     for (const author of ["Factory[bot]", "FACTORY[BOT]"]) {
       const s = structuredClone(fixture.snapshot);
-      s.triageResult = { marker: "factory:run", author };
+      if (s.triageResult) s.triageResult.author = author;
       const decision = decideIssueContract(s);
       assert.deepEqual(
         result(decision),
-        fixture.state,
+        result(canonical),
         `${fixture.name}: ${author}`,
       );
       assert.deepEqual(decision.addLabels, canonical.addLabels);
@@ -623,7 +622,7 @@ test("an observed deletion of a newer Brief retires legacy even if its creation 
 test("factory acceptance follows the first matching proof notice, independently of the earlier body notice", () => {
   const s = bodySnapshot();
   const bodyNotice = result(decideIssueContract(s));
-  bodyNotice.publishedAt = "2026-11-09T00:59:00Z";
+  bodyNotice.contract.publishedAt = "2026-11-09T00:59:00Z";
   s.comments.push(noticeFor(bodyNotice));
   bodyProof(s);
   const proofNotice = result(decideIssueContract(s));

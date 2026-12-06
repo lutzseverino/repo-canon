@@ -553,3 +553,42 @@ test("the body ledger republishes the same grant after trusted feedback is delet
   assert.deepEqual(restored.observedStops, ["state:triage"]);
   assert.deepEqual(labelWrites(world), []);
 });
+
+test("each fresh ready application needs an authorized grantor", async () => {
+  for (const [role, authorized] of [
+    ["admin", true],
+    ["maintain", true],
+    ["triage", true],
+    ["write", false],
+    ["read", false],
+  ]) {
+    const world = contractWorld({
+      body: ticketBody,
+      labels: [],
+      roles: { reviewer: role },
+    });
+    world.label("priority:high", "reporter");
+    await evaluateWorld(world);
+    world.label("state:ready", "reviewer");
+    const verdict = await evaluateWorld(world, [authorized ? 0 : 1]);
+    assert.equal(verdict.grant.status, authorized ? "current" : "refused");
+    assert.equal(verdict.grant.grantor, authorized ? "reviewer" : null);
+    assert.deepEqual(labelWrites(world), []);
+  }
+});
+
+test("a new unauthorized application cannot inherit the last authorized grant", async () => {
+  const world = contractWorld({ body: ticketBody, labels: [] });
+  world.label("priority:high", "maintainer");
+  await evaluateWorld(world);
+  world.label("state:ready", "maintainer");
+  const original = await evaluateWorld(world);
+  world.unlabel("state:ready", "maintainer");
+  world.label("state:ready", "reporter");
+  const result = await evaluateWorld(world, [1, 1]);
+  assert.equal(result.grant.status, "refused");
+  assert.notEqual(result.grant.application.id, original.grant.application.id);
+  assert.equal(result.grant.application.actor, "reporter");
+  assert.equal(result.grant.grantor, null);
+  assert.deepEqual(labelWrites(world), []);
+});

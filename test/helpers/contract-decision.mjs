@@ -1,5 +1,3 @@
-import { legacyContractRuntime } from "./legacy-contract-runtime.mjs";
-const { decideIssueContract: legacyDecide } = legacyContractRuntime;
 import { decideIssueContract as decide } from "../../vendor/repo-canon/validate-issue-contract.mjs";
 
 // Fixed public release identity; no fixture uses the wall clock or install date.
@@ -23,7 +21,9 @@ export function decideIssueContract(snapshot) {
   }));
   const bodyEditTime = snapshot.bodyRevision?.lastEditedAt ?? null;
   const sourceEdits = {
-    [bodyId]: identity(bodyId, bodyEditTime),
+    [bodyId]: snapshot.bodyRevision?.editId
+      ? { id: snapshot.bodyRevision.editId, editedAt: bodyEditTime }
+      : identity(bodyId, bodyEditTime),
     ...Object.fromEntries(
       comments.map((comment) => [
         comment.node_id,
@@ -45,12 +45,3 @@ export function decideIssueContract(snapshot) {
     sourceEdits,
   });
 }
-
-// Exercise legacy command journeys against the producer they shipped with.
-export const decideLegacyIssueContract = (snapshot) =>
-  legacyDecide({
-    seamsBoundary,
-    supersession: { unfated: [] },
-    repositoryLabels: [],
-    ...snapshot,
-  });

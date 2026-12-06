@@ -696,7 +696,7 @@ test("unchanged direct and Agent Brief contracts keep pre-migration golden revis
       number: 42,
       state: "open",
       body: "",
-      labels: ["type:enhancement"],
+      labels: ["type:enhancement", "state:ready"],
     },
     comments: [
       {

@@ -1306,6 +1306,8 @@ None (readiness still required).
           state: "open",
         },
         bodyRevision: { id, lastEditedAt: null },
+        sourceEdits: { [id]: { id: `created:${id}`, editedAt: null } },
+        evaluatedAt: "2026-11-25T00:00:00Z",
         comments: [],
         issueEvents: [],
         blockedBy: [],

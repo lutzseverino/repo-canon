@@ -9,8 +9,6 @@
 import { connect } from "../../vendor/postern/postern.mjs";
 import { runIssueContractValidation } from "../../vendor/repo-canon/validate-issue-contract.mjs";
 
-import { legacyContractRuntime } from "./legacy-contract-runtime.mjs";
-const { runIssueContractValidation: legacyValidate } = legacyContractRuntime;
 import { resolveBoundary } from "./contract-decision.mjs";
 
 export const worldRepository = "owner/repo";
@@ -578,6 +576,3 @@ export function contractWorld({
   };
   return world;
 }
-
-export const legacyContractWorld = (options = {}) =>
-  contractWorld({ ...options, validateIssue: legacyValidate });

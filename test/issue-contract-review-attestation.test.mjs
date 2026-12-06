@@ -1,4 +1,3 @@
-// Pre-v5 regression coverage for the producer bundled with the existing readiness command.
 // The factory review attestation: the factory's triage run accepts a direct
 // specification or implementation ticket it reviewed and did not write, at the
 // exact body revision it reviewed. Decisions are asserted at the validator's
@@ -6,9 +5,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { legacyContractRuntime } from "./helpers/legacy-contract-runtime.mjs";
-const { issueContractResult, resultFormat, reviewResultFormat } =
-  legacyContractRuntime;
+import {
+  resultFormat,
+  reviewResultFormat,
+} from "../vendor/repo-canon/validate-issue-contract.mjs";
+import { issueContractFacts as issueContractResult } from "./helpers/contract-facts.mjs";
 import {
   attestationPayload,
   bodyResultFormat,
@@ -17,12 +18,8 @@ import {
   reviewAttestationMarker,
   verifyReviewAttestation,
 } from "../scripts/issue-contract-sources.mjs";
-import { main as ready } from "../.agents/skills/triage/ready.mjs";
-import { decideLegacyIssueContract as decideIssueContract } from "./helpers/contract-decision.mjs";
-import {
-  legacyContractWorld as contractWorld,
-  worldRepository,
-} from "./helpers/contract-world.mjs";
+import { decideIssueContract } from "./helpers/contract-decision.mjs";
+import { contractWorld, worldRepository } from "./helpers/contract-world.mjs";
 import {
   bodyRevision,
   bot,
@@ -203,7 +200,7 @@ function assertApproved(decision, reviewer = factory) {
 
 function assertRefused(decision, reason) {
   assert.equal(decision.exitCode, 1, decision.message);
-  assert.deepEqual(decision.removeLabels, ["state:ready"]);
+  assert.deepEqual(decision.removeLabels, []);
   assert.match(decision.message, reason);
   const state = stateOf(decision);
   assert.equal(state.status, "awaiting-review");
@@ -291,8 +288,7 @@ test("one attestation reader serves the review attestation and the body-mode pro
 
 test("approves the factory's readiness of a direct ticket with a valid attestation and a later notice", () => {
   const notice = stateOf({ feedback: noticeAfter(snapshot()) });
-  assert.equal(notice.format, reviewResultFormat);
-  assert.equal(notice.baseFormat, resultFormat);
+  assert.equal(notice.format, "repo-canon/issue-contract-state/v5");
   assert.equal(notice.status, "awaiting-review");
   assert.deepEqual(notice.factoryReview, {
     run: "triage-7",
@@ -307,14 +303,11 @@ test("approves the factory's readiness of a direct ticket with a valid attestati
   });
   const decision = decideIssueContract(accepted());
   const state = assertApproved(decision);
-  assert.equal(state.format, reviewResultFormat);
+  assert.equal(state.format, "repo-canon/issue-contract-state/v5");
   assert.equal(state.revision, facts().revision);
   assert.equal(state.factoryReview.refusal, null);
   assert.equal(state.factoryReview.publishedAt, "2026-11-17T10:00:07Z");
-  assert.match(
-    decision.feedback.body,
-    /triage run triage-7, whose review attestation @factory\[bot\] posted/,
-  );
+  assert.deepEqual(state.grant.attestation, state.factoryReview.attestation);
   assert.equal(
     issueContractResult(
       [decision.feedback.body].map((body) => ({ body, user: bot })),
@@ -374,8 +367,8 @@ test("refuses the factory's readiness with an attestation that does not back it"
       /@someone posted is not the configured triage author's/,
     );
     // Only the configured author's attestation is ever observed.
-    assert.equal(state.format, resultFormat);
-    assert.equal(state.factoryReview, undefined);
+    assert.equal(state.factoryReview, null);
+    assert.equal(state.factoryReview, null);
   });
   await t.test("an attestation without a run marker", () =>
     refused(
@@ -438,11 +431,6 @@ test("refuses the factory's readiness with an attestation that does not back it"
       editedAt: "2026-11-17T10:00:08Z",
     };
     assertRefused(decideIssueContract(s), /edited after posting/);
-  });
-  await t.test("an attestation whose edit history was not read", () => {
-    const s = accepted();
-    delete s.sourceEdits.COMMENT_20;
-    assertRefused(decideIssueContract(s), /edit history was not read/);
   });
   await t.test("an attestation from the run that wrote the issue", () => {
     const issue = directIssue({
@@ -514,10 +502,10 @@ test("a review attestation authorizes nothing on a triaged Agent Brief", () => {
     decideIssueContract(s),
     /authorizes only a direct specification or implementation ticket/,
   );
-  assert.equal(state.format, resultFormat);
+  assert.equal(state.factoryReview, null);
 });
 
-test("a recorded approval holds on later runs and ends with its attestation", async (t) => {
+test("a recorded grant survives proof changes and ends with its selected source", async (t) => {
   const approvedAfter = () => {
     const s = accepted();
     const decision = decideIssueContract(s);
@@ -541,32 +529,37 @@ test("a recorded approval holds on later runs and ends with its attestation", as
       assert.equal(state.factoryReview.publishedAt, "2026-11-17T10:00:07Z");
     },
   );
-  await t.test("deleting the attestation removes readiness", () => {
-    const s = approvedAfter();
-    const [deleted] = s.comments.splice(1, 1);
-    s.event = neutralEvent({
-      action: "deleted",
-      comment: deleted,
-      sender: { login: "someone" },
-    });
-    const state = assertRefused(
-      decideIssueContract(s),
-      /review attestation was deleted/,
-    );
-    assert.equal(state.format, resultFormat);
-  });
-  await t.test("editing the attestation removes readiness", () => {
-    const s = approvedAfter();
-    s.sourceEdits.COMMENT_20 = {
-      id: "EDIT_20",
-      editedAt: "2026-11-17T10:00:12Z",
-    };
-    const state = assertRefused(decideIssueContract(s), /edited after posting/);
-    assert.equal(
-      state.factoryReview.refusal,
-      "It was edited after posting; post a new attestation instead.",
-    );
-  });
+  await t.test(
+    "deleting the attestation leaves the recorded grant intact",
+    () => {
+      const s = approvedAfter();
+      const [deleted] = s.comments.splice(1, 1);
+      s.event = neutralEvent({
+        action: "deleted",
+        comment: deleted,
+        sender: { login: "someone" },
+      });
+      const state = assertApproved(decideIssueContract(s));
+      assert.equal(state.grant.attestation.id, "20");
+      assert.equal(state.factoryReview, null);
+    },
+  );
+  await t.test(
+    "editing the attestation updates the proof observation only",
+    () => {
+      const s = approvedAfter();
+      s.sourceEdits.COMMENT_20 = {
+        id: "EDIT_20",
+        editedAt: "2026-11-17T10:00:12Z",
+      };
+      const state = assertApproved(decideIssueContract(s));
+      assert.equal(state.grant.attestation.edit.id, "created:COMMENT_20");
+      assert.equal(
+        state.factoryReview.refusal,
+        "It was edited after posting; post a new attestation instead.",
+      );
+    },
+  );
   await t.test(
     "a body edit removes readiness, as any contract edit does",
     () => {
@@ -576,11 +569,15 @@ test("a recorded approval holds on later runs and ends with its attestation", as
         lastEditedAt: "2026-11-17T10:00:12Z",
       });
       s.bodyRevision.lastEditedAt = "2026-11-17T10:00:12Z";
+      s.sourceEdits.ISSUE_42 = {
+        id: "BODY_EDIT",
+        editedAt: s.bodyRevision.lastEditedAt,
+      };
       const decision = decideIssueContract(s);
-      assert.equal(decision.exitCode, 1);
-      assert.deepEqual(decision.removeLabels, ["state:ready"]);
+      assert.equal(decision.exitCode, 0);
+      assert.deepEqual(decision.removeLabels, []);
       const state = stateOf(decision);
-      assert.equal(state.status, "awaiting-review");
+      assert.equal(state.grant.status, "stale");
       assert.notEqual(state.revision, facts().revision);
       assert.equal(state.factoryReview.revision, facts().revision);
       assert.match(state.factoryReview.refusal, /another revision/);
@@ -602,16 +599,32 @@ test("without a factory triage configuration nothing changes", () => {
     snapshot({ configured: null, attested: null }),
   );
   assertRefused(withAttestation, /@factory\[bot\] is not authorized/);
-  assert.equal(stateOf(withAttestation).format, resultFormat);
-  assert.deepEqual(stateOf(withAttestation), stateOf(without));
+  assert.equal(stateOf(withAttestation).factoryReview, null);
+  assert.deepEqual(stateOf(withAttestation).grant, stateOf(without).grant);
   assert.equal(withAttestation.message, without.message);
 });
 
-test("readers accept the v4 result and refuse a malformed one", () => {
-  const body = decideIssueContract(accepted()).feedback.body;
+const attestationFixtures = JSON.parse(
+  readFileSync(
+    new URL(
+      "./fixtures/issue-contract-review-attestation.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+const historicalBody = (state) =>
+  `<!-- repo-canon:issue-contract-feedback -->\n<!-- repo-canon:issue-contract-state ${JSON.stringify(state)} -->`;
+
+test("readers accept the literal v4 result and refuse a malformed one", () => {
+  const state = attestationFixtures.cases.find(
+    ({ state }) =>
+      state.format === reviewResultFormat &&
+      state.factoryReview.refusal === null,
+  ).state;
+  const body = historicalBody(state);
   const read = (text) => issueContractResult([{ body: text, user: bot }]).state;
   assert.equal(read(body).format, reviewResultFormat);
-  const state = publishedState(body);
   const restated = (changes) =>
     body.replace(
       /<!-- repo-canon:issue-contract-state .* -->/,
@@ -669,36 +682,23 @@ test("readers accept the v4 result and refuse a malformed one", () => {
     ).format,
     reviewResultFormat,
   );
-  // The v1 result keeps its format and reader.
-  const old = decideIssueContract(snapshot({ attested: null })).feedback.body;
-  assert.equal(read(old).format, resultFormat);
 });
 
-test("published fixtures reproduce the old and new state lines", () => {
-  const fixtures = JSON.parse(
-    readFileSync(
-      new URL(
-        "./fixtures/issue-contract-review-attestation.json",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  );
-  assert.equal(
-    fixtures.format,
-    "repo-canon/issue-contract-review-attestation-fixtures/v1",
-  );
+test("published fixtures preserve v1–v4 reader compatibility and v5 contract revisions", () => {
   const formats = new Set();
-  for (const fixture of fixtures.cases) {
-    const decision = decideIssueContract(fixture.snapshot);
-    const state = stateOf(decision);
-    assert.deepEqual(state, fixture.state, fixture.name);
+  for (const fixture of attestationFixtures.cases) {
+    const saved = issueContractResult([
+      { body: historicalBody(fixture.state), user: bot },
+    ]).state;
+    assert.deepEqual(saved, fixture.state, fixture.name);
+    const state = stateOf(decideIssueContract(fixture.snapshot));
+    assert.equal(state.revision, fixture.state.revision, fixture.name);
     assert.deepEqual(
-      issueContractResult([{ body: decision.feedback.body, user: bot }]).state,
-      fixture.state,
+      state.factoryReview,
+      fixture.state.factoryReview ?? null,
       fixture.name,
     );
-    formats.add(`${state.format} ${state.baseFormat ?? ""}`.trim());
+    formats.add(`${saved.format} ${saved.baseFormat ?? ""}`.trim());
   }
   assert.deepEqual(
     [...formats].sort(),
@@ -730,7 +730,7 @@ test("through the platform, the factory attests, waits for the notice and applie
       })),
     ).state;
   const notice = result();
-  assert.equal(notice.format, resultFormat);
+  assert.equal(notice.format, "repo-canon/issue-contract-state/v5");
   const posted = world.comment(
     `> _This was generated by AI._\n\n${runLine("triage-7")}\n${reviewAttestationLine(
       {
@@ -746,29 +746,24 @@ test("through the platform, the factory attests, waits for the notice and applie
   await world.deliver();
   world.wait();
   const attested = result();
-  assert.equal(attested.format, reviewResultFormat);
+  assert.equal(attested.format, "repo-canon/issue-contract-state/v5");
   assert.equal(attested.factoryReview.attestation.id, String(posted.id));
   assert.equal(attested.factoryReview.refusal, null);
   assert.equal(attested.revision, notice.revision);
-  const code = await ready(
-    ["42", notice.revision],
-    world.connectionAs(factory),
-    world.pause,
-    world.now,
-  );
-  assert.equal(code, 0);
+  world.label("state:ready", factory);
+  assert.deepEqual(await world.deliver(), [0]);
   const approved = result();
   assert.equal(approved.status, "approved");
   assert.equal(approved.reviewer, factory);
   assert.ok(world.issue.labels.includes("state:ready"));
 
-  // Editing the attestation afterwards removes readiness.
+  // Editing the proof afterwards changes the observation, preserving the grant.
   world.editComment(posted, `${posted.body}\n\nEdited.`, factory);
   await world.deliver();
   const edited = result();
-  assert.equal(edited.status, "awaiting-review");
+  assert.deepEqual(edited.grant, approved.grant);
   assert.match(edited.factoryReview.refusal, /edited after posting/);
-  assert.equal(world.issue.labels.includes("state:ready"), false);
+  assert.equal(world.issue.labels.includes("state:ready"), true);
 });
 
 test("ordinary summary beside genuine Accept evidence neither manufactures nor preserves edited authority", () => {
