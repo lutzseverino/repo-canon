@@ -472,8 +472,8 @@ restore access without quoting the API error. The validator reads ticket
 footprints for the public tally through its acting credential. An unreadable
 ticket's footprint is unknown.
 
-The readiness command checks the footprint and live fates before any label
-write, including when it records approval again. See
+The readiness command checks the footprint and live fates before it requests
+a new grant or withdraws a parent's grant for latest-link renewal. See
 [Optional source-read credential](#optional-source-read-credential) for
 specifications that span repositories the acting credential cannot read.
 
@@ -551,10 +551,15 @@ claim that a reviewer made a sound semantic judgment.
 The issue-contract group includes `test/planning-shape-rules.test.mjs` for
 agreement between the planning shapes in the GitHub rules and the validator.
 
-Run `node --test test/triage-ready.test.mjs` for the installed readiness command,
-including actor authority and exact approval association. Its caller bounds
-the foreground wait. The command uses the current GitHub CLI credential and the
-validator's published result reader.
+Run `node --test test/triage-ready.test.mjs` for the source and installed
+readiness commands. The fixtures cover current grants, live stops, observed
+source edits, exact applications, new grants after withdrawal, and the parent
+latest-link fallback. The command uses the current GitHub CLI credential to
+request a grant and the trusted validator's result to report it. It compares
+the v5 verdict's revision, source observation and application with the live
+issue, attaches requested missing companions to a current grant, and removes
+triage once the validator confirms a new grant. Its caller bounds the
+foreground wait.
 
 ## Shared validator and platform access
 

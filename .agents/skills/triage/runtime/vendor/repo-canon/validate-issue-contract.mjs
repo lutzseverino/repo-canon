@@ -743,10 +743,10 @@ export const resultFormat = "repo-canon/issue-contract-state/v1";
 // still read from those notices.
 const needsAttentionHeading = "## Issue contract needs attention";
 const structureCorrectedHeading = "## Issue contract structure corrected";
-const verdictFormat = "repo-canon/issue-contract-state/v5";
+export const verdictFormat = "repo-canon/issue-contract-state/v5";
 export const readyLabels = new Set(["state:ready"]);
 const [readyLabel] = readyLabels;
-const stopLabels = [
+export const stopLabels = [
   "state:triage",
   "state:owner",
   "state:grill",
@@ -1176,7 +1176,8 @@ function firstPublication(recorded, previousFeedback) {
 // reads: the notice was first published in a strictly earlier second. The
 // `triage` readiness command waits for the same barrier.
 export function noticePrecedes({ comment, state }, time) {
-  const publishedAt = state ? firstPublication(state, comment) : null;
+  const notice = state?.format === verdictFormat ? state.contract : state;
+  const publishedAt = notice ? firstPublication(notice, comment) : null;
   return Boolean(publishedAt && time && publishedAt < time);
 }
 
@@ -3109,6 +3110,23 @@ export function observedChangeId(
   );
 }
 
+// Match the application's platform facts, including the authenticated opening
+// representation until GitHub exposes its first label transition.
+export function latestReadinessApplication(issue, changes) {
+  const latest = changes.map(timelineEvent).findLast(isReadinessTransition);
+  return readinessApplication(
+    latest ?? {
+      id: openingReviewId({
+        node_id: issue.nodeId,
+        created_at: issue.createdAt,
+      }),
+      event: "labeled",
+      actor: issue.author,
+      created_at: issue.createdAt,
+    },
+  );
+}
+
 export async function runIssueContractValidation(
   event,
   connection,
@@ -3610,13 +3628,30 @@ export async function readIssueContractObservation(
   events,
   validatorLogin = actionsValidatorLogin,
 ) {
+  const observation = await readIssueContractVerdictObservation(
+    connection,
+    issue,
+    comments,
+    events,
+    validatorLogin,
+  );
+  return observation.digest;
+}
+
+export async function readIssueContractVerdictObservation(
+  connection,
+  issue,
+  comments,
+  events,
+  validatorLogin = actionsValidatorLogin,
+) {
   const sourceEdits = await sourceEditIdentities(connection, [
     issue.nodeId,
     ...observationComments(comments, validatorLogin).map(
       (comment) => comment.nodeId,
     ),
   ]);
-  return issueContractObservation({
+  return verdictObservation({
     issue,
     comments,
     events,

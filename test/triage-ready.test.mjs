@@ -4,10 +4,13 @@ import test from "node:test";
 import { connect } from "../vendor/postern/postern.mjs";
 import { pathToFileURL } from "node:url";
 import { installedValidator } from "./helpers/installed-validator.mjs";
+import { contractWorld } from "./helpers/contract-world.mjs";
+import { ticketBody } from "./helpers/issue-contracts.mjs";
 import { main } from "../.agents/skills/triage/ready.mjs";
 import {
   resultFormat,
   issueContractObservation,
+  issueContractResult,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
 
 const revision = `sha256:${"a".repeat(64)}`;
@@ -38,23 +41,75 @@ const event = (
   created_at: at,
 });
 
+function verdict(state, events, observation, options) {
+  const source = {
+    type: "issue-body",
+    id: "ISSUE_42",
+    edit: options.verdictSourceEdit ?? {
+      id: "created:ISSUE_42",
+      editedAt: null,
+    },
+  };
+  const status =
+    state.grantStatus ?? (state.status === "approved" ? "current" : "absent");
+  const applied = events.find(({ id }) => String(id) === state.reviewEventId);
+  return {
+    format: "repo-canon/issue-contract-state/v5",
+    contract: {
+      kind: state.kind ?? "triaged Agent Brief",
+      status: "valid",
+      revision: state.revision,
+      source,
+      publishedAt: time,
+      rejectionReason: null,
+      rejectedCreationLabel: null,
+    },
+    grant: {
+      status,
+      grantor: status === "current" ? state.reviewer : null,
+      revision: applied ? state.revision : null,
+      source: applied ? source : null,
+      application: applied
+        ? {
+            id: String(applied.id),
+            label,
+            actor: applied.actor.login,
+            at: applied.created_at,
+          }
+        : null,
+      attestation: null,
+      endedBy: null,
+      reason: state.rejectionReason ?? null,
+      ...options.grant,
+    },
+    selection: null,
+    observation: {
+      digest: observation,
+      bodyEdit: options.verdictObservationEdit ?? {
+        id: "created:ISSUE_42",
+        editedAt: null,
+      },
+      commentEdits: [],
+    },
+    observedStops: options.observedStops ?? [],
+    factoryTriage: null,
+    factoryReview: null,
+    seamsExemption: null,
+    evaluation: {
+      event: { kind: null, actor: null, label: null, commentId: null },
+      evaluatedAt: time,
+      observedEventId: state.observedEventId ?? state.reviewEventId ?? null,
+      sourceInvalidation: null,
+    },
+  };
+}
+
 async function exercise(options = {}, command = main) {
   const actor = {
     login: "maintainer",
     type: "User",
     ...options.actor,
   };
-  // GraphQL names a Bot without the "[bot]" suffix that REST logins carry.
-  const viewer =
-    actor.type === "User"
-      ? { __typename: "User", login: actor.login }
-      : {
-          __typename: "Bot",
-          login:
-            typeof actor.login === "string"
-              ? actor.login.replace(/\[bot\]$/, "")
-              : actor.login,
-        };
   const repository = options.repository ?? "owner/repo";
   const [owner, name] = repository.split("/");
   const requests = [];
@@ -103,27 +158,13 @@ async function exercise(options = {}, command = main) {
           );
     if (options.failure)
       return json({ message: "Fixture failure" }, options.failure);
-    if (url.pathname === "/user")
-      return json({ message: "Resource not accessible by integration" }, 403);
     if (
-      url.pathname === "/graphql" &&
-      body.query.includes("TriageActingAccount")
-    ) {
-      if (options.viewerFailure)
-        return json({ message: "Viewer unavailable" }, options.viewerFailure);
-      if (options.viewerErrors)
-        return json({
-          data: { viewer: { login: actor.login } },
-          errors: [{ message: "Viewer unavailable" }],
-        });
-      return json({
-        data: {
-          viewer: Object.hasOwn(options, "viewerResponse")
-            ? options.viewerResponse
-            : viewer,
-        },
-      });
-    }
+      url.pathname === "/user" ||
+      body?.query?.includes("TriageActingAccount")
+    )
+      throw new Error(
+        "Readiness must consume the verdict without reading the caller's identity.",
+      );
     if (
       url.pathname === "/graphql" &&
       body.query.includes("PinnedFilesRevision")
@@ -260,68 +301,70 @@ async function exercise(options = {}, command = main) {
           : state.status === "approved"
             ? "## Issue contract readiness recorded"
             : "## Issue contract awaiting review");
-      const v2 = options.v2
-        ? {
-            format: "repo-canon/issue-contract-state/v2",
-            label: state.label ?? null,
-            reviewer: state.reviewer ?? null,
-            reviewEventId: state.reviewEventId ?? null,
-            observedEventId: state.observedEventId ?? null,
-            kind: "triaged Agent Brief",
-            source: {
-              type: "issue-body",
-              editedAt: null,
-              editId: "created:ISSUE_42",
-            },
-            event: { kind: null, actor: null, label: null, commentId: null },
-            evaluatedAt: time,
-            sourceInvalidation: null,
-            publishedAt: time,
-            rejectionReason: null,
-            rejectedCreationLabel: null,
-            selection: {
-              mode: "body",
-              cutoff: {
-                id: "a".repeat(40),
-                release: "v1",
-                sha: "b".repeat(40),
-                epoch: time,
+      const v2 =
+        options.v2 || options.v5
+          ? {
+              format: "repo-canon/issue-contract-state/v2",
+              label: state.label ?? null,
+              reviewer: state.reviewer ?? null,
+              reviewEventId: state.reviewEventId ?? null,
+              observedEventId: state.observedEventId ?? null,
+              kind: "triaged Agent Brief",
+              source: {
+                type: "issue-body",
+                editedAt: null,
+                editId: "created:ISSUE_42",
               },
-              state: "migrated",
-              reason: null,
-            },
-            factoryTriage: null,
-            observation:
-              options.staleObservation && waits === 0
-                ? `sha256:${"a".repeat(64)}`
-                : issueContractObservation({
-                    issue: {
-                      nodeId: "ISSUE_42",
-                      body: options.body ?? "Intake",
-                      labels,
-                    },
-                    comments: [],
-                    validatorLogin: options.resultAuthor,
-                    sourceEdits: {
-                      ISSUE_42: { id: "created:ISSUE_42", editedAt: null },
-                    },
-                    events: events.map((change) => ({
-                      id: change.id,
-                      action: change.event === "labeled" ? "added" : "removed",
-                      label: change.label.name,
-                      actor: change.actor,
-                      time: change.created_at,
-                    })),
-                  }),
-          }
-        : {};
+              event: { kind: null, actor: null, label: null, commentId: null },
+              evaluatedAt: time,
+              sourceInvalidation: null,
+              publishedAt: time,
+              rejectionReason: null,
+              rejectedCreationLabel: null,
+              selection: {
+                mode: "body",
+                cutoff: {
+                  id: "a".repeat(40),
+                  release: "v1",
+                  sha: "b".repeat(40),
+                  epoch: time,
+                },
+                state: "migrated",
+                reason: null,
+              },
+              factoryTriage: null,
+              observation:
+                options.staleObservation && waits === 0
+                  ? `sha256:${"a".repeat(64)}`
+                  : issueContractObservation({
+                      issue: {
+                        nodeId: "ISSUE_42",
+                        body: options.body ?? "Intake",
+                        labels,
+                      },
+                      comments: [],
+                      validatorLogin: options.resultAuthor,
+                      sourceEdits: {
+                        ISSUE_42: { id: "created:ISSUE_42", editedAt: null },
+                      },
+                      events: events.map((change) => ({
+                        id: change.id,
+                        action:
+                          change.event === "labeled" ? "added" : "removed",
+                        label: change.label.name,
+                        actor: change.actor,
+                        time: change.created_at,
+                      })),
+                    }),
+            }
+          : {};
       const feedback = {
         id: 10,
         node_id: "COMMENT_10",
         html_url: "https://github.com/owner/repo/issues/42#issuecomment-10",
         // The current result format unless the fixture asks for another,
         // or for the earlier unversioned line.
-        body: `<!-- repo-canon:issue-contract-feedback -->\n<!-- repo-canon:issue-contract-state ${JSON.stringify(options.legacy ? state : { format: options.format ?? resultFormat, ...state, ...v2 })} -->\n${heading}`,
+        body: `<!-- repo-canon:issue-contract-feedback -->\n<!-- repo-canon:issue-contract-state ${JSON.stringify(options.v5 ? verdict(state, events, v2.observation, options) : options.legacy ? state : { format: options.format ?? resultFormat, ...state, ...v2 })} -->\n${heading}`,
         user: {
           login: options.resultAuthor ?? "github-actions[bot]",
           type: "Bot",
@@ -348,6 +391,13 @@ async function exercise(options = {}, command = main) {
         repositoryLabels.push(body);
         return json(body, 201);
       }
+    }
+    if (
+      method === "DELETE" &&
+      url.pathname.endsWith(`/labels/${encodeURIComponent("state:triage")}`)
+    ) {
+      labels.splice(labels.indexOf("state:triage"), 1);
+      return new Response(null, { status: 204 });
     }
     if (
       method === "DELETE" &&
@@ -422,6 +472,8 @@ async function exercise(options = {}, command = main) {
         status: "awaiting-review",
         revision,
         observedEventId: "200",
+        grantStatus: "withdrawn",
+        rejectionReason: "Readiness was removed.",
         ...options.afterRemoval,
       };
     else if (phase === "applied")
@@ -1023,13 +1075,16 @@ test("a parent waits until its latest sub-issue link appears", async () => {
   assert.equal(result.waits, 2);
 });
 
-test("requires approval by the acting account at the same revision", async () => {
+test("requires an approval associated with the latest application and reviewed revision", async () => {
   for (const after of [
     { reviewer: "somebody-else" },
     { revision: `sha256:${"b".repeat(64)}` },
   ]) {
     const result = await exercise({ after });
-    assert.match(result.error?.message ?? "", /this account|reviewed revision/);
+    assert.match(
+      result.error?.message ?? "",
+      /latest readiness application|reviewed revision/,
+    );
   }
 });
 
@@ -1184,17 +1239,8 @@ test("model policy follows the connected destination rather than this factory ch
   }
 });
 
-test("unreadable identity or destination policy never authorizes readiness writes", async () => {
+test("unreadable destination policy prevents readiness writes", async () => {
   for (const options of [
-    { viewerResponse: null },
-    { viewerResponse: {} },
-    { viewerResponse: { login: "maintainer" } },
-    { viewerResponse: { __typename: "Organization", login: "maintainer" } },
-    { viewerErrors: true },
-    ...[401, 403, 503].map((status) => ({ viewerFailure: status })),
-    { actor: { login: null } },
-    { actor: { login: 123 } },
-    { actor: { login: " " } },
     { destination: { nameWithOwner: "different/repo" } },
     { destination: { defaultBranchRef: null } },
     {
@@ -1255,7 +1301,7 @@ test("standard Bot and App reviewers still require the validator's exact approva
       });
       assert.match(
         result.error?.message ?? "",
-        /this account|reviewed revision|Not authorized|author cannot review/,
+        /latest readiness application|reviewed revision|Not authorized|author cannot review/,
       );
       assert.equal(writes(result).length, 1);
     }
@@ -1298,34 +1344,6 @@ test("standard Bot and App reviewers cannot bypass revision notices or stale par
       writes(parent).map(({ method }) => method),
       ["DELETE", "POST"],
     );
-  }
-});
-
-test("an App installation reviewer resolves its authenticated viewer without the unsupported user endpoint", async () => {
-  const result = await exercise({
-    factory: false,
-    actor: { login: "integration[bot]", type: "Bot" },
-    // An installation token's viewer is typed User and keeps the suffix.
-    viewerResponse: { __typename: "User", login: "integration[bot]" },
-  });
-  assert.equal(result.error, undefined);
-  assert.equal(result.code, 0);
-  assert.equal(
-    result.requests.some(({ path }) => path.startsWith("/user")),
-    false,
-  );
-  assert.equal(writes(result).length, 1);
-});
-
-test("a GraphQL Bot viewer resolves its suffixed account rather than a same-named person", async () => {
-  for (const factory of [false, true]) {
-    const result = await exercise({
-      factory,
-      actor: { login: "helper[bot]", type: "Bot" },
-      viewerResponse: { __typename: "Bot", login: "helper" },
-    });
-    assert.equal(result.error, undefined);
-    assert.equal(writes(result).length, 1);
   }
 });
 
@@ -1398,13 +1416,221 @@ const removal = {
   body: null,
 };
 
-test("source and installed commands record approved readiness again after adding a missing skip", async (t) => {
+test("source and installed commands report the current person or factory grant without writes", async (t) => {
+  for (const command of await readinessCommands(t)) {
+    for (const reviewer of ["other-maintainer", "factory[bot]"]) {
+      const result = await exercise(
+        approved({ v5: true, reviewer, labels: [label, model, skip.name] }),
+        command,
+      );
+      assert.equal(result.code, 0, result.error?.message);
+      assert.deepEqual(writes(result), []);
+    }
+  }
+});
+
+test("the source and installed commands finish a new grant using the validator's published verdict", async (t) => {
+  for (const command of await readinessCommands(t)) {
+    const world = contractWorld({ body: ticketBody, labels: ["state:triage"] });
+    const connection = world.connectionAs("maintainer");
+    const read = async () =>
+      issueContractResult(await connection.issueTracker.comments(42)).state;
+    world.label("priority:high", "maintainer");
+    assert.deepEqual(await world.deliver(), [0]);
+    const initial = await read();
+    assert.equal(initial.grant.status, "absent");
+    assert.equal(
+      await command(
+        ["42", initial.contract.revision],
+        connection,
+        world.pause,
+        world.now,
+      ),
+      0,
+    );
+    const final = await read();
+    assert.equal(final.grant.status, "current");
+    assert.equal(final.grant.grantor, "maintainer");
+    assert.deepEqual(final.observedStops, []);
+    assert.deepEqual(world.issue.labels, ["priority:high", label]);
+  }
+});
+
+test("live stops hold a current grant and an answered stop needs no grant write", async (t) => {
+  for (const command of await readinessCommands(t)) {
+    const stops = [
+      "state:triage",
+      "state:owner",
+      "state:grill",
+      "state:reporter",
+      "state:carried",
+      "wontfix",
+    ];
+    const args = { v5: true, argv: ["42", revision] };
+    const held = await exercise(
+      approved({ ...args, labels: [label, model, ...stops] }),
+      command,
+    );
+    assert.match(
+      held.error?.message ?? "",
+      /approved at .*Live stops hold readiness/,
+    );
+    for (const stop of stops) assert.ok(held.error.message.includes(stop));
+    assert.deepEqual(writes(held), []);
+    const answered = await exercise(
+      approved({ ...args, observedStops: stops }),
+      command,
+    );
+    assert.equal(answered.code, 0, answered.error?.message);
+    assert.deepEqual(writes(answered), []);
+  }
+});
+
+test("a withdrawn grant requires a new application and successful grants clear triage", async (t) => {
+  for (const command of await readinessCommands(t)) {
+    for (const reviewer of [
+      { login: "maintainer", type: "User" },
+      { login: "factory[bot]", type: "Bot" },
+    ]) {
+      const options = {
+        v5: true,
+        actor: reviewer,
+        factory: false,
+        labels: ["state:triage"],
+        events: [event(100), event(200, label, reviewer.login, "unlabeled")],
+        state: {
+          grantStatus: "withdrawn",
+          observedEventId: "200",
+          reviewEventId: "100",
+          rejectionReason: "Readiness was removed.",
+        },
+        argv: ["42", revision],
+        now: time,
+        onWait({ phase, waits, requests }) {
+          if (waits === 1) {
+            assert.equal(phase, "before");
+            assert.ok(requests.every(({ path }) => !path.endsWith("/labels")));
+          }
+        },
+      };
+      const applied = await exercise(options, command);
+      assert.equal(applied.code, 0, applied.error?.message);
+      assert.deepEqual(applied.labels, [label]);
+      assert.deepEqual(
+        writes(applied).map(({ method, path }) => [
+          method,
+          path.split("/").at(-1),
+        ]),
+        [
+          ["POST", "labels"],
+          ["DELETE", "state%3Atriage"],
+        ],
+      );
+      const refusal = await exercise(
+        {
+          ...options,
+          after: {
+            grantStatus: "refused",
+            rejectionReason: "The validator refused this grant.",
+          },
+        },
+        command,
+      );
+      assert.match(
+        refusal.error?.message ?? "",
+        /The validator refused this grant/,
+      );
+      assert.ok(refusal.labels.includes("state:triage"));
+      assert.deepEqual(
+        writes(refusal).map(({ method }) => method),
+        ["POST"],
+      );
+    }
+  }
+});
+
+test("a newly granted revision still reports any remaining live stop", async () => {
+  const result = await exercise({
+    v5: true,
+    labels: ["state:triage", "state:owner"],
+  });
+  assert.match(
+    result.error?.message ?? "",
+    /Live stops hold readiness: state:owner/,
+  );
+  assert.ok(result.labels.includes(label));
+  assert.ok(!result.labels.includes("state:triage"));
+});
+
+test("the v5 reader waits for a new observation before reporting a grant", async (t) => {
+  for (const command of await readinessCommands(t)) {
+    /** @type {Record<string, any>} */
+    const options = approved({
+      v5: true,
+      argv: ["42", revision],
+      staleObservation: true,
+      verdictObservationEdit: { id: "EDIT_BODY_1", editedAt: time },
+      onWait({ waits }) {
+        if (waits === 2) options.verdictObservationEdit = undefined;
+      },
+    });
+    const result = await exercise(options, command);
+    assert.equal(result.code, 0, result.error?.message);
+    assert.equal(result.waits, 2);
+    assert.deepEqual(writes(result), []);
+  }
+});
+
+test("source and installed commands refuse an untrusted, stale or mismatched verdict without writes", async (t) => {
+  /** @type {[Record<string, any>, RegExp][]} */
+  const cases = [
+    [{ missingNotice: true }, /notice is missing/],
+    [{ resultAuthor: "untrusted[bot]" }, /notice is missing/],
+    [{ grant: { status: "unrecognized" } }, /verdict is malformed/],
+    [
+      { grant: { revision: `sha256:${"f".repeat(64)}` } },
+      /verdict is malformed/,
+    ],
+    [
+      { verdictSourceEdit: { id: "EDIT_BODY_1", editedAt: time } },
+      /differs from the live source edit/,
+    ],
+    [
+      {
+        state: {
+          grantStatus: "stale",
+          rejectionReason: "The selected source changed.",
+        },
+      },
+      /selected source changed/,
+    ],
+    [
+      { events: [event(100), event(200)], state: { observedEventId: "200" } },
+      /does not match the latest readiness application/,
+    ],
+  ];
+  for (const command of await readinessCommands(t)) {
+    for (const [options, expected] of cases) {
+      const result = await exercise(
+        approved({ v5: true, argv: ["42", revision], ...options }),
+        command,
+      );
+      assert.match(result.error?.message ?? "", expected);
+      assert.deepEqual(writes(result), []);
+    }
+  }
+});
+
+test("source and installed commands attach a missing skip companion without withdrawing the grant", async (t) => {
   for (const command of await readinessCommands(t)) {
     for (const repositoryLabels of [
       undefined,
       [{ name: model, color: "abcdef", description: "Model" }],
     ]) {
-      const result = await exercise(approved({ repositoryLabels }), command);
+      const result = await exercise(
+        approved({ v5: true, repositoryLabels }),
+        command,
+      );
       assert.equal(result.error, undefined);
       assert.equal(result.code, 0);
       assert.deepEqual(writes(result), [
@@ -1416,12 +1642,6 @@ test("source and installed commands record approved readiness again after adding
           path: "/repos/owner/repo/issues/42/labels",
           body: { labels: [skip.name] },
         },
-        removal,
-        {
-          method: "POST",
-          path: "/repos/owner/repo/issues/42/labels",
-          body: { labels: [model, skip.name, label] },
-        },
       ]);
       assert.deepEqual(
         result.labels.toSorted(),
@@ -1431,10 +1651,11 @@ test("source and installed commands record approved readiness again after adding
   }
 });
 
-test("source and installed commands add and provision a missing model before recording approved readiness again", async (t) => {
+test("source and installed commands add and provision a missing model without withdrawing the grant", async (t) => {
   for (const command of await readinessCommands(t)) {
     const result = await exercise(
       approved({
+        v5: true,
         labels: [label],
         repositoryLabels: [],
         argv: ["42", revision, model],
@@ -1457,12 +1678,6 @@ test("source and installed commands add and provision a missing model before rec
         method: "POST",
         path: "/repos/owner/repo/issues/42/labels",
         body: { labels: [model] },
-      },
-      removal,
-      {
-        method: "POST",
-        path: "/repos/owner/repo/issues/42/labels",
-        body: { labels: [model, label] },
       },
     ]);
   }
@@ -1492,82 +1707,42 @@ test("source and installed commands keep approved readiness when a companion can
   }
 });
 
-test("source and installed commands keep approved readiness whose footprint a new grant would refuse", async (t) => {
+test("source and installed commands keep current readiness whose footprint a new grant would refuse", async (t) => {
   for (const command of await readinessCommands(t)) {
     const result = await exercise(
       approved({
+        v5: true,
+        argv: ["42", revision],
         body: "Intake\n\nSupersedes: none\nAdds: a\nDeletes: `now.md` prose",
         state: { kind: "implementation ticket" },
       }),
       command,
     );
-    assert.match(result.error?.message ?? "", /footprint.*`now\.md prose`/);
+    assert.equal(result.code, 0, result.error?.message);
     assert.deepEqual(writes(result), []);
     assert.ok(result.labels.includes(label));
   }
 });
 
-test("source and installed commands never reapply readiness after a removal that is not awaiting review", async (t) => {
+test("source and installed commands never renew a parent whose removal changes the contract", async (t) => {
   for (const command of await readinessCommands(t)) {
-    for (const { afterRemoval, refusal } of [
-      {
-        afterRemoval: { revision: `sha256:${"b".repeat(64)}` },
-        refusal: /reviewed revision/,
-      },
-      {
-        afterRemoval: { status: "no-contract", revision: null },
-        refusal: /complete contract/,
-      },
-      {
-        afterRemoval: { status: "approved" },
-        refusal: /complete contract awaiting review/,
-      },
-    ]) {
-      const result = await exercise(approved({ afterRemoval }), command);
-      assert.match(result.error?.message ?? "", refusal);
-      assert.deepEqual(writes(result).slice(1), [removal]);
-      assert.ok(result.labels.includes(skip.name));
-      assert.equal(result.labels.includes(label), false);
-    }
-  }
-});
-
-test("source and installed commands record readiness again for an earlier reviewer under the validator's verdict", async (t) => {
-  for (const command of await readinessCommands(t)) {
-    const accepted = await exercise(
-      approved({ reviewer: "somebody-else" }),
-      command,
-    );
-    assert.equal(accepted.error, undefined);
-    assert.equal(accepted.code, 0);
-    const rejected = await exercise(
+    const result = await exercise(
       approved({
-        reviewer: "somebody-else",
-        after: {
-          status: "awaiting-review",
-          observedEventId: "300",
-          reviewEventId: undefined,
-          rejectionReason: "@maintainer is not authorized to grant readiness.",
-        },
+        v5: true,
+        parent: true,
+        linkTime: time,
+        afterRemoval: { revision: `sha256:${"b".repeat(64)}` },
       }),
       command,
     );
-    assert.match(rejected.error?.message ?? "", /not authorized/);
-    assert.ok(rejected.labels.includes(skip.name));
+    assert.match(result.error?.message ?? "", /reviewed revision/);
+    assert.deepEqual(writes(result), [removal]);
   }
 });
 
-test("source and installed commands keep their refusals for approved readiness", async (t) => {
+test("source and installed commands retain destination and current-revision checks", async (t) => {
   for (const command of await readinessCommands(t)) {
     for (const { options, refusal } of [
-      {
-        options: { labels: [label, model, skip.name] },
-        refusal: /complete contract awaiting review/,
-      },
-      {
-        options: { argv: ["42", revision] },
-        refusal: /complete contract awaiting review/,
-      },
       {
         options: { labels: [label, "model:other"] },
         refusal: /exactly one model:/,
@@ -1585,7 +1760,10 @@ test("source and installed commands keep their refusals for approved readiness",
         refusal: /reviewed revision/,
       },
     ]) {
-      const result = await exercise(approved(options), command);
+      const result = await exercise(
+        approved({ v5: true, ...options }),
+        command,
+      );
       assert.match(result.error?.message ?? "", refusal);
       assert.deepEqual(writes(result), []);
     }
@@ -1684,7 +1862,7 @@ test("source and installed commands recheck a specification after a late sub-iss
       result.requests.filter(({ body }) =>
         body?.query?.includes("query SpecificationChildren("),
       ).length,
-      2,
+      3,
     );
   }
 });

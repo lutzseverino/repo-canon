@@ -720,6 +720,13 @@ attestation backs none on an Agent Brief. A research run that wrote a brief
 never grants its readiness. The validator verifies writer separation and each
 proof at grant time.
 
+The bundled `triage` readiness command waits for the reviewed revision's
+notice before requesting a new grant. It then reports the grantor and revision
+from the validator's verdict and removes `state:triage` when the validator
+confirms the new grant. A repeat request reports the current grant and can
+attach requested missing companions while keeping that grant. The
+[Parent readiness](factory-workflow.md#parent-readiness) gate still applies.
+
 The posted verdict is the validator's grant judgment. Readers compare its
 application, selected source and observation with live facts and check the
 live stops. A stop keeps the grant intact. Removing ready withdraws it, and

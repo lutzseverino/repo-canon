@@ -103,7 +103,7 @@ function runCopiedCommand(directory, skill, command, script) {
   ]);
 }
 
-test("copied readiness stops before any label write when it cannot identify the acting account", (t) => {
+test("copied readiness stops before any label write when it cannot read the destination policy", (t) => {
   const { directory, skill } = copiedInstallation(t, "triage");
   const result = runCopiedCommand(
     directory,
@@ -120,8 +120,10 @@ test("copied readiness stops before any label write when it cannot identify the 
         if (path.endsWith("/variables/REPO_CANON_RUNNER_ACCOUNT"))
           return Response.json({ message: "Not Found" }, { status: 404 });
         assert.equal(path, "/graphql");
-        assert.match(JSON.parse(options.body).query, /TriageActingAccount/);
-        return Response.json({ data: { viewer: null } });
+        assert.match(JSON.parse(options.body).query, /PinnedFilesRevision/);
+        return Response.json({
+          data: { repository: { nameWithOwner: "example/repository", defaultBranchRef: null } },
+        });
       },
     });
     try {
@@ -129,14 +131,14 @@ test("copied readiness stops before any label write when it cannot identify the 
       assert.fail("readiness did not refuse");
     } catch (error) {
       assert.equal(calls.length, 2);
-      assert.equal(error.message, "Could not identify the acting account.");
+      assert.match(error.message, /^Could not establish factory applicability/);
       console.error(error.message);
       process.exitCode = 1;
     }
   `,
   );
   assert.equal(result.status, 1, result.stderr);
-  assert.equal(result.stderr.trim(), "Could not identify the acting account.");
+  assert.match(result.stderr, /^Could not establish factory applicability/);
 });
 
 test("copied review reports the current head and a closing issue's owner gate", (t) => {
