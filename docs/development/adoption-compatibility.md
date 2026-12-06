@@ -165,11 +165,15 @@ adopters receive the normal removal of unchanged installations.
 
 The factory profile installs `.scriptorium/config.json` and
 `.scriptorium/Dockerfile`. Its exact version-3 configuration links the published
-`scriptorium-v4.3.0` schema through `$schema`; that schema links matching
+`scriptorium-v4.6.1` schema through `$schema`; that schema links matching
 configuration and sandbox-image documentation. All current consumers read only
 this canonical configuration. Labels, skill/rule names and separate policy files
 retain their meanings and locations. Standard/workbench profiles install neither
 factory input, and orchestrate stays workbench-only.
+
+The exact configuration's `labels.carried` mapping to `state:carried` needs a
+Scriptorium host at v4.4.0 or later, the first release that accepts the carried
+label role.
 
 Use the supported `repo-standards adopt` update and complete its contextual
 `factory-sandbox-image` assessment. It permits only `.scriptorium/Dockerfile`,

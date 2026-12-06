@@ -760,6 +760,7 @@ const labelRoles = [
   "reporter",
   "grill",
   "owner",
+  "carried",
   "ready",
   "ownerReview",
   "majorRelease",
@@ -857,6 +858,7 @@ test("the factory configuration is version 3 with Repo Canon's three run kinds",
     readFileSync(join(root, ".scriptorium/config.json"), "utf8"),
   );
   assert.equal(factoryConfigurationFailure(configuration), null);
+  assert.equal(configuration.labels.carried, "state:carried");
   assert.deepEqual(
     Object.fromEntries(
       Object.entries(configuration.runKinds).map(([kind, { skill }]) => [
@@ -1736,7 +1738,7 @@ test("factory configuration pins the released schema", () => {
   const configuration = JSON.parse(read(".scriptorium/config.json"));
   assert.equal(
     configuration.$schema,
-    "https://raw.githubusercontent.com/lutzseverino/scriptorium/scriptorium-v4.3.0/schemas/factory-configuration.schema.json",
+    "https://raw.githubusercontent.com/lutzseverino/scriptorium/scriptorium-v4.6.1/schemas/factory-configuration.schema.json",
   );
 });
 
