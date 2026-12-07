@@ -547,6 +547,10 @@ async function installedEntriesRefuse(t, world, expected) {
 }
 
 test("the installed validator gives equivalent short and long issue lines the same feedback and readiness", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: new Date("2026-10-25T12:05:00Z"),
+  });
   t.mock.method(console, "log", () => {});
   t.mock.method(console, "error", () => {});
   configureReadToken(t);
