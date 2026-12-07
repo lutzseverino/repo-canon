@@ -219,7 +219,11 @@ test("every builder records its dirty source bytes and builds repositories with 
       assert.equal(local("commit.gpgsign"), "false", label);
       assert.equal(local("user.name"), "Repo Canon Exercise", label);
       assert.equal(local("user.email"), "exercise@example.invalid", label);
-      assert.equal(git(repository.path, "branch", "--show-current"), "main");
+      assert.equal(
+        git(repository.path, "branch", "--show-current"),
+        repository.branch ?? "main",
+        label,
+      );
       assert.equal(git(repository.path, "remote"), "", label);
     }
 

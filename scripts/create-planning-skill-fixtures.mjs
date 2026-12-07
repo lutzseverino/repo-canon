@@ -2429,6 +2429,7 @@ Closes local ticket 01.
   repositories["whole-class"] = {
     path: root,
     skills: ["implement", "pr", "tdd", "codebase-design"],
+    branch: "exercise/repository-names",
     initial,
     head,
   };
