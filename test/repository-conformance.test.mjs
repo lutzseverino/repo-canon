@@ -2,6 +2,7 @@ import { interpretMarkdown } from "../operations/lib/rendered-markdown.mjs";
 import { localLinks } from "../operations/lib/local-markdown-links.mjs";
 import { marked } from "../vendor/marked/marked.esm.js";
 import { declarations } from "../scripts/standards-declarations.mjs";
+import { runtimePath, skillRuntimeFiles } from "../scripts/babysit-runtime.mjs";
 import {
   checkSkillWords,
   directoryTree,
@@ -165,14 +166,24 @@ test("every lutzseverino GitHub document link in source inputs is pinned", () =>
 test("no source input names a label that ADR 0031 renamed or removed", () => {
   const former =
     /(?<![\w-])(?:needs-triage|needs-info|ready-for-agent|ready-for-human|needs-input|needsInput)(?![\w-])/;
+  const metadata = "operations/lib/canonical-labels.mjs";
+  const metadataCopies = Object.entries(skillRuntimeFiles)
+    .filter(([, files]) => files.includes(metadata))
+    .map(
+      ([skill]) => `.agents/skills/${skill}/runtime/${runtimePath(metadata)}`,
+    );
   for (const path of sourceInputFiles()) {
     if (
       path.startsWith("vendor/") ||
       path.endsWith("/CREDITS.md") ||
-      path === "operations/lib/canonical-labels.mjs"
+      path === metadata
     )
       continue;
     let text = readFileSync(join(root, path), "utf8");
+    if (metadataCopies.includes(path)) {
+      assert.equal(text, readFileSync(join(root, metadata), "utf8"), path);
+      continue;
+    }
     if (path === "docs/agents/triage-labels.md")
       text = text.replace(/^\| `[\w-]+` +\|/gm, "|");
     assert.doesNotMatch(text, former, path);
@@ -1539,6 +1550,7 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
       "SKILL.md",
       "admission.mjs",
       "agents/openai.yaml",
+      "issue-admission.mjs",
       "references/admission.md",
       "references/close.md",
       "references/handover.md",
