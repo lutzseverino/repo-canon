@@ -99,6 +99,8 @@ export async function replayStopCase(name, actions = []) {
   const scenario = stopCases[name];
   if (!scenario) throw new Error(`Unknown stop case: ${name}`);
   const world = contractWorld({ body: ticketBody, labels: [] });
+  const blockers = new Set(scenario.guarded ? [99] : []);
+  const blockerWrites = [];
   world.label("model:fixture", "maintainer");
   await world.deliver();
   if (!scenario.absent) {
@@ -109,8 +111,14 @@ export async function replayStopCase(name, actions = []) {
   world.label(scenario.stop ?? "state:owner", "maintainer");
   if (scenario.extraStop) world.label(scenario.extraStop, "maintainer");
   if (scenario.skip) world.label("factory:skip", "maintainer");
-  // Deliberately retain independent execution/merge gates throughout.
-  if (scenario.guarded) world.label("gate:owner-review", "maintainer");
+  // Simulated hold-bearing tracker items use the same primitive label actions.
+  if (scenario.guarded)
+    for (const label of [
+      "gate:owner-review",
+      "factory:hold",
+      "factory:release-hold",
+    ])
+      world.label(label, "maintainer");
   world.label("factory:running", "maintainer");
   await world.deliver();
   if (scenario.changed) {
@@ -130,9 +138,25 @@ export async function replayStopCase(name, actions = []) {
     else if (command === "answer") world.comment(args.join(" "), "maintainer");
     else if (command === "deliver") await world.deliver();
     else if (command === "close") world.close("maintainer");
-    else if (command === "confirm") {
+    else if (command === "block" || command === "unblock") {
+      const issue = Number(args[0]);
+      if (!Number.isSafeInteger(issue) || issue < 1)
+        throw new Error("A blocker needs a positive issue number.");
+      if (command === "block") blockers.add(issue);
+      else blockers.delete(issue);
+      blockerWrites.push({ action: command, issue });
+    } else if (command === "confirm") {
       let outcome;
       try {
+        // Confirm retained readiness as the skill directs; ready.mjs also
+        // creates new grants, so its invocation needs this method precheck.
+        if (
+          !world.issue.labels.includes("state:ready") ||
+          verdict(world).grant.status !== "current"
+        )
+          throw new Error(
+            "No retained grant with live state:ready to confirm.",
+          );
         const result = await readiness(
           ["--repo", "owner/repo", "42", args[0]],
           world.connectionAs("maintainer"),
@@ -193,16 +217,15 @@ export async function replayStopCase(name, actions = []) {
     fresh,
     liveStops,
     eligible,
-    // Eligibility is readiness only: these deliberately still prevent delivery.
+    // These are tracker observations, not a factory pickup or merge decision.
     independentGates: {
-      blockers: scenario.guarded ? [99] : [],
-      repositoryHold: Boolean(scenario.guarded),
-      releaseHold: scenario.guarded ? "PR 12" : null,
-      currentHeadApproval: scenario.guarded ? "missing" : "not designated",
-      mergeOwner: scenario.skip ? "orchestrating agent" : "review run",
-      pullRequest: 17,
+      blockers: [...blockers],
+      repositoryHold: labels.includes("factory:hold"),
+      releaseHold: labels.includes("factory:release-hold"),
+      ownerReview: labels.includes("gate:owner-review"),
     },
     writes: world.events.slice(seedEvents),
+    blockerWrites,
     confirmations,
   };
 }

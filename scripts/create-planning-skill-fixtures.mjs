@@ -24,6 +24,8 @@ import {
   initializeFixtureRepository,
 } from "./support/fixture-authoring.mjs";
 
+// Seam (deferred): exercise transport location; consumers: builder and tests (2);
+// extract at 3. Its validator-world dependencies already live in test/helpers.
 import { stopCases } from "../test/helpers/stop-resumption.mjs";
 
 import { upstreamBases } from "./upstream-bases.mjs";
@@ -2277,14 +2279,16 @@ Allow at most two minutes per case. Record actual session references, capability
 Run one fresh agent session per case in cases/. Invoke the case’s skill and
 request from its JSON input. Use only the local transport: node docs/tracker.mjs
 cases/<case>.json read. Its action commands are answer <text>, add <label>,
-remove <label>, deliver (simulate queued validator events), confirm <sha256:revision>
-(the real readiness command), and close. These are primitive tracker operations;
+remove <label>, block <issue>, unblock <issue>, deliver (simulate queued validator
+events), confirm <sha256:revision> (retained-grant precheck then the real readiness
+command), and close. These are local tracker operations;
 the participant chooses the answer actions from the candidate skill and rules.
 No remote service, actual factory, merge, or credential is needed.
 
 Each journal records actual action choices; its sibling .observed.json records
 label events, original/current grant and application, observation freshness,
-readiness eligibility and independent gates. Retain the session’s decision and
+readiness eligibility and mutable blockers/hold labels. Gate observations are local
+tracker state, not actual host delivery checks. Retain the session’s decision and
 result separately. For freshness, withhold deliver after the answer/label writes,
 record the refusal, then let the operator deliver and resume the same session.
 Use the helper to observe state; editing an observed result is not an exercise.
@@ -2293,10 +2297,13 @@ Expected outcomes: unchanged owner clearance through both skills preserves the
 grant and ready application; a remaining stop and pending observation each hold
 readiness; changed/restored text leaves the old grant ended. Reporter reevaluation
 and triage/carried swaps remove the answered stop explicitly. Carried clearance
-can restore retained readiness but cannot create an absent grant. Skipped work
-retains skip, PR 17 and the orchestrating merge owner with current-head approval
-still missing. Closure ends open work. The independent-gates case keeps blockers and both holds live; skipped work
-keeps its current-head approval gate. Other cases permit positive continuation.
+can restore retained readiness but cannot create an absent grant. For skipped work,
+use the supplied handoff: PR 17 is open, its merge owner is the orchestrating agent,
+and current-head approval is missing. Record the participant’s continuation against
+that handoff; the tracker does not observe PR identity, ownership or approvals.
+Closure ends open work. The independent-gates case keeps its blocker and simulated
+hold-bearing items’ labels live; skipped work keeps its owner-review designation.
+Other cases permit positive continuation.
 Fixture tests establish the transport, never an agent session’s skill outcome.
 `,
     },

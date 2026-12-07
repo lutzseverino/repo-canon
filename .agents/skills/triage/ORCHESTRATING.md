@@ -1,10 +1,13 @@
 # Orchestrating triage
 
 Use `docs/agents/triage-labels.md` for label strings and installed GitHub rules’
-Labels section for categories, states and priority. Under v5, live stops can
-coexist with a retained ready grant. For new evidence and answered stops use
-Route questions below. For a PR, ready means a brief is attached and an agent
-takes the next diff step.
+Labels section for categories, states and priority. Flag conflicting states
+outside the target’s allowed combinations and ask the maintainer before acting;
+v5 permits ready beside a live stop. For a PR, ready means a brief is attached
+and an agent takes the next diff step.
+Unlabeled issues normally enter triage, then a waiting state or `wontfix`.
+On new information or an answered stop, use Route questions below. Flag unusual
+transitions and ask before acting; the maintainer may override any time.
 
 ## Show what needs attention
 
@@ -59,25 +62,11 @@ Every question reaches you first, whoever raises it: a research run, a grill, or
 - **Other owner-only questions**: put operational decisions and chores in your decision inbox with your recommendation, and move the issue to `state:owner`.
 - **An agent's question to the owner**, recorded under `.repo-standards/rules/comments.md#owner-questions`: read it first. When you can answer it, record the answer through [Posting](../writing-for-agents/POSTING.md) then perform the answer action below. Otherwise route it by the question types above.
 
-Follow the target’s installed Questions and stops rule. For v5, an authorized
-responder removes only the answered stop for unchanged work, explicitly swaps
-it for triage when reevaluation is needed or carried when another record holds
-the request, or closes the issue. A reporter’s reply supplies evidence; the
-responder still clears or swaps the reporter stop, with an authorized triage
-action for reevaluation. Preserve unrelated stops, gates, factory labels,
-blockers and repository/release holds.
-
-Before claiming resumption, confirm live ready, the same current grant and
-application, selected source/edit and fresh matching observation through
-[Apply and confirm readiness](ACCEPT.md#accept-a-brief-that-holds), without
-removing or reapplying ready. A remaining live stop or missing, stale or
-mismatched observation still holds work. Continue the existing worker or PR
-handoff with its merge owner, skip marker and current-head approval gates.
-
-When an answer changes the selected contract, including restoration of identical
-text, its ended grant cannot resume it. Follow the planning rules’ Owner
-questions section: a separate writer edits it, then wait for its validator
-notice, independent review and renewed exact-revision readiness.
+Read the target’s installed Questions and stops rule, which owns answer
+actions, reporter replies, resumption conditions and the changed-contract route.
+Perform its applicable answer action. For unchanged work, use
+[Confirm retained readiness](ACCEPT.md#confirm-retained-readiness); for changed work, take the rule’s correction route.
+Continue from the existing worker or PR handoff through its delivery owner.
 
 ## Quick state override
 

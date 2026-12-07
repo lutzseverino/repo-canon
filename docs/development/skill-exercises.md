@@ -509,11 +509,16 @@ session. For freshness, record the held decision before the operator delivers
 queued validator events, then resume the same session and observe confirmation.
 
 The local tracker replays the participant’s primitive actions through the real
-validator and readiness command. Inspect each journal and `.observed.json` for
+validator and, after checking for a retained grant and live ready label, the
+readiness command. Inspect each journal and `.observed.json` for
 actual stop/ready writes, full original/current grant and application identity,
 source/edit freshness, remaining stops and readiness eligibility. Record the
-agent’s continuation or refusal and preserved skip, PR, merge owner and
-independent gates; readiness eligibility alone permits no merge. Retain the
+agent’s continuation or refusal, preserved skip and mutable blocker/hold state.
+The simulated hold-bearing items use label actions; blocker actions are `block`
+and `unblock`. Observe preservation of PR identity, merge ownership and
+current-head approval requirements from the participant’s handling of the supplied
+handoff, separately from tracker output, which does not measure those facts.
+Readiness eligibility alone permits no merge. Retain the
 manifest, per-session timing and observed outcomes with the PR, separately from
 `node --test test/stop-resumption-fixtures.test.mjs` and planning-builder success.
 No fixture assertion or prose comparison substitutes for those skill sessions.

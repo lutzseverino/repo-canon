@@ -39,10 +39,8 @@ test("stop fixture exposes actual writes, stale observations and unchanged grant
     );
     assert.equal(confirmed.labels.includes("factory:running"), true);
     assert.equal(
-      confirmed.independentGates.currentHeadApproval,
-      ["skipped", "independent-gates"].includes(name)
-        ? "missing"
-        : "not designated",
+      confirmed.independentGates.ownerReview,
+      ["skipped", "independent-gates"].includes(name),
     );
     assert.equal(
       confirmed.independentGates.repositoryHold,
@@ -51,13 +49,57 @@ test("stop fixture exposes actual writes, stale observations and unchanged grant
     assert.equal(confirmed.confirmations.at(-1).passed, true);
     if (name === "skipped") {
       assert.equal(confirmed.labels.includes("factory:skip"), true);
-      assert.equal(
-        confirmed.independentGates.mergeOwner,
-        "orchestrating agent",
-      );
-      assert.equal(confirmed.independentGates.pullRequest, 17);
     }
   }
+});
+
+test("confirmation of carried clearance cannot create an absent grant", async () => {
+  const actions = [...clear("state:carried"), ["deliver"]];
+  const cleared = await replayStopCase("carried-absent", actions);
+  const confirmed = await replayStopCase("carried-absent", [
+    ...actions,
+    ["confirm", cleared.contract.revision],
+    ["deliver"],
+  ]);
+  assert.equal(confirmed.confirmations.at(-1).passed, false);
+  assert.match(confirmed.confirmations.at(-1).held, /no retained grant/i);
+  assert.equal(confirmed.grant.status, "absent");
+  assert.equal(confirmed.labels.includes("state:ready"), false);
+  assert.deepEqual(readyWrites(confirmed), []);
+  assert.equal(confirmed.eligible, false);
+});
+
+test("independent gates reflect mutable tracker state rather than case constants", async () => {
+  const cleared = await replayStopCase("independent-gates", [
+    ...clear(),
+    ["deliver"],
+  ]);
+  assert.equal(cleared.eligible, true);
+  assert.deepEqual(cleared.independentGates, {
+    blockers: [99],
+    repositoryHold: true,
+    releaseHold: true,
+    ownerReview: true,
+  });
+  const changed = await replayStopCase("independent-gates", [
+    ...clear(),
+    ["unblock", "99"],
+    ["remove", "factory:hold"],
+    ["remove", "factory:release-hold"],
+    ["remove", "gate:owner-review"],
+    ["block", "100"],
+    ["deliver"],
+  ]);
+  assert.deepEqual(changed.independentGates, {
+    blockers: [100],
+    repositoryHold: false,
+    releaseHold: false,
+    ownerReview: false,
+  });
+  assert.deepEqual(changed.blockerWrites, [
+    { action: "unblock", issue: 99 },
+    { action: "block", issue: 100 },
+  ]);
 });
 
 test("fixture refuses remaining stops, absent grants and changed then restored sources", async () => {
