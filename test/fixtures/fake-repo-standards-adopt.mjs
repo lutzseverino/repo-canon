@@ -69,14 +69,26 @@ function manifestSetup(version, profile) {
       encoding: "utf8",
     }),
   );
+  const id = "github-repository-configuration";
   const declaration =
-    manifest.profiles[profile].declarations["github-repository-configuration"];
+    manifest.profiles[profile].declarations[id] ??
+    manifest.defaults?.declarations?.[id];
+  if (declaration?.exclude) return [];
   return (declaration?.fixes ?? []).map(({ id }) => ({
     declaration: "github-repository-configuration",
     id,
     reason: remoteSetup[0].reason,
   }));
 }
+
+const evaluationScenario = process.env.FAKE_EVALUATION;
+const withoutEvaluation = (setup) =>
+  setup.filter(({ id }) => id !== "issue-contract-evaluation");
+const offeredSetup = (version, setup) =>
+  version === "v1.0.0" && evaluationScenario === "missing-question"
+    ? withoutEvaluation(setup)
+    : setup;
+
 const draft = {
   coverage: "Drafted from the repository tree.",
   candidates: [
@@ -134,7 +146,10 @@ if (args[0] === "status") {
             updateCli &&
             updateScenario === "undeferred"
               ? []
-              : state.deferred,
+              : state.version === "v1.0.0" &&
+                  evaluationScenario === "missing-status"
+                ? withoutEvaluation(state.deferred)
+                : state.deferred,
           selection: {
             cli: { version: process.env.STUB_CLI_VERSION },
             standards: {
@@ -278,6 +293,7 @@ if (state?.phase === "complete" && !answersPath && updateCli) {
       "scope-repeat",
       "unknown-format",
     ].includes(updateScenario);
+  const setup = workbench ? [] : manifestSetup("v1.0.0", profile);
   save({
     ...state,
     phase: asksScopes
@@ -288,6 +304,7 @@ if (state?.phase === "complete" && !answersPath && updateCli) {
         ? "update-contextual"
         : "complete",
     version: "v1.0.0",
+    deferred: setup,
     line,
   });
   const rest = {
@@ -351,7 +368,7 @@ if (state?.phase === "complete" && !answersPath && updateCli) {
         id: "remote-setup",
         answer: null,
         choices: ["defer", "resolve"],
-        details: manifestSetup("v1.0.0", profile),
+        details: offeredSetup("v1.0.0", setup),
       },
     ];
     if (updateScenario === "fallback-scope")
@@ -561,6 +578,8 @@ if (state === null) {
         ],
       }),
     );
+  const version = given.get("version");
+  const setup = workbench ? [] : manifestSetup(version, profile);
   if (complete && !workbench) {
     asked.push({
       id: "remote-setup",
@@ -568,8 +587,8 @@ if (state === null) {
       choices: ["defer", "resolve"],
       details:
         scenario === "undeferred"
-          ? remoteSetup.slice(0, 1)
-          : manifestSetup(given.get("version"), profile),
+          ? setup.slice(0, 1)
+          : offeredSetup(version, setup),
       answer: given.get("remote-setup") ?? null,
     });
     if (scenario === "confirmation")
@@ -589,12 +608,14 @@ if (state === null) {
 
   save({
     phase: workbench ? "complete" : "contextual",
-    version: given.get("version"),
+    version,
     profile,
     deferred:
-      given.get("remote-setup") === "defer"
-        ? manifestSetup(given.get("version"), profile)
-        : [],
+      workbench && scenario === "workbench-deferred"
+        ? remoteSetup
+        : given.get("remote-setup") === "defer"
+          ? setup
+          : [],
   });
   if (workbench) print(report("complete", []), 0);
   print(contextual(false));

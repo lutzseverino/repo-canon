@@ -13,7 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { parseStandards } from "../scripts/standards-declarations.mjs";
-import { adoptFixture } from "../scripts/release/adoption.mjs";
+import { adoptFixture, remoteSetupFor } from "../scripts/release/adoption.mjs";
 import {
   assertHostedRunners,
   checkLocationSource,
@@ -170,9 +170,10 @@ test("public CLI 12.0.0 resolves and adopts the standard and factory profiles at
     locations,
   );
 
-  const { "update-command": updateCommand } = parseStandards(
+  const manifest = parseStandards(
     readFileSync(join(root, "standards.yaml"), "utf8"),
   );
+  const { "update-command": updateCommand } = manifest;
   assert.equal(typeof updateCommand, "string");
 
   // Installed output: the flag selects `runner`, the answers file the others.
@@ -188,18 +189,21 @@ test("public CLI 12.0.0 resolves and adopts the standard and factory profiles at
         profile,
         "12.0.0",
         fixture,
-        checks === "runner"
-          ? {
-              initialArgs: [
-                "--standards-version",
-                version,
-                "--profile",
-                profile,
-                "--checks",
-                checks,
-              ],
-            }
-          : { checks },
+        {
+          checks,
+          requiredRemoteSetup: remoteSetupFor(manifest, profile, checks),
+          initialArgs:
+            checks === "runner"
+              ? [
+                  "--standards-version",
+                  version,
+                  "--profile",
+                  profile,
+                  "--checks",
+                  checks,
+                ]
+              : [],
+        },
       );
       assert.equal(status.selection.checks, checks, `${profile} at ${checks}`);
       const workflows = installedWorkflows(project);

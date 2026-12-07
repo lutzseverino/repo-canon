@@ -10,10 +10,13 @@ import { join } from "node:path";
 import {
   adoptFixture,
   adoptFormats,
+  checkOfferedDeferrals,
   checkStatus,
+  deferredSetupSummary,
   fixtureAnswer,
+  remoteSetupFor,
 } from "./adoption.mjs";
-import { cliFloor } from "./named-versions.mjs";
+import { cliFloor, standardsPath } from "./named-versions.mjs";
 import {
   ReleaseCheckFailure,
   fail,
@@ -143,6 +146,8 @@ function checkUpdate({
   profile,
   floor,
   newest,
+  baselineRemoteSetup,
+  candidateRemoteSetup,
 }) {
   return withTemporaryDirectory("repo-canon-update-fixture-", (directory) => {
     const { project } = adoptFixture(
@@ -153,6 +158,7 @@ function checkUpdate({
       floor,
       directory,
       {
+        requiredRemoteSetup: baselineRemoteSetup,
         initialArgs: ["--standards-version", previous, "--profile", profile],
         formats: ["repo-standards/adopt/v1", ...adoptFormats],
       },
@@ -193,6 +199,8 @@ function checkUpdate({
         fail(
           `the update asks to confirm a confirmation-required change (${confirmation.id}).`,
         );
+      const deferral = questions.find((entry) => entry.id === "remote-setup");
+      if (deferral) checkOfferedDeferrals(deferral, candidateRemoteSetup);
       if (report.outcome === "complete") break;
       if (
         !["answers-required", "contextual"].includes(report.outcome) ||
@@ -236,7 +244,7 @@ function checkUpdate({
       fail(
         `the complete update exited ${child.status} with open questions ${JSON.stringify(report.missing)}.`,
       );
-    const status = checkStatus(cli, project, profile);
+    const status = checkStatus(cli, project, profile, candidateRemoteSetup);
     const selection = status.selection;
     if (
       selection?.cli?.version !== newest ||
@@ -254,7 +262,7 @@ function checkUpdate({
     )
       fail("the update did not report a derived adopter-action line.");
     return {
-      pass: `CLI ${floor} adopted ${previous}; CLI ${newest} updated to ${version} with the ${profile} profile; questions ${[...answered].join(", ") || "none"}; outcome ${report.outcome}, ready to commit with ${profile === "workbench" ? "no remote setup" : "both GitHub remote setup fixes deferred"}. Adopter action: ${line}`,
+      pass: `CLI ${floor} adopted ${previous}; CLI ${newest} updated to ${version} with the ${profile} profile; questions ${[...answered].join(", ") || "none"}; outcome ${report.outcome}, ready to commit with ${deferredSetupSummary(status)}. Adopter action: ${line}`,
     };
   });
 }
@@ -262,10 +270,12 @@ function checkUpdate({
 export function checkUpdates(source, version, commit, profiles) {
   try {
     const previous = previousRelease(version);
-    const manifest = filesAt(resolveTag(previous))("standards.yaml");
+    const manifest = filesAt(resolveTag(previous))(standardsPath);
     const floor = cliFloor(manifest);
     if (!floor) fail(`${previous} declares no open-ended CLI minimum.`);
-    const declared = Object.keys(parseStandards(manifest).profiles ?? {});
+    const baselineManifest = parseStandards(manifest);
+    const declared = Object.keys(baselineManifest.profiles ?? {});
+    const candidateManifest = parseStandards(filesAt(commit)(standardsPath));
     const newest = parseJson(
       successful("npm", [
         "view",
@@ -297,6 +307,8 @@ export function checkUpdates(source, version, commit, profiles) {
             profile,
             floor,
             newest,
+            baselineRemoteSetup: remoteSetupFor(baselineManifest, profile),
+            candidateRemoteSetup: remoteSetupFor(candidateManifest, profile),
           });
         } catch (error) {
           if (!(error instanceof ReleaseCheckFailure)) throw error;

@@ -11,7 +11,12 @@
 // name there is the required minimum. The update from the previous release
 // runs before publication, through `release:check-update`.
 
-import { checkAdoption, checkLocationArgs } from "./adoption.mjs";
+import { parseStandards } from "../standards-declarations.mjs";
+import {
+  checkAdoption,
+  checkLocationArgs,
+  remoteSetupFor,
+} from "./adoption.mjs";
 import {
   adoptionGuidePath,
   cliFloor,
@@ -221,6 +226,7 @@ function checkFixtureAdoption(version, read, profile) {
     version,
     profile,
     requiredCli(read),
+    remoteSetupFor(parseStandards(read(standardsPath)), profile),
   );
 }
 
