@@ -18,4 +18,3 @@
 5. Continue the same work and PR on a current base through its delivery owner,
    retaining current-head approval requirements. For skipped work use Take the
    skip route; readiness confirmation grants no merge or pickup bypass.
-
