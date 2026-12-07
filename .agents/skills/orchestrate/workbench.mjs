@@ -47,7 +47,8 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
 import { runtimeModule } from "./runtime/runtime-module.mjs";
-import { checkAdmission, readExecution, workbenchOf } from "./admission.mjs";
+import { checkAdmission, isExecutionStage, readExecution, workbenchOf } from "./admission.mjs";
+import { readIssueAdmission, readPullAdmission } from "./issue-admission.mjs";
 
 const { connectionFor, executedAsScript, requestTimeoutMs } =
   /** @type {typeof import("../babysit/platform.mjs")} */ (
@@ -509,17 +510,6 @@ const launchFinished = (path) =>
 
 const byId = (entries) => entries.toSorted((a, b) => String(a.id).localeCompare(String(b.id)));
 
-// Settle sibling reads before ending the pass, including when one fails.
-/** @param {any[]} reads */
-const together = async (reads) => {
-  const settled = await Promise.allSettled(reads);
-  const failed = settled.find((result) => result.status === "rejected");
-  if (failed) throw failed.reason;
-  return settled.map((result) =>
-    result.status === "fulfilled" ? result.value : undefined,
-  );
-};
-
 // Each batch stays below GitHub's node ceiling even at the nested suite/run
 // maximum. These are page sizes, never observation limits.
 const trackerBatchSize = 20;
@@ -691,62 +681,40 @@ const readTrackerBatch = async (items, connection, saved, refused, now) => {
   return reads;
 };
 
-const readTracker = async (item, connection, refused = (_error) => {}) => {
-  const read = (promise) =>
-    promise.catch((error) => {
-      refused(error);
-      throw error;
-    });
-  const { data } = await read(
-    connection.access.request({
+const readTarget = async (target, item, connection) => {
+  try {
+    const { data } = await connection.access.request({
       path: `/repos/${item.repository}/issues/${item.number}`,
-    }),
-  );
-  const pull = data.pull_request !== undefined;
-  const [comments, linked] = await together([
-    read(connection.issueTracker.comments(item.number)),
-    pull ? [] : read(connection.pullRequests.closing(item.number)),
-  ]);
-  const facts = {
-    pull,
-    state: pull && data.pull_request.merged_at ? "merged" : data.state,
-    labels: data.labels
-      .map((label) => (typeof label === "string" ? label : label.name))
-      .sort(),
-    comments: comments.map(({ id, url }) => ({ id, url })),
-    linked: linked.map(({ url, state }) => ({ url, state })),
-  };
-  if (pull) {
-    const { data: detail } = await read(
-      connection.access.request({
-        path: `/repos/${item.repository}/pulls/${item.number}`,
-      }),
-    );
-    const head = detail.head.sha;
-    const [runs, statuses] = await together(
-      ["check-runs?filter=all", "status"].map((path) =>
-        read(
-          connection.access.requestPages({
-            path: `/repos/${item.repository}/commits/${head}/${path}`,
-          }),
-        ),
-      ),
-    );
-    facts.head = head;
-    facts.checks = {
-      runs: byId(
-        runs
-          .flatMap((page) => page.data.check_runs)
-          .map(({ id, name, status, conclusion }) => ({ id, name, status, conclusion })),
-      ),
-      statuses: byId(
-        statuses
-          .flatMap((page) => page.data.statuses)
-          .map(({ id, context, state }) => ({ id, context, state })),
-      ),
-    };
+    });
+    const pull = data.pull_request !== undefined;
+    const state = data.pull_request?.merged_at ? "merged" : data.state;
+    if (!["open", "closed", "merged"].includes(state))
+      throw new Error(`unavailable target state: ${state}`);
+    return { pull, state };
+  } catch (error) {
+    throw new Error(`cannot read target ${target}: ${error.message}`, { cause: error });
   }
-  return { facts, updatedAt: data.updated_at };
+};
+
+const executionAdmission = async (options, connectionOf) => {
+  const admission = checkAdmission(options);
+  const tracked = trackerTarget(options.target);
+  if (!admission.allowed || !isExecutionStage(options.stage) || !tracked)
+    return { admission };
+  let facts;
+  let reason;
+  try {
+    facts = await readTarget(options.target, tracked, connectionOf(tracked.repository));
+    reason = facts.pull
+      ? await readPullAdmission(tracked, connectionOf)
+      : (await readIssueAdmission(tracked, connectionOf)).reason;
+  } catch (error) {
+    reason = error.message;
+  }
+  return {
+    admission: reason ? { ...admission, allowed: false, reason } : admission,
+    facts,
+  };
 };
 
 const link = (item, facts) =>
@@ -1220,22 +1188,15 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
     throw new Error(`--plan names no plan directory: ${directory}`);
   if (!slug(target)) throw new Error(`<target> ${target} names nothing`);
   const skill = handSkill(options.stages, stage);
-  const admission = checkAdmission(options);
+  const { admission, facts } = await executionAdmission(options, connectionOf);
   if (!admission.allowed) throw new Error(`admission refused: ${admission.reason}`);
   const context = (await input()).replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
   if (!context) throw new Error("refused: an empty Context on standard input");
   const tracked = trackerTarget(target);
   if (tracked) {
-    let facts;
-    try {
-      ({ facts } = await readTracker(tracked, connectionOf(tracked.repository)));
-      if (!["open", "closed", "merged"].includes(facts.state))
-        throw new Error(`unavailable target state: ${facts.state}`);
-    } catch (error) {
-      throw new Error(`cannot read target ${target}: ${error.message}`, { cause: error });
-    }
-    if (["Specification", "Tickets", "Implement"].includes(stage) && facts.state !== "open")
-      throw new Error(`stage ${stage} is refused for target ${target}: ${facts.state}`);
+    const { state } = facts ?? await readTarget(target, tracked, connectionOf(tracked.repository));
+    if (["Specification", "Tickets", "Implement"].includes(stage) && state !== "open")
+      throw new Error(`stage ${stage} is refused for target ${target}: ${state}`);
   }
   // Only a Close review's architecture review names a bare <owner>/<name>.
   const repository = tracked
@@ -1539,19 +1500,19 @@ export const main = async (
     }
     if (options.command === "write") return await writeRecord(options, { input, waitToken });
     if (options.command === "append-log") return await appendLog(options, { input, now });
-    if (options.command === "admission") {
-      handSkill(options.stages, options.stage);
-      const admission = checkAdmission(options);
-      stdout.write(`${JSON.stringify(admission)}\n`);
-      return admission.allowed ? 0 : 1;
-    }
-    if (options.command === "brief") {
+    if (options.command === "brief" || options.command === "admission") {
       const connections = new Map();
       const connectionOf = (repository) => {
         const key = repository.toLowerCase();
         if (!connections.has(key)) connections.set(key, connect(repository));
         return connections.get(key);
       };
+      if (options.command === "admission") {
+        handSkill(options.stages, options.stage);
+        const { admission } = await executionAdmission(options, connectionOf);
+        stdout.write(`${JSON.stringify(admission)}\n`);
+        return admission.allowed ? 0 : 1;
+      }
       return await brief(options, { connectionOf, input, now, stdout, waitToken });
     }
     return options.command === "status"

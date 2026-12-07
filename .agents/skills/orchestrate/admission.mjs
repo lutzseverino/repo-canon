@@ -13,6 +13,7 @@ const executionStages = new Set([
   "Live acceptance",
   "Close",
 ]);
+export const isExecutionStage = (stage) => executionStages.has(stage);
 const states = new Set(["proposed", "queued", "executing", "finished"]);
 const datedSource = (value) =>
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(value?.date) &&
@@ -129,7 +130,7 @@ export const readExecution = (workbench) => {
 };
 
 export const checkAdmission = ({ stage, target, plan, row }) => {
-  if (!executionStages.has(stage))
+  if (!isExecutionStage(stage))
     return {
       allowed: true,
       reason: "contract preparation; no execution slot reserved",

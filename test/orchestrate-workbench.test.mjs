@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   appendFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -16,10 +17,11 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { connect } from "../vendor/postern/postern.mjs";
 import { marked } from "../vendor/marked/marked.esm.js";
 import { main } from "../.agents/skills/orchestrate/workbench.mjs";
+import verdictExamples from "./fixtures/issue-contract-v5.json" with { type: "json" };
 
 const script = fileURLToPath(
   new URL("../.agents/skills/orchestrate/workbench.mjs", import.meta.url),
@@ -75,6 +77,142 @@ function tracker(items) {
     if (items.fail) return json({ message: "Server Error" }, 502);
     if (path === "/graphql") {
       const { query, variables } = JSON.parse(options.body);
+      if (query.includes("PosternIssue(")) {
+        const { owner, name, number } = variables;
+        const key = `${owner}/${name}#${number}`;
+        const item = items[key];
+        if (item?.relationshipError)
+          return json({ errors: [{ message: item.relationshipError }] });
+        const reference = (key) => {
+          const [nameWithOwner, number] = key.split("#");
+          return {
+            repository: { nameWithOwner },
+            number: Number(number),
+            state: (items[key]?.state ?? "open").toUpperCase(),
+          };
+        };
+        return json({
+          data: {
+            repository: {
+              issue: item
+                ? {
+                    ...reference(key),
+                    id: item.nodeId ?? `I_${key}`,
+                    fullDatabaseId: String(number),
+                    url: `https://github.com/${owner}/${name}/issues/${number}`,
+                    title: "Implementation ticket",
+                    body: item.body ?? "",
+                    createdAt: "2026-11-19T00:00:00Z",
+                    lastEditedAt: item.edit?.editedAt ?? null,
+                    author: { __typename: "User", login: "owner" },
+                    labels: connection(
+                      (item.labels ?? []).map((name) => ({ name })),
+                    ),
+                    parent: item.parent ? reference(item.parent) : null,
+                    subIssues: connection([]),
+                    blockedBy: connection(
+                      (item.blockedBy ?? []).map(reference),
+                    ),
+                    timelineItems: connection(item.links?.slice(-1) ?? []),
+                  }
+                : null,
+            },
+          },
+        });
+      }
+      if (query.includes("PinnedFilesRevision"))
+        return json({
+          data: {
+            repository: {
+              nameWithOwner: `${variables.owner}/${variables.name}`,
+              defaultBranchRef: {
+                name: "main",
+                target: { __typename: "Commit", oid: "a".repeat(40) },
+              },
+            },
+          },
+        });
+      if (query.includes("PinnedFiles("))
+        return json({
+          data: {
+            repository: {
+              commit: { __typename: "Commit", oid: variables.revision },
+              requiredChecks: {
+                __typename: "Blob",
+                isTruncated: false,
+                text: '{"version":1,"checks":["Test"]}',
+              },
+            },
+          },
+        });
+      if (query.includes("ContractSourceEdits")) {
+        const byNode = new Map(
+          Object.values(items).map((item) => [item.nodeId, item]),
+        );
+        return json({
+          data: {
+            nodes: variables.ids.map((id) => {
+              const edit = byNode.get(id)?.edit;
+              return {
+                id,
+                lastEditedAt: edit?.editedAt ?? null,
+                userContentEdits: connection(
+                  edit ? [{ ...edit, deletedAt: null }] : [],
+                ),
+              };
+            }),
+          },
+        });
+      }
+      if (query.includes("AdmissionParentLinks")) {
+        const { owner, name, number } = variables;
+        const item = items[`${owner}/${name}#${number}`];
+        if (item.linkError)
+          return json({ errors: [{ message: item.linkError }] });
+        const links = item.links ?? [];
+        return json({
+          data: {
+            repository: {
+              issue: {
+                timelineItems: {
+                  ...connection(links),
+                  totalCount: links.length,
+                },
+              },
+            },
+          },
+        });
+      }
+      if (query.includes("AdmissionClosingIssues")) {
+        const { owner, name, number, after } = variables;
+        const item = items[`${owner}/${name}#${number}`];
+        const closing = item.closing ?? [];
+        const size = item.pageSize ?? closing.length;
+        const end = Number(after) + size;
+        return json({
+          data: {
+            repository: {
+              pullRequest: {
+                closingIssuesReferences: {
+                  totalCount: closing.length,
+                  nodes: closing.slice(Number(after), end).map(({ url }) => {
+                    const [, nameWithOwner, number] =
+                      /^https:\/\/github\.com\/(.+)\/issues\/(\d+)$/.exec(url);
+                    return {
+                      number: Number(number),
+                      repository: { nameWithOwner },
+                    };
+                  }),
+                  pageInfo: {
+                    hasNextPage: end < closing.length,
+                    endCursor: String(end),
+                  },
+                },
+              },
+            },
+          },
+        });
+      }
       if (
         !query.includes("issueOrPullRequest") &&
         !query.includes("page0:node")
@@ -258,6 +396,14 @@ function tracker(items) {
         ...(errors.length ? { errors } : {}),
       });
     }
+    const role =
+      /^\/repos\/([^/]+\/[^/]+)\/collaborators\/([^/]+)\/permission$/.exec(
+        path,
+      );
+    if (role) {
+      const permission = items.roles?.[role[2]] ?? "none";
+      return json({ permission, role_name: permission });
+    }
     const pr = /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/.exec(path);
     if (pr) {
       const item = items[`${pr[1]}/${pr[2]}#${pr[3]}`];
@@ -279,10 +425,13 @@ function tracker(items) {
       );
     }
     const match =
-      /^\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)(\/comments)?$/.exec(path);
+      /^\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)(\/comments|\/events)?$/.exec(
+        path,
+      );
     const item = match && items[`${match[1]}/${match[2]}#${match[3]}`];
     if (!item) return json({ message: "Not Found" }, 404);
-    if (match[4]) return json(item.comments ?? []);
+    if (match[4] === "/comments") return json(item.comments ?? []);
+    if (match[4] === "/events") return json(item.events ?? []);
     return json({
       number: Number(match[3]),
       state: item.state ?? "open",
@@ -3919,9 +4068,10 @@ const runBrief = async (
   args,
   context = "Route the guide's grill.\n",
   dependencies = {},
+  command = main,
 ) => {
   const output = capture();
-  const code = await main(args, {
+  const code = await command(args, {
     ...output.streams,
     connect: unreachable,
     input: async () => context,
@@ -4629,6 +4779,348 @@ const admissionArgs = (
   installedStages,
 ];
 
+test("execution admission and briefs refuse every open native blocker", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const target = "example/tracker#12";
+  const dependencies = tracker({
+    [target]: {
+      blockedBy: ["example/tracker#3", "example/tracker#4", "other/tracker#6"],
+    },
+    "example/tracker#4": { state: "closed" },
+  });
+  const decision = await runBrief(
+    admissionArgs(bench),
+    undefined,
+    dependencies,
+  );
+  assert.equal(decision.code, 1);
+  const { allowed, reason } = JSON.parse(decision.stdout);
+  assert.equal(allowed, false);
+  assert.match(
+    reason,
+    /open native blockers.*example\/tracker#3.*other\/tracker#6/,
+  );
+  assert.doesNotMatch(reason, /tracker#4/);
+  const brief = await runBrief(
+    briefArgs(bench.path("review"), "Implement", target),
+    undefined,
+    dependencies,
+  );
+  assert.equal(brief.code, 1);
+  assert.ok(brief.stderr.includes(reason));
+  assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+    "log.md",
+    "plan.md",
+  ]);
+});
+
+test("an execution brief checks closing issues on later PR pages across repositories", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const dependencies = tracker({
+    "example/tracker#12": {
+      pull: true,
+      pageSize: 1,
+      closing: [
+        { url: "https://github.com/example/tracker/issues/1" },
+        { url: "https://github.com/other/tracker/issues/2" },
+      ],
+    },
+    "example/tracker#1": {},
+    "other/tracker#2": { blockedBy: ["other/tracker#3"] },
+  });
+  const result = await runBrief(
+    briefArgs(
+      bench.path("review"),
+      "Review",
+      "https://github.com/example/tracker/pull/12",
+    ),
+    undefined,
+    dependencies,
+  );
+  assert.equal(result.code, 1);
+  assert.match(
+    result.stderr,
+    /open native blockers for other\/tracker#2: other\/tracker#3/,
+  );
+  assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+    "log.md",
+    "plan.md",
+  ]);
+});
+
+test("an execution brief names an unready or unreadable native parent", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const target = "example/tracker#12";
+  for (const { parent, reason } of [
+    {
+      parent: {},
+      reason: /unready native parent other\/tracker#10.*state:ready/,
+    },
+    {
+      parent: { relationshipError: "Parent data is unavailable" },
+      reason:
+        /cannot read native parent other\/tracker#10.*Parent data is unavailable/,
+    },
+  ]) {
+    const result = await runBrief(
+      briefArgs(bench.path("review"), "Implement", target),
+      undefined,
+      tracker({
+        [target]: { parent: "other/tracker#10" },
+        "other/tracker#10": parent,
+      }),
+    );
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, reason);
+  }
+  assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+    "log.md",
+    "plan.md",
+  ]);
+});
+
+const readyParent = () => {
+  const { line, live } = verdictExamples.examples.find(
+    ({ name }) => name === "person grant",
+  );
+  return {
+    nodeId: live.facts.issue,
+    body: live.facts.body,
+    edit: live.facts.bodyEdit,
+    labels: live.facts.labels,
+    comments: [
+      {
+        ...comment(30),
+        user: { login: "github-actions[bot]", type: "Bot" },
+        body: `<!-- repo-canon:issue-contract-feedback -->\n${line}`,
+      },
+    ],
+    events: [
+      {
+        id: 101,
+        event: "labeled",
+        actor: { login: "maintainer", type: "User" },
+        label: { name: "state:ready" },
+        created_at: "2026-11-26T19:30:00Z",
+      },
+    ],
+  };
+};
+
+test("an execution brief accepts a parent with a current grant and an authorized later link", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const target = "example/tracker#12";
+  const parent = {
+    ...readyParent(),
+    links: [
+      {
+        createdAt: "2026-11-26T20:01:00Z",
+        actor: { __typename: "User", login: "maintainer" },
+      },
+    ],
+  };
+  const result = await runBrief(
+    briefArgs(bench.path("review"), "Implement", target),
+    undefined,
+    tracker({
+      [target]: { parent: "other/tracker#10" },
+      "other/tracker#10": parent,
+      roles: { maintainer: "maintain" },
+    }),
+  );
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(JSON.parse(fields(result.stdout).Admission).allowed, true);
+
+  const standalone = bench.path("standalone");
+  cpSync(dirname(script), standalone, { recursive: true });
+  const copied = await import(
+    pathToFileURL(join(standalone, "workbench.mjs")).href
+  );
+  const admitted = await runBrief(
+    admissionArgs(bench),
+    undefined,
+    tracker({
+      [target]: { parent: "other/tracker#10" },
+      "other/tracker#10": parent,
+      roles: { maintainer: "maintain" },
+    }),
+    copied.main,
+  );
+  assert.equal(admitted.code, 0, admitted.stderr || admitted.stdout);
+});
+
+test("execution admission accepts a matching legacy parent approval during rollout", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const parent = readyParent();
+  const legacy = {
+    format: "repo-canon/issue-contract-state/v1",
+    status: "approved",
+    kind: "implementation ticket",
+    revision:
+      "sha256:0292bf337de43f1e933a9641ce3bf3883a91a632d855e81150c7f6394e17d2ca",
+    source: { type: "issue-body", editedAt: "2026-11-26T19:00:00Z" },
+    label: "state:ready",
+    reviewer: "maintainer",
+    reviewEventId: "101",
+    observedEventId: "101",
+    event: {
+      kind: "labeled",
+      actor: "maintainer",
+      label: "state:ready",
+      commentId: null,
+    },
+    evaluatedAt: "2026-11-26T20:00:00Z",
+    publishedAt: "2026-11-26T19:15:00Z",
+    sourceInvalidation: null,
+    rejectionReason: null,
+    rejectedCreationLabel: null,
+  };
+  parent.comments[0].body = `<!-- repo-canon:issue-contract-feedback -->\n<!-- repo-canon:issue-contract-state ${JSON.stringify(legacy)} -->`;
+  const dependencies = tracker({
+    "example/tracker#12": { parent: "other/tracker#10" },
+    "other/tracker#10": parent,
+  });
+  const approved = await runBrief(
+    admissionArgs(bench),
+    undefined,
+    dependencies,
+  );
+  assert.equal(approved.code, 0, approved.stderr || approved.stdout);
+  parent.body = "A different revision with the same edit timestamp.";
+  const stale = await runBrief(admissionArgs(bench), undefined, dependencies);
+  assert.equal(stale.code, 1);
+  assert.match(
+    JSON.parse(stale.stdout).reason,
+    /readiness approval does not match the live contract source/,
+  );
+});
+
+test("execution admission refuses a stale parent grant, an unauthorized link and unreadable link history", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const target = "example/tracker#12";
+  const current = readyParent();
+  const laterLink = (createdAt, login, type = "User") => ({
+    createdAt,
+    actor: { __typename: type, login },
+  });
+  for (const { facts, cause } of [
+    {
+      facts: { comments: [] },
+      cause: /missing a current revision-bound readiness grant/,
+    },
+    {
+      facts: { edit: { ...current.edit, id: "EDIT_BODY_2" } },
+      cause: /does not match the live contract source/,
+    },
+    {
+      facts: { labels: ["state:ready", "state:owner"] },
+      cause: /live stops.*state:owner/,
+    },
+    {
+      facts: {
+        links: [
+          laterLink("2026-11-26T19:30:00Z", "outsider"),
+          laterLink("2026-11-26T19:50:00Z", "maintainer"),
+        ],
+      },
+      cause: /@outsider was not authorized/,
+    },
+    {
+      facts: {
+        links: [laterLink("2026-11-26T19:50:00Z", "automation", "Bot")],
+      },
+      cause: /no authorized person/,
+    },
+    {
+      facts: { linkError: "Link history is unavailable" },
+      cause: /Link history is unavailable/,
+    },
+  ]) {
+    const result = await runBrief(
+      admissionArgs(bench),
+      undefined,
+      tracker({
+        [target]: { parent: "other/tracker#10" },
+        "other/tracker#10": { ...current, ...facts },
+        roles: { maintainer: "maintain", outsider: "write" },
+      }),
+    );
+    assert.equal(result.code, 1);
+    const { reason } = JSON.parse(result.stdout);
+    assert.match(reason, /native parent other\/tracker#10/);
+    assert.match(reason, cause);
+  }
+});
+
+test("execution admission refuses unreadable blockers even with a scoped exception, while preparation proceeds", async (t) => {
+  const bench = workbench(t);
+  const target = "example/tracker#12";
+  const policy = executionPolicy({ review: "proposed" });
+  policy.exceptions.push({
+    plan: "review",
+    row: "routing",
+    stage: "Implement",
+    target,
+    date: "2026-11-20T09:00:00Z",
+    source: "inbox.md#owner-now",
+  });
+  writeExecution(bench, policy);
+  const cases = [
+    {
+      facts: { relationshipError: "Blocker data is unavailable" },
+      reason: /Blocker data is unavailable/,
+    },
+    {
+      facts: { blockedBy: ["example/tracker#3"] },
+      reason: /open native blockers.*example\/tracker#3/,
+    },
+  ];
+  for (const { facts, reason } of cases) {
+    const dependencies = tracker({ [target]: facts });
+    const result = await runBrief(
+      admissionArgs(bench),
+      undefined,
+      dependencies,
+    );
+    assert.equal(result.code, 1);
+    assert.match(JSON.parse(result.stdout).reason, reason);
+    const preparation = await runBrief(
+      briefArgs(bench.path("review"), "Tickets", target),
+      undefined,
+      dependencies,
+    );
+    assert.equal(preparation.code, 0, preparation.stderr);
+  }
+});
+
+test("execution admission allows a closed native blocker and no parent", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const result = await runBrief(
+    admissionArgs(bench),
+    undefined,
+    tracker({
+      "example/tracker#12": { blockedBy: ["example/tracker#3"] },
+      "example/tracker#3": { state: "closed" },
+    }),
+  );
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).allowed, true);
+});
+
+const clearAdmission = (bench) =>
+  runBrief(
+    admissionArgs(bench),
+    undefined,
+    tracker({ "example/tracker#12": {} }),
+  );
+
 test("admission retains a queued approval across fresh sessions, and briefs cannot release it", async (t) => {
   const bench = workbench(t, {
     plans: { review: planText(), prior: planText() },
@@ -4691,7 +5183,7 @@ test("a freed lane admits its next approved plan by record update, without new a
   assert.equal(queued.code, 1); // Eligibility alone grants no handoff.
   policy.plans.review = "executing";
   writeExecution(bench, policy);
-  const admitted = await runBrief(admissionArgs(bench));
+  const admitted = await clearAdmission(bench);
   assert.equal(admitted.code, 0, admitted.stderr);
   assert.equal(JSON.parse(admitted.stdout).allowed, true);
   assert.equal(readFileSync(bench.path("review/plan.md"), "utf8"), approval);
@@ -4743,6 +5235,8 @@ test("dated exceptions authorize only the named row, stage and target", async (t
       "https://github.com/example/tracker/issues/12",
       "urgent",
     ),
+    undefined,
+    tracker({ "example/tracker#12": {} }),
   );
   assert.equal(allowed.code, 0, allowed.stderr);
   assert.equal(
@@ -4818,7 +5312,7 @@ test("admission and briefs report the newest exact-scope exception in any order"
     await t.test(order, async () => {
       policy.exceptions = exceptions;
       writeExecution(bench, policy);
-      const admission = await runBrief(admissionArgs(bench));
+      const admission = await clearAdmission(bench);
       assert.equal(admission.code, 0, admission.stderr);
       const decision = JSON.parse(admission.stdout);
       const brief = await runBrief(
@@ -4869,7 +5363,7 @@ test("lane counts use the recorded limits independently, with no universal lane 
   );
   policy.lanes.push({ name: "parallel", limit: 1, order: ["parallel"] });
   writeExecution(bench, policy);
-  const result = await runBrief(admissionArgs(bench));
+  const result = await clearAdmission(bench);
   assert.equal(result.code, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).lane, "delivery");
   policy.lanes[0].limit = 1;
@@ -4895,6 +5389,8 @@ test("an exact work-now exception skips plan approval but retains tracker and de
   writeExecution(bench, policy);
   const admission = await runBrief(
     admissionArgs(bench, "Implement", "example/tracker#12", "urgent"),
+    undefined,
+    tracker({ "example/tracker#12": {} }),
   );
   assert.equal(admission.code, 0, admission.stderr);
   const ordinary = await runBrief(admissionArgs(bench));

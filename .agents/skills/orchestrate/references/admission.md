@@ -41,9 +41,10 @@ permissions. It approves that change without requiring whole-plan approval. For 
 Run `workbench admission <stage> <target> --plan <directory> --row <row> --stages
 <rules>` immediately before releasing a ticket's readiness to the factory; use
 stage `Implement`. Hand-launch `brief` runs the same check and records its result.
-Record the command/result with the handoff. Exit `0` and JSON `allowed: true`
-permit that handoff; exit `1` refuses it. Fix invalid/missing records from their
-sources, or retain the queued work and report what holds it. Never bypass a refusal.
+Record the command and result with the handoff. Exit `0` with `allowed: true`
+permits it. Exit `1` reports what holds it, including open native blockers, an
+unready native parent, or a tracker read failure. For pull requests this covers
+each issue they close. Retain the queued work until the reported hold clears.
 
 For ordinary execution, record `executing` only after approval and when the lane
 has space and no earlier proposed or queued plan. Recheck before handoff. A queued
@@ -53,5 +54,4 @@ When a lane frees, its next approved plan needs no new goal approval.
 
 Implement, Review, Merge, Release, Live acceptance and Close require admission.
 Research, filing, grills and contract preparation reserve no slot. Admission is
-read-only, supplies no scheduler or host reservation, and replaces none of the
-repository's acceptance, readiness, blockers, review or delivery gates.
+read-only. Apply the repository's remaining acceptance, review and delivery gates.

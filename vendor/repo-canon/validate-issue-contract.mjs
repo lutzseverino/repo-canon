@@ -3232,6 +3232,66 @@ export function latestReadinessApplication(issue, changes) {
   );
 }
 
+// Match an older validator's approval to live facts during the v5 rollout.
+// The published result chooses the source and grants the approval.
+export function matchesLegacyIssueContractApproval(
+  result,
+  { issue, comments, events, application, observation, validatorLogin },
+) {
+  const { state, comment } = result;
+  if (
+    state?.status !== "approved" ||
+    !validResultCore(state) ||
+    state.reviewEventId !== application?.id ||
+    state.reviewer !== application.actor ||
+    state.observedEventId !== observedChangeId(events, validatorLogin)
+  )
+    return false;
+  const fromBody = state.source.type === "issue-body";
+  const selected = fromBody
+    ? null
+    : comments.find(({ id }) => String(id) === state.source.id);
+  if (!fromBody && !selected) return false;
+  const bodyMode = (state.baseFormat ?? state.format) === bodyResultFormat;
+  if (bodyMode) {
+    if (state.observation !== observation.digest) return false;
+  } else {
+    const evaluated = Date.parse(state.evaluatedAt ?? comment.updatedAt);
+    if (
+      !Number.isFinite(evaluated) ||
+      observationComments(comments, validatorLogin).some(
+        ({ updatedAt }) => Date.parse(updatedAt) >= evaluated,
+      )
+    )
+      return false;
+  }
+  const { revision, source } = contractRevision(
+    {
+      bodyRevision: {
+        id: issue.nodeId,
+        lastEditedAt: observation.bodyEdit.editedAt,
+        editId: observation.bodyEdit.id,
+      },
+      contractSources: bodyMode ? { mode: "body" } : null,
+    },
+    {
+      kind: state.kind,
+      contract: fromBody
+        ? { type: "issue-body", body: issue.body }
+        : {
+            type: "comment",
+            body: selected.body,
+            comment: {
+              id: selected.id,
+              node_id: selected.nodeId,
+              updated_at: selected.updatedAt,
+            },
+          },
+    },
+  );
+  return revision === state.revision && isDeepStrictEqual(source, state.source);
+}
+
 export async function runIssueContractValidation(
   event,
   connection,
