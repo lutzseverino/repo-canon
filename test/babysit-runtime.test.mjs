@@ -368,10 +368,10 @@ test("standalone runtime commands start in clean LF and CRLF clones", (t) => {
 });
 
 for (const [problem, damage] of Object.entries({
-  missing: (path) => rmSync(path),
-  edited: (path) => writeFileSync(path, readFileSync(path, "utf8") + " "),
+  "a missing": (path) => rmSync(path),
+  "an edited": (path) => writeFileSync(path, readFileSync(path, "utf8") + " "),
 })) {
-  test(`a ${problem} runtime file requires repair before commands can start`, (t) => {
+  test(`${problem} runtime file requires repair before commands can start`, (t) => {
     const { directory, checkout } = copiedInstallation(t, "triage");
     damage(join(checkout, "test/fixtures/issue-contract-v5.schema.json"));
     for (const command of ["babysit/merge", "triage/ready"]) {
