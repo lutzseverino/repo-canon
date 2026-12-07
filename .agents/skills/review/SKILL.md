@@ -12,11 +12,11 @@ rules' Review of an implemented pull request section owns review policy;
 
 From the repository root, run
 `node <this skill's directory>/round.mjs <number>` with Node.js 24 or 26 and
-the supplied credential. Add `--issue <n>` for a linked issue. It prints
-`head`, `base`, `round`, `reviewed`, `held`, `draft`, closing `issues` and owner
-`gates`, plus `implement-rounds`, `first-reviewed-head`,
-`first-added-lines`, `added-lines`, `growth` and `simplify`. First fetch the PR
-base, current head and earlier reviewed commits; missing objects stop the reader.
+the supplied credential. Add `--issue <n>` for a linked issue. Fetch the PR
+base, head and earlier reviewed commits first. Output includes
+`head`, `base`, `round`, `reviewed`, `held`, `draft`, closing `issues`, owner
+`gates`, `implement-rounds`, `first-reviewed-head`, `first-added-lines`,
+`added-lines`, `growth` and `simplify`.
 
 | Exit | Recovery                                                                                                                                              |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,17 +45,17 @@ base, current head and earlier reviewed commits; missing objects stop the reader
    row. Sort remaining findings as **contract**, **larger** or **small** under
    review policy. Done when every finding is dropped, filed or sorted.
 3. **Fix small findings** only without contract/larger findings; otherwise
-   carry all findings unchanged. When `simplify yes` and no contract/larger
-   finding remains, run [Simplify](references/simplify.md) before the holding
-   review. Without fixes or simplification, retain the head. Commit changes on
-   the PR branch, run required checks and push. Rerun `round.mjs` for the final head.
+   carry all findings unchanged. With `simplify yes` and no contract/larger
+   findings, run [Simplify](references/simplify.md) before holding.
+   Keep the head unless changed. Commit changes on the PR branch, run
+   required checks and push. Rerun `round.mjs`.
    At `self-reported`, without contract/larger findings, run [Self-reported reruns](references/self-reported-reruns.md);
-   failure becomes a larger finding. Done when the diff from the reviewed head
-   to that head holds only fixes/simplification and checks pass.
+   failure becomes a larger finding. Done when checks pass and the diff from
+   the reviewed head contains only fixes or simplification.
 4. **Post the review.** Read `.repo-standards/rules/comments.md#reviews`.
    Record actual Standards/Spec outcomes, a row per open/fixed/filed finding and the
-   printed round/head; include simplify's before/after additions and test
-   outcomes when run. A holding round's lead line records the merge. For a new
+   printed round/head; include simplify's addition counts and test outcomes
+   before and after. A holding round's lead line records the merge. For a new
    head, post with `round.mjs <number> --post <file>`; for same-head reassessment,
    use [Resumption](references/resumption.md)'s recording method. Handle exits above.
    - **Holds:** step 5.
