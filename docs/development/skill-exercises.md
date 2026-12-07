@@ -1078,7 +1078,7 @@ audits that login's activity for writes outside the exact disposable repository
 and records the audit's scope, time and outcome without credential values;
 an unexpected write stops the exercise for the maintainer.
 
-For all six scenarios, where the harness can nest sub-agents while serializing
+For all eight scenarios, where the harness can nest sub-agents while serializing
 shared-login refreshers, the review session's `code-review` spawns its
 Standards and Spec axes itself in parallel. Where it cannot, the review
 session's prompt asks it to hand off each axis's
