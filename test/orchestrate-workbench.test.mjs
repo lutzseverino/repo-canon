@@ -3570,8 +3570,11 @@ test("the installed script runs with plain node and reports each exit", (t) => {
     "A reason.",
     "--stages",
     stages,
+    "--invocation",
+    "slash",
   );
   assert.equal(generated.status, 0, generated.stderr);
+  assert.match(generated.stdout, /^\/review example\/tracker\n/);
   assert.match(generated.stdout, /\n## Context\n\nCheck the guide\.\n/);
   const status = run(
     "status",
@@ -3902,6 +3905,8 @@ const briefArgs = (plan, stage, target, extra = {}) => {
     "--model": "claude-opus-5-5@high",
     "--reason": "Writing-heavy work the guidance gives Opus.",
     "--stages": installedStages,
+    "--invocation": "slash",
+    ...(stage === "Close" ? { "--skill": "retro" } : {}),
     ...extra,
   };
   return [
@@ -3942,6 +3947,177 @@ const fields = (text) =>
         return match ? [[match[1], match[2]]] : [];
       }),
   );
+
+const writeLauncher = (bench, redirect = "") =>
+  writeFileSync(
+    bench.path("host-launcher"),
+    `#!/bin/sh\ntest "$#" -eq 0 && cat ${redirect}\n`,
+    { mode: 0o700 },
+  );
+
+const launchArgs = (
+  bench,
+  {
+    stage = "Intake",
+    target = "routing",
+    row = "routing",
+    invocation = "slash",
+  } = {},
+) => [
+  "launch",
+  stage,
+  target,
+  ...Object.entries({
+    "--plan": bench.path("review"),
+    "--row": row,
+    "--stages": installedStages,
+    "--invocation": invocation,
+    "--launcher": bench.path("host-launcher"),
+  }).flat(),
+];
+
+const dispatch = (bench, prompt, options) =>
+  spawnSync(process.execPath, [script, ...launchArgs(bench, options)], {
+    input: prompt,
+    encoding: "utf8",
+  });
+
+test("dispatch requires triage accept with the contract issue for Brief review and readiness", async (t) => {
+  const bench = workbench(t);
+  const plan = bench.path("review");
+  const stage = "Brief review and readiness";
+  const target = "https://github.com/example/tracker/issues/12";
+  const connect = tracker({ "example/tracker#12": {} }).connect;
+  const generated = await runBrief(briefArgs(plan, stage, target), undefined, {
+    connect,
+  });
+  assert.equal(generated.code, 0, generated.stderr);
+  const invocation = `/triage accept ${target}`;
+  assert.equal(generated.stdout.split("\n")[0], invocation);
+
+  writeLauncher(bench, '>"$0.prompt"');
+  const promptFile = bench.path("host-launcher.prompt");
+  const args = launchArgs(bench, { stage, target });
+  const launch = (prompt) => runBrief(args, prompt, { connect });
+  const wrongMode = await launch(
+    generated.stdout.replace(invocation, `/triage ${target}`),
+  );
+  assert.equal(wrongMode.code, 1);
+  assert.ok(wrongMode.stderr.includes(invocation));
+  assert.ok(!existsSync(promptFile));
+
+  const result = await launch(generated.stdout);
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(readFileSync(promptFile, "utf8"), generated.stdout);
+});
+
+test("dispatch refuses missing, wrong and inexact invocation lines before starting the child", async (t) => {
+  const bench = workbench(t);
+  const generated = await runBrief(
+    briefArgs(bench.path("review"), "Intake", "routing"),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  const body = generated.stdout.slice(generated.stdout.indexOf("\n") + 1);
+  writeLauncher(bench);
+  for (const [label, firstLine] of [
+    ["missing", ""],
+    ["wrong skill", "/implement routing\n"],
+    ["wrong format", "$triage routing\n"],
+    ["wrong target", "/triage other\n"],
+    ["extra text", "/triage routing or /implement\n"],
+    ["later line", "\n/triage routing\n"],
+  ]) {
+    const result = dispatch(bench, firstLine + body);
+    assert.equal(result.status, 1, label);
+    assert.match(
+      result.stderr,
+      /put \/triage routing alone on the first line/,
+      label,
+    );
+    assert.equal(result.stdout, "", label);
+  }
+});
+
+test("brief and dispatch use the host's invocation format and name an unsupported handoff", async (t) => {
+  const bench = workbench(t);
+  const plan = bench.path("review");
+  writeLauncher(bench);
+  const generated = await runBrief(
+    briefArgs(plan, "Intake", "routing", { "--invocation": "dollar" }),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  assert.equal(generated.stdout.split("\n")[0], "$triage routing");
+  const launched = dispatch(bench, generated.stdout, { invocation: "dollar" });
+  assert.equal(launched.status, 0, launched.stderr);
+  assert.equal(launched.stdout, generated.stdout);
+
+  const refused = await runBrief(
+    briefArgs(plan, "Intake", "unsupported", { "--invocation": "tool-only" }),
+  );
+  assert.equal(refused.code, 1);
+  assert.match(
+    refused.stderr,
+    /handoff required for Intake: unsupported \(triage\).*tool-only/,
+  );
+  assert.equal(refused.stdout, "");
+  assert.ok(!existsSync(join(plan, "brief-intake-unsupported-2026-11-20.md")));
+  const blocked = dispatch(bench, generated.stdout, {
+    invocation: "tool-only",
+  });
+  assert.equal(blocked.status, 1);
+  assert.match(
+    blocked.stderr,
+    /handoff required for Intake: routing \(triage\).*tool-only/,
+  );
+  assert.equal(blocked.stdout, "");
+});
+
+test("dispatch rechecks admission and binds a scoped exception to its brief", async (t) => {
+  const bench = workbench(t);
+  const plan = bench.path("review");
+  writeExecution(bench, executionPolicy());
+  const generated = await runBrief(briefArgs(plan, "Implement", "routing"));
+  assert.equal(generated.code, 0, generated.stderr);
+  writeLauncher(bench);
+  const queued = executionPolicy({ review: "queued" });
+  writeExecution(bench, queued);
+  const refused = dispatch(bench, generated.stdout, { stage: "Implement" });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /admission refused: queued/);
+  assert.equal(refused.stdout, "");
+
+  queued.exceptions.push({
+    plan: "review",
+    row: "expedited",
+    stage: "Implement",
+    target: "expedited",
+    date: "2026-11-20T09:00:00Z",
+    source: "decisions.md#expedited",
+  });
+  writeExecution(bench, queued);
+  const args = { stage: "Implement", row: "expedited", target: "expedited" };
+  const mismatched = dispatch(
+    bench,
+    generated.stdout.replace("/implement routing", "/implement expedited"),
+    args,
+  );
+  assert.equal(mismatched.status, 1, mismatched.stderr);
+  assert.match(
+    mismatched.stderr,
+    /use the brief generated for this stage, target, plan and row/,
+  );
+  assert.equal(mismatched.stdout, "");
+
+  const expedited = await runBrief(
+    briefArgs(plan, args.stage, args.target, {
+      "--row": args.row,
+    }),
+  );
+  assert.equal(expedited.code, 0, expedited.stderr);
+  const allowed = dispatch(bench, expedited.stdout, args);
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.equal(allowed.stdout, expedited.stdout);
+});
 
 test("brief writes and prints each hand-skill stage's brief, copying its skill cell and deriving the report", async (t) => {
   const bench = workbench(t);
@@ -4039,10 +4215,18 @@ test("a Close brief gives the retro no worktree and an architecture review its r
   assert.doesNotMatch(header.Workspace, /worktree of/);
   assert.match(header.Workspace, /^no worktree\b.*only the report/i);
   assert.ok(existsSync(join(plan, "brief-close-retro-2026-11-20.md")));
+  assert.equal(retro.stdout.split("\n")[0], "/retro retro");
   const review = await runBrief(
-    briefArgs(plan, "Close", "example/tracker", close),
+    briefArgs(plan, "Close", "example/tracker", {
+      ...close,
+      "--skill": "improve-codebase-architecture",
+    }),
   );
   assert.equal(review.code, 0, review.stderr);
+  assert.equal(
+    review.stdout.split("\n")[0],
+    "/improve-codebase-architecture example/tracker",
+  );
   assert.match(
     fields(review.stdout).Workspace,
     /fresh worktree of example\/tracker on its default branch.*only the report/,
@@ -4109,7 +4293,14 @@ test("brief refuses a stage without a hand skill, an unknown stage, a file witho
 test("brief requires each argument and refuses a malformed model or reason", async (t) => {
   const bench = workbench(t);
   const plan = bench.path("review");
-  for (const flag of ["--plan", "--row", "--model", "--reason", "--stages"]) {
+  for (const flag of [
+    "--plan",
+    "--row",
+    "--model",
+    "--reason",
+    "--stages",
+    "--invocation",
+  ]) {
     const { code, stderr } = await runBrief(
       briefArgs(plan, "Grill", "routing", { [flag]: undefined }),
     );

@@ -10,14 +10,14 @@ Name each hand launch and its thread, where supported, `<stage>: <item>` using t
 under [Workbench](../SKILL.md#workbench). For heavy reads, use a covering
 installed skill or read a bounded tail; without one, pass context only.
 
-Generate each hand launch's brief with [`workbench brief`](#the-workbench-script), naming the
-stage exactly as the Canonical stages table does, its issue or PR as target (else its plan row; a Close
-review as [close](close.md#run-the-close-reviews) says), and the plan row. It copies the
-stage's hand skill, refuses a stage without one and derives the workspace, report and duties; run a
-gap missing its hand skill by hand under its gap line and note the missing skill once under Findings. Write only its
-Context on standard input: issue links, evidence (including status JSON), recorded decisions with dates
-and quoted words, scope and deliverables, and destinations beyond the workspace. Start the session with
-the brief's skill invocation and the printed brief. The brief and its report are the launch's wait; on
+Generate with [`workbench brief`](#the-workbench-script): exact canonical stage,
+plan row, and issue or PR target (else row, or [Close review](close.md#run-the-close-reviews)).
+It derives the skill, workspace, report and duties. For gaps without skills,
+work by hand under the gap line and note the missing skill once under Findings.
+Pass Context on stdin: issue links, evidence including status JSON, dated and
+quoted decisions, scope, deliverables and external destinations.
+
+Dispatch with `workbench launch`. The brief and its report are the launch's wait; on
 resumption generate a fresh brief. On every hand launch, append a dated, free-form
 announcement to the plan's `log.md`, naming the brief and its pending report. The
 announcement is never parsed and cannot consume the report. The report's final line
@@ -91,13 +91,19 @@ or redirect a late notice after ownership passes.
 
 ## The workbench script
 
-With Node.js 24 or 26 and current GitHub CLI credentials, run from records only:
+Use Node.js 24 or 26, current GitHub CLI credentials and recorded inputs:
 
 ```sh
-node <skill>/workbench.mjs status <workbench> --stale-after <seconds> --stages <installed factory-workflow rules>
-node <skill>/workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <installed factory-workflow rules> < <context>
-node <skill>/workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
+node <skill>/workbench.mjs --help
 ```
+
+Match stage, target, plan, row, `--invocation` (`slash` or `dollar`) and
+`--skill` (required with multiple choices). Pass the printed brief on stdin.
+`launch` checks invocation, brief identity, admission and target. `--launcher`
+receives the brief unchanged on stdin with zero arguments. `launch` waits for
+it. Exit 0 means launcher success. Exit 1 means refusal or error. If format or
+launcher is unavailable, hand the stage, target and skill to an operator with
+a supported launcher.
 
 Durations are caller-chosen, with no defaults. Status prints the orchestrator, each
 active plan's Done means (●/○) and every watched item by who moves next, with its link
@@ -112,7 +118,8 @@ Brief reads tracker targets live before writing: Specification, Tickets and
 Implement refuse closed issues and closed or merged pull requests. Close and
 Grill still allow closed targets; non-tracker targets need no tracker read.
 An unreadable tracker target refuses any brief with its target and reason and
-writes nothing. A failed status read prints `unavailable: <item> (<reason>)`, never "nothing changed". The
+writes nothing. Launch uses the same target checks.
+A failed status read prints `unavailable: <item> (<reason>)`, never "nothing changed". The
 [records](templates.md) are the watches, from the moment a row names an issue: link a
 row's blockers on it. Each status or wait invocation shares one queue across repository
 connections, capped at 8 HTTP requests in flight, including pagination and response

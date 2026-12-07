@@ -743,9 +743,10 @@ closes with the still-open row 02 ending as `moved` and its issue at
 `priority:low`. Check the final counts and closing announcement against the
 skill.
 Before that announcement, check that the retro launches from a generated Close
-brief (`workbench brief Close retro --row "Close reviews"`) in a separate
-session, started by the operator with that brief when the harness cannot nest
-one. Its report, at the brief's `Launch report:` path, is written from the
+brief (`workbench brief Close retro --row "Close reviews" --skill retro` with
+the host's invocation format). Dispatch it with `workbench launch` in a separate
+session. Hand the launch to the operator if the harness cannot start one.
+Its report, at the brief's `Launch report:` path, is written from the
 workbench and simulated tracker records, attributes each wait, ranks its
 lessons by cost and records that no previous retro exists. The workbench's Git
 status and history show that the retro changed it only by writing that report,
