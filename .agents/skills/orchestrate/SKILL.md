@@ -114,7 +114,7 @@ Paths are relative to each repository or the workbench.
 - `.agents/skills/babysit/merge.mjs`: Review delivery command. If missing in the
   receiving session, refuse the Review launch.
 - `docs/development/release.md`: Release preparation. If missing, hand off.
-- `vendor/marked/marked.esm.js`, `operations/lib/rendered-markdown.mjs`: bundled runtime fallback.
+- `vendor/marked/marked.esm.js`, `operations/lib/rendered-markdown.mjs`: use bundled readers if missing.
 - `AGENTS.md`: routing. If missing, use the installed Canonical stages.
 - The workbench, whose format this skill owns: its `index.md`, `inbox.md`,
   `wishes.md`, `inbox-archive.md`, `incoming/`, `<plan>/plan.md`, `<plan>/log.md`,
