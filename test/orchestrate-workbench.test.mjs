@@ -3574,7 +3574,7 @@ test("the installed script runs with plain node and reports each exit", (t) => {
     "slash",
   );
   assert.equal(generated.status, 0, generated.stderr);
-  assert.match(generated.stdout, /^\/review\n/);
+  assert.match(generated.stdout, /^\/review example\/tracker\n/);
   assert.match(generated.stdout, /\n## Context\n\nCheck the guide\.\n/);
   const status = run(
     "status",
@@ -3948,64 +3948,67 @@ const fields = (text) =>
       }),
   );
 
-const dispatch = (
+const writeLauncher = (bench, redirect = "") =>
+  writeFileSync(
+    bench.path("host-launcher"),
+    `#!/bin/sh\ntest "$#" -eq 0 && cat ${redirect}\n`,
+    { mode: 0o700 },
+  );
+
+const launchArgs = (
   bench,
-  prompt,
   {
     stage = "Intake",
     target = "routing",
     row = "routing",
     invocation = "slash",
   } = {},
-) =>
-  spawnSync(
-    process.execPath,
-    [
-      script,
-      "launch",
-      stage,
-      target,
-      "--plan",
-      bench.path("review"),
-      "--row",
-      row,
-      "--stages",
-      installedStages,
-      "--invocation",
-      invocation,
-      "--launcher",
-      bench.path("host-launcher"),
-    ],
-    {
-      input: prompt,
-      encoding: "utf8",
-    },
-  );
+) => [
+  "launch",
+  stage,
+  target,
+  ...Object.entries({
+    "--plan": bench.path("review"),
+    "--row": row,
+    "--stages": installedStages,
+    "--invocation": invocation,
+    "--launcher": bench.path("host-launcher"),
+  }).flat(),
+];
 
-test("dispatch starts the host launcher with the generated prompt intact", async (t) => {
+const dispatch = (bench, prompt, options) =>
+  spawnSync(process.execPath, [script, ...launchArgs(bench, options)], {
+    input: prompt,
+    encoding: "utf8",
+  });
+
+test("dispatch requires triage accept with the contract issue for Brief review and readiness", async (t) => {
   const bench = workbench(t);
   const plan = bench.path("review");
-  const context =
-    "Read the decisions in the plan log.\n\nReport the remaining question.\n";
-  const generated = await runBrief(
-    briefArgs(plan, "Intake", "routing"),
-    context,
-  );
-  assert.equal(generated.code, 0, generated.stderr);
-  assert.equal(generated.stdout.split("\n")[0], "/triage");
-  assert.equal(fields(generated.stdout).Target, "routing");
-  assert.equal(
-    fields(generated.stdout)["Launch report"],
-    join(plan, "brief-intake-routing-2026-11-20-report.md"),
-  );
-  assert.ok(generated.stdout.includes(context));
-
-  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\ncat\n", {
-    mode: 0o700,
+  const stage = "Brief review and readiness";
+  const target = "https://github.com/example/tracker/issues/12";
+  const connect = tracker({ "example/tracker#12": {} }).connect;
+  const generated = await runBrief(briefArgs(plan, stage, target), undefined, {
+    connect,
   });
-  const dispatched = dispatch(bench, generated.stdout);
-  assert.equal(dispatched.status, 0, dispatched.stderr);
-  assert.equal(dispatched.stdout, generated.stdout);
+  assert.equal(generated.code, 0, generated.stderr);
+  const invocation = `/triage accept ${target}`;
+  assert.equal(generated.stdout.split("\n")[0], invocation);
+
+  writeLauncher(bench, '>"$0.prompt"');
+  const promptFile = bench.path("host-launcher.prompt");
+  const args = launchArgs(bench, { stage, target });
+  const launch = (prompt) => runBrief(args, prompt, { connect });
+  const wrongMode = await launch(
+    generated.stdout.replace(invocation, `/triage ${target}`),
+  );
+  assert.equal(wrongMode.code, 1);
+  assert.ok(wrongMode.stderr.includes(invocation));
+  assert.ok(!existsSync(promptFile));
+
+  const result = await launch(generated.stdout);
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(readFileSync(promptFile, "utf8"), generated.stdout);
 });
 
 test("dispatch refuses missing, wrong and inexact invocation lines before starting the child", async (t) => {
@@ -4015,19 +4018,22 @@ test("dispatch refuses missing, wrong and inexact invocation lines before starti
   );
   assert.equal(generated.code, 0, generated.stderr);
   const body = generated.stdout.slice(generated.stdout.indexOf("\n") + 1);
-  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\necho started\n", {
-    mode: 0o700,
-  });
+  writeLauncher(bench);
   for (const [label, firstLine] of [
     ["missing", ""],
-    ["wrong skill", "/implement\n"],
-    ["wrong format", "$triage\n"],
-    ["extra text", "/triage or /implement\n"],
-    ["later line", "\n/triage\n"],
+    ["wrong skill", "/implement routing\n"],
+    ["wrong format", "$triage routing\n"],
+    ["wrong target", "/triage other\n"],
+    ["extra text", "/triage routing or /implement\n"],
+    ["later line", "\n/triage routing\n"],
   ]) {
     const result = dispatch(bench, firstLine + body);
     assert.equal(result.status, 1, label);
-    assert.match(result.stderr, /put \/triage alone on the first line/, label);
+    assert.match(
+      result.stderr,
+      /put \/triage routing alone on the first line/,
+      label,
+    );
     assert.equal(result.stdout, "", label);
   }
 });
@@ -4035,14 +4041,12 @@ test("dispatch refuses missing, wrong and inexact invocation lines before starti
 test("brief and dispatch use the host's invocation format and name an unsupported handoff", async (t) => {
   const bench = workbench(t);
   const plan = bench.path("review");
-  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\ncat\n", {
-    mode: 0o700,
-  });
+  writeLauncher(bench);
   const generated = await runBrief(
     briefArgs(plan, "Intake", "routing", { "--invocation": "dollar" }),
   );
   assert.equal(generated.code, 0, generated.stderr);
-  assert.equal(generated.stdout.split("\n")[0], "$triage");
+  assert.equal(generated.stdout.split("\n")[0], "$triage routing");
   const launched = dispatch(bench, generated.stdout, { invocation: "dollar" });
   assert.equal(launched.status, 0, launched.stderr);
   assert.equal(launched.stdout, generated.stdout);
@@ -4056,11 +4060,7 @@ test("brief and dispatch use the host's invocation format and name an unsupporte
     /handoff required for Intake: unsupported \(triage\).*tool-only/,
   );
   assert.equal(refused.stdout, "");
-  assert.ok(
-    !readdirSync(plan).some((name) =>
-      name.startsWith("brief-intake-unsupported"),
-    ),
-  );
+  assert.ok(!existsSync(join(plan, "brief-intake-unsupported-2026-11-20.md")));
   const blocked = dispatch(bench, generated.stdout, {
     invocation: "tool-only",
   });
@@ -4072,31 +4072,20 @@ test("brief and dispatch use the host's invocation format and name an unsupporte
   assert.equal(blocked.stdout, "");
 });
 
-test("dispatch refuses a previously admitted brief after the plan returns to the queue", async (t) => {
+test("dispatch rechecks admission and binds a scoped exception to its brief", async (t) => {
   const bench = workbench(t);
+  const plan = bench.path("review");
   writeExecution(bench, executionPolicy());
-  const generated = await runBrief(
-    briefArgs(bench.path("review"), "Implement", "routing"),
-  );
+  const generated = await runBrief(briefArgs(plan, "Implement", "routing"));
   assert.equal(generated.code, 0, generated.stderr);
-  writeExecution(bench, executionPolicy({ review: "queued" }));
-  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\necho started\n", {
-    mode: 0o700,
-  });
-  const result = dispatch(bench, generated.stdout, { stage: "Implement" });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /admission refused: queued/);
-  assert.equal(result.stdout, "");
-});
-
-test("dispatch cannot apply one target's exception to another target's brief", async (t) => {
-  const bench = workbench(t);
-  writeExecution(bench, executionPolicy());
-  const generated = await runBrief(
-    briefArgs(bench.path("review"), "Implement", "routing"),
-  );
-  assert.equal(generated.code, 0, generated.stderr);
+  writeLauncher(bench);
   const queued = executionPolicy({ review: "queued" });
+  writeExecution(bench, queued);
+  const refused = dispatch(bench, generated.stdout, { stage: "Implement" });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /admission refused: queued/);
+  assert.equal(refused.stdout, "");
+
   queued.exceptions.push({
     plan: "review",
     row: "expedited",
@@ -4106,11 +4095,12 @@ test("dispatch cannot apply one target's exception to another target's brief", a
     source: "decisions.md#expedited",
   });
   writeExecution(bench, queued);
-  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\ncat\n", {
-    mode: 0o700,
-  });
   const args = { stage: "Implement", row: "expedited", target: "expedited" };
-  const mismatched = dispatch(bench, generated.stdout, args);
+  const mismatched = dispatch(
+    bench,
+    generated.stdout.replace("/implement routing", "/implement expedited"),
+    args,
+  );
   assert.equal(mismatched.status, 1, mismatched.stderr);
   assert.match(
     mismatched.stderr,
@@ -4119,7 +4109,7 @@ test("dispatch cannot apply one target's exception to another target's brief", a
   assert.equal(mismatched.stdout, "");
 
   const expedited = await runBrief(
-    briefArgs(bench.path("review"), args.stage, args.target, {
+    briefArgs(plan, args.stage, args.target, {
       "--row": args.row,
     }),
   );
@@ -4225,7 +4215,7 @@ test("a Close brief gives the retro no worktree and an architecture review its r
   assert.doesNotMatch(header.Workspace, /worktree of/);
   assert.match(header.Workspace, /^no worktree\b.*only the report/i);
   assert.ok(existsSync(join(plan, "brief-close-retro-2026-11-20.md")));
-  assert.equal(retro.stdout.split("\n")[0], "/retro");
+  assert.equal(retro.stdout.split("\n")[0], "/retro retro");
   const review = await runBrief(
     briefArgs(plan, "Close", "example/tracker", {
       ...close,
@@ -4233,7 +4223,10 @@ test("a Close brief gives the retro no worktree and an architecture review its r
     }),
   );
   assert.equal(review.code, 0, review.stderr);
-  assert.equal(review.stdout.split("\n")[0], "/improve-codebase-architecture");
+  assert.equal(
+    review.stdout.split("\n")[0],
+    "/improve-codebase-architecture example/tracker",
+  );
   assert.match(
     fields(review.stdout).Workspace,
     /fresh worktree of example\/tracker on its default branch.*only the report/,

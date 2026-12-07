@@ -1173,9 +1173,6 @@ const status = async (options, { readTrackers, now, stdout }) => {
   return 0;
 };
 
-// Seam (deferred): skills declaring their inputs; consumers: 1 (brief); extract
-// at a second launcher. The host owns capacity, guidance and effort; the
-// standard reads stages from the caller's rules file.
 const duties = [
   "Use this brief as the invoked skill's task context.",
   "Before an operation makes relay late, expose prerequisite owner steps in the report, with the preceding operation's timing and evidence and the actual latest start when one exists; complete the owner-wait report before that opportunity passes.",
@@ -1213,28 +1210,31 @@ const slug = (text) =>
     .replaceAll(/[^\p{L}\p{N}]+/gu, "-")
     .replaceAll(/^-|-$/g, "");
 
-// The host supplies its invocation format and launcher. Brief and launch share
-// the stage table lookup and render the required line from the same selection.
+// Seam (deferred): skill input declarations; consumers: 2 (brief and launch); extract at 3.
 const handoff = (options) => {
-  const { stage, target, plan } = options;
+  const { stage, target, plan, stages, skill: choice, invocation: format } = options;
   const directory = resolve(plan);
   if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory())
     throw new Error(`--plan names no plan directory: ${directory}`);
-  if (!slug(target)) throw new Error(`<target> ${target} names nothing`);
-  const skill = handSkill(options.stages, stage);
-  const choices = [...skill.matchAll(/`([^`]+)`/g)].map(([, name]) => name);
-  const selected = options.skill ?? (choices.length === 1 ? choices[0] : undefined);
-  if (!choices.includes(selected))
+  if (!slug(target) || /[\r\n]/.test(target))
+    throw new Error("<target> must name one target on one line");
+  const skill = handSkill(stages, stage);
+  const choices = [...skill.matchAll(/`([^`]+)`(?: in ([\w-]+) mode\b)?/g)];
+  const selected = choices.length === 1 && !choice
+    ? choices[0]
+    : choices.find(([, name]) => name === choice);
+  if (!selected)
     throw new Error(
-      `stage ${stage} requires --skill with one of: ${choices.join(", ")}`,
+      `stage ${stage} requires --skill with one of: ${choices.map(([, name]) => name).join(", ")}`,
     );
+  const [, name, mode] = selected;
   const prefixes = { slash: "/", dollar: "$" };
-  const format = options.invocation;
   if (!Object.hasOwn(prefixes, format))
     throw new Error(
-      `handoff required for ${stage}: ${target} (${selected}): unsupported invocation format ${format}; use a host launcher with slash or dollar skill invocation`,
+      `handoff required for ${stage}: ${target} (${name}): unsupported invocation format ${format}; use a host launcher with slash or dollar skill invocation`,
     );
-  return { directory, skill, invocation: `${prefixes[format]}${selected}` };
+  const invocation = prefixes[format] + [name, mode, target].filter(Boolean).join(" ");
+  return { directory, skill, invocation };
 };
 
 const requireAdmission = (options) => {
@@ -1243,12 +1243,12 @@ const requireAdmission = (options) => {
   return admission;
 };
 
-const checkLaunchTarget = async ({ stage, target }, connectionOf) => {
+const checkLaunchTarget = async ({ stage, target }, connect) => {
   const tracked = trackerTarget(target);
   if (tracked) {
     let facts;
     try {
-      ({ facts } = await readTracker(tracked, connectionOf(tracked.repository)));
+      ({ facts } = await readTracker(tracked, connect(tracked.repository)));
       if (!["open", "closed", "merged"].includes(facts.state))
         throw new Error(`unavailable target state: ${facts.state}`);
     } catch (error) {
@@ -1260,7 +1260,7 @@ const checkLaunchTarget = async ({ stage, target }, connectionOf) => {
   return tracked;
 };
 
-const brief = async (options, { connectionOf, input, now, stdout, waitToken }) => {
+const brief = async (options, { connect, input, now, stdout, waitToken }) => {
   const { stage, target, row, model, reason } = options;
   if (!/^[^@\s]+@[^@\s]+$/.test(model))
     throw new Error(
@@ -1271,7 +1271,7 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
   const admission = requireAdmission(options);
   const context = (await input()).replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
   if (!context) throw new Error("refused: an empty Context on standard input");
-  const tracked = await checkLaunchTarget(options, connectionOf);
+  const tracked = await checkLaunchTarget(options, connect);
   // Only a Close review's architecture review names a bare <owner>/<name>.
   const repository = tracked
     ? tracked.repository
@@ -1322,21 +1322,18 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
   return 0;
 };
 
-const launch = async (options, { connectionOf, input }) => {
+const launch = async (options, { connect, input }) => {
   const { stage, target, row } = options;
   const { directory, invocation } = handoff(options);
   const prompt = await input();
   if (prompt.split(/\r?\n/, 1)[0] !== invocation)
     throw new Error(
-      `launch refused for ${stage}: ${target}; put ${invocation} alone on the first line of the prompt printed by workbench brief`,
+      `launch refused: put ${invocation} alone on the first line of the generated brief`,
     );
   // Admission applies to the operation named in the brief, before its Context.
   const [, , metadata = ""] = prompt.split(/\r?\n\r?\n/, 3);
   const fields = metadata.split(/\r?\n/);
-  const reportPrefix = "Launch report: ";
-  const report = fields
-    .find((line) => line.startsWith(reportPrefix))
-    ?.slice(reportPrefix.length);
+  const report = /^Launch report: (.+)$/m.exec(metadata)?.[1];
   if (
     !fields.includes(`Operation: ${stage}`) ||
     !fields.includes(`Target: ${target}`) ||
@@ -1348,7 +1345,7 @@ const launch = async (options, { connectionOf, input }) => {
       `launch refused for ${stage}: ${target}; use the brief generated for this stage, target, plan and row`,
     );
   requireAdmission(options);
-  await checkLaunchTarget(options, connectionOf);
+  await checkLaunchTarget(options, connect);
   const result = spawnSync(options.launcher, [], {
     input: prompt,
     stdio: ["pipe", "inherit", "inherit"],
@@ -1584,7 +1581,7 @@ const wait = async (
 // `now` gives the time; `stdout` and `stderr` receive the lines. Each is
 // replaceable for fixtures. For status and wait, `fetch` is the underlying
 // transport behind the shared queue; `connect` forwards its fetch option to
-// Postern. Brief and launch use cached connections without the queue.
+// Postern. Brief and launch read one target directly.
 export const main = async (
   argv = process.argv.slice(2),
   {
@@ -1625,17 +1622,10 @@ export const main = async (
       stdout.write(`${JSON.stringify(admission)}\n`);
       return admission.allowed ? 0 : 1;
     }
-    if (options.command === "brief" || options.command === "launch") {
-      const connections = new Map();
-      const connectionOf = (repository) => {
-        const key = repository.toLowerCase();
-        if (!connections.has(key)) connections.set(key, connect(repository));
-        return connections.get(key);
-      };
-      return options.command === "brief"
-        ? await brief(options, { connectionOf, input, now, stdout, waitToken })
-        : await launch(options, { connectionOf, input });
-    }
+    if (options.command === "brief")
+      return await brief(options, { connect, input, now, stdout, waitToken });
+    if (options.command === "launch")
+      return await launch(options, { connect, input });
     return options.command === "status"
       ? await status(options, { readTrackers, now, stdout })
       : await wait(options, { readTrackers, pause: pauseFor, now, stdout, waitToken });

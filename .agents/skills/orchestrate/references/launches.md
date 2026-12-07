@@ -10,14 +10,18 @@ Name each hand launch and its thread, where supported, `<stage>: <item>` using t
 under [Workbench](../SKILL.md#workbench). For heavy reads, use a covering
 installed skill or read a bounded tail; without one, pass context only.
 
-Use [`workbench brief`](#the-workbench-script) with the exact canonical stage and the
-plan row. Target its issue or PR if linked, else the row. For Close targets see
-[Close reviews](close.md#run-the-close-reviews).
-Work gaps without hand skills under their gap lines and note the missing skill once under Findings.
-Supply Context on standard input: links, evidence including status JSON, dated decisions and quotes,
-scope, deliverables and external destinations. Dispatch the printed brief with `workbench launch`.
-Append a dated announcement naming the brief and pending report to the plan's `log.md`.
-Generate a fresh brief on resumption. After the report's final completion line, append its
+Generate with [`workbench brief`](#the-workbench-script): exact canonical stage,
+plan row, and issue or PR target (else row, or [Close review](close.md#run-the-close-reviews)).
+It derives the skill, workspace, report and duties. For gaps without skills,
+work by hand under the gap line and note the missing skill once under Findings.
+Pass Context on stdin: issue links, evidence including status JSON, dated and
+quoted decisions, scope, deliverables and external destinations.
+
+Dispatch with `workbench launch`. The brief and its report are the launch's wait; on
+resumption generate a fresh brief. On every hand launch, append a dated, free-form
+announcement to the plan's `log.md`, naming the brief and its pending report. The
+announcement is never parsed and cannot consume the report. The report's final line
+is the only completion mark; consume it by appending its
 [receipt](templates.md#planmd-and-logmd) with the row's new state.
 Immediately before **every** launch, read validated Scriptorium status **once**, from that host's
 installation:
@@ -87,12 +91,19 @@ or redirect a late notice after ownership passes.
 
 ## The workbench script
 
-Print command arguments with Node.js 24 or 26. Use current GitHub CLI credentials
-for tracker reads.
+Use Node.js 24 or 26, current GitHub CLI credentials and recorded inputs:
 
 ```sh
 node <skill>/workbench.mjs --help
 ```
+
+Match stage, target, plan, row, `--invocation` (`slash` or `dollar`) and
+`--skill` (required with multiple choices). Pass the printed brief on stdin.
+`launch` checks invocation, brief identity, admission and target. `--launcher`
+receives the brief unchanged on stdin with zero arguments. `launch` waits for
+it. Exit 0 means launcher success. Exit 1 means refusal or error. If format or
+launcher is unavailable, hand the stage, target and skill to an operator with
+a supported launcher.
 
 Durations are caller-chosen, with no defaults. Status prints the orchestrator, each
 active plan's Done means (●/○) and every watched item by who moves next, with its link
@@ -103,20 +114,12 @@ Grill session with that skill; an unfinished Grill launch for the issue stays
 under Running and suppresses that action. An Open inbox entry linking the issue
 or naming its exact plan/row refuses status, naming the issue, row and entry;
 other operational decisions and chores stay under Owner's move.
-Pass the same stage, target, plan, row and invocation format to both commands.
-Use the host's format, `slash` for `/triage` or `dollar` for `$triage`. When
-the stage lists multiple skills, select one with `--skill`. Brief prints the
-invocation as the first line.
-Launch matches the invocation and brief to the arguments, rechecks admission
-and the target, then pipes the prompt unchanged to the host executable's standard input. The host
-executable starts the session in the intended workspace with the chosen model.
-For an unsupported format or a host without a launcher, hand off the named
-stage, target and skill to an operator with a supported launcher.
-
-Brief and launch read tracker targets live. Specification, Tickets and
-Implement require open targets. Close and Grill allow closed targets.
-Unreadable targets refuse generation and launch. Failed status reads print
-`unavailable: <item> (<reason>)`. The
+Brief reads tracker targets live before writing: Specification, Tickets and
+Implement refuse closed issues and closed or merged pull requests. Close and
+Grill still allow closed targets; non-tracker targets need no tracker read.
+An unreadable tracker target refuses any brief with its target and reason and
+writes nothing. Launch uses the same target checks.
+A failed status read prints `unavailable: <item> (<reason>)`, never "nothing changed". The
 [records](templates.md) are the watches, from the moment a row names an issue: link a
 row's blockers on it. Each status or wait invocation shares one queue across repository
 connections, capped at 8 HTTP requests in flight, including pagination and response

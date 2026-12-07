@@ -67,8 +67,8 @@ An owner's request for work now follows [Expedited change](references/launches.m
 Read [intake](references/intake.md) for ideas, `state:grill` issues, retro/architecture
 reports, questions from launch reports, issues or incoming messages, and
 [unread facts](references/intake.md#facts) for replies, records or brief evidence. Follow
-the target planning rules' Publication and amendments route; use
-`workbench brief` for publication launches.
+the planning rules' Publication and amendments route and the
+[launch method](references/launches.md#starting-a-launch) for publication launches.
 
 Log friction with evidence and route (row, finding or wish). Fix the instance; add a standing rule only when the same failure
 recurs after the fix, and name the rule it replaces or deletes. A **new requirement** mid-plan, unless wanted now, takes:

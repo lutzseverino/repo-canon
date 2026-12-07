@@ -14,11 +14,9 @@ After reconciliation, record the open-issue counts at close.
 
 ## Run the Close reviews
 
-Generate and dispatch a [brief](launches.md#the-workbench-script) for each Close
-review in its own session with stage `Close` and row `Close reviews`. For a
-retro use target `retro` and `--skill retro`. For an architecture review use
-the repository (`<owner>/<name>`) and `--skill improve-codebase-architecture`.
-The `retro` skill owns the retro record and
+[Launch](launches.md#starting-a-launch) each review separately with stage `Close`
+and row `Close reviews`. Use target `retro` with `--skill retro`, or the review's
+`<owner>/<name>` with `--skill improve-codebase-architecture`. The `retro` skill owns the retro record and
 [lesson routes](../../retro/SKILL.md#route-each-lesson); route an architecture
 review's report through [intake](intake.md#filed-requests-and-reports).
 Consuming the retro's report logs each issue it lists as filed or reopened in

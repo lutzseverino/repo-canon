@@ -1322,7 +1322,7 @@ test("the orchestrate fixture supports checked handoffs, fresh-process continuat
     "Controlled fixture input.",
   ]);
   assert.equal(handoff.status, 0, handoff.stdout);
-  assert.match(handoff.stdout, /^\/implement\n/);
+  assert.match(handoff.stdout, /^\/implement next\/change\n/);
   assert.equal(
     JSON.parse(/^Admission: (.+)$/m.exec(handoff.stdout)[1]).allowed,
     true,
