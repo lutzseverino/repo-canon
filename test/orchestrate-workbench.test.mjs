@@ -2522,6 +2522,107 @@ test("the owning wait attributes both foreground commands and wakes for the work
   }
 });
 
+test("an edit acknowledged during a waking poll stays attributed across re-arm", async (t) => {
+  for (const command of ["write", "brief"]) {
+    await t.test(command, async (t) => {
+      const bench = watching(t, "example/tracker#7");
+      const platform = tracker({ "example/tracker#7": {} });
+      const polling = Promise.withResolvers();
+      const resume = Promise.withResolvers();
+      const output = capture();
+      let now = 0;
+      const dependencies = {
+        connect: transportConnection,
+        now: () => now,
+      };
+      const wait = main(waitArgs(bench.root, "1"), {
+        ...dependencies,
+        ...output.streams,
+        waitToken,
+        fetch: async (input, options) => {
+          if (now > 0) {
+            polling.resolve(true);
+            await resume.promise;
+          }
+          return platform.fetch(input, options);
+        },
+        pause: async (ms) => {
+          bench.write("incoming/answer.md", "An answer.\n");
+          now += ms;
+        },
+      });
+      try {
+        assert.ok(
+          await Promise.race([polling.promise, wait.then(() => false)]),
+          output.stderr,
+        );
+        const args =
+          command === "write"
+            ? ["write", bench.root, "inbox.md"]
+            : briefArgs(bench.path("review"), "Grill", "routing");
+        const body =
+          command === "write"
+            ? `${emptyInbox}\nAn acknowledged edit.\n`
+            : "An acknowledged edit.\n";
+        const edit = await foreground(args, waitToken, body);
+        assert.equal(edit.status, 0, edit.stderr);
+      } finally {
+        resume.resolve(undefined);
+        assert.equal(await wait, 0, output.stderr);
+      }
+      assert.equal(output.stdout, "incoming/: file answer.md created\n");
+
+      const next = capture();
+      assert.equal(
+        await main(waitArgs(bench.root, "1", "1"), {
+          ...dependencies,
+          ...next.streams,
+          fetch: platform.fetch,
+          pause: async (ms) => {
+            now += ms;
+          },
+        }),
+        0,
+        next.stderr,
+      );
+      assert.match(next.stdout, /^no item changed within the maximum duration/);
+    });
+  }
+});
+
+test(
+  "a token-bearing wait accepts writes with a long temporary directory",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const bench = workbench(t);
+    const longDir = join(tmpdir(), "w".repeat(120));
+    mkdirSync(longDir);
+    const previous = process.env.TMPDIR;
+    process.env.TMPDIR = longDir;
+    const owner = startWait(bench.root);
+    try {
+      assert.ok(await owner.armed, owner.output.stderr);
+      const body = `${emptyInbox}\nA note.\n`;
+      const edit = await foreground(
+        ["write", bench.root, "inbox.md"],
+        waitToken,
+        body,
+      );
+      assert.equal(edit.status, 0, edit.stderr);
+      assert.equal(readFileSync(bench.path("inbox.md"), "utf8"), body);
+      bench.write("incoming/answer.md", "An answer.\n");
+      owner.resume();
+      assert.equal(await owner.ended, 0, owner.output.stderr);
+      assert.equal(owner.output.stdout, "incoming/: file answer.md created\n");
+    } finally {
+      if (previous === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = previous;
+      owner.resume();
+      await owner.ended;
+    }
+  },
+);
+
 test("an edit stalled on input cannot publish through a replacement wait", async (t) => {
   for (const command of ["write", "brief"]) {
     await t.test(command, async (t) => {

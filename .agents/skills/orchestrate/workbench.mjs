@@ -785,15 +785,15 @@ const observationPath = async (workbench) => {
 // Seam (deferred): owning-session record attribution; consumers: 1 (wait);
 // extract at 3. The caller supplies its private token; receipts live only in
 // this checkout's Git directory for the lifetime of the armed wait.
-const editReceipts = async (workbench, token) =>
-  join(dirname(await observationPath(workbench)), `workbench-wait-${digestOf(token)}`);
+const editReceipts = (observation, token) =>
+  join(dirname(observation), `workbench-wait-${digestOf(token)}`);
 
 const armOwningWait = () =>
   new Error("first arm the owning wait and pass its WORKBENCH_WAIT_TOKEN");
 
 const owningEndpoint = async (workbench, token) => {
   if (!token) throw armOwningWait();
-  const active = join(await editReceipts(workbench, token), "active");
+  const active = join(editReceipts(await observationPath(workbench), token), "active");
   let endpoint;
   try {
     endpoint = readText(active);
@@ -805,13 +805,18 @@ const owningEndpoint = async (workbench, token) => {
   return endpoint;
 };
 
+const owningSocketDirectory = () => {
+  const root = resolve(tmpdir());
+  // Leave room for mkdtemp's suffix and the socket within the Unix address limit.
+  const fits = Buffer.byteLength(join(root, "wb-XXXXXX", "write")) <= 103;
+  return mkdtempSync(join(fits ? root : "/tmp", "wb-"));
+};
+
 // Each wait publishes on its own event loop. Closing it and committing an
 // edit cannot interleave, and a replacement wait has a different endpoint.
-const serveOwningWrites = async (workbench, receipts, token) => {
-  const directory = mkdtempSync(join(tmpdir(), "wb-"));
-  const endpoint = process.platform === "win32"
-    ? `\\\\.\\pipe\\workbench-${randomUUID()}`
-    : join(directory, "write");
+const serveOwningWrites = async (workbench, receipts, token, published) => {
+  const directory = process.platform === "win32" ? undefined : owningSocketDirectory();
+  const endpoint = directory ? join(directory, "write") : `\\\\.\\pipe\\workbench-${randomUUID()}`;
   const pending = new Set();
   const server = createServer((socket) => {
     pending.add(socket);
@@ -832,6 +837,7 @@ const serveOwningWrites = async (workbench, receipts, token) => {
           throw new Error("owning writes require a record path and text");
         const path = recordPath(workbench, record, body, create);
         publishRecord(workbench, path, body, receipts, create);
+        published();
         socket.end(JSON.stringify({ ok: true }));
       } catch (error) {
         socket.end(JSON.stringify({ error: error.message }));
@@ -841,7 +847,7 @@ const serveOwningWrites = async (workbench, receipts, token) => {
   const close = () => {
     server.close();
     for (const socket of pending) socket.destroy();
-    rmSync(directory, { recursive: true, force: true });
+    if (directory) rmSync(directory, { recursive: true, force: true });
   };
   try {
     server.listen(endpoint);
@@ -978,8 +984,7 @@ const unattributedRecordChange = (
   }
 };
 
-const loadObservation = async (workbench) =>
-  JSON.parse(readText(await observationPath(workbench)) ?? "{}");
+const loadObservation = (path) => JSON.parse(readText(path) ?? "{}");
 
 // Re-read before decisions and writes: an armed wait and on-demand status share
 // cadence and cooldown, but keep their own successful observation baselines.
@@ -1003,9 +1008,8 @@ const mergeSchedule = (...observations) => {
   };
 };
 
-const saveObservation = async (workbench, facts, schedule) => {
-  const path = await observationPath(workbench);
-  const saved = JSON.parse(readText(path) ?? "{}");
+const saveObservation = (path, facts, schedule) => {
+  const saved = loadObservation(path);
   schedule = mergeSchedule(saved, schedule);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(
@@ -1157,7 +1161,8 @@ const status = async (options, { readTrackers, now, stdout }) => {
   let execution;
   try { execution = readExecution(workbench); }
   catch (error) { records.unavailable.push({ item: "execution decision", reason: error.message }); }
-  const { facts: saved = {}, ...initialSchedule } = await loadObservation(workbench);
+  const observation = await observationPath(workbench);
+  const { facts: saved = {}, ...initialSchedule } = loadObservation(observation);
   let schedule = initialSchedule;
   const observed = new Map();
   const reads = new Map();
@@ -1176,7 +1181,7 @@ const status = async (options, { readTrackers, now, stdout }) => {
       else line(running, `unavailable: ${item.label} (${error.message})`, item.brief);
     }
   const trackers = records.watches.filter(({ kind }) => kind === "tracker");
-  schedule = mergeSchedule(schedule, await loadObservation(workbench));
+  schedule = mergeSchedule(schedule, loadObservation(observation));
   const result = await readTrackers(
     trackers,
     now() < cooldownUntil(schedule.cooldown) ? schedule.cooldown : undefined,
@@ -1231,7 +1236,7 @@ const status = async (options, { readTrackers, now, stdout }) => {
   for (const entry of records.inbox)
     line(owner, `${entry.link} ${entry.heading}`, entry.plan);
   try {
-    await saveObservation(workbench, observed, schedule);
+    saveObservation(observation, observed, schedule);
   } catch (error) {
     records.unavailable.push({ item: "observation file", reason: error.message });
   }
@@ -1455,11 +1460,13 @@ const wait = async (
   const startedAt = now();
   const limitMs = options["max-duration"] * 1000;
   const intervalMs = options.interval * 1000;
-  const receipts = waitToken ? await editReceipts(workbench, waitToken) : undefined;
+  const observation = await observationPath(workbench);
+  const receipts = waitToken ? editReceipts(observation, waitToken) : undefined;
   let closeOwner;
+  let publishedSinceScan = false;
   const events = watchers();
   try {
-    const { facts: saved = {}, ...initialSchedule } = await loadObservation(workbench);
+    const { facts: saved = {}, ...initialSchedule } = loadObservation(observation);
     let schedule = initialSchedule;
     const baseline = new Map(Object.entries(saved));
     const upstream = await upstreamOf(workbench);
@@ -1469,37 +1476,16 @@ const wait = async (
     let previousRevisions = new Map();
     for (;;) {
       events.consume();
-      const records = readRecords(workbench);
-      if (records.unavailable.length)
-        throw new Error(
-          records.unavailable
-            .map(({ item, reason }) => `${item}: ${reason}`)
-            .join("; "),
-        );
-      const items = records.watches;
-      const local = items.filter(({ kind }) => kind !== "tracker");
-      events.cover(
-        new Set([
-          workbench,
-          ...local.map(({ kind, path }) =>
-            existingAncestor(["dir", "briefs"].includes(kind) ? path : dirname(path)),
-          ),
-        ]),
-      );
-      const keys = new Set(items.map(({ key }) => key));
-      for (const key of baseline.keys())
-        if (!keys.has(key)) baseline.delete(key);
-      const lines = [];
-      const revisions = receipts ? new Map() : undefined;
-      const compareRecord = (path, before, after) => {
-        const change = unattributedRecordChange(
-          receipts, path, before, after, previousRevisions.get(path), revisions?.get(path),
-        );
-        if (change) lines.push(`${path}: ${change}`);
-      };
-      const compare = (item, facts, label) => {
+      const lines = new Set();
+      const compare = (item, facts, label, revisions = undefined) => {
+        const compareRecord = (path, before, after) => {
+          const change = unattributedRecordChange(
+            receipts, path, before, after, previousRevisions.get(path), revisions?.get(path),
+          );
+          if (change) lines.add(`${path}: ${change}`);
+        };
         if (item.kind === "launch") {
-          if (facts) lines.push(`finished: read ${item.label}`);
+          if (facts) lines.add(`finished: read ${item.label}`);
         } else if (item.kind === "briefs") {
           if (baseline.has(item.key)) {
             const before = baseline.get(item.key);
@@ -1511,17 +1497,41 @@ const wait = async (
         } else if (item.kind === "file") {
           if (!item.reloadOnly && baseline.has(item.key))
             compareRecord(label, baseline.get(item.key), facts);
-        } else if (baseline.has(item.key))
-          lines.push(
-            ...changes(item, baseline.get(item.key), facts).map(
-              (change) => `${label}: ${change}`,
-            ),
-          );
+        } else if (baseline.has(item.key)) {
+          for (const change of changes(item, baseline.get(item.key), facts))
+            lines.add(`${label}: ${change}`);
+        }
         baseline.set(item.key, facts);
       };
-      for (const item of local) compare(item, readLocal(item, revisions), item.label);
-      if (revisions) previousRevisions = revisions;
-      schedule = mergeSchedule(schedule, await loadObservation(workbench));
+      const scanLocal = () => {
+        const records = readRecords(workbench);
+        if (records.unavailable.length)
+          throw new Error(
+            records.unavailable
+              .map(({ item, reason }) => `${item}: ${reason}`)
+              .join("; "),
+          );
+        const items = records.watches;
+        const local = items.filter(({ kind }) => kind !== "tracker");
+        events.cover(
+          new Set([
+            workbench,
+            ...local.map(({ kind, path }) =>
+              existingAncestor(["dir", "briefs"].includes(kind) ? path : dirname(path)),
+            ),
+          ]),
+        );
+        const keys = new Set(items.map(({ key }) => key));
+        for (const key of baseline.keys())
+          if (!keys.has(key)) baseline.delete(key);
+        const revisions = receipts ? new Map() : undefined;
+        for (const item of local) compare(item, readLocal(item, revisions), item.label, revisions);
+        if (revisions) previousRevisions = revisions;
+        publishedSinceScan = false;
+        return { items, local };
+      };
+      const { items, local } = scanLocal();
+      schedule = mergeSchedule(schedule, loadObservation(observation));
       const retryAt = cooldownUntil(schedule.cooldown, intervalMs);
       const blocked = now() < retryAt;
       const fullPoll = schedule.trackerPollAt === undefined ||
@@ -1538,7 +1548,7 @@ const wait = async (
       if (result.cooldown) schedule.cooldown = result.cooldown;
       const failure = result.reads.find((read) => read.error);
       if (failure) {
-        await saveObservation(workbench, undefined, schedule);
+        saveObservation(observation, undefined, schedule);
         throw failure.error;
       }
       if (fullPoll && !blocked && !result.cooldown)
@@ -1564,18 +1574,22 @@ const wait = async (
           const commits = await unheldCommits(upstream, local);
           for (const commit of commits)
             if (!held.includes(commit))
-              lines.push(`upstream commit ${commit} not yet pulled`);
+              lines.add(`upstream commit ${commit} not yet pulled`);
           held = commits;
         }
         upstreamPollAt = now() + intervalMs;
       }
-      schedule = await saveObservation(workbench, baseline, schedule);
-      if (!lines.length && now() >= deadline)
-        lines.push(
+      // Publication can run while tracker or Git reads are pending. Keep the
+      // wake lines already observed, then rescan and save without yielding so
+      // the owner cannot acknowledge another edit before this wake returns.
+      if (publishedSinceScan) scanLocal();
+      schedule = saveObservation(observation, baseline, schedule);
+      if (!lines.size && now() >= deadline)
+        lines.add(
           `no item changed within the maximum duration of ${options["max-duration"]} seconds; arm the wait again`,
         );
-      if (lines.length) {
-        stdout.write(`${lines.join("\n")}\n`);
+      if (lines.size) {
+        stdout.write(`${[...lines].join("\n")}\n`);
         return 0;
       }
       const trackerPollAt = Math.max(
@@ -1583,7 +1597,9 @@ const wait = async (
         (schedule.trackerPollAt ?? -Infinity) + intervalMs,
       );
       if (receipts && !closeOwner)
-        closeOwner = await serveOwningWrites(realpathSync(workbench), receipts, waitToken);
+        closeOwner = await serveOwningWrites(realpathSync(workbench), receipts, waitToken, () => {
+          publishedSinceScan = true;
+        });
       await pauseFor(
         Math.max(Math.min(trackerPollAt, upstreamPollAt, deadline) - now(), 0),
         events.next(),
