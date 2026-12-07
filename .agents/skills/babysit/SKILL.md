@@ -97,5 +97,4 @@ Paths are relative to the repository root.
   missing at both is reported unchecked.
 - `.repo-standards/runtime/`: adoption-summary verification runtime; when
   missing, no link receives the summary exemption.
-- `vendor/`: shared command dependencies. If missing, repair the runtime
-  before running.
+- `vendor/`: shared command dependencies; if missing, repair the runtime first.
