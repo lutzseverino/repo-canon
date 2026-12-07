@@ -356,6 +356,8 @@ test("the factory's readiness waits for a notice that named its attestation", as
       assert.equal(state.grant.grantor, null);
       assert.match(state.grant.reason, waiting);
       assert.equal(state.factoryReview.run, "triage-7");
+      assert.equal(state.factoryReview.revision, revision);
+      assert.equal(state.factoryReview.attestation.id, String(attested.id));
       assert.equal(state.factoryReview.refusal, null);
     });
   }
