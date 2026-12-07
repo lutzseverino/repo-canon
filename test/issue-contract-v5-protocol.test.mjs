@@ -224,6 +224,13 @@ test("source changes or ready removal during invalidity permanently end the gran
     );
     assert.equal(state.grant.status, status);
     assert.equal(state.grant.endedBy.id, id);
+    if (kind === "edit")
+      assert.equal(state.grant.endedBy.at, state.contract.source.edit.editedAt);
+    if (kind === "replacement")
+      assert.equal(
+        state.grant.endedBy.at,
+        ended.live.facts.comments[0].editedAt,
+      );
     assert.deepEqual(state.grant.source, original.source);
     assert.equal(state.grant.revision, original.revision);
     assert.deepEqual(state.grant.application, original.application);
