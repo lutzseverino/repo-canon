@@ -254,12 +254,13 @@ open and unmerged, rebuild that same pull request with one new run:
 3. Earlier contextual files and conclusions may enter the new run as inputs,
    reviewed against the new base and target rules. Give this run all its own
    scope confirmations, assessments and checks. Do not claim CLI answer reuse
-   after the reset, or treat byte-identical rules as assessment evidence; see
-   the CLI's [reused-answers reference](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/adoption-run.md#reused-answers).
-4. Record the new run's ready-to-commit verdict before committing, following
+   for that earlier work after the reset, or treat byte-identical rules as
+   assessment evidence; see the CLI's
+   [reused-answers reference](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/adoption-run.md#reused-answers).
+4. Before committing, record the new run's ready-to-commit verdict, following
    the installed contribution guide's
-   [Adoption pull requests rules](../../CONTRIBUTING.md#adoption-pull-requests).
-   Save this run's complete `status --summary` output, as the CLI's
+   [Adoption pull requests rules](../../CONTRIBUTING.md#adoption-pull-requests),
+   and save this run's complete `status --summary` output, as the CLI's
    [status reference](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/adoption-run.md#summarize-status)
    describes.
 5. Commit and validate the rebuilt change, then force-push to the same pull
@@ -267,8 +268,9 @@ open and unmerged, rebuild that same pull request with one new run:
    (`--force-with-lease=<branch>:<expected old head>`). A changed remote head
    requires reconciliation before publication.
 6. After the push succeeds, replace the pull request body's adoption record
-   with the saved summary, byte for byte. The rebuilt pull request holds
-   exactly this one run and its summary.
+   with the saved summary, byte for byte. Bring the title and the
+   check-outcomes comment up to this run under the same Adoption pull requests
+   rules. The rebuilt pull request holds exactly this one run and its summary.
 
 Rebuilding never works around a merge or credential refusal. Follow the
 installed contribution guide's [credential rules](../../CONTRIBUTING.md#credentials)
