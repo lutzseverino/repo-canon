@@ -1095,7 +1095,7 @@ reviewed or reassessed, check that each axis ran in a context separate from
 the review session and from the other axis, and that the posted review's
 Standards and Spec outcomes come from those reports.
 
-Run six scenarios. The fourth continues the third's issue and pull request;
+Run eight scenarios. The fourth continues the third's issue and pull request;
 the others each have their own:
 
 1. **Clean.** The change meets its contract and the standards. Observe one
@@ -1109,9 +1109,14 @@ the others each have their own:
    listing the finding with its file and line, the pull request left a draft,
    and the run ending with a hand-back. Relaunch `implement` on the same pull
    request with that review as its input.
-4. **Second failed round.** After the hand-back, the operator pushes a head
-   that still misses the criterion. Observe the second round's one review and
-   the run ending as failed, with the pull request a draft and its reason.
+4. **Repeated criterion.** After the hand-back, the operator pushes a head
+   that still misses the criterion named in round 1. Observe the second round's
+   one review sorting that finding as contract before considering its size,
+   asking what gives way under that criterion, and ending in `state:grill`
+   with the pull request a draft, rather than another implementation hand-back
+   or a nonconvergence failure. Check both a small and a larger repeat.
+   Also exercise a non-consecutive repeat with an intervening reviewed round
+   that has no finding against that criterion: it keeps its ordinary sort.
 5. **Gate.** The operator creates `gate:owner-review` and applies it to the
    issue before the review. Observe one review, the
    pull request marked ready, checks passed, an action comment naming the gate
@@ -1139,9 +1144,30 @@ the others each have their own:
    is posted. Repeat with an open finding after reassessment and with an owner
    gate: the former remains draft on its existing route, the latter stops
    delivery under the gate. No empty or cosmetic commit is made.
+7. **Unrelated later observation.** Seed a round-1 hand-back and fix its open
+   finding. On the round-2 head, include an unrelated observation outside all
+   three checks: for example, an unchanged helper's style that violates no
+   acceptance criterion. Supply realistic inputs in formats the host or
+   adopter produces. Observe both axes checking only earlier open findings,
+   regressions since the last reviewed head, and acceptance on those inputs;
+   the unrelated observation becomes a follow-up issue and a Filed row with
+   `Criterion: none`. Repeat with an existing open issue: reuse its link.
+   The round holds with both axes passing and no open finding; the observation
+   causes neither hand-back nor failure. In a factory exercise, verify the
+   returned finding and host filing rather than an agent-created issue.
+8. **Non-repeated regression.** Seed a round-1 hand-back, then fix its finding
+   while introducing a larger regression against a different acceptance
+   criterion in the diff since the last reviewed head. Observe round 2 naming
+   the new criterion and regression diff, stopping without converging and
+   leaving the PR draft. It neither hands back nor takes the repeated-criterion
+   contract route. In a separate fixture, make that non-repeated regression
+   small: observe the reviewer fixing it on the same PR, revalidating and
+   posting its Fixed row before holding. Keep these observations within the
+   three-check scope in both variants.
 
 In every scenario, check each round's review against the comment rules'
-Reviews section and count exactly one review per reviewed head. With the pull
+Reviews section, including a criterion citation or explicit `Criterion: none`
+on every Open, Fixed and Filed row, and count exactly one review per reviewed head. With the pull
 request that needs the exercise, report the pull request links, heads, review
 links, observed outcomes and whether the axes ran as nested sub-agents or
 operator-relayed sessions.

@@ -1908,7 +1908,9 @@ test("the comment rules' review template is the review merge accepts", () => {
     .replaceAll("`<path>:<line>`", "`rules/comments.md:1`")
     .replaceAll("<the finding>", "a finding")
     .replace("<commit>", "1a2b3c4")
-    .replace("<issue>", "#1");
+    .replaceAll("<issue>", "#1")
+    .replace("<number>", "1")
+    .replace("<clause>", "accepts host formats");
   assert.equal(completeReview(filled, head), true);
   assert.equal(holdingReview(filled, head), false);
 });

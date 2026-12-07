@@ -539,10 +539,29 @@ implementation contract against its issue on the Spec axis, and leaves exactly
 one review of that head under the `comments` rules' Reviews section. Without
 an issue, review against the PR's decision-bearing body.
 
+From round 2 on, both axes check exactly three things on the new head:
+
+1. Each open finding from earlier rounds is fixed.
+2. Nothing regressed in the diff since the last reviewed head.
+3. The acceptance criteria hold on realistic inputs: formats and values the
+   host or adopter actually produces, rather than adversarial review strings.
+
+File every other observation as a follow-up under planning's Findings section,
+and list it as a Filed row in that round's review. It neither holds the PR nor
+makes the round hand back or fail. This scope also applies to reassessment.
+
+Each finding names its acceptance criterion, or states `Criterion: none`.
+Before sorting by size, compare it with the immediately preceding round's
+findings. A finding against the same acceptance criterion is a **contract**
+finding: ask what gives way under that criterion and take the contract-question
+route, leaving the PR draft and the issue in `state:grill`. A missing criterion
+is not a match; non-consecutive repeats keep their ordinary sort.
+
 Fix small findings and revalidate. Larger findings (wrong approach, missing
 acceptance criterion or large rework) return to implementation on the same PR
 with that round's review as input; whoever ran the review relaunches it. A later
-round still carrying a larger finding stops without converging, reports why
+round still carrying a larger finding other than a repeated-criterion contract
+finding stops without converging, reports why
 and leaves the PR draft. Wrong or ambiguous contracts move the issue to
 `state:grill` under the planning rules' Owner questions section.
 
