@@ -48,6 +48,12 @@ const installedValidator = Object.fromEntries(
     validator,
     "scripts/issue-contract-sources.mjs",
     "scripts/issue-contract-store.mjs",
+    "operations/lib/canonical-labels.mjs",
+    "operations/lib/rendered-markdown.mjs",
+    ".agents/skills/babysit/trusted-result-account.mjs",
+    "vendor/postern/postern.mjs",
+    "vendor/marked/marked.esm.js",
+    "vendor/parse5/parse5.esm.js",
   ].map((path) => [
     path,
     readFileSync(new URL(`../${path}`, import.meta.url), "utf8"),
@@ -55,22 +61,24 @@ const installedValidator = Object.fromEntries(
 );
 const checks = ".github/required-checks.json";
 
-test("the upgrade probe defers when default still has the previous validator", (t) => {
-  const scenario = adoption(
-    t,
-    {
-      files: {
-        ...installedValidator,
-        [validator]: "// previous validator",
-        [checks]: '{"version":1,"checks":["Test"]}',
+test("the upgrade probe defers when default still has a previous validator module", (t) => {
+  for (const previous of [validator, "operations/lib/canonical-labels.mjs"]) {
+    const scenario = adoption(
+      t,
+      {
+        files: {
+          ...installedValidator,
+          [previous]: "// previous release",
+          [checks]: '{"version":1,"checks":["Test"]}',
+        },
       },
-    },
-    "probes",
-  );
-  const result = run(scenario);
-  assert.equal(result.status, "not-ready");
-  assert.match(result.message, /incomplete.*after.*merge.*local adopt/i);
-  assert.deepEqual(scenario.readState().dispatches ?? [], []);
+      "probes",
+    );
+    const result = run(scenario);
+    assert.equal(result.status, "not-ready");
+    assert.match(result.message, /incomplete.*after.*merge.*local adopt/i);
+    assert.deepEqual(scenario.readState().dispatches ?? [], []);
+  }
 });
 
 const time = "2026-02-01T10:00:00Z";

@@ -133,7 +133,7 @@ families replace in place, so its issues keep it. The evaluation report identifi
 readiness whose old approval cannot carry over. Issues left with a former
 label that has no single successor get `state:triage` and go back to triage.
 
-At `github`, the evaluation probe checks the receiver and validator bytes at
+At `github`, the evaluation probe checks the receiver and validator module bytes at
 one default-branch commit. If default is missing them or still has the
 previous release, defer the fix and run local `adopt` after merging the
 installation. The fix rechecks availability, enumerates every page of open

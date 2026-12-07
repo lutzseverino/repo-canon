@@ -31,6 +31,7 @@ const recovery =
   "After the installed validator merges to default, run local adopt.";
 const runnerRecovery =
   "Have the repository runner evaluate each affected issue via node vendor/repo-canon/validate.mjs <neutral-input.json> with its configured credential.";
+// The receiver and every module its verdict imports; any can change alone.
 const validatorFiles = {
   receiver: ".github/workflows/issue-contracts.yml",
   trigger: ".github/scripts/validate.mjs",
@@ -38,6 +39,12 @@ const validatorFiles = {
   validator: "vendor/repo-canon/validate-issue-contract.mjs",
   sources: "scripts/issue-contract-sources.mjs",
   store: "scripts/issue-contract-store.mjs",
+  labels: "operations/lib/canonical-labels.mjs",
+  markdown: "operations/lib/rendered-markdown.mjs",
+  resultAccount: ".agents/skills/babysit/trusted-result-account.mjs",
+  postern: "vendor/postern/postern.mjs",
+  marked: "vendor/marked/marked.esm.js",
+  parse5: "vendor/parse5/parse5.esm.js",
 };
 const policyFiles = {
   requiredChecks: requiredChecksTarget,
