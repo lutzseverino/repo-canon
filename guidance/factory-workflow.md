@@ -6,13 +6,11 @@ or directories. Adoption installs its rules for the whole repository.
 ## Host compatibility
 
 The shipped `.scriptorium/config.json` uses configuration version 3 and sets
-`labels.carried` to `state:carried`. Upgrade the serving host to Scriptorium
-v4.4.0 or later before merging a first adoption or an update. Older hosts
-reject this configuration and pause the repository. After merging, verify
-configuration acceptance, resumed pickups, and the effective carried role.
-If the serving host consumes issue-contract verdicts, verify v5 reader
-support before switching the validator. Scriptorium v5.0.0 includes that
-reader.
+`labels.carried` to `state:carried`. Scriptorium v4.4.0 introduced that role.
+The Factory profile also consumes v5 issue-contract verdicts. Before merging
+an adoption or update, upgrade to Scriptorium v5.0.0 or a compatible later
+release. After merging, verify configuration acceptance, v5 verdict reads,
+resumed pickups, and the effective carried role.
 
 Version 3 replaces version 2's single `skill` and `arguments` with
 `runKinds`, which turns on `triage`, `implement` and `review` and maps each to
