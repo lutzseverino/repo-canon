@@ -3114,12 +3114,7 @@ const atRunner = {
 test("at runner, merge counts only commit statuses the trusted runner account created", (t) => {
   const installed = installedValidator(t, ".agents/skills/babysit/merge.mjs");
   for (const target of [undefined, installed]) {
-    for (const runnerAccount of [
-      runnerLogin,
-      "Contract-Runner[bot]",
-      " contract-runner[bot] ",
-      "contract-runner[bot]\n",
-    ]) {
+    for (const runnerAccount of [runnerLogin, "Contract-Runner[bot]"]) {
       const merged = run(t, { ...atRunner, runnerAccount }, undefined, target);
       assert.equal(merged.status, 0, merged.stderr);
       assert.equal(merged.state.merge.expectedHead, head);
@@ -3157,7 +3152,7 @@ test("at runner, merge counts only commit statuses the trusted runner account cr
     ]) {
       const refused = run(
         t,
-        { ...atRunner, runnerAccount: " Contract-Runner[bot]\n", checks },
+        { ...atRunner, runnerAccount: "Contract-Runner[bot]", checks },
         undefined,
         target,
       );
@@ -3168,12 +3163,52 @@ test("at runner, merge counts only commit statuses the trusted runner account cr
   }
 });
 
-test("at runner, an unset or unreadable account variable refuses for the owner", (t) => {
+test("merge reads the runner selection at the required-check pin on the destination", (t) => {
+  const revision = "b".repeat(40);
+  const proposed = "c".repeat(40);
+  const result = run(t, {
+    ...atRunner,
+    traceReviewConfiguration: true,
+    traceRequests: true,
+    defaultRevision: revision,
+    reviewSnapshots: {
+      [revision]: { selection: "accounts:\n  runner: contract-runner[bot]\n" },
+      [proposed]: { selection: "accounts:\n  runner: proposed[bot]\n" },
+    },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const checkRead = result.state.configurationReads.find(
+    ({ requiredChecks }) => requiredChecks,
+  );
+  const selectionRead = result.state.configurationReads.find(
+    ({ selection }) => selection,
+  );
+  assert.equal(
+    checkRead.requiredChecks,
+    `${revision}:.github/required-checks.json`,
+  );
+  assert.equal(
+    selectionRead.selection,
+    `${revision}:.repo-standards/selection.yaml`,
+  );
+  assert.equal(
+    `${selectionRead.owner}/${selectionRead.name}`,
+    "example/repository",
+  );
+  assert.ok(
+    result.state.requests.every(
+      (request) => !request.includes("/actions/variables/"),
+    ),
+  );
+});
+
+test("at runner, an absent or malformed runner account refuses for the owner", (t) => {
   for (const [state, pattern] of /** @type {[object, RegExp][]} */ ([
-    [{ runnerAccount: undefined }, /REPO_CANON_RUNNER_ACCOUNT is unset/],
-    [{ runnerAccount: " " }, /names no account login/],
-    [{ runnerAccountStatus: 403 }, /"Variables: read"/],
-    [{ runnerAccountStatus: 500 }, /"Variables: read"/],
+    [{ runnerAccount: undefined }, /accounts\.runner/],
+    [
+      { runnerSelection: "accounts:\n  runner: [one, two]\n" },
+      /Invalid accounts map/,
+    ],
   ])) {
     const result = run(t, { ...atRunner, ...state });
     assert.equal(result.status, 3, result.stderr);

@@ -7,15 +7,17 @@ import {
   requiredChecksTarget,
 } from "../../.agents/skills/babysit/required-checks.mjs";
 import {
-  attestationPayload,
+  canonWriterRun,
   isFactoryTriageAuthor,
 } from "../../scripts/issue-contract-sources.mjs";
 import {
-  contractSourceMode,
+  issueContractConfigurationPath,
+  readContractSourceConfiguration,
   requestContractEvaluation,
 } from "../../scripts/issue-contract-store.mjs";
 import {
   inspectIssueContractGrant,
+  issueContractAccountSelection,
   readIssueContractAccounts,
 } from "../../vendor/repo-canon/validate-issue-contract.mjs";
 import {
@@ -47,7 +49,7 @@ const validatorFiles = {
 };
 const policyFiles = {
   requiredChecks: requiredChecksTarget,
-  mode: ".github/issue-contracts.json",
+  mode: issueContractConfigurationPath,
 };
 
 async function openIssues(connection) {
@@ -59,16 +61,6 @@ async function openIssues(connection) {
 
 function issueList(numbers) {
   return numbers.map((number) => `#${number}`).join(", ") || "none";
-}
-
-function writerLinePresent(body) {
-  const value = attestationPayload(body, "repo-canon:run");
-  return (
-    value?.format === "repo-canon/run/v1" &&
-    Object.keys(value).length === 2 &&
-    typeof value.run === "string" &&
-    Boolean(value.run.trim())
-  );
 }
 
 async function setup(request, phase) {
@@ -127,12 +119,10 @@ async function setup(request, phase) {
       );
       return;
     }
-    const sourceConfiguration =
-      snapshot.files.mode === null
-        ? { mode: "prepared" }
-        : contractSourceMode(JSON.parse(snapshot.files.mode));
-    if (!sourceConfiguration)
-      throw new Error("Trusted issue-contract mode is invalid.");
+    const sourceConfiguration = await readContractSourceConfiguration(
+      connection,
+      snapshot,
+    );
     if (probing) {
       writeOperationResult(
         "ready",
@@ -141,17 +131,30 @@ async function setup(request, phase) {
       return;
     }
     const candidates = await openIssues(connection);
-    const accounts = await readIssueContractAccounts(connection, {
-      location,
-      async readPinnedFile(path) {
-        const pinned = await pinnedFiles(
+    const accounts = await pinnedFiles(
+      connection,
+      { selection: issueContractAccountSelection },
+      snapshot,
+    ).then(
+      ({ files }) => readIssueContractAccounts(files.selection, location),
+      (error) => readIssueContractAccounts(null, location, error.message),
+    );
+    if (!accounts.factoryAuthor && !accounts.factoryError) {
+      // A legacy configuration can make inventory incomplete during migration.
+      // Its presence supplies no account authority.
+      try {
+        const { files } = await pinnedFiles(
           connection,
-          { accountFile: path },
+          { legacyFactory: ".scriptorium/config.json" },
           snapshot,
         );
-        return pinned.files.accountFile;
-      },
-    });
+        if (files.legacyFactory !== null)
+          accounts.factoryError =
+            "The destination does not declare accounts.factory.";
+      } catch (error) {
+        accounts.factoryError = error.message;
+      }
+    }
     await evaluateOpenIssues(candidates, connection, snapshot, {
       sourceConfiguration,
       ...accounts,
@@ -183,7 +186,7 @@ async function evaluateOpenIssues(issues, connection, snapshot, options) {
     .filter(
       (issue) =>
         isFactoryTriageAuthor(issue.author?.login, { author: factoryAuthor }) &&
-        !writerLinePresent(issue.body),
+        !canonWriterRun(issue.body),
     )
     .map(({ number }) => number);
   for (const issue of issues) {

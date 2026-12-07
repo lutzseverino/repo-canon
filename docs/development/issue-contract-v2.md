@@ -42,12 +42,14 @@ node scripts/issue-contract-cutoff.mjs evaluate --repo OWNER/REPO --issue 123
 
 Dispatch requests resolve the destination's `.github/required-checks.json` from
 one pinned default-branch commit through the shared required-check reader.
-Local checkout selections do not govern them. Missing, malformed, unreadable or
+Inspection reads the destination's contract mode, check location and selection
+at one pinned default-branch commit. Cutoff inventory uses a pinned destination
+selection and declaration for verdict trust. Missing, malformed, unreadable or
 ambiguous declarations refuse dispatch and activation before activation writes.
 At `runner`, `evaluate` refuses because repository dispatch has no runner
 receiver. Use the documented [neutral issue-contract input and validator
 command](issue-contract-validation.md#runner-evaluation) with `POSTERN_TOKEN`
-for the account named by `REPO_CANON_RUNNER_ACCOUNT`.
+for the account named by `accounts.runner` in the destination selection.
 
 At `runner`, `activate` also refuses before creating the ledger branch, receipt,
 issue records or mode configuration, even with an empty inventory. Activation
@@ -178,18 +180,15 @@ triageResult, facts, issue?, edits?, writerProof?)` comes from the host's
    once after the preamble, complete Brief (including required Seams), notes
    and any disclosure footer.
 3. Publish the body; refetch its exact validator revision/source. Publish a
-   separate configured-author attestation comment, with exactly one configured
-   run line and one payload line:
+   separate attestation comment from `accounts.factory`. Its payload names the
+   authenticated publication run:
 
    ```markdown
-   <!-- scriptorium:run {"run":"TRIAGE_RUN"} -->
    <!-- repo-canon:triage-attestation {"format":"repo-canon/triage-attestation/v1","repository":"OWNER/REPO","issue":"ISSUE_NODE_ID","run":"TRIAGE_RUN","outcome":"success","revision":"sha256:...","source":{"type":"issue-body","editedAt":"UTC_TIMESTAMP","editId":"EDIT_NODE_ID"},"intake":{"author":"ORIGINAL_AUTHOR","writerRun":null}} -->
    ```
 
-   The configured author and marker still come from `factoryTriageResult` and
-   `.scriptorium/config.json`'s `triageResult`. The evidence is not a run report,
-   even when both use the same configured marker name. Ordinary disclaimer
-   framing may surround these lines; no contract Brief appears in attestation.
+   Ordinary disclaimer framing may surround the evidence line. Publish the
+   contract Brief separately in the issue body.
 
 4. Call `recordContractPublication(connection, number, facts, triageResult,
 {attestationId})`. It refetches body, evidence author/content and edit IDs,
@@ -241,9 +240,9 @@ lists them; the host parses no contract Markdown.
 
 The feedback marker/author remain `repo-canon:issue-contract-state` and
 the validator's acting login (`github-actions[bot]` on Actions, the token's
-account off Actions). Readers trust `REPO_CANON_RUNNER_ACCOUNT` when readable
-and set, and only `github-actions[bot]` when unset or unreadable; see
-[trusted results](issue-contract-validation.md#published-result). The JSON line uses
+account off Actions). Readers at `runner` require `accounts.runner` from the
+pinned destination selection. At `github`, readers trust `github-actions[bot]`.
+See [trusted results](issue-contract-validation.md#published-result). The JSON line uses
 `format: "repo-canon/issue-contract-state/v2"`. Preparation emits the v1 base; exempt Seams revisions use its documented v3 wrapper, and a direct contract whose notice names a factory review attestation uses the documented [v4 wrapper](issue-contract-validation.md#review-attestation-result-v4).
 The machine schema is [issue-contract-v2.schema.json](../../test/fixtures/issue-contract-v2.schema.json);
 shared positive/negative platform snapshots and literal decisions are

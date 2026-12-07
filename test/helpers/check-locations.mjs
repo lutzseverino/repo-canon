@@ -55,7 +55,7 @@ export const nextVersion = "v1.1.0";
 export const runnerVariable = ["vars", "REPO_CANON_RUNS_ON"].join(".");
 
 // Publishes the source tags and routes this process's CLI runs through the
-// fixtures until the test `t` ends. Returns the public CLI 12.0.0 and the
+// fixtures until the test `t` ends. Returns the public CLI 13.0.0 and the
 // source validation.
 export function checkLocationSource(t, root, directory) {
   const saved = { ...process.env };
@@ -79,7 +79,7 @@ export function checkLocationSource(t, root, directory) {
     "",
   );
   const previous = manifest
-    .replace('repo-standards: ">=12.0.0"', 'repo-standards: ">=11.0.0"')
+    .replace('repo-standards: ">=13.0.0"', 'repo-standards: ">=11.0.0"')
     .replace(/^update-command: .*\n/m, "");
   const legacy = previous
     .replace('repo-standards: ">=11.0.0"', 'repo-standards: ">=10.0.0"')

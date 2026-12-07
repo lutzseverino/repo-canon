@@ -206,8 +206,8 @@ involve real alternatives.
   revision, and the validator approves the factory's readiness after a notice
   names it.
 - [Trust the runner account a repository variable names](0054-trust-the-runner-account-a-repository-variable-names.md):
-  `REPO_CANON_RUNNER_ACCOUNT` names the only account whose results count at
-  `runner`, and readiness at `self-reported` stays with the owner; amends ADR 0034.
+  `accounts.runner` now names the account whose results count at `runner`.
+  Readiness at `self-reported` stays with the owner. Amends ADR 0034.
 - [Delegate downstream decisions with five maintainer escalation cases](0055-delegate-downstream-decisions-with-five-maintainer-escalations.md):
   the maintainer approves goals and Done means; their agent decides downstream
   with different-provider review and next-update veto reporting; supersedes

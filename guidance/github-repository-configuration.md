@@ -250,7 +250,7 @@ development guide names; the repository owns that command.
 
 At `runner`, the runner posts issue-contract results, `PR metadata` and
 `Runner checks` through Repo Canon's neutral entry point, and wait and merge
-count only statuses from the account `REPO_CANON_RUNNER_ACCOUNT` names. At
+count only statuses from the account declared as `accounts.runner`. At
 `self-reported`, the worker and the separate review run post `PR metadata`,
 the review run posts `Review rerun`, and nobody posts issue-contract results,
 so the owner applies readiness. At both locations, the standards update

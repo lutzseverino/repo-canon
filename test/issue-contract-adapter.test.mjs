@@ -1,8 +1,8 @@
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { githubValidation } from "../.github/scripts/validate.mjs";
 import { runIssueContractValidation } from "../vendor/repo-canon/validate-issue-contract.mjs";
@@ -81,7 +81,6 @@ async function exercise(
     pause,
     failurePath,
     bodyLastEditedAt = null,
-    triageResult,
     validatorLogin = "github-actions[bot]",
     viewerFailure,
     sourceEdits = {},
@@ -357,7 +356,7 @@ async function exercise(
             ).issueTracker.issue(reference.number),
           pause,
           undefined,
-          triageResult,
+          undefined,
           undefined,
           resolveBoundary,
           undefined,
@@ -928,12 +927,12 @@ test("native blockers supply relationship facts while named-section requirements
   }
 });
 
-test("the adapter approves the factory's readiness only where its configuration names the triage result", async (t) => {
+test("the installed validator grants factory readiness using its checkout selection", async (t) => {
   const factory = "factory[bot]";
   const brief = {
     id: 12,
     node_id: "COMMENT_12",
-    body: `${completeAgentBrief}\n\n<!-- factory:run {"run":"triage-7"} -->`,
+    body: `${completeAgentBrief}\n\n<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"triage-7"} -->`,
     user: account(factory),
   };
   const notice = {
@@ -946,10 +945,23 @@ test("the adapter approves the factory's readiness only where its configuration 
     user: account("github-actions[bot]"),
     updated_at: time,
   };
-  for (const triageResult of [
-    { marker: "factory:run", author: factory },
-    undefined,
-  ]) {
+  const target = installedValidator(t, ".github/scripts/validate.mjs");
+  const trigger = (await import(target)).githubValidation;
+  const root = resolve(dirname(target), "../..");
+  await mkdir(join(root, ".scriptorium"));
+  await mkdir(join(root, ".repo-standards"));
+  await writeFile(
+    join(root, ".scriptorium/config.json"),
+    JSON.stringify({
+      triageResult: { author: factory, marker: "repo-canon:run" },
+    }),
+  );
+  for (const [selection, approved] of /** @type {[string, boolean][]} */ ([
+    ["platform: github\naccounts:\n  factory: Factory[bot]\n", true],
+    ["platform: github\naccounts:\n  factory: [factory]\n", false],
+    ["platform: github\n", false],
+  ])) {
+    await writeFile(join(root, ".repo-standards/selection.yaml"), selection);
     const result = await exercise(t, {
       issue: { body: featureBody, labels: ["type:enhancement", "state:ready"] },
       comments: [brief, notice],
@@ -965,15 +977,14 @@ test("the adapter approves the factory's readiness only where its configuration 
         sender: account(factory),
         label: { name: "state:ready" },
       },
-      pause: async () => {},
-      triageResult,
+      trigger,
     });
     assert.equal(result.error, undefined);
     const posted = writes(result).find(({ method }) => method === "PATCH");
-    assert.equal(result.code, triageResult ? 0 : 1);
+    assert.equal(result.code, approved ? 0 : 1);
     assert.equal(
       recordedState(posted.body.body).status,
-      triageResult ? "approved" : "awaiting-review",
+      approved ? "approved" : "awaiting-review",
     );
   }
 });

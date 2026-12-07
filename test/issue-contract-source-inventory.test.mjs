@@ -7,7 +7,6 @@ import {
 } from "../scripts/issue-contract-source-inventory.mjs";
 import { sourceContentHistories as completeSourceHistory } from "../scripts/issue-contract-store.mjs";
 import {
-  actionsValidatorLogin,
   decideIssueContract,
   seamsReleaseTag,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
@@ -47,6 +46,10 @@ function runnerInventoryConnection(author) {
                   commit,
                   mode: null,
                   factory: blob({ contractResult: { author } }),
+                  selection: {
+                    ...blob(null),
+                    text: "accounts:\n  runner: Contract-Runner[bot]\n",
+                  },
                   requiredChecks: blob({
                     version: 1,
                     checks: ["Runner checks"],
@@ -56,10 +59,6 @@ function runnerInventoryConnection(author) {
             },
           };
         const responses = {
-          [`/repos/${repository}/actions/variables/REPO_CANON_RUNNER_ACCOUNT`]:
-            {
-              value: " Contract-Runner[bot]\n",
-            },
           [`/repos/lutzseverino/repo-canon/releases/tags/${seamsReleaseTag}`]: {
             tag_name: seamsReleaseTag,
             draft: false,
@@ -208,6 +207,7 @@ function inventoryConnection(listed) {
       commit,
       mode: null,
       factory: null,
+      selection: null,
       requiredChecks: {
         __typename: "Blob",
         isTruncated: false,
@@ -248,11 +248,6 @@ function inventoryConnection(listed) {
   };
 }
 
-const resultAccount = async () => ({
-  login: "github-actions[bot]",
-  configured: false,
-  error: null,
-});
 const externalParent = {
   repository: "other/project",
   number: 42,
@@ -268,7 +263,6 @@ test("inventory captures a cross-repository parent whose number is absent locall
   const child = inventoryIssue("owner/repo", 1, externalParent);
   const capture = await captureSourceInventory(
     inventoryConnection([child]),
-    resultAccount,
     readExternalParent,
   );
   assert.equal(capture.snapshots[0].parent.node_id, "other/project#42");
@@ -279,7 +273,6 @@ test("inventory captures the cross-repository parent when the same number exists
   const sameNumber = inventoryIssue("owner/repo", 42);
   const capture = await captureSourceInventory(
     inventoryConnection([child, sameNumber]),
-    resultAccount,
     readExternalParent,
   );
   assert.equal(capture.snapshots[0].parent.node_id, "other/project#42");
@@ -294,7 +287,6 @@ for (const repository of ["owner/repo", "Owner/Repo"]) {
     const parent = inventoryIssue("owner/repo", 42);
     const capture = await captureSourceInventory(
       inventoryConnection([child, parent]),
-      resultAccount,
       async () => assert.fail("Unexpected cross-repository lookup."),
     );
     assert.equal(capture.snapshots[0].parent.node_id, "owner/repo#42");
@@ -312,10 +304,8 @@ test("inventory reads an unlisted local parent from the captured repository", as
     assert.equal(number, 42);
     return inventoryIssue("owner/repo", 42);
   };
-  const capture = await captureSourceInventory(
-    connection,
-    resultAccount,
-    async () => assert.fail("Unexpected cross-repository lookup."),
+  const capture = await captureSourceInventory(connection, async () =>
+    assert.fail("Unexpected cross-repository lookup."),
   );
   assert.equal(capture.snapshots[0].parent.node_id, "owner/repo#42");
 });
@@ -323,13 +313,9 @@ test("inventory reads an unlisted local parent from the captured repository", as
 test("inventory rejects an unreadable cross-repository parent and names it", async () => {
   const child = inventoryIssue("owner/repo", 1, externalParent);
   await assert.rejects(
-    captureSourceInventory(
-      inventoryConnection([child]),
-      resultAccount,
-      async () => {
-        throw new Error("Issue unavailable.");
-      },
-    ),
+    captureSourceInventory(inventoryConnection([child]), async () => {
+      throw new Error("Issue unavailable.");
+    }),
     /other\/project#42: Issue unavailable\./,
   );
 });
@@ -505,6 +491,7 @@ test("inventory capture refuses redacted history even with authenticated current
                   commit: target,
                   mode: null,
                   factory: null,
+                  selection: null,
                   requiredChecks: {
                     __typename: "Blob",
                     text: JSON.stringify({ version: 1, checks: ["Test"] }),
@@ -521,12 +508,7 @@ test("inventory capture refuses redacted history even with authenticated current
       },
     },
   };
-  const capture = () =>
-    captureSourceInventory(connection, async () => ({
-      login: actionsValidatorLogin,
-      configured: false,
-      error: null,
-    }));
+  const capture = () => captureSourceInventory(connection);
 
   assert.equal((await capture()).complete, true);
   prior = { ...second, deletedAt: first.editedAt, diff: null };

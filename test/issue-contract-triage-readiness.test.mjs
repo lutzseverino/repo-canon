@@ -6,10 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { installedValidator } from "./helpers/installed-validator.mjs";
-import {
-  factoryTriageResult,
-  observedChangeId,
-} from "../vendor/repo-canon/validate-issue-contract.mjs";
+import { observedChangeId } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   bot,
@@ -26,8 +23,9 @@ import {
 // The factory's triage result (ADR 0030): the Agent Brief its account posts,
 // naming the triage run on one marked line.
 const factory = "factory[bot]";
-const triageResult = { marker: "factory:run", author: factory };
-const runLine = (run) => `<!-- factory:run ${JSON.stringify({ run })} -->`;
+const triageResult = { author: factory };
+const runLine = (run) =>
+  `<!-- repo-canon:run ${JSON.stringify({ format: "repo-canon/run/v1", run })} -->`;
 const brief = (overrides = {}) => ({
   id: 12,
   node_id: "COMMENT_12",
@@ -237,8 +235,20 @@ test("refuses the factory's readiness without a matching triage result", async (
   const unmatched = [
     ["an unmarked brief", brief({ body: completeAgentBrief })],
     [
+      "a legacy host run marker",
+      brief({
+        body: `${completeAgentBrief}\n\n<!-- factory:run {"run":"triage-7"} -->`,
+      }),
+    ],
+    [
+      "a Canon line with an unknown field",
+      brief({
+        body: `${completeAgentBrief}\n\n<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"triage-7","extra":true} -->`,
+      }),
+    ],
+    [
       "a marked line naming no run",
-      brief({ body: `${completeAgentBrief}\n\n<!-- factory:run {} -->` }),
+      brief({ body: `${completeAgentBrief}\n\n<!-- repo-canon:run {} -->` }),
     ],
     [
       "two marked lines",
@@ -336,32 +346,6 @@ test("a recorded triage grant holds when the configured grantor changes", () => 
   assertApproved(decideIssueContract(later), factory);
 });
 
-test("reads the triage result the factory configuration names", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "factory-configuration-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const configuration = (value) => {
-    const path = join(root, "config.json");
-    writeFileSync(path, JSON.stringify(value));
-    return path;
-  };
-  assert.equal(factoryTriageResult(join(root, "missing.json")), null);
-  assert.equal(factoryTriageResult(configuration({ version: 2 })), null);
-  assert.deepEqual(
-    factoryTriageResult(configuration({ triageResult })),
-    triageResult,
-  );
-  for (const malformed of [
-    null,
-    { marker: "factory:run" },
-    { marker: " factory:run", author: factory },
-    { marker: "factory:run", author: "" },
-  ])
-    assert.throws(
-      () => factoryTriageResult(configuration({ triageResult: malformed })),
-      /triageResult/,
-    );
-});
-
 test("names the latest readiness change a result observes", () => {
   const change = (id, action, login, label = "state:ready") => ({
     id,
@@ -388,45 +372,56 @@ test("names the latest readiness change a result observes", () => {
   );
 });
 
-test("installed validator reads only the canonical triage identity and preserves missing/invalid behavior", async (t) => {
+test("installed validator uses its own selection and ignores competing factory configuration", async (t) => {
   const target = installedValidator(
     t,
     "vendor/repo-canon/validate-issue-contract.mjs",
   );
   const root = resolve(dirname(target), "../..");
-  const { factoryTriageResult: readResult } = await import(
+  const { readFactoryAccount: readAccount } = await import(
     pathToFileURL(target).href
   );
-  mkdirSync(join(root, ".factory"));
+
   mkdirSync(join(root, ".scriptorium"));
-  const legacy = { marker: "legacy:run", author: "legacy[bot]" };
-  const canonical = {
-    marker: "canonical:result",
-    author: "canonical-reviewer[bot]",
-  };
   writeFileSync(
-    join(root, ".factory/config.json"),
-    JSON.stringify({ triageResult: legacy }),
+    join(root, ".scriptorium/config.json"),
+    "{ deliberately unreadable",
   );
-  assert.equal(
-    readResult(),
-    null,
-    "legacy-only inputs supply no triage identity",
-  );
-  const config = join(root, ".scriptorium/config.json");
-  writeFileSync(config, JSON.stringify({ triageResult: canonical }));
-  assert.deepEqual(
-    readResult(),
-    canonical,
-    "canonical identity wins over conflicting legacy input",
-  );
-  writeFileSync(config, "{");
-  assert.throws(() => readResult(), SyntaxError);
+  assert.equal(readAccount(), null);
+
+  mkdirSync(join(root, ".repo-standards"));
+  const selection = join(root, ".repo-standards/selection.yaml");
   writeFileSync(
-    config,
-    JSON.stringify({
-      triageResult: { marker: " bad", author: "canonical[bot]" },
-    }),
+    selection,
+    'platform: github\naccounts:\n  factory: "canonical-reviewer[bot]"\n',
   );
-  assert.throws(() => readResult(), /triageResult/);
+  const checkout = mkdtempSync(join(tmpdir(), "conflicting-checkout-"));
+  t.after(() => rmSync(checkout, { recursive: true, force: true }));
+  mkdirSync(join(checkout, ".repo-standards"));
+  writeFileSync(
+    join(checkout, ".repo-standards/selection.yaml"),
+    "accounts:\n  factory: other[bot]\n",
+  );
+
+  const previous = process.cwd();
+  try {
+    process.chdir(checkout);
+    assert.deepEqual(readAccount(), { author: "canonical-reviewer[bot]" });
+    const warnings = t.mock.method(console, "warn", () => {});
+    for (const malformed of [
+      "accounts: [factory]\n",
+      "accounts:\n  factory: one\n  factory: two\n",
+      "accounts:\n  factory: true\n",
+      "accounts:\n  factory: ''\n",
+    ]) {
+      writeFileSync(selection, malformed);
+      assert.equal(readAccount(), null);
+      assert.match(
+        warnings.mock.calls.at(-1).arguments[0],
+        /Invalid accounts map.*selection\.yaml/,
+      );
+    }
+  } finally {
+    process.chdir(previous);
+  }
 });

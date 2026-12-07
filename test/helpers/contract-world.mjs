@@ -40,7 +40,8 @@ export function contractWorld({
   sourceFailure,
   validatorLogin: resultLogin = validatorLogin,
   runnerAccount = null,
-  variableFailure = 404,
+  selection,
+  checkLocation = runnerAccount === null ? "github" : "runner",
   sourceConfiguration = { mode: "prepared" },
   validateIssue = runIssueContractValidation,
 } = {}) {
@@ -182,10 +183,8 @@ export function contractWorld({
         login,
       });
       if (failure) return json(failure);
-      if (path === `${repo}/actions/variables/REPO_CANON_RUNNER_ACCOUNT`)
-        return runnerAccount === null
-          ? json({ message: "Variable unavailable" }, variableFailure)
-          : json({ name: "REPO_CANON_RUNNER_ACCOUNT", value: runnerAccount });
+      if (path.includes("/actions/variables/"))
+        throw new Error(`Unexpected repository variable request: ${path}`);
       if (path === repo) return json({ default_branch: "main" });
       if (path === `${repo}/git/ref/heads/main`)
         return json({ object: { sha: "b".repeat(40) } });
@@ -305,11 +304,45 @@ export function contractWorld({
               },
             },
           });
-        if (query.includes("query PinnedFiles("))
+        if (query.includes("query PinnedFiles(")) {
+          const revision = "b".repeat(40);
+          const { variables } = request;
+          if (
+            variables.revision !== revision ||
+            variables.selection !==
+              `${revision}:.repo-standards/selection.yaml` ||
+            variables.requiredChecks !==
+              `${revision}:.github/required-checks.json` ||
+            `${variables.owner}/${variables.name}` !== worldRepository
+          )
+            throw new Error("Unpinned destination account read.");
+          const blob = (text) =>
+            text === null
+              ? null
+              : { __typename: "Blob", text, isTruncated: false };
           return json({
             data: {
               repository: {
                 commit: { __typename: "Commit", oid: "b".repeat(40) },
+                selection: blob(
+                  selection ??
+                    (runnerAccount === null
+                      ? null
+                      : `platform: github\naccounts:\n  runner: "${runnerAccount}"\n`),
+                ),
+                requiredChecks: blob(
+                  JSON.stringify({
+                    version: 1,
+                    checks: [
+                      checkLocation === "runner" ? "Runner checks" : "Test",
+                    ],
+                  }),
+                ),
+                mode: blob(
+                  sourceConfiguration.mode === "body"
+                    ? JSON.stringify(sourceConfiguration)
+                    : null,
+                ),
                 rules: factory
                   ? {
                       __typename: "Blob",
@@ -330,6 +363,7 @@ export function contractWorld({
               },
             },
           });
+        }
         const repository = `${request.variables.owner}/${request.variables.name}`;
         const candidates = others.filter(
           (other) => (other.repository ?? worldRepository) === repository,

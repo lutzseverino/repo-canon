@@ -67,8 +67,11 @@ off-Actions location.
 ## Rolling updates
 
 The Repository Standards action checks the pinned adoption for updates and
-moves both pins together to the newest CLI and standards release. A complete
-headless update becomes one rolling pull request on `repo-standards/update`.
+moves both pins together to the newest CLI and standards release. Both entry
+points restore the adopter's pinned CLI to check for updates, then run
+`adopt --headless` with the newest CLI. The launcher version and the source's
+minimum CLI can advance independently. A complete headless update becomes
+one rolling pull request on `repo-standards/update`.
 A stop for contextual work or other open questions, or a refused push, becomes
 one rolling issue explaining what remains. A newer target refreshes the item;
 an unchanged target leaves it untouched. The action closes obsolete rolling
@@ -97,7 +100,7 @@ Run `node --test test/shared-workflows.test.mjs test/repository-conformance.test
 for caller permissions, triggers, opt-in, token selection, action pins, shared
 runner and checkout conventions, declaration placement, and interpolation
 checks. `test/repository-wide-rules.test.mjs` also adopts both of them with
-public CLI 12.0.0 and checks the installed workflow byte for byte.
+public CLI 13.0.0 and checks the installed workflow byte for byte.
 `test/standards-update-command.test.mjs` checks that the declared command, the
 rules and this workflow name one release and runs the command against a stub
 executable, and `test/check-locations.test.mjs` checks what the pinned

@@ -313,6 +313,7 @@ test("cutoff commands exit nonzero at runner without success output or activatio
     JSON.stringify({
       repository: "example/repository",
       requiredChecks: { version: 1, checks: ["Runner checks"] },
+      runnerAccount: "Fixture-Runner[bot]",
       traceRequests: true,
     }),
   );

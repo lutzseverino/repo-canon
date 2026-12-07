@@ -296,22 +296,14 @@ and factual freshness independently of the grant.
 
 The factory's triage run accepts the brief it wrote
 ([ADR 0030](../adr/0030-let-factory-triage-accept-its-own-brief.md)). The
-adapter reads the factory's triage result from `.scriptorium/config.json` in the
-trusted checkout, through the exported `factoryTriageResult`:
-
-```json
-{ "triageResult": { "marker": "scriptorium:run", "author": "factory[bot]" } }
-```
-
-`author` is the account that posts the result and applies its readiness, and
-`marker` marks the line naming its run. A repository without the file or the
-key has none, and only roles authorize readiness; a malformed `triageResult`
-fails the run. In prepared mode and for an eligible unchanged legacy source, the triage result
-is the Agent Brief comment that `author`
-posts for the run. It names the run on exactly one line of its own:
+adapter reads `accounts.factory` from `.repo-standards/selection.yaml` in its
+trusted default-branch checkout. An absent or malformed declaration grants no
+factory authority. In prepared mode and for an eligible unchanged legacy
+source, the factory posts its Agent Brief with exactly one
+[Canon run line](issue-contract-v5.md#canon-writer-run-line):
 
 ```markdown
-<!-- scriptorium:run {"run":"<run>"} -->
+<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"<run>"} -->
 ```
 
 The brief's shape still applies, so the line comes after the brief's
@@ -322,33 +314,30 @@ self-acceptance. Fresh notice and review are required even if same-second
 restoration repeats the v1 revision hash. Factory
 authority needs authenticated proof that this selected comment is unedited;
 missing edit proof grants none. Any author's brief may be selected; the factory
-identity affects authority only. Until the separate account-storage migration,
-that identity still comes from `triageResult`. A newer brief replaces a selected
-comment only when prepared direct-body precedence and cutoff history allow it.
+identity affects authority only. A newer brief replaces a selected comment when
+prepared direct-body precedence and cutoff history allow it.
 
-A readiness label event by `author` is approved, without a role, when the
+A readiness label event by the declared factory account is approved, without a role, when the
 current contract is that comment with one marked run line, and the event
-follows the revision notice like any other review. An issue that `author`
+follows the revision notice like any other review. An issue the factory
 opened must name the run that wrote it with one marked line in its body, and
-that run must not be the triage run; an issue `author` opened without one is
+that run must not be the triage run; an issue the factory opened without one is
 refused, because its writer is unknown. Any other refusal is recorded as the
 refusal reason of the new grant, and the label stays where its writer put it. The grant's
-`grantor` is `author` and its notice names the run. Readiness by every other
-account, `author` included when no triage result is configured, needs a role
-as before.
+`grantor` is the declared factory account and its notice names the run.
+Readiness by other accounts requires an authorized person.
 
 ### Factory review attestation
 
 The factory's triage run also accepts a directly authored specification or
 implementation ticket that it reviewed and did not write
 ([ADR 0053](../adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md)).
-Its proof is a factory review attestation: a comment by the configured
-`author` with the run's marked line and one attestation line, which a host
+Its proof is a factory review attestation: a comment by the declared factory
+account with one attestation line naming its own run. The host
 builds with `reviewAttestationLine` from the installed
 `scripts/issue-contract-sources.mjs`, never by restating the format:
 
 ```markdown
-<!-- scriptorium:run {"run":"<run>"} -->
 <!-- repo-canon:review-attestation {"format":"repo-canon/review-attestation/v1","repository":"OWNER/REPO","issue":"ISSUE_NODE_ID","run":"<run>","revision":"sha256:...","source":{"type":"issue-body","editedAt":null}} -->
 ```
 
@@ -359,7 +348,7 @@ facts)` returns `null` for the matching attestation or the reason it differs.
 `attestationPayload(markdown, marker)` is the one reader of both this
 attestation and the body-mode publication proof.
 
-The validator observes the latest attestation the configured `author` posted
+The validator observes the latest attestation the declared factory account posted
 on a direct contract and reads its edit identity. The adapter also reads the
 body and relevant discussion sources' authenticated edit identities and content
 histories to bind approval to the selected source version in prepared and body
@@ -369,14 +358,13 @@ attestation backs readiness of the current revision, or the reason it backs
 none:
 
 - it was edited after posting, or its edit history was not read;
-- it carries no single marked run line;
-- it names another run than its marked line, as a copied attestation does;
+- it lacks one well-formed attestation line naming its run;
 - it names another repository, issue, revision or body source, as an
   attestation of an earlier revision does after a body edit;
 - the factory opened the issue without naming the run that wrote it, or that
   run is the attestation's run, under the triage result's writer rule.
 
-A readiness label event by `author` on a direct contract is approved, without
+A readiness label event by the declared factory account on a direct contract is approved, without
 a role, when the current attestation has no refusal and the event follows a
 notice that named that same attestation and revision, first published in an
 earlier second. A refusal names its cause: one of the reasons above, an
@@ -573,12 +561,13 @@ requirements; links in those sections alone do not create relationships. The
 connection supplies `relationshipSections: { parent: "Parent", blockedBy: "Blocked by" }`
 for ports that use named sections.
 
-For a standalone run, `node vendor/repo-canon/validate.mjs <neutral-input.json>` reads
+From the destination's trusted default-branch checkout,
+`node vendor/repo-canon/validate.mjs <neutral-input.json>` reads
 a neutral object with `kind: "issue-contract"`, a Postern repository identity
 or remote URL in `repository`, and a normalized `event`. The command uses
 `POSTERN_TOKEN` as its supplied credential. At `runner`, run it with the
 runner account's token; it posts the same versioned result as the workflow.
-Set `REPO_CANON_RUNNER_ACCOUNT` to that account so readers accept it. Event
+Declare that account as `accounts.runner` so readers accept it. Event
 delivery and scheduling remain the caller's responsibility. The trusted GitHub trigger instead
 passes its workflow credential and normalized event to the same dispatch
 interface. Neither path substitutes a later event snapshot for current port
@@ -665,9 +654,9 @@ node vendor/repo-canon/validate.mjs neutral-input.json
 
 The token needs the issue, relationship, role and source reads used by validation,
 Issues write for feedback, and Contents write for active body-mode
-ledger records. Readers accept the result only when the repository variable
-`REPO_CANON_RUNNER_ACCOUNT` names that account. The validator uses its acting
-login and does not read the variable.
+ledger records. Readers accept the result when the destination's pinned
+`accounts.runner` names that account. The validator uses its acting login to
+identify its own results.
 
 Inspect that account's feedback comment on the issue: its
 `repo-canon:issue-contract-state` line must name the current contract revision

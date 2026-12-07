@@ -9,7 +9,7 @@ Use Git 2.38.0 or newer, Node.js 24 or 26, and pnpm 11 at the
 version pinned by `packageManager` in `package.json`. From the repository
 root, run `pnpm install --frozen-lockfile`. The source has no build step.
 For source validation, use npm to install public Repository Standards CLI
-12.0.0 outside the checkout following the [source profile instructions](source-profile.md#executable-prerequisites).
+13.0.0 outside the checkout following the [source profile instructions](source-profile.md#executable-prerequisites).
 Node.js 24 is the default toolchain and installed automation runtime. Authored
 code stays JavaScript, typed with JSDoc where the checker needs it, so installed
 scripts run with plain `node` and adopters install no development dependencies.

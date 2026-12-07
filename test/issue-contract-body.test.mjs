@@ -163,7 +163,7 @@ function bodyProof(s) {
       writerRun: s.contractSources.record.intake.writerRun,
     },
   };
-  const body = `<!-- factory:run {"run":"triage-7"} -->\n<!-- repo-canon:triage-attestation ${JSON.stringify(payload)} -->`;
+  const body = `<!-- repo-canon:triage-attestation ${JSON.stringify(payload)} -->`;
   const comment = {
     id: 20,
     node_id: "C20",
@@ -171,7 +171,7 @@ function bodyProof(s) {
     user: { login: "factory[bot]" },
     updated_at: "2026-11-09T00:40:00Z",
   };
-  s.triageResult = { marker: "factory:run", author: "factory[bot]" };
+  s.triageResult = { author: "factory[bot]" };
   s.comments.push(comment);
   s.sourceEdits.C20 = { id: "ATTEST1", editedAt: comment.updated_at };
   s.contractSources.record.publication = {
@@ -370,13 +370,15 @@ test("eligible legacy factory briefs keep case-insensitive approval and refuse t
   for (const writer of [null, "triage-7", "writer-1"]) {
     const s = structuredClone(snapshot());
     s.comments[0].user.login = "factory[bot]";
-    s.comments[0].body += '\n<!-- factory:run {"run":"triage-7"} -->';
+    s.comments[0].body +=
+      '\n<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"triage-7"} -->';
     s.contractSources.receipt.issues[0].legacy.revision = briefRevision(
       s.comments[0],
     );
-    s.triageResult = { marker: "factory:run", author: "Factory[bot]" };
+    s.triageResult = { author: "Factory[bot]" };
     s.issue.user.login = "factory[bot]";
-    if (writer) s.issue.body += `\n<!-- factory:run {"run":"${writer}"} -->`;
+    if (writer)
+      s.issue.body += `\n<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"${writer}"} -->`;
     s.comments.push(noticeFor(result(decideIssueContract(s))));
     ready(s, "factory[bot]");
     const state = result(decideIssueContract(s));
@@ -440,7 +442,7 @@ test("arbitrary or edited factory evidence cannot grant the exception; independe
     (s) => delete s.contractSources.record.publication,
     (s) => {
       s.comments.find((c) => c.id === 20).body +=
-        '\n<!-- factory:run {"run":"second"} -->';
+        '\n<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"second"} -->';
     },
     (s) => {
       s.sourceEdits.C20.id = "ATTEST_EDITED_RESTORED";
@@ -521,7 +523,7 @@ test("published platform snapshots keep their selections and factory proof in v5
 });
 
 test("factory triage logins fold ASCII letters only", () => {
-  const configured = { marker: "factory:run", author: "kfactory[bot]" };
+  const configured = { author: "kfactory[bot]" };
   assert.ok(isFactoryTriageAuthor("KFactory[BOT]", configured));
   // U+212A KELVIN SIGN lowercases to "k" under Unicode case mapping.
   assert.ok(!isFactoryTriageAuthor("\u212Afactory[bot]", configured));
@@ -600,7 +602,7 @@ test("a known different factory intake writer qualifies, while null-run evidence
   const proof = bad.contractSources.record.publication;
   proof.payload.run = null;
   const comment = bad.comments.find((c) => c.id === 20);
-  comment.body = `<!-- factory:run {"run":null} -->\n<!-- repo-canon:triage-attestation ${JSON.stringify(proof.payload)} -->`;
+  comment.body = `<!-- repo-canon:triage-attestation ${JSON.stringify(proof.payload)} -->`;
   proof.attestation.revision = digest(comment.body);
   const notice = result(decideIssueContract(bad));
   assert.equal(notice.factoryTriage, null);

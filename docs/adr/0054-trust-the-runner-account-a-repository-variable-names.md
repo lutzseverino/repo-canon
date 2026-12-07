@@ -4,17 +4,30 @@ Status: accepted (2026-11-20); amends
 [ADR 0034](0034-choose-where-checks-run-at-adoption.md): readiness at
 `self-reported` stays with the owner.
 
-At the `runner` check location, results count only when the runner's dedicated
-account posted them. The repository names that account in the GitHub
-repository variable `REPO_CANON_RUNNER_ACCOUNT`. The readiness command and
-merge read the variable through the API, and trust `github-actions[bot]` when it
-is unset. The issue-contract validator never reads it: it treats the account it
-runs as, its acting login, as the author of its own results. That is
-`github-actions[bot]` on Actions and the runner's account off Actions. The
-adopter sets the factory's trusted contract-result author to the same account.
-At `self-reported`, nobody posts contract results, so the owner applies
-readiness. Merge there requires `PR metadata` and `Review rerun`, the status
-the review run posts after rerunning the one check command on the exact head.
+## Account location amendment
+
+[#1253](https://github.com/lutzseverino/repo-canon/issues/1253) moves the
+trusted runner login to `accounts.runner` in the repository selection.
+Repository Standards 13.0.0 introduced `adopt --account role=login` and the
+`accounts` map. Canon's remote readers use the destination's selection at
+the same pinned default-branch commit as its other trusted configuration.
+The repository owns the login, and Repository Standards owns the selection.
+
+At `runner`, the declared account must post the issue-contract verdict and
+the required check statuses. An absent, malformed or unreadable declaration
+refuses runner trust. At `github`, readers trust `github-actions[bot]`.
+The validator identifies its own results by its acting login. The adopter
+sets the factory's trusted contract-result author separately. At
+`self-reported`, the owner applies readiness and merge requires
+`PR metadata` and `Review rerun` for the exact head.
+
+The same selection names `accounts.factory` for the validator's separate
+readiness authority. Canon owns the run line and attestation format under
+[ADR 0047](0047-read-nothing-scriptorium-owns.md). See
+[Declare trusted accounts](../usage/adopt-repo-canon.md#declare-trusted-accounts)
+for the migration.
+
+## Original decision
 
 The owner answered "yes to all" on #908 on 2026-11-19. That answer made the
 runner's account the trusted author at `runner` and left readiness with the
@@ -51,17 +64,9 @@ workflow changes.
 
 ## Consequences
 
-- At `runner`, merge refuses while the variable is unset, so the owner must
-  set it.
-- At `runner`, earlier `github-actions[bot]` results no longer count, and the
-  validator, running as the runner's account, posts a fresh result.
-- A worker that runs the validator under its own token gets results the
-  validator treats as its own, but no reader counts them unless the variable
-  names that worker.
-- When the readiness command or merge cannot read the variable, HTTP 403
-  included, it trusts no account beyond `github-actions[bot]`. At `github`
-  nothing changes. At `runner` the runner's results do not count, and the
-  refusal names the missing "Variables: read" permission on the caller's
-  credential.
-- Whoever runs readiness and merge at `runner` needs "Variables: read". No App
-  gains a new permission for `github`.
+- A runner must publish fresh results under the declared account after a
+  change of identity. Earlier results from another account cannot satisfy
+  the runner's required checks.
+- Readers need access to the destination's trusted configuration. The
+  change removes the repository variable API read and its permission
+  requirement.

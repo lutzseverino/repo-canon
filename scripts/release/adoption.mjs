@@ -25,8 +25,7 @@ import {
   withTemporaryDirectory,
 } from "./support.mjs";
 
-// The adopt reports of the public CLIs a release can require: v2 from CLI 10,
-// v3 from CLI 11, and v4 from CLI 13.
+// Public CLI 10 emits adopt reports in v2, CLI 11 and 12 emit v3, and CLI 13 emits v4.
 export const adoptFormats = [
   "repo-standards/adopt/v2",
   "repo-standards/adopt/v3",
@@ -138,8 +137,6 @@ export function fixtureAnswer(
       return version;
     case "profile":
       return profile;
-    case "accounts":
-      return question.answer;
     case "checks":
       if (question.answer) return question.answer;
       return question.choices?.includes(checks)
@@ -147,6 +144,8 @@ export function fixtureAnswer(
         : fail(
             `the ${profile} profile offers no ${checks} check location: ${JSON.stringify(question.choices)}`,
           );
+    case "accounts":
+      return question.answer ?? null;
     case "scope": {
       const open = question.details?.unresolved ?? [];
       if (open.length > 0)

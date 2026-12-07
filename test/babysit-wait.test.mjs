@@ -3357,8 +3357,6 @@ test("at runner, wait settles only on the trusted runner account's statuses", as
     for (const runnerAccount of [
       atRunner.runnerAccount,
       "Contract-Runner[bot]",
-      " contract-runner[bot] ",
-      "contract-runner[bot]\n",
     ]) {
       const settled = await run(
         { ...atRunner, runnerAccount },
@@ -3375,7 +3373,7 @@ test("at runner, wait settles only on the trusted runner account's statuses", as
       const other = await run(
         {
           ...atRunner,
-          runnerAccount: " Contract-Runner[bot]\n",
+          runnerAccount: "Contract-Runner[bot]",
           checks: [
             runnerStatus("PR metadata"),
             runnerStatus("Runner checks", creator),
@@ -3391,10 +3389,13 @@ test("at runner, wait settles only on the trusted runner account's statuses", as
   }
 });
 
-test("at runner, wait refuses for the owner without a readable account variable", async () => {
+test("at runner, wait refuses for the owner without a valid runner account", async () => {
   for (const [state, pattern] of /** @type {[object, RegExp][]} */ ([
-    [{ runnerAccount: undefined }, /REPO_CANON_RUNNER_ACCOUNT is unset/],
-    [{ runnerAccountStatus: 403 }, /"Variables: read"/],
+    [{ runnerAccount: undefined }, /accounts\.runner/],
+    [
+      { runnerSelection: "accounts:\n  runner: [one, two]\n" },
+      /Invalid accounts map/,
+    ],
   ])) {
     const result = await run({ ...atRunner, ...state }, ["12"], null);
     assert.equal(result.code, 7, result.stderr);

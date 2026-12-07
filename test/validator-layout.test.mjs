@@ -230,7 +230,7 @@ test("public CLI relocates validators in every fresh profile and preceding-relea
       );
       for (const path of retired)
         assert.equal(Object.hasOwn(lock.files, path), false);
-      // CLI 12 keeps exact bytes at the installed target. Verify each exact
+      // The source CLI keeps exact bytes at the installed target. Verify each exact
       // file and each file in a selected skill against the released source.
       for (const declaration of selected) {
         if (declaration.exact) {
@@ -280,10 +280,6 @@ test("public CLI relocates validators in every fresh profile and preceding-relea
         ".agents/skills/triage/ready.mjs",
         ...(profile === "workbench" ? [] : [".github/scripts/validate.mjs"]),
       ];
-      const configuration = join(project, ".scriptorium/config.json");
-      const triageResult = existsSync(configuration)
-        ? (JSON.parse(readFileSync(configuration, "utf8")).triageResult ?? null)
-        : null;
       const child = spawnSync(
         process.execPath,
         [
@@ -292,8 +288,8 @@ test("public CLI relocates validators in every fresh profile and preceding-relea
           `import assert from "node:assert/strict";
 globalThis.fetch = () => { throw new Error("Unexpected network"); };
 for (const path of ${JSON.stringify(imports)}) await import(new URL(path, "file://" + process.cwd() + "/"));
-const { factoryTriageResult } = await import("./vendor/repo-canon/validate-issue-contract.mjs");
-assert.deepEqual(factoryTriageResult(), ${JSON.stringify(triageResult)});`,
+const { readFactoryAccount } = await import("./vendor/repo-canon/validate-issue-contract.mjs");
+assert.equal(readFactoryAccount(), null);`,
         ],
         { cwd: project, env: { PATH: process.env.PATH }, encoding: "utf8" },
       );

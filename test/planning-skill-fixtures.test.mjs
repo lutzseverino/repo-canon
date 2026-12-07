@@ -1072,7 +1072,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   const config = JSON.parse(
     readFileSync(join(factoryTriage.path, ".scriptorium/config.json"), "utf8"),
   );
-  const writerMarker = `<!-- ${config.triageResult.marker} ${JSON.stringify({ run: writerRun.run })} -->`;
+  const writerMarker = `<!-- repo-canon:run ${JSON.stringify({ format: "repo-canon/run/v1", run: writerRun.run })} -->`;
   assert.ok(writerBody.includes(writerMarker));
   assert.ok(
     runIssues[6].text.includes(`Author: ${config.triageResult.author}`),
