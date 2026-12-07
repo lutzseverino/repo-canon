@@ -1952,7 +1952,7 @@ function assessReadiness({
   if (authority.reviewAttested) {
     const noticed = recorded?.factoryReview;
     if (
-      recorded.revision !== revision ||
+      recorded?.revision !== revision ||
       !noticed ||
       noticed.refusal !== null ||
       !same(noticed.attestation, review.attestation) ||
