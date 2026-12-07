@@ -51,7 +51,7 @@ export const skillRuntimeFiles = {
     `${babysit}/owner-gates.mjs`,
     resolver,
   ],
-  orchestrate: ["LICENSE", ...postern, platform, resolver],
+  orchestrate: ["LICENSE", ...postern, ...marked, platform, resolver],
 };
 const runtimeDirectory = `${babysit}/runtime`;
 export const moduleDigestsFile = "module-digests.json";

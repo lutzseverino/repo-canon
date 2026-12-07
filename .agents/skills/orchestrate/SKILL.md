@@ -108,12 +108,13 @@ Paths are relative to each repository or the workbench.
 - `.repo-standards/rules/planning.md`: target policy, else `CONTRIBUTING.md`.
   Without either, report the missing policy and stop the dependent step.
 
-- `CONTRIBUTING.md` and `.repo-standards/rules/comments.md`: the sections and
-  comment rules named above. When either is missing, carry out this method as
-  written, and route unresolved questions through [intake](references/intake.md#questions).
+- `CONTRIBUTING.md` and `.repo-standards/rules/comments.md`: delivery and comments.
+  If missing, follow this skill and route questions through [intake](references/intake.md#questions).
 - `.agents/skills/implement/DELEGATION.md`: if missing, obtain before delegation.
 - `.agents/skills/babysit/merge.mjs`: Review delivery command. If missing in the
   receiving session, refuse the Review launch.
+- `docs/development/release.md`: Release preparation. If missing, hand off.
+- `vendor/marked/marked.esm.js`: use the bundled parser when absent.
 - `AGENTS.md`: routing. If missing, use the installed Canonical stages.
 - The workbench, whose format this skill owns: its `index.md`, `inbox.md`,
   `wishes.md`, `inbox-archive.md`, `incoming/`, `<plan>/plan.md`, `<plan>/log.md`,
