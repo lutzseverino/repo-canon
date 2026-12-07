@@ -20,6 +20,8 @@ import { fileURLToPath } from "node:url";
 import { connect } from "../vendor/postern/postern.mjs";
 import { marked } from "../vendor/marked/marked.esm.js";
 import { main } from "../.agents/skills/orchestrate/workbench.mjs";
+import { mergePull } from "../.agents/skills/babysit/merge.mjs";
+import { fixtureFetch } from "./fixtures/postern-babysit.mjs";
 
 const script = fileURLToPath(
   new URL("../.agents/skills/orchestrate/workbench.mjs", import.meta.url),
@@ -75,6 +77,17 @@ function tracker(items) {
     if (items.fail) return json({ message: "Server Error" }, 502);
     if (path === "/graphql") {
       const { query, variables } = JSON.parse(options.body);
+      if (query.includes("query PosternMergeQueue")) {
+        const item =
+          items[`${variables.owner}/${variables.name}#${variables.number}`];
+        return json({
+          data: {
+            repository: {
+              pullRequest: { isMergeQueueEnabled: item.mergeQueue ?? false },
+            },
+          },
+        });
+      }
       if (
         !query.includes("issueOrPullRequest") &&
         !query.includes("page0:node")
@@ -261,7 +274,12 @@ function tracker(items) {
     const pr = /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/.exec(path);
     if (pr) {
       const item = items[`${pr[1]}/${pr[2]}#${pr[3]}`];
-      return json({ head: { sha: item.head ?? "a".repeat(40) } });
+      const head = item.head ?? "a".repeat(40);
+      return json({
+        head: { sha: head },
+        base: { ref: item.base ?? "main" },
+        body: item.body ?? deliveryBody(head),
+      });
     }
     const checks =
       /^\/repos\/([^/]+)\/([^/]+)\/commits\/([^/]+)\/(check-runs|status)$/.exec(
@@ -3558,7 +3576,7 @@ test("the installed script runs with plain node and reports each exit", (t) => {
   );
   const generated = run(
     "brief",
-    "Review",
+    "Grill",
     "example/tracker",
     "--plan",
     "review",
@@ -3880,6 +3898,96 @@ test("file events wake the wait within a bound well below its interval", async (
 const installedStages = fileURLToPath(
   new URL("../.repo-standards/rules/factory-workflow.md", import.meta.url),
 );
+const contributionGuide = readFileSync(
+  new URL("../CONTRIBUTING.md", import.meta.url),
+  "utf8",
+);
+const factoryGuide = readFileSync(installedStages, "utf8");
+const deliveryRevision = "b".repeat(40);
+const deliveryBody = (head) => `## Evidence
+
+### Delivery
+
+- **Head:** ${head}
+- **Required checks:** CI passed
+- **Validation:** pnpm validate passed
+- **Findings:** None.
+`;
+
+/** @param {{factory?: boolean, contribution?: string | null, factoryRules?: string | null, procedure?: string | null, defaultBranch?: string}} [policy] */
+function deliveryTracker(items, policy = {}) {
+  const { factory = false, defaultBranch = "main", ...overrides } = policy;
+  const files = {
+    contribution: contributionGuide,
+    factoryRules: factory ? factoryGuide : null,
+    procedure:
+      "# Release\n\nPrepare a draft release PR, then merge it before publishing.",
+    ...overrides,
+  };
+  const fixture = tracker(items);
+  return {
+    ...fixture,
+    connect: (repository) => {
+      const connection = fixture.connect(repository);
+      const access = connection.access;
+      return {
+        ...connection,
+        access: {
+          ...access,
+          request: async (request) => {
+            const query = request.body?.query ?? "";
+            if (request.path === `/repos/${repository}`)
+              return { data: { default_branch: defaultBranch } };
+            if (query.includes("query PinnedFilesRevision")) {
+              return {
+                data: {
+                  data: {
+                    repository: {
+                      nameWithOwner: repository,
+                      defaultBranchRef: {
+                        name: defaultBranch,
+                        target: { __typename: "Commit", oid: deliveryRevision },
+                      },
+                    },
+                  },
+                },
+              };
+            }
+            if (query.includes("query PinnedFiles(")) {
+              const blobs = Object.fromEntries(
+                Object.entries(request.body.variables)
+                  .filter(([, value]) =>
+                    value.startsWith(`${deliveryRevision}:`),
+                  )
+                  .map(([key]) => [
+                    key,
+                    files[key] === null
+                      ? null
+                      : {
+                          __typename: "Blob",
+                          isTruncated: false,
+                          text: files[key],
+                        },
+                  ]),
+              );
+              return {
+                data: {
+                  data: {
+                    repository: {
+                      commit: { __typename: "Commit", oid: deliveryRevision },
+                      ...blobs,
+                    },
+                  },
+                },
+              };
+            }
+            return access.request(request);
+          },
+        },
+      };
+    },
+  };
+}
 
 // The installed Canonical stages rows, as stage name and raw Hand skill cell.
 const stageRows = () => {
@@ -3943,6 +4051,366 @@ const fields = (text) =>
       }),
   );
 
+test("brief assigns compatible Review delivery to the independent reviewer", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const target = "example/repository#12";
+  const result = await runBrief(
+    briefArgs(bench.path("review"), "Review", target, {
+      "--merge-tool": "merge.mjs",
+    }),
+    undefined,
+    deliveryTracker({ [target]: { pull: true } }),
+  );
+  assert.equal(result.code, 0, result.stderr);
+  const header = fields(result.stdout);
+  assert.equal(header["Merge owner"], "independent reviewer");
+  assert.match(header["Merge route"], /babysit.*merge\.mjs/);
+  assert.match(
+    header["Merge authority"],
+    new RegExp(`${deliveryRevision}/CONTRIBUTING\\.md`),
+  );
+  assert.equal(header["Merge head"], "a".repeat(40));
+
+  const statePath = bench.path("merge.json");
+  const connection = connect("https://github.com/example/repository", {
+    credential: "fixture",
+    fetch: fixtureFetch(statePath),
+  });
+  const head = header["Merge head"];
+  writeFileSync(statePath, JSON.stringify({ head, checks: [] }));
+  const blocked = await mergePull(12, head, connection);
+  assert.equal(blocked.kind, "pending", blocked.detail);
+  assert.equal(JSON.parse(readFileSync(statePath, "utf8")).merge, undefined);
+
+  const checks = [
+    { __typename: "StatusContext", context: "CI", state: "SUCCESS" },
+  ];
+  writeFileSync(statePath, JSON.stringify({ head: "c".repeat(40), checks }));
+  const stale = await mergePull(12, head, connection);
+  assert.equal(stale.kind, "changed", stale.detail);
+  assert.equal(JSON.parse(readFileSync(statePath, "utf8")).merge, undefined);
+
+  writeFileSync(statePath, JSON.stringify({ head, checks }));
+  const merged = await mergePull(12, head, connection);
+  assert.equal(merged.kind, "merged", merged.detail);
+  assert.equal(
+    JSON.parse(readFileSync(statePath, "utf8")).merge.expectedHead,
+    head,
+  );
+});
+
+test("hand implementation names the existing orchestrator handoff even when the child cannot merge", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const plan = bench.path("review");
+  const issue = "example/tracker#12";
+  const pr = "example/tracker#13";
+  const dependencies = deliveryTracker(
+    { [issue]: {}, [pr]: { pull: true } },
+    { factory: true },
+  );
+  const implement = await runBrief(
+    briefArgs(plan, "Implement", issue, { "--merge-tool": "none" }),
+    undefined,
+    dependencies,
+  );
+  assert.equal(implement.code, 0, implement.stderr);
+  const header = fields(implement.stdout);
+  assert.equal(header["Merge owner"], "orchestrating agent");
+  assert.match(header["Merge duty"], /hand off.*Delivery/);
+  assert.match(header["Merge authority"], /factory-workflow\.md#skipped-work$/);
+
+  for (const stage of ["Review", "Merge"]) {
+    const result = await runBrief(
+      briefArgs(plan, stage, pr, {
+        "--delivery-origin": "hand",
+        "--merge-tool": "none",
+      }),
+      undefined,
+      dependencies,
+    );
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(
+      result.stderr,
+      /orchestrating agent retains babysit.*Continue with that owner on the same PR/,
+    );
+    assert.equal(result.stdout, "");
+  }
+  assert.equal(
+    readdirSync(plan).filter((name) => name.startsWith("brief-")).length,
+    1,
+  );
+});
+
+test("brief returns a factory PR to its recorded owner without assigning a hand merge", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const plan = bench.path("review");
+  const target = "example/tracker#12";
+  const result = await runBrief(
+    briefArgs(plan, "Review", target, {
+      "--delivery-origin": "factory",
+      "--merge-tool": "merge.mjs",
+    }),
+    undefined,
+    deliveryTracker({ [target]: { pull: true } }, { factory: true }),
+  );
+  assert.equal(result.code, 1, result.stderr);
+  assert.match(
+    result.stderr,
+    /return this PR to the delivery owner named in its factory run record/,
+  );
+  assert.equal(result.stdout, "");
+  assert.deepEqual(
+    readdirSync(plan).filter((name) => name.startsWith("brief-")),
+    [],
+  );
+});
+
+test("brief uses the unique current-head adoption Delivery comment", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const target = "example/tracker#12";
+  const args = briefArgs(bench.path("review"), "Review", target, {
+    "--merge-tool": "merge.mjs",
+  });
+  const head = "a".repeat(40);
+  const commentWithHandoff = (id, sha) => ({
+    ...comment(id),
+    body: deliveryBody(sha).replace(
+      "## Evidence",
+      "✅ **Adoption checks passed**",
+    ),
+  });
+  const current = commentWithHandoff(2, head);
+  const stale = commentWithHandoff(1, "c".repeat(40));
+  const body =
+    "# Repository Standards adoption record\n\n## Ready to commit\n\nReady to commit: yes.";
+  const run = (comments, pullBody = body) =>
+    runBrief(
+      args,
+      undefined,
+      deliveryTracker({
+        [target]: { pull: true, body: pullBody, comments },
+      }),
+    );
+
+  const accepted = await run([stale, current, comment(3)]);
+  assert.equal(accepted.code, 0, accepted.stderr);
+  assert.equal(fields(accepted.stdout)["Merge head"], head);
+
+  for (const { comments, pullBody, description } of [
+    { comments: [stale], description: "stale comments" },
+    {
+      comments: [
+        current,
+        { ...comment(3), body: `### Delivery\n\n- **Head:** ${head}` },
+      ],
+      description: "competing current-head comments",
+    },
+    {
+      comments: [{ ...current, body: `\`\`\`md\n${current.body}\n\`\`\`` }],
+      description: "fenced comment",
+    },
+    {
+      comments: [current],
+      pullBody: "## Evidence",
+      description: "ordinary PR with a comment",
+    },
+    {
+      comments: [],
+      pullBody: `${body}\n\n${deliveryBody(head)}`,
+      description: "adoption PR with Delivery in its body",
+    },
+  ]) {
+    const result = await run(comments, pullBody);
+    assert.equal(result.code, 1, description);
+    assert.match(
+      result.stderr,
+      /needs a current-head Delivery handoff/,
+      description,
+    );
+    assert.equal(result.stdout, "", description);
+  }
+});
+
+test("brief requires rendered text in each required Delivery value", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const target = "example/tracker#12";
+  const args = briefArgs(bench.path("review"), "Review", target, {
+    "--merge-tool": "merge.mjs",
+  });
+  const record = deliveryBody("a".repeat(40));
+  const run = (item) =>
+    runBrief(
+      args,
+      undefined,
+      deliveryTracker({ [target]: { pull: true, ...item } }),
+    );
+
+  for (const [field, hidden] of [
+    ["Required checks", "<!-- TODO -->"],
+    ["Validation", "<span hidden>Pending</span>"],
+    ["Findings", "<template>Pending</template> &nbsp;"],
+  ]) {
+    const body = record.replace(
+      new RegExp(`(\\*\\*${field}:\\*\\* ).*`),
+      `$1${hidden}`,
+    );
+    for (const item of [
+      { body },
+      {
+        body: "# Repository Standards adoption record",
+        comments: [
+          { ...comment(1), body: body.replace("## Evidence\n\n", "") },
+        ],
+      },
+    ]) {
+      const result = await run(item);
+      assert.equal(result.code, 1, field);
+      assert.match(result.stderr, /needs a current-head Delivery handoff/);
+      assert.equal(result.stdout, "");
+    }
+  }
+
+  const visible = await run({
+    body: record
+      .replace(
+        "CI passed",
+        "<!-- details --> [CI passed](https://example.com/checks)",
+      )
+      .replace("pnpm validate passed", "`pnpm validate` passed"),
+  });
+  assert.equal(visible.code, 0, visible.stderr);
+});
+
+test("brief refuses Review without established ownership, a compatible child or a live full head", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const plan = bench.path("review");
+  const target = "example/tracker#12";
+  const retains = /independent reviewer retains.*supports merge\.mjs/;
+  const scenarios = [
+    { options: { "--merge-tool": "none" }, reason: retains },
+    { options: {}, reason: retains },
+    {
+      options: { "--merge-tool": "gh pr merge" },
+      reason: /unsupported --merge-tool/,
+    },
+    { policy: { contribution: null }, reason: /establish merge ownership/ },
+    {
+      policy: { contribution: undefined },
+      reason: /Could not read complete CONTRIBUTING\.md/,
+    },
+    { policy: { factory: true }, reason: /confirm --delivery-origin/ },
+    {
+      options: { "--delivery-origin": "factory" },
+      reason: /claimed factory delivery conflicts with the target rules/,
+    },
+    {
+      policy: {
+        factory: true,
+        factoryRules: "## Skipped work\nThe reviewer owns the merge.",
+      },
+      options: { "--delivery-origin": "hand" },
+      reason: /resolve merge ownership/,
+    },
+    {
+      policy: {
+        contribution:
+          "## Pull requests\n\n~~~md\nUse `implement`, then separate `review` through merge; factories without review use `babysit` instead. Address review hand-backs on the same draft PR.\n~~~\n\nThe orchestrator owns the merge.",
+      },
+      reason: /establish merge ownership/,
+    },
+    {
+      policy: { contribution: "## Pull requests\n\nThe orchestrator merges." },
+      reason: /establish merge ownership/,
+    },
+    { item: { body: "" }, reason: /needs a current-head Delivery handoff/ },
+    {
+      item: { body: deliveryBody("c".repeat(40)) },
+      reason: /needs a current-head Delivery handoff/,
+    },
+    {
+      item: { body: `\`\`\`md\n${deliveryBody("a".repeat(40))}\`\`\`` },
+      reason: /needs a current-head Delivery handoff/,
+    },
+    {
+      item: { base: "release" },
+      reason: /requires the target's current default branch/,
+    },
+    { item: { mergeQueue: true }, reason: /resolve the target's merge queue/ },
+    { item: { head: "unknown" }, reason: /readable full head SHA/ },
+    { item: { state: "closed" }, reason: /needs an open pull request/ },
+    { item: { pull: false }, reason: /needs an open pull request/ },
+  ];
+  for (const {
+    options = { "--merge-tool": "merge.mjs" },
+    item,
+    policy,
+    reason,
+  } of scenarios) {
+    const result = await runBrief(
+      briefArgs(plan, "Review", target, options),
+      undefined,
+      deliveryTracker({ [target]: { pull: true, ...item } }, policy),
+    );
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, reason);
+    assert.equal(result.stdout, "");
+  }
+  assert.deepEqual(
+    readdirSync(plan).filter((name) => name.startsWith("brief-")),
+    [],
+  );
+});
+
+test("Release needs a preparation scope and a pinned procedure before brief generation", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const plan = bench.path("review");
+  const target = "example/tracker#12";
+  const items = { [target]: {} };
+  const unbounded = await runBrief(
+    briefArgs(plan, "Release", target),
+    undefined,
+    deliveryTracker(items),
+  );
+  assert.equal(unbounded.code, 1, unbounded.stderr);
+  assert.match(
+    unbounded.stderr,
+    /establish the release owner and supported operation/,
+  );
+  const args = briefArgs(plan, "Release", target, {
+    "--release-scope": "prepare",
+  });
+  const missing = await runBrief(
+    args,
+    undefined,
+    deliveryTracker(items, { procedure: null }),
+  );
+  assert.equal(missing.code, 1, missing.stderr);
+  assert.match(missing.stderr, /establish the target's release procedure/);
+  assert.deepEqual(
+    readdirSync(plan).filter((name) => name.startsWith("brief-")),
+    [],
+  );
+  const prepare = await runBrief(args, undefined, deliveryTracker(items));
+  assert.equal(prepare.code, 0, prepare.stderr);
+  const header = fields(prepare.stdout);
+  assert.match(header["Merge duty"], /before any merge or publication/);
+  assert.match(
+    header["Merge handoff"],
+    /orchestrating agent verifies the existing release owner and supported operation/,
+  );
+  assert.match(
+    header["Release procedure"],
+    new RegExp(`${deliveryRevision}/docs/development/release\\.md$`),
+  );
+});
+
 test("brief writes and prints each hand-skill stage's brief, copying its skill cell and deriving the report", async (t) => {
   const bench = workbench(t);
   const plan = bench.path("review");
@@ -3950,10 +4418,16 @@ test("brief writes and prints each hand-skill stage's brief, copying its skill c
   const stages = stageRows().filter(({ named }) => named);
   assert.ok(stages.length > 5);
   for (const { stage, skill } of stages) {
+    // Merge resumes in its current owner's session, rather than via a new brief.
+    if (stage === "Merge") continue;
+    const target = "example/tracker#12";
     const { code, stdout, stderr } = await runBrief(
-      briefArgs(plan, stage, "example/tracker#12"),
+      briefArgs(plan, stage, target, {
+        "--merge-tool": stage === "Review" ? "merge.mjs" : undefined,
+        "--release-scope": stage === "Release" ? "prepare" : undefined,
+      }),
       undefined,
-      { connect: tracker({ "example/tracker#12": {} }).connect },
+      deliveryTracker({ [target]: { pull: stage === "Review" } }),
     );
     assert.equal(code, 0, `${stage}: ${stderr}`);
     const slug = stage.toLowerCase().replaceAll(" ", "-");
@@ -3963,6 +4437,10 @@ test("brief writes and prints each hand-skill stage's brief, copying its skill c
     assert.equal(header.Operation, stage);
     assert.equal(header.Skill, skill);
     assert.equal(header.Target, "example/tracker#12");
+    if (stage === "Release")
+      assert.match(header["Merge duty"], /before any merge or publication/);
+    else if (!["Implement", "Review"].includes(stage))
+      assert.equal(header["Merge duty"], "none for this stage");
     assert.equal(header["Plan/row"], "review/routing");
     assert.match(header.Workspace, /fresh worktree of example\/tracker\b/);
     assert.match(header.Model, /^claude-opus-5-5@high\b.*Writing-heavy work/);
@@ -4007,6 +4485,12 @@ test("brief gives plan rows and bare repositories outside a Close review no work
   for (const [stage, target, row, name] of [
     ["Grill", "plan-a/skill-size", "skill-size", "grill-plan-a-skill-size"],
     ["Close", "plan-a/skill-size", "skill-size", "close-plan-a-skill-size"],
+    [
+      "Implement",
+      "plan-a/skill-size",
+      "skill-size",
+      "implement-plan-a-skill-size",
+    ],
     ["Grill", "example/tracker", "Close reviews", "grill-example-tracker"],
   ]) {
     await t.test(`${stage} ${target} in ${row}`, async () => {
@@ -4018,6 +4502,11 @@ test("brief gives plan rows and bare repositories outside a Close review no work
         fields(stdout).Workspace,
         "no worktree; read the workbench and the tracker, and write in the workbench only the report",
       );
+      if (stage === "Implement")
+        assert.match(
+          fields(stdout)["Merge duty"],
+          /report to the orchestrating agent/,
+        );
       assert.equal(
         readFileSync(join(plan, `brief-${name}-2026-11-20.md`), "utf8"),
         stdout,
@@ -4051,9 +4540,11 @@ test("a Close brief gives the retro no worktree and an architecture review its r
     existsSync(join(plan, "brief-close-example-tracker-2026-11-20.md")),
   );
   const url = await runBrief(
-    briefArgs(plan, "Review", "https://github.com/example/other/pull/7"),
+    briefArgs(plan, "Review", "https://github.com/example/other/pull/7", {
+      "--merge-tool": "merge.mjs",
+    }),
     undefined,
-    { connect: tracker({ "example/other#7": { pull: true } }).connect },
+    deliveryTracker({ "example/other#7": { pull: true } }),
   );
   assert.match(fields(url.stdout).Workspace, /worktree of example\/other\b/);
 });
@@ -4406,7 +4897,7 @@ test("brief allows closed targets for Close and Grill, and open targets for publ
     const bench = workbench(t);
     writeExecution(bench, executionPolicy());
     const plan = bench.path("review");
-    const connection = tracker({ "example/tracker#7": item });
+    const connection = deliveryTracker({ "example/tracker#7": item });
     const output = await runBrief(
       briefArgs(plan, stage, target),
       undefined,
@@ -4698,9 +5189,7 @@ test("a freed lane admits its next approved plan by record update, without new a
   const handed = await runBrief(
     briefArgs(bench.path("review"), "Implement", "example/tracker#12"),
     undefined,
-    {
-      connect: tracker({ "example/tracker#12": {} }).connect,
-    },
+    deliveryTracker({ "example/tracker#12": {} }),
   );
   assert.equal(handed.code, 0, handed.stderr);
   assert.equal(JSON.parse(fields(handed.stdout).Admission).allowed, true);
@@ -4824,7 +5313,7 @@ test("admission and briefs report the newest exact-scope exception in any order"
       const brief = await runBrief(
         briefArgs(bench.path("review"), "Implement", target),
         undefined,
-        { connect: tracker({ [target]: {} }).connect },
+        deliveryTracker({ [target]: {} }),
       );
       assert.equal(brief.code, 0, brief.stderr);
       assert.deepEqual(JSON.parse(fields(brief.stdout).Admission), decision);

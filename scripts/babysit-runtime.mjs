@@ -17,6 +17,14 @@ const marked = [
   "vendor/marked/marked.esm.js",
   "vendor/marked/LICENSE",
 ];
+const renderedMarkdown = [
+  "operations/lib/rendered-markdown.mjs",
+  ...marked,
+  "vendor/parse5/README.md",
+  "vendor/parse5/parse5.esm.js",
+  "vendor/parse5/LICENSE.parse5",
+  "vendor/parse5/LICENSE.entities",
+];
 const babysit = ".agents/skills/babysit";
 const resolver = `${babysit}/runtime-module.mjs`;
 const platform = `${babysit}/platform.mjs`;
@@ -33,15 +41,7 @@ export const runtimeModules = [
   "scripts/issue-contract-store.mjs",
 ];
 export const skillRuntimeFiles = {
-  babysit: [
-    ".github/scripts/validate-pr-metadata.mjs",
-    "operations/lib/rendered-markdown.mjs",
-    ...marked,
-    "vendor/parse5/README.md",
-    "vendor/parse5/parse5.esm.js",
-    "vendor/parse5/LICENSE.parse5",
-    "vendor/parse5/LICENSE.entities",
-  ],
+  babysit: [".github/scripts/validate-pr-metadata.mjs", ...renderedMarkdown],
   review: [
     "LICENSE",
     ...postern,
@@ -51,7 +51,7 @@ export const skillRuntimeFiles = {
     `${babysit}/owner-gates.mjs`,
     resolver,
   ],
-  orchestrate: ["LICENSE", ...postern, platform, resolver],
+  orchestrate: ["LICENSE", ...postern, ...renderedMarkdown, platform, resolver],
 };
 const runtimeDirectory = `${babysit}/runtime`;
 export const moduleDigestsFile = "module-digests.json";

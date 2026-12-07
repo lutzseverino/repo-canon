@@ -105,16 +105,17 @@ Launches hand back only through their current-turn report, final line `status: d
 
 Paths are relative to each repository or the workbench.
 
-- `.repo-standards/rules/planning.md` in the target repository: planning policy
-  named by this skill. If absent, use that repository's `CONTRIBUTING.md`;
-  if both are absent, report the missing policy and stop the dependent step.
+- `.repo-standards/rules/planning.md`: target policy, else `CONTRIBUTING.md`.
+  Without either, report the missing policy and stop the dependent step.
 
-- `CONTRIBUTING.md` and `.repo-standards/rules/comments.md`: the sections and
-  comment rules named above. When either is missing, carry out this method as
-  written, and route unresolved questions through [intake](references/intake.md#questions).
-- `.agents/skills/implement/DELEGATION.md`: shared delegation and naming method.
-  If missing, obtain it before launching.
-- `AGENTS.md`: front-door routing. If missing, use the installed Canonical stages.
+- `CONTRIBUTING.md` and `.repo-standards/rules/comments.md`: delivery and comments.
+  If missing, follow this skill and route questions through [intake](references/intake.md#questions).
+- `.agents/skills/implement/DELEGATION.md`: if missing, obtain before delegation.
+- `.agents/skills/babysit/merge.mjs`: Review delivery command. If missing in the
+  receiving session, refuse the Review launch.
+- `docs/development/release.md`: Release preparation. If missing, hand off.
+- `vendor/marked/marked.esm.js`, `operations/lib/rendered-markdown.mjs`: bundled runtime fallback.
+- `AGENTS.md`: routing. If missing, use the installed Canonical stages.
 - The workbench, whose format this skill owns: its `index.md`, `inbox.md`,
   `wishes.md`, `inbox-archive.md`, `incoming/`, `<plan>/plan.md`, `<plan>/log.md`,
   launch briefs and reports (`<plan>/*.md`), and the script's `workbench-observation.json` in its
