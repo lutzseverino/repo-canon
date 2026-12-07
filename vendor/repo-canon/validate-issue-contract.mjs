@@ -450,12 +450,13 @@ export function contractFootprint(body, repository) {
 // `ADR 0045` cites it unless another known repository qualifies it.
 function citesAdr(body, issueRepository, adr, knownRepositories) {
   const { lines, links } = proseLines(body ?? "");
-  const own = issueRepository.toLowerCase() === adr.repository.toLowerCase();
+  const adrRepository = adr.repository.toLowerCase();
+  const own = issueRepository.toLowerCase() === adrRepository;
   const padded = String(adr.number).padStart(4, "0");
   const linked = links.some((href) => {
     const target = href.toLowerCase();
     const inRepository =
-      target.includes(`github.com/${adr.repository.toLowerCase()}/`) ||
+      target.includes(`github.com/${adrRepository}/`) ||
       (own && !/^[a-z][a-z0-9+.-]*:/.test(target));
     return (
       inRepository &&
@@ -463,24 +464,46 @@ function citesAdr(body, issueRepository, adr, knownRepositories) {
     );
   });
   if (linked) return true;
-  const adrName = adr.repository.split("/")[1].toLowerCase();
+  const adrName = adrRepository.split("/")[1];
   const others = knownRepositories
-    .filter((path) => path.toLowerCase() !== adr.repository.toLowerCase())
+    .filter((path) => path.toLowerCase() !== adrRepository)
     .flatMap((path) => [path.toLowerCase(), path.split("/")[1].toLowerCase()]);
-  const citation = new RegExp(
-    String.raw`(?:(\S+)\s+)?\bADR[ -]?0*${adr.number}(?!\d)`,
-    "gi",
-  );
-  for (const line of lines)
-    for (const [, before] of line.matchAll(citation)) {
-      const qualifier = (before ?? "").replace(/[^\w./-]/g, "").toLowerCase();
-      if (
-        qualifier === adr.repository.toLowerCase() ||
-        qualifier === adrName ||
-        (own && !qualifier.includes("/") && !others.includes(qualifier))
-      )
-        return true;
+  const reference = String.raw`\bADR[ -]?0*${adr.number}(?!\d)`;
+  const qualified = new RegExp(reference, "iy");
+  const standalone = new RegExp(String.raw`\S*?${reference}`, "iy");
+  for (const line of lines) {
+    let consumed = 0;
+    for (const { 0: span, 1: token, index } of line.matchAll(/(\S+)\s*/g)) {
+      const start = Math.max(index, consumed);
+      const end = index + token.length;
+      if (start >= end) continue;
+
+      // Try the whole remaining token as a qualifier before looking for a
+      // standalone reference inside it. Each match consumes its reference,
+      // even when its qualifier points to a different repository.
+      qualified.lastIndex = index + span.length;
+      if (qualified.lastIndex > end && qualified.test(line)) {
+        consumed = qualified.lastIndex;
+        const qualifier = line
+          .slice(start, end)
+          .replace(/[^\w./-]/g, "")
+          .toLowerCase();
+        if (
+          qualifier === adrRepository ||
+          qualifier === adrName ||
+          (own && !qualifier.includes("/") && !others.includes(qualifier))
+        )
+          return true;
+        continue;
+      }
+
+      standalone.lastIndex = start;
+      while (standalone.lastIndex < end && standalone.test(line)) {
+        if (own) return true;
+        consumed = standalone.lastIndex;
+      }
     }
+  }
   return false;
 }
 

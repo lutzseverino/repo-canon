@@ -546,6 +546,49 @@ async function installedEntriesRefuse(t, world, expected) {
   return [...logs, ...notices].join("\n");
 }
 
+test("the installed validator gives equivalent short and long issue lines the same feedback and readiness", async (t) => {
+  t.mock.method(console, "log", () => {});
+  t.mock.method(console, "error", () => {});
+  configureReadToken(t);
+  for (const fated of [false, true]) {
+    const results = [];
+    for (const length of [1, 32_000]) {
+      const prelude = "a".repeat(length);
+      const comments = fated
+        ? [{ author: "maintainer", body: fate("rescoped") }]
+        : [];
+      const world = contractWorld({
+        body: `${specificationBody}${fields("ADR 0040")}`,
+        labels: ["state:triage"],
+        others: [
+          { number: 7, body: `${prelude} Owner/Repo ADR-0040`, comments },
+          { number: 8, body: `${prelude} ADR 0040`, comments },
+          {
+            number: 9,
+            body: `${prelude} [Decision](../docs/adr/0040-watch.md)`,
+            comments,
+          },
+          { number: 10, body: `${prelude} other/repo ADR 0040` },
+          { number: 11, body: prelude },
+        ],
+      });
+      const entries = await validatorEntries(t, world);
+      await published(world);
+      world.label("state:ready", "maintainer");
+      await entries.neutral();
+      const state = stateOf(world);
+      assert.equal(state.status, fated ? "approved" : "awaiting-review");
+      if (!fated) assert.match(state.rejectionReason, /#7, #8, #9\.$/);
+      results.push({
+        feedback: world.comments.find(({ author }) => author === bot.login)
+          .body,
+        labels: world.issue.labels,
+      });
+    }
+    assert.deepEqual(results[1], results[0]);
+  }
+});
+
 async function incompleteListingRefuses(t, options, expected) {
   for (const configured of [false, true])
     await t.test(
@@ -787,11 +830,19 @@ test("supersession reads each repository of the specification and its tickets", 
     "owner/repo": [
       { number: 5, body: "Under Scriptorium ADR 0011 and ADR 0011." },
       { number: 6, body: "Under Scriptorium ADR 0011." },
+      {
+        number: 7,
+        body: "elsewhere/path ADR0011(owner/Scriptorium) ADR-00011",
+      },
+      { number: 8, body: "Scriptorium ADR 00110" },
     ],
     "owner/scriptorium": [
       { number: 20, body: "As ADR 0011 says." },
       { number: 21, body: "As repo ADR 0011 says." },
       { number: 22, body: "Our own ticket citing ADR 0011." },
+      { number: 23, body: "other/ADR0011 ADR0011" },
+      { number: 24, body: "See (`ADR-0011`)" },
+      { number: 25, body: "owner/repo ADR0011.ADR0011" },
     ],
   };
   const comments = {
@@ -819,5 +870,43 @@ test("supersession reads each repository of the specification and its tickets", 
   assert.deepEqual(unfated, [
     { repository: "owner/repo", number: 5 },
     { repository: "owner/repo", number: 6 },
+    { repository: "owner/repo", number: 7 },
+    { repository: "owner/scriptorium", number: 24 },
+    { repository: "owner/scriptorium", number: 25 },
   ]);
+});
+
+test("scanning a long issue token for a superseded ADR stays within a linear CPU budget", async (t) => {
+  const specification = { repository, number: 42 };
+  const footprint = contractFootprint(
+    `${specificationBody}${fields("ADR 0040")}`,
+    repository,
+  );
+  const scan = (length) =>
+    supersededWithoutFate({
+      specification,
+      footprint,
+      trackerFor: () => ({
+        issues: async () => [{ number: 7, body: "a".repeat(length) }],
+      }),
+    });
+
+  await scan(1000);
+  const timings = [];
+  for (const length of [8_000, 24_000, 64_000]) {
+    const start = process.cpuUsage();
+    assert.deepEqual(await scan(length), []);
+    const { user, system } = process.cpuUsage(start);
+    timings.push({ length, microseconds: user + system });
+    t.diagnostic(
+      `${length} characters: ${((user + system) / 1000).toFixed(1)} ms CPU`,
+    );
+  }
+  for (const { length, microseconds } of timings) {
+    // Allow fixed parsing overhead and generous headroom on shared CI runners.
+    assert.ok(
+      microseconds < 50_000 + 3 * length,
+      `${length} characters exceeded the CPU budget`,
+    );
+  }
 });
