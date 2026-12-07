@@ -4173,15 +4173,10 @@ test("brief refuses Review without established ownership, a compatible child or 
   writeExecution(bench, executionPolicy());
   const plan = bench.path("review");
   const target = "example/tracker#12";
+  const retains = /independent reviewer retains.*supports merge\.mjs/;
   const scenarios = [
-    {
-      options: { "--merge-tool": "none" },
-      reason: /independent reviewer retains.*supports merge\.mjs/,
-    },
-    {
-      options: {},
-      reason: /independent reviewer retains.*supports merge\.mjs/,
-    },
+    { options: { "--merge-tool": "none" }, reason: retains },
+    { options: {}, reason: retains },
     {
       options: { "--merge-tool": "gh pr merge" },
       reason: /unsupported --merge-tool/,
@@ -4209,6 +4204,10 @@ test("brief refuses Review without established ownership, a compatible child or 
         contribution:
           "## Pull requests\n\n~~~md\nUse `implement`, then separate `review` through merge; factories without review use `babysit` instead. Address review hand-backs on the same draft PR.\n~~~\n\nThe orchestrator owns the merge.",
       },
+      reason: /establish merge ownership/,
+    },
+    {
+      policy: { contribution: "## Pull requests\n\nThe orchestrator merges." },
       reason: /establish merge ownership/,
     },
     { item: { body: "" }, reason: /needs a current-head Delivery handoff/ },
