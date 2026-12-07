@@ -36,7 +36,7 @@ export function contractWorld({
   triageResult = null,
   start = "2026-10-25T12:00:00Z",
   others = [],
-  nativeChildren = { total: 0, pages: [[]] },
+  nativeChildren,
   sourceFailure,
   validatorLogin: resultLogin = validatorLogin,
   runnerAccount = null,
@@ -65,6 +65,8 @@ export function contractWorld({
   let pauses = 0;
   let nextId = 100;
   let nextEditId = 1;
+  const linkedChildren = [];
+  let latestLink = null;
   const pending = [];
   const issue = {
     state: "open",
@@ -216,15 +218,19 @@ export function contractWorld({
       if (path === "/graphql") {
         const query = request.query;
         if (query.includes("query SpecificationChildren(")) {
+          const { total, pages } = nativeChildren ?? {
+            total: linkedChildren.length,
+            pages: [linkedChildren],
+          };
           const index = Number(request.variables.after ?? 0);
-          const next = index + 1 < nativeChildren.pages.length;
+          const next = index + 1 < pages.length;
           return json({
             data: {
               repository: {
                 issue: {
-                  subIssuesSummary: { total: nativeChildren.total },
+                  subIssuesSummary: { total },
                   subIssues: {
-                    nodes: nativeChildren.pages[index].map((child) => ({
+                    nodes: pages[index].map((child) => ({
                       number: child.number ?? child,
                       repository: {
                         nameWithOwner: child.repository ?? worldRepository,
@@ -345,9 +351,20 @@ export function contractWorld({
           author: { __typename: "User", login: "reporter" },
           labels: page(labels.map((name) => ({ name }))),
           parent: null,
-          subIssues: page([]),
+          subIssues: page(
+            number === 42
+              ? linkedChildren.map((number) => ({
+                  number,
+                  state: "OPEN",
+                  repository: { nameWithOwner: worldRepository },
+                }))
+              : [],
+          ),
           blockedBy: page([]),
-          timelineItems: { nodes: [] },
+          timelineItems: {
+            nodes:
+              number === 42 && latestLink ? [{ createdAt: latestLink }] : [],
+          },
         });
         if (query.includes("query PosternIssues("))
           return json({
@@ -562,6 +579,10 @@ export function contractWorld({
     },
     label: (name, login) => addLabel(name, login, true),
     unlabel: (name, login) => removeLabel(name, login, true),
+    linkSubIssue(number) {
+      linkedChildren.push(number);
+      latestLink = at();
+    },
     // A pause for the readiness command: it delivers the queued events, so
     // the validator answers the command's own label event, then moves on.
     pause: async () => {

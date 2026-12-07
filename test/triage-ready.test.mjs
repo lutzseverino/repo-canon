@@ -1491,6 +1491,113 @@ test("a confirmed grant clears only the original triage application", async (t) 
   }
 });
 
+test("parent renewal answers only the triage application first observed", async (t) => {
+  const triage = "state:triage";
+  const cases = [
+    { name: "reapplied during repeated grant confirmation", lateLinks: 2 },
+    { name: "applied during renewal after starting absent", absent: true },
+    {
+      name: "reapplied while withdrawing a stale grant",
+      alreadyGranted: true,
+      lateLinks: 0,
+    },
+    {
+      name: "unchanged through repeated renewal",
+      lateLinks: 2,
+      unchanged: true,
+    },
+  ];
+  const commands = await readinessCommands(t);
+  for (const [index, command] of commands.entries()) {
+    for (const {
+      name,
+      absent,
+      alreadyGranted,
+      lateLinks = 1,
+      unchanged,
+    } of cases) {
+      await t.test(
+        `${index === 0 ? "source" : "installed"}: ${name}`,
+        async () => {
+          const world = contractWorld({
+            body: ticketBody,
+            labels: absent ? [] : [triage],
+          });
+          const connection = world.connectionAs("maintainer");
+          const tracker = connection.issueTracker;
+          const read = async () =>
+            issueContractResult(await tracker.comments(42)).state;
+          world.label("priority:high", "maintainer");
+          assert.deepEqual(await world.deliver(), [0]);
+          const { contract } = await read();
+          if (alreadyGranted) {
+            world.wait();
+            world.label(label, "maintainer");
+            assert.deepEqual(await world.deliver(), [0]);
+            assert.equal((await read()).grant.status, "current");
+          }
+          world.linkSubIssue(43);
+
+          let links = 0;
+          let laterApplication;
+          const pause = async () => {
+            const readyEvent = world.pending.find(
+              ({ label: name }) => name === label,
+            );
+            const duringConfirmation =
+              readyEvent?.kind === "labeled" && links < lateLinks;
+            if (duringConfirmation) {
+              world.linkSubIssue(44 + links);
+              links++;
+            }
+            if (
+              !unchanged &&
+              !laterApplication &&
+              (duringConfirmation || readyEvent?.kind === "unlabeled")
+            ) {
+              world.unlabel(triage, "maintainer");
+              world.label(triage, "maintainer");
+              laterApplication = (await tracker.labelChanges(42)).findLast(
+                ({ label }) => label === triage,
+              );
+            }
+            await world.pause();
+          };
+          const result = command(
+            ["42", contract.revision],
+            connection,
+            pause,
+            world.now,
+          );
+          if (unchanged) {
+            assert.equal(await result, 0);
+          } else {
+            await assert.rejects(
+              result,
+              /Live stops hold readiness: state:triage/,
+            );
+            assert.ok(laterApplication);
+            assert.deepEqual(
+              (await tracker.labelChanges(42)).findLast(
+                ({ label }) => label === triage,
+              ),
+              laterApplication,
+            );
+          }
+          const issue = await tracker.issue(42);
+          const final = await read();
+          assert.equal(issue.labels.includes(triage), !unchanged);
+          assert.equal(issue.subIssues.length, lateLinks + 1);
+          assert.equal(final.grant.status, "current");
+          assert.ok(
+            Date.parse(final.grant.application.at) > Date.parse(issue.linkTime),
+          );
+        },
+      );
+    }
+  }
+});
+
 test("live stops hold a current grant and an answered stop needs no grant write", async (t) => {
   for (const command of await readinessCommands(t)) {
     const stops = [

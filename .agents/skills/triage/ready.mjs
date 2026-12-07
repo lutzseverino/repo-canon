@@ -306,6 +306,7 @@ async function applyReadiness(
   now,
   validatorLogin,
   sourceConnectionFor,
+  triageToRemove = undefined,
 ) {
   const { number, revision, companions } = args;
   const prefix = await modelPolicy(connection);
@@ -314,6 +315,9 @@ async function applyReadiness(
   let before;
   for (;;) {
     before = await snapshot(connection, number, validatorLogin);
+    // Capture once, including absence, across waits and parent renewal.
+    if (triageToRemove === undefined)
+      triageToRemove = triageApplication(before);
     checkContract(before, revision);
     if (
       !before.processed ||
@@ -388,8 +392,6 @@ async function applyReadiness(
   }
   await provisionLabels(connection, prefix, companions);
   await tracker.addLabels(number, [...companions, readyLabel]);
-  // A new, validator-confirmed grant answers the original triage application.
-  let triageToRemove = triageApplication(before);
   for (;;) {
     const current = await snapshot(connection, number, validatorLogin);
     checkContract(current, revision);
@@ -413,6 +415,7 @@ async function applyReadiness(
         now,
         validatorLogin,
         sourceConnectionFor,
+        triageToRemove,
       );
     if (
       current.verdict &&
