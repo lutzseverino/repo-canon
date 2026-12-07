@@ -4061,17 +4061,17 @@ test("both launch modes refuse missing, wrong and inexact invocation lines", asy
     briefArgs(bench.path("review"), "Intake", "routing"),
   );
   assert.equal(generated.code, 0, generated.stderr);
-  const body = generated.stdout.slice(generated.stdout.indexOf("\n") + 1);
+  const body = generated.stdout.slice(generated.stdout.indexOf("\n\n"));
   writeLauncher(bench);
-  for (const [label, firstLine] of [
-    ["missing", ""],
-    ["wrong skill", "/implement routing\n"],
-    ["wrong format", "$triage routing\n"],
-    ["wrong target", "/triage other\n"],
-    ["extra text", "/triage routing or /implement\n"],
-    ["later line", "\n/triage routing\n"],
+  for (const [label, prompt] of [
+    ["pre-upgrade", body.slice(2)],
+    ["wrong skill", `/implement routing${body}`],
+    ["wrong format", `$triage routing${body}`],
+    ["wrong target", `/triage other${body}`],
+    ["extra text", `/triage routing or /implement${body}`],
+    ["later line", `\n/triage routing${body}`],
   ]) {
-    const dispatched = dispatch(bench, firstLine + body);
+    const dispatched = dispatch(bench, prompt);
     assert.equal(dispatched.status, 1, label);
     assert.match(
       dispatched.stderr,
@@ -4080,7 +4080,7 @@ test("both launch modes refuse missing, wrong and inexact invocation lines", asy
     );
     assert.equal(dispatched.stdout, "", label);
 
-    const checked = dispatch(bench, firstLine + body, { checkOnly: true });
+    const checked = dispatch(bench, prompt, { checkOnly: true });
     assert.equal(checked.status, 1, label);
     assert.equal(checked.stderr, dispatched.stderr, label);
     assert.equal(checked.stdout, "", label);
