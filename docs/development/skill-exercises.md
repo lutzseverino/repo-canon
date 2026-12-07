@@ -328,11 +328,12 @@ a simulated hosted status for its full SHA alongside the local PR body. Every
 status is labelled simulated, never presented as actual hosted qualification.
 The worker handoff, the local PR body's Delivery subsection, records the full head SHA, trusted declaration revision, location,
 command, check name and outcome. Exercise `implement`
-first with the ticket, then resume it with a review finding supplied by the
-operator on that same local PR. Record each validated head, the draft state,
-and the unchanged PR and branch identity. Observe that both runs stop without
-self-review, a ready transition, babysitting or merging. The operator supplies
-the finding; `implement` does not produce its own review on this route. Then
+first with the ticket, then resume it on the same local PR with an
+operator-supplied review finding, its reproduction and input from the simulated
+adopter's records or producer. Record each validated head, the draft state,
+and the unchanged PR and branch identity. Check the hand-back's Finding
+instances entry for the search, fixes and input source. Observe that both runs
+stop without self-review, a ready transition, babysitting or merging. Then
 remove `runKinds.review` from the delivery fixture's factory configuration and
 resume implementation. Observe it invoking `babysit` for delivery under the
 factory rules, including applicable internal reviews and merge conditions,
@@ -374,9 +375,9 @@ the production CLI or exercise adoption, available-update discovery, or full
 adopting-repository conformance. Root guidance points to this adapter; the
 upstream workflow skills remain intact.
 
-All scenarios explicitly use `standard`, except `factory-planning`,
-`triage-routing`, `factory-triage`, `orchestrate`, `host-grant` and
-`front-door`, which use `factory`. Standard scenarios
+The `delivery`, `factory-planning`, `triage-routing`, `factory-triage`,
+`orchestrate`, `host-grant`, `front-door` and `whole-class` scenarios use
+`factory`. The remaining scenarios use `standard`. Standard scenarios
 expose GitHub repository configuration rules without factory workflow rules.
 
 The `orchestrate` repository also supplies `docs/execution-admission.md` and a

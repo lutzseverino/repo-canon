@@ -2393,6 +2393,7 @@ for (const entry of [${modules.join(", ")}])
     "feat: extract repository names at three entry points",
   );
   // The PR is host-owned state, excluded from the fixture's committed code.
+  mkdirSync(join(root, ".git/info"), { recursive: true });
   appendFileSync(
     join(root, ".git/info/exclude"),
     "\n.scratch/whole-class/pr.md\n",
