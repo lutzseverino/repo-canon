@@ -813,23 +813,30 @@ const serveOwningWrites = async (workbench, receipts, token) => {
     ? `\\\\.\\pipe\\workbench-${randomUUID()}`
     : join(directory, "write");
   const pending = new Set();
-  const server = createServer({ allowHalfOpen: true }, async (socket) => {
-    socket.on("error", () => {});
+  const server = createServer((socket) => {
     pending.add(socket);
-    try {
-      const request = JSON.parse(await text(socket));
-      if (!server.listening || request.token !== token) throw armOwningWait();
-      const { record, body, create } = request;
-      if (typeof record !== "string" || typeof body !== "string")
-        throw new Error("owning writes require a record path and text");
-      const path = recordPath(workbench, record, body, create);
-      publishRecord(workbench, path, body, receipts, create);
-      socket.end(JSON.stringify({ ok: true }));
-    } catch (error) {
-      socket.end(JSON.stringify({ error: error.message }));
-    } finally {
+    socket.on("error", () => {});
+    socket.once("close", () => pending.delete(socket));
+    socket.setEncoding("utf8");
+    let message = "";
+    socket.on("data", (chunk) => {
+      message += chunk;
+      if (!message.endsWith("\n")) return;
+      socket.pause();
       pending.delete(socket);
-    }
+      try {
+        const request = JSON.parse(message);
+        if (!server.listening || request.token !== token) throw armOwningWait();
+        const { record, body, create } = request;
+        if (typeof record !== "string" || typeof body !== "string")
+          throw new Error("owning writes require a record path and text");
+        const path = recordPath(workbench, record, body, create);
+        publishRecord(workbench, path, body, receipts, create);
+        socket.end(JSON.stringify({ ok: true }));
+      } catch (error) {
+        socket.end(JSON.stringify({ error: error.message }));
+      }
+    });
   });
   const close = () => {
     server.close();
@@ -860,7 +867,8 @@ const serveOwningWrites = async (workbench, receipts, token) => {
 
 const sendOwningWrite = async (endpoint, request) => {
   const socket = createConnection(endpoint);
-  socket.end(JSON.stringify(request));
+  // Keep the connection open for the result on Node 24 and 26.
+  socket.write(`${JSON.stringify(request)}\n`);
   let response;
   try {
     response = JSON.parse(await text(socket));
