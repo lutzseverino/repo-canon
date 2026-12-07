@@ -364,12 +364,14 @@ At `runner`, the report lists the issues for the repository runner to
 evaluate through the [neutral entry point](../development/issue-contract-validation.md#runner-evaluation).
 At `self-reported`, evaluation is not applicable.
 
-### Drain grants before the observation window
+### Drain grants after evaluation
 
-For the breaking grant rollout, the orchestrator records the adopted versions
-and both inventories from the evaluation report. Resolve incomplete
+For each adoption, record the adopted versions and both applicable inventories
+from the evaluation report: readiness that did not carry over and factory-opened
+issues without a Canon writer line. Resolve incomplete
 evaluation or inventory entries and confirm the resulting verdicts before
-acting on them.
+acting on them. Evaluation itself grants no readiness. Follow the
+[evaluation rules](../../rules/github-repository-configuration.md#evaluate-open-issue-contracts-after-installation).
 
 1. For each issue whose readiness did not carry over, have an authorized
    person review its exact published revision and apply a fresh readiness
@@ -379,8 +381,23 @@ acting on them.
    Preserve their historical notices and bodies. A later revision of one of
    those issues requires a person's grant. Do not add a past writer's proof
    after the fact.
-3. Start the seven-day post-install observation window after the approved
-   one-time hand re-grants are logged.
+
+### Coordinated rollout observation
+
+The seven-day observation governs only the coordinated Canon/Scriptorium
+rollout, under the [recorded owner decision](https://github.com/lutzseverino/repo-canon/issues/1447#issuecomment-7483575686).
+Ordinary adoptions follow the general evaluation and re-grant steps above
+without an observation window.
+
+The orchestrator records the observation's start and completion on the
+rollout's tracking issue. Start only after evaluation results, both applicable
+drain inventories and logged re-grants are complete for every participating
+repository. Complete observation after seven days without a rollout-caused
+readiness refusal or factory owner-stop, recording that evidence on the
+tracking issue. The [repository-configuration rules](../../rules/github-repository-configuration.md#evaluate-open-issue-contracts-after-installation)
+state the same rollout scope and completion rule.
+
+### Verify unattended delivery freshness
 
 For unattended delivery, `babysit` confirms strict required-check enforcement
 for the merging credential wherever GitHub offers it. A matching active

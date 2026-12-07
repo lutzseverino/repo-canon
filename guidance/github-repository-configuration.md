@@ -128,10 +128,17 @@ remote setup once its probe is ready. A probe changes nothing, locally or on
 GitHub, and does not read the labels, rules, or settings its fix reconciles,
 so a ready fix can still return `confirmation-required` or `blocked`.
 
-`canonical-labels` renames each workflow state or category label the rules'
-families replace in place, so its issues keep it. The evaluation report identifies
-readiness whose old approval cannot carry over. Issues left with a former
-label that has no single successor get `state:triage` and go back to triage.
+`canonical-labels` renames former workflow state or category labels with a
+single successor in place, so their issues keep them. Split labels such as
+`needs-info` and `factory:needs-input` remain unchanged until an authorized
+workflow writer resolves each affected issue. People, the factory and the
+orchestrating agent write stop labels under their applicable workflows; they
+choose the issue's next state and remove its resolved legacy label. Label
+setup does not choose that state, and the validator writes no labels: no
+evaluation automatically adds `state:triage` or grants readiness. Readiness
+remains the authorized grantor's review of the exact published revision under
+the rules' **Readiness roles** section. The evaluation report identifies
+readiness whose old approval cannot carry over.
 
 At `github`, the evaluation probe checks the receiver and validator module bytes at
 one default-branch commit. If default is missing them or still has the
@@ -153,8 +160,12 @@ inspection uses the validator's current account readers, including the runner
 variable at `runner`. The writer inventory also recognizes a factory in the
 pinned destination selection. Missing evidence makes the affected inventory
 incomplete.
-Follow “Drain grants before the observation window” in Repo Canon's adoption
-guide to record hand re-grants and later person grants for revised legacy issues.
+Follow [Drain grants after evaluation](../docs/usage/adopt-repo-canon.md#drain-grants-after-evaluation)
+to record hand re-grants and later person grants for revised legacy issues.
+The seven-day observation applies only to the coordinated Canon/Scriptorium
+rollout, whose orchestrator records start and completion on its tracking issue
+under [Coordinated rollout observation](../docs/usage/adopt-repo-canon.md#coordinated-rollout-observation).
+Ordinary adoptions need only the general evaluation and re-grant steps.
 
 ## Required checks
 

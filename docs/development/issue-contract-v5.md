@@ -41,8 +41,10 @@ never grants readiness. `kind` retains the validator's contract-kind string.
 A held body selector can report invalid selection without claiming a current
 revision/source. The first verdict for a revision records `publishedAt: null`
 while its write time is unknown. Later verdicts for that revision retain the
-first notice's write time. Rejected creation-label and rejection diagnostics
-retain the v1–v4 facts even when there is no grant.
+first notice's write time. Rejected creation-label and contract rejection
+diagnostics retain the v1–v4 facts even when there is no grant. A readiness
+refusal is reported in `grant.reason`; `contract.rejectionReason` describes
+contract rejection, not a refused readiness application.
 
 A current source is `{type,id,edit:{id,editedAt}}`. Type is `issue-body` or
 `comment`; the source ID is the issue node ID for a body and decimal REST comment

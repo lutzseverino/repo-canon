@@ -394,12 +394,22 @@ The evaluation report names acknowledged and outstanding requests and their
 recovery. It also lists readiness grants that do not carry over and
 factory-opened issues without the Canon writer line. When account evidence
 is unavailable, the report marks the affected inventory incomplete. A request
-grants no readiness. For the
-breaking grant rollout, the orchestrator records the inventory and adopted
-versions and logs the approved one-time hand re-grants before starting the
-seven-day observation window. Later revisions of legacy factory-opened
-issues without Canon writer provenance require a person's grant. Preserve
-historical notice and writer evidence as published.
+grants no readiness. Record adopted versions, evaluation results, both
+applicable drain inventories and approved exact-revision re-grants. Resolve
+incomplete entries and confirm verdicts before acting on them. Later revisions
+of legacy factory-opened issues without Canon writer provenance require a
+person's grant. Preserve historical notice and writer evidence as published.
+Follow [Drain grants after evaluation](../docs/usage/adopt-repo-canon.md#drain-grants-after-evaluation).
+
+The seven-day observation applies only to the coordinated Canon/Scriptorium
+rollout. Its orchestrator records start and completion on the rollout's
+tracking issue. Start only after evaluation results, both applicable drain
+inventories and logged re-grants are complete for every participating
+repository; complete observation after seven days without a rollout-caused
+readiness refusal or factory owner-stop. Ordinary adoptions follow only the
+general evaluation and re-grant steps. See
+[Coordinated rollout observation](../docs/usage/adopt-repo-canon.md#coordinated-rollout-observation)
+for the recorded decision and tracking instructions.
 
 ## Trusted review configuration
 
@@ -751,7 +761,7 @@ application, selected source and observation with live facts and check the
 live stops. A stop keeps the grant intact. Removing ready withdraws it, and
 any subsequent application is a new grant. Changing the selected source or
 its authenticated edit identity permanently ends the old grant. See the
-[issue contract verdict protocol](https://github.com/lutzseverino/repo-canon/blob/8950b2f7c62ca1f6ffbf678955b88afb8ead3991/docs/development/issue-contract-v5.md).
+[issue contract verdict protocol](https://github.com/lutzseverino/repo-canon/blob/e605eb4c71edd001cce58c33719d98650174e728/docs/development/issue-contract-v5.md).
 
 ## Native blockers
 
