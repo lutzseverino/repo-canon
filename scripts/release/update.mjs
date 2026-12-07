@@ -181,6 +181,7 @@ function checkUpdate({
     ]);
     let { child, report } = update(cli, project, version);
     const answered = new Set();
+    let sawDeferralOffer = false;
     for (let round = 0; round < 10; round += 1) {
       checkSelection(report, version, profile, newest, source);
       const missing = report.missing ?? [];
@@ -200,7 +201,10 @@ function checkUpdate({
           `the update asks to confirm a confirmation-required change (${confirmation.id}).`,
         );
       const deferral = questions.find((entry) => entry.id === "remote-setup");
-      if (deferral) checkOfferedDeferrals(deferral, candidateRemoteSetup);
+      if (deferral) {
+        checkOfferedDeferrals(deferral, candidateRemoteSetup);
+        sawDeferralOffer = true;
+      }
       if (report.outcome === "complete") break;
       if (
         !["answers-required", "contextual"].includes(report.outcome) ||
@@ -245,6 +249,13 @@ function checkUpdate({
         `the complete update exited ${child.status} with open questions ${JSON.stringify(report.missing)}.`,
       );
     const status = checkStatus(cli, project, profile, candidateRemoteSetup);
+    const newRemoteSetup = candidateRemoteSetup.filter(
+      (fix) => !baselineRemoteSetup.includes(fix),
+    );
+    if (!sawDeferralOffer && newRemoteSetup.length > 0)
+      fail(
+        `the update offered no deferral question for new remote setup ${newRemoteSetup.join(", ")}.`,
+      );
     const selection = status.selection;
     if (
       selection?.cli?.version !== newest ||

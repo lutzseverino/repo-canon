@@ -370,9 +370,10 @@ assessments for any declaration the run asks about, reusing that adoption's
 answers and assessments. The run must reach `complete` with exit 0, and
 `status` must report it ready to commit and identify the release commit and
 profile. Each stage checks its selected source version and profile for the
-required remote setup. Any deferral question must offer those actions, and
-the completed status must list them as deferred. The `workbench` profile
-must report no deferred setup. A blocker, confirmation-required change, failed check,
+required remote setup. An update that adds remote setup must produce a
+deferral question. Any deferral question must offer the actions applicable to
+its stage, and the completed status must list them as deferred. The `workbench`
+profile must report no deferred setup. A blocker, confirmation-required change, failed check,
 question of any other kind, rejected scope answer, or further stop after
 submitting an answer fails. The check prints both CLI versions, every question
 asked (kind and declaration), the outcome, and the derived adopter-action

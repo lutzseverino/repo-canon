@@ -1526,6 +1526,25 @@ test("release:check-update rejects a missing evaluation deferral in the candidat
   assert.ok(!calls.some((entry) => entry.inspection === "sha256:update"));
 });
 
+test("release:check-update requires a deferral question when the candidate adds evaluation", (t) => {
+  const { status, output } = checkUpdate(
+    t,
+    "complete",
+    { FAKE_EVALUATION: "complete", FAKE_UPDATE: "complete" },
+    undefined,
+    evaluationRelease,
+  );
+
+  assert.notEqual(status, 0, output);
+  for (const profile of ["standard", "factory"])
+    assert.match(
+      output,
+      new RegExp(
+        `the ${profile} update .* failed: the update offered no deferral question for new remote setup github-repository-configuration/issue-contract-evaluation`,
+      ),
+    );
+});
+
 test("release:verify rejects any deferred status for Workbench", (t) => {
   const { status, output } = verifyAdoption(t, "workbench-deferred");
 
