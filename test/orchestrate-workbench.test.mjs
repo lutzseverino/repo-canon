@@ -142,6 +142,11 @@ function tracker(items, { resultAccounts = {} } = {}) {
     }
     if (path === "/graphql") {
       const { query, variables } = JSON.parse(options.body);
+      assert.doesNotMatch(
+        query,
+        /^\s*mutation\b/,
+        "tracker fixtures are read-only",
+      );
       if (query.includes("query ContractSourceEdits")) {
         const edits = Object.assign(
           {},

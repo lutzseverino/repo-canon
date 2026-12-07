@@ -129,5 +129,5 @@ Paths are relative to each repository or the workbench.
 - The `retro` skill: method and lesson routes. When missing, obtain it before closing the plan.
 - The `babysit` skill resumes merging. If missing, hand off.
 - `vendor/repo-canon/validate-issue-contract.mjs` supplies status verdicts. If
-  missing, use the bundled runtime. On startup failure, record the error and
-  untouched PR/head. Repair before rerunning.
+  missing, use the bundled runtime. On `workbench.mjs` startup failure, stop,
+  report the error and untouched PR/head, repair runtime, rerun.
