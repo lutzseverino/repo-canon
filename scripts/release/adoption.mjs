@@ -25,10 +25,11 @@ import {
 } from "./support.mjs";
 
 // The adopt reports of the public CLIs a release can require: v2 from CLI 10,
-// v3 from CLI 11.
+// v3 from CLI 11, and v4 from CLI 13.
 export const adoptFormats = [
   "repo-standards/adopt/v2",
   "repo-standards/adopt/v3",
+  "repo-standards/adopt/v4",
 ];
 // The check location the fixture selects when its profile offers several.
 export const fixtureCheckLocation = "github";
