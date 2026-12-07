@@ -10,6 +10,8 @@
   "scripts/issue-contract-sources.mjs": "cd451e73d560e0abee73c67fb11b017a1adeb2543889f138a4a3c77eb082c2dd",
   "scripts/issue-contract-store.mjs": "8d1209cf7942a3a81d48f95c55054f15100af1c9271248bc730167c9b05251a6",
   ".agents/skills/babysit/runtime/module-digests.json": "123a54648eb6e6e63551cb51328e5a37d4a349f43379a07855741c1bb58c24b8",
+  ".agents/skills/babysit/required-checks.mjs": "509c8b91630b9a6689e40bad860d6ce9ffd5ac8067c3a29fc7da00dc228ca3b0",
+  ".agents/skills/babysit/trusted-result-account.mjs": "f42855a89729e726810a4b5ea63ae3cf3d4cd7f036a110cef62457830291dfaa",
   ".agents/skills/babysit/platform.mjs": "9d6884b664ee06e740e3a65d88fb66ff1184401cb2c3bf2293136c94c3e5b83c",
   ".agents/skills/babysit/runtime-module.mjs": "b539b31a558d902e7f44e03aedf08a4481011037afaea9051de93b22379cb560"
 }

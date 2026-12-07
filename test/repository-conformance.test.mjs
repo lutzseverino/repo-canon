@@ -161,19 +161,27 @@ test("every lutzseverino GitHub document link in source inputs is pinned", () =>
 // removed `factory:needs-input`. Installed text names only the new labels; the
 // vendored upstream snapshot and each skill's credits describe upstream's own
 // roles, the triage label mapping's first column names them,
-// the canonical label metadata names the former labels setup renames, and
-// migration guidance names the split labels setup retains.
+// the canonical label metadata and its exact runtime copy name the former
+// labels setup renames, and migration guidance names the split labels setup
+// retains.
 test("no source input names a retired label outside migration references", () => {
   const former =
     /(?<![\w-])(?:needs-triage|needs-info|ready-for-agent|ready-for-human|needs-input|needsInput)(?![\w-])/;
+  const labelMetadata = "operations/lib/canonical-labels.mjs";
+  const labelMetadataText = readFileSync(join(root, labelMetadata), "utf8");
   for (const path of sourceInputFiles()) {
     if (
       path.startsWith("vendor/") ||
       path.endsWith("/CREDITS.md") ||
-      path === "operations/lib/canonical-labels.mjs"
+      path === labelMetadata
     )
       continue;
     let text = readFileSync(join(root, path), "utf8");
+    if (
+      path === `.agents/skills/orchestrate/runtime/${labelMetadata}` &&
+      text === labelMetadataText
+    )
+      continue;
     if (path === "docs/agents/triage-labels.md")
       text = text.replace(/^\| `[\w-]+` +\|/gm, "|");
     if (path === "guidance/github-repository-configuration.md")

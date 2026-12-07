@@ -17,13 +17,16 @@ const marked = [
   "vendor/marked/marked.esm.js",
   "vendor/marked/LICENSE",
 ];
+const parse5 = [
+  "vendor/parse5/README.md",
+  "vendor/parse5/parse5.esm.js",
+  "vendor/parse5/LICENSE.parse5",
+  "vendor/parse5/LICENSE.entities",
+];
 const babysit = ".agents/skills/babysit";
 const resolver = `${babysit}/runtime-module.mjs`;
 const platform = `${babysit}/platform.mjs`;
-export const runtimeModules = [
-  "vendor/postern/postern.mjs",
-  "vendor/marked/marked.esm.js",
-  "vendor/parse5/parse5.esm.js",
+const issueContractModules = [
   "vendor/repo-canon/validate-issue-contract.mjs",
   "test/fixtures/issue-contract-v5.schema.json",
   "operations/lib/canonical-labels.mjs",
@@ -32,15 +35,18 @@ export const runtimeModules = [
   "scripts/issue-contract-sources.mjs",
   "scripts/issue-contract-store.mjs",
 ];
+export const runtimeModules = [
+  "vendor/postern/postern.mjs",
+  "vendor/marked/marked.esm.js",
+  "vendor/parse5/parse5.esm.js",
+  ...issueContractModules,
+];
 export const skillRuntimeFiles = {
   babysit: [
     ".github/scripts/validate-pr-metadata.mjs",
     "operations/lib/rendered-markdown.mjs",
     ...marked,
-    "vendor/parse5/README.md",
-    "vendor/parse5/parse5.esm.js",
-    "vendor/parse5/LICENSE.parse5",
-    "vendor/parse5/LICENSE.entities",
+    ...parse5,
   ],
   review: [
     "LICENSE",
@@ -51,7 +57,17 @@ export const skillRuntimeFiles = {
     `${babysit}/owner-gates.mjs`,
     resolver,
   ],
-  orchestrate: ["LICENSE", ...postern, platform, resolver],
+  orchestrate: [
+    "LICENSE",
+    ...postern,
+    ...marked,
+    ...parse5,
+    ...issueContractModules,
+    `${babysit}/required-checks.mjs`,
+    `${babysit}/trusted-result-account.mjs`,
+    platform,
+    resolver,
+  ],
 };
 const runtimeDirectory = `${babysit}/runtime`;
 export const moduleDigestsFile = "module-digests.json";

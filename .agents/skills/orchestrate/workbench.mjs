@@ -37,7 +37,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { text } from "node:stream/consumers";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import { runtimeModule } from "./runtime/runtime-module.mjs";
 import { checkAdmission, readExecution, workbenchOf } from "./admission.mjs";
 
@@ -112,7 +112,7 @@ const trackerReader = (connect, transport, now) => {
       { cooldown: { observedAt: now(), ...(error.retryAt ? { retryAt: error.retryAt } : {}) } },
     ).cooldown;
   };
-  return async (items, cooldown, saved = {}) => {
+  return async (items, cooldown, saved = {}, classify = false) => {
     // Every pass settles before another starts; slots released on the next
     // event-loop turn are still counted across pass boundaries.
     refusal = cooldown;
@@ -135,6 +135,22 @@ const trackerReader = (connect, transport, now) => {
       }
       batch.forEach((item, index) => { reads[items.indexOf(item)] = result[index]; });
     }));
+    if (classify) {
+      const accounts = new Map();
+      await Promise.all(reads.map(async (read, index) => {
+        if (read.facts?.state !== "open") return;
+        read.placement = place(read.facts);
+        if (read.placement[1] !== "pickup") return;
+        const item = items[index];
+        try {
+          await verifyPickup(connectionOf(item.repository), item.number, read.facts, accounts);
+        } catch (error) {
+          refused(error);
+          if (error.reason === "rateLimited" || paused(error)) read.cooldown = refusal;
+          else read.placement = ["mine", `state:ready · ${error.message}`];
+        }
+      }));
+    }
     return { reads, cooldown: refusal };
   };
 };
@@ -1070,9 +1086,67 @@ const place = (facts) => {
   if (has("state:owner")) return ["owner", "state:owner"];
   if (facts.pull || facts.linked.some(({ state }) => state === "open"))
     return ["quiet", "delivery"];
-  if (has("state:ready")) return ["quiet", "pickup"];
   if (has("state:reporter") || has("state:carried")) return ["quiet", "third party"];
+  if (has("wontfix")) return ["quiet", "wontfix"];
+  if (has("state:ready")) return ["quiet", "pickup"];
   return ["mine", "no state the rules place"];
+};
+
+// Only pickup candidates need the complete issue-contract observation. Read
+// it through the same installed runtime as the readiness command, and keep
+// the evidence out of the wait command's saved tracker observations.
+const verifyPickup = async (connection, number, facts, accounts) => {
+  const {
+    issueContractResult,
+    latestReadinessApplication,
+    observedChangeId,
+    readIssueContractVerdictObservation,
+    readTrustedResultAccount,
+    verdictFormat,
+  } = /** @type {typeof import("../../../vendor/repo-canon/validate-issue-contract.mjs")} */ (
+    await import(runtimeModule("vendor/repo-canon/validate-issue-contract.mjs"))
+  );
+  const repository = connection.repository.path.toLowerCase();
+  if (!accounts.has(repository))
+    accounts.set(repository, readTrustedResultAccount(connection));
+  const { login, error } = await accounts.get(repository);
+  if (error) throw new Error(error);
+
+  const tracker = connection.issueTracker;
+  const comments = await tracker.comments(number);
+  if (comments.some(({ author }) => !author?.login))
+    throw new Error("A comment author is unavailable for the readiness observation.");
+  const { comment, state: verdict } = issueContractResult(comments, login);
+  if (!comment) throw new Error(`The trusted v5 verdict is missing (expected @${login}).`);
+  if (verdict?.format !== verdictFormat)
+    throw new Error("The trusted verdict is malformed or is not v5.");
+  if (verdict.grant.status !== "current")
+    throw new Error(`The readiness grant is ${verdict.grant.status}.`);
+
+  const [issue, events] = await together([
+    tracker.issue(number),
+    tracker.labelChanges(number),
+  ]);
+  if (
+    issue.state !== "open" ||
+    !isDeepStrictEqual(issue.labels.toSorted(), facts.labels) ||
+    !isDeepStrictEqual(byId(comments).map(({ id }) => id), byId(facts.comments).map(({ id }) => id))
+  )
+    throw new Error("Tracker facts changed during the readiness read.");
+  if (!isDeepStrictEqual(verdict.grant.application, latestReadinessApplication(issue, events)))
+    throw new Error("The grant does not match the latest readiness application.");
+  if (verdict.evaluation.observedEventId !== observedChangeId(events, login))
+    throw new Error("The verdict has not observed the latest readiness change.");
+
+  const live = await readIssueContractVerdictObservation(connection, issue, comments, events, login);
+  const { source } = verdict.contract;
+  const edit = source.type === "issue-body"
+    ? source.id === issue.nodeId && live.bodyEdit
+    : live.commentEdits.find(({ id }) => id === source.id)?.edit;
+  if (!edit || !isDeepStrictEqual(edit, source.edit))
+    throw new Error("The selected source edit changed since the verdict.");
+  if (!isDeepStrictEqual(live, verdict.observation))
+    throw new Error("The verdict's source observation is stale.");
 };
 
 const status = async (options, { readTrackers, now, stdout }) => {
@@ -1090,7 +1164,7 @@ const status = async (options, { readTrackers, now, stdout }) => {
   const owner = [];
   const running = [];
   const stale = [];
-  const quiet = { pickup: 0, delivery: 0, "third party": 0 };
+  const quiet = { pickup: 0, delivery: 0, "third party": 0, wontfix: 0 };
   const line = (target, what, where) => target.push(`- ${what} · ${where}`);
   for (const item of records.watches.filter(({ kind }) => kind !== "tracker"))
     try {
@@ -1106,6 +1180,7 @@ const status = async (options, { readTrackers, now, stdout }) => {
     trackers,
     now() < cooldownUntil(schedule.cooldown) ? schedule.cooldown : undefined,
     saved,
+    true,
   );
   if (result.cooldown) schedule.cooldown = result.cooldown;
   for (const [index, item] of trackers.entries()) {
@@ -1117,7 +1192,7 @@ const status = async (options, { readTrackers, now, stdout }) => {
   }
   for (const item of records.watches.filter(({ kind }) => kind === "tracker")) {
     const where = item.rows.join(", ");
-    const { facts, updatedAt, error, cooldown } = reads.get(item.key);
+    const { facts, updatedAt, error, cooldown, placement } = reads.get(item.key);
     if (cooldown) {
       mine.push(`- ${rateLimitLine(item, result.cooldown, now())}`);
       continue;
@@ -1133,7 +1208,7 @@ const status = async (options, { readTrackers, now, stdout }) => {
       if (conflicts.length)
         throw new Error(`${link(item, facts)} (${where}) grill is in the Open inbox: ${conflicts.map((entry) => `${entry.link} ${entry.heading}`).join(", ")}; route it to its Grill session`);
     }
-    const [group, what] = place(facts);
+    const [group, what] = placement;
     if (group === "quiet") {
       quiet[what] += 1;
       if (now() - Date.parse(updatedAt) > options["stale-after"] * 1000)
@@ -1177,7 +1252,7 @@ const status = async (options, { readTrackers, now, stdout }) => {
       ...group("My move", mine),
       ...group("Owner's move", owner),
       ...group("Running", running),
-      `Waiting quietly: ${quiet.pickup} state:ready (pickup), ${quiet.delivery} open pull request (delivery), ${quiet["third party"]} state:reporter or state:carried (third party)`,
+      `Waiting quietly: ${quiet.pickup} state:ready (pickup), ${quiet.delivery} open pull request (delivery), ${quiet["third party"]} state:reporter or state:carried (third party)${quiet.wontfix ? `, ${quiet.wontfix} wontfix (stopped)` : ""}`,
       ...group(`Stale (unchanged for over ${options["stale-after"]} seconds)`, stale),
     ].join("\n") + "\n",
   );

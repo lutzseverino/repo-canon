@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   appendFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -16,10 +17,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { connect } from "../vendor/postern/postern.mjs";
 import { marked } from "../vendor/marked/marked.esm.js";
 import { main } from "../.agents/skills/orchestrate/workbench.mjs";
+import { installedValidator } from "./helpers/installed-validator.mjs";
+import v5 from "./fixtures/issue-contract-v5.json" with { type: "json" };
 
 const script = fileURLToPath(
   new URL("../.agents/skills/orchestrate/workbench.mjs", import.meta.url),
@@ -40,6 +43,57 @@ const comment = (id) => ({
   created_at: "2026-10-30T10:00:00Z",
   updated_at: "2026-10-30T10:00:00Z",
 });
+
+const grantFixture = (name, validator = "github-actions[bot]") => {
+  const { line, live } = v5.examples.find((example) => example.name === name);
+  const { contract, grant } = JSON.parse(line.slice(line.indexOf("{"), -4));
+  const facts = structuredClone(live.facts);
+  const account = (login) => ({
+    login,
+    type: login.endsWith("[bot]") ? "Bot" : "User",
+  });
+  const discussion = facts.comments.map(
+    ({ id, body, author, editedAt, edit }) => ({
+      ...comment(Number(id)),
+      node_id:
+        edit.editedAt === null ? edit.id.slice("created:".length) : `IC_${id}`,
+      body,
+      user: account(author),
+      updated_at: editedAt,
+    }),
+  );
+  return {
+    labels: facts.labels,
+    body: facts.body,
+    nodeId: facts.issue,
+    edits: Object.fromEntries([
+      [facts.issue, facts.bodyEdit],
+      ...facts.comments.map(({ edit }, index) => [
+        discussion[index].node_id,
+        edit,
+      ]),
+    ]),
+    comments: [
+      ...discussion,
+      {
+        ...comment(9900000000),
+        body: `<!-- repo-canon:issue-contract-feedback -->\n${line}`,
+        user: account(validator),
+      },
+    ],
+    events: live.latestReadyApplication
+      ? [
+          {
+            id: Number(live.latestReadyApplication),
+            event: "labeled",
+            label: { name: "state:ready" },
+            actor: account(grant.application?.actor ?? "maintainer"),
+            created_at: grant.application?.at ?? contract.publishedAt,
+          },
+        ]
+      : [],
+  };
+};
 
 const pull = (number, state) => ({
   number,
@@ -67,14 +121,80 @@ const connection = (nodes) => ({
 
 // A stubbed tracker: the published Postern adapter reads the mutable `items`
 // through an injected fetch transport, keyed by `owner/name#number`.
-function tracker(items) {
+function tracker(items, { resultAccounts = {} } = {}) {
   const requests = [];
   const fetch = async (input, options = {}) => {
     const path = new URL(input).pathname;
+    assert.ok(
+      (options.method ?? "GET") === "GET" || path === "/graphql",
+      `status and tracker fixtures are read-only: ${options.method} ${path}`,
+    );
     requests.push(path);
     if (items.fail) return json({ message: "Server Error" }, 502);
+    const accountPath =
+      /^\/repos\/([^/]+\/[^/]+)\/actions\/variables\/REPO_CANON_RUNNER_ACCOUNT$/.exec(
+        path,
+      );
+    if (accountPath) {
+      const account = resultAccounts[accountPath[1]];
+      if (typeof account === "string") return json({ value: account });
+      return json({ message: "Result account unavailable" }, account ?? 404);
+    }
     if (path === "/graphql") {
       const { query, variables } = JSON.parse(options.body);
+      if (query.includes("query ContractSourceEdits")) {
+        const edits = Object.assign(
+          {},
+          ...Object.values(items).map((item) => item.edits),
+        );
+        return json({
+          data: {
+            nodes: variables.ids.map((id) => {
+              const edit = edits[id];
+              return edit
+                ? {
+                    id,
+                    lastEditedAt: edit.editedAt,
+                    userContentEdits: {
+                      nodes: edit.editedAt
+                        ? [{ ...edit, deletedAt: null }]
+                        : [],
+                    },
+                  }
+                : null;
+            }),
+          },
+        });
+      }
+      if (query.includes("query PosternIssue(")) {
+        const { owner, name, number } = variables;
+        const item = items[`${owner}/${name}#${number}`];
+        return json({
+          data: {
+            repository: {
+              issue: {
+                number,
+                id: item.nodeId ?? `I_${number}`,
+                fullDatabaseId: String(number),
+                url: issue(number, `${owner}/${name}`),
+                state: (item.state ?? "open").toUpperCase(),
+                title: "Issue",
+                body: item.body ?? "",
+                author: { login: "reporter", __typename: "User" },
+                createdAt: "2026-10-30T10:00:00Z",
+                lastEditedAt: item.edits?.[item.nodeId]?.editedAt ?? null,
+                labels: connection(
+                  (item.labels ?? []).map((name) => ({ name })),
+                ),
+                parent: null,
+                subIssues: connection([]),
+                blockedBy: connection([]),
+                timelineItems: connection([]),
+              },
+            },
+          },
+        });
+      }
       if (
         !query.includes("issueOrPullRequest") &&
         !query.includes("page0:node")
@@ -279,10 +399,13 @@ function tracker(items) {
       );
     }
     const match =
-      /^\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)(\/comments)?$/.exec(path);
+      /^\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)(\/comments|\/events)?$/.exec(
+        path,
+      );
     const item = match && items[`${match[1]}/${match[2]}#${match[3]}`];
     if (!item) return json({ message: "Not Found" }, 404);
-    if (match[4]) return json(item.comments ?? []);
+    if (match[4] === "/comments") return json(item.comments ?? []);
+    if (match[4] === "/events") return json(item.events ?? []);
     return json({
       number: Number(match[3]),
       state: item.state ?? "open",
@@ -864,6 +987,167 @@ const statusArgs = (root) => [
   "--stages",
   installedStages,
 ];
+
+test("status places ready issues on their live stops before considering pickup", async (t) => {
+  const stops = [
+    "state:reporter",
+    "state:carried",
+    "state:triage",
+    "state:owner",
+    "state:grill",
+    "wontfix",
+  ];
+  const items = Object.fromEntries(
+    stops.flatMap((stop, index) => [
+      [
+        `example/tracker#${2 * index + 1}`,
+        {
+          ...grantFixture("person grant"),
+          labels: ["state:ready", stop],
+        },
+      ],
+      [
+        `example/tracker#${2 * index + 2}`,
+        {
+          ...grantFixture("person grant"),
+          labels: [stop, "state:ready"],
+        },
+      ],
+    ]),
+  );
+  const bench = watching(t, Object.keys(items).join(" "));
+  const output = capture();
+  assert.equal(
+    await main(statusArgs(bench.root), {
+      ...output.streams,
+      connect: tracker(items).connect,
+    }),
+    0,
+    output.stderr,
+  );
+  assert.match(output.stdout, /Waiting quietly: 0 state:ready \(pickup\)/);
+  assert.match(
+    output.stdout,
+    /4 state:reporter or state:carried \(third party\)/,
+  );
+  assert.match(output.stdout, /2 wontfix \(stopped\)/);
+  assert.match(output.stdout, /issues\/5 state:triage/);
+  assert.match(output.stdout, /issues\/7 state:owner/);
+  assert.match(output.stdout, /issues\/9 start or resume its Grill session/);
+});
+
+for (const standalone of [false, true]) {
+  test(`${standalone ? "standalone" : "installed"} status requires a current trusted grant and fresh source facts for pickup`, async (t) => {
+    let command, postern;
+    if (standalone) {
+      const root = mkdtempSync(join(tmpdir(), "workbench-standalone-"));
+      t.after(() => rmSync(root, { recursive: true, force: true }));
+      cpSync(dirname(script), root, { recursive: true });
+      command = join(root, "workbench.mjs");
+      postern = "./runtime/vendor/postern/postern.mjs";
+    } else {
+      command = installedValidator(
+        t,
+        ".agents/skills/orchestrate/workbench.mjs",
+      );
+      postern = "../../../vendor/postern/postern.mjs";
+    }
+    const commandUrl = pathToFileURL(command);
+    const { main: installedStatus } = await import(commandUrl.href);
+    const { connect: installedConnect } = await import(
+      new URL(postern, commandUrl).href
+    );
+    const bench = watching(t, "example/tracker#7");
+    const items = {};
+    /** @type {Record<string, string | number>} */
+    const resultAccounts = { "example/tracker": "runner[bot]" };
+    const platform = tracker(items, { resultAccounts });
+    const statusOf = async (item, pickup, reason) => {
+      items["example/tracker#7"] = item;
+      const output = capture();
+      assert.equal(
+        await installedStatus(statusArgs(bench.root), {
+          ...output.streams,
+          fetch: platform.fetch,
+          connect: (repository, { fetch }) =>
+            installedConnect(`https://github.com/${repository}`, {
+              fetch,
+              credential: "fixture",
+            }),
+        }),
+        0,
+        output.stderr,
+      );
+      assert.ok(
+        output.stdout.includes(
+          `Waiting quietly: ${pickup} state:ready (pickup)`,
+        ),
+        output.stdout,
+      );
+      if (reason) assert.match(output.stdout, reason);
+    };
+    const fixture = (name) => grantFixture(name, "runner[bot]");
+    await statusOf(fixture("person grant"), 1);
+    resultAccounts["example/tracker"] = 403;
+    await statusOf(
+      grantFixture("person grant"),
+      0,
+      /Could not read REPO_CANON_RUNNER_ACCOUNT/,
+    );
+    resultAccounts["example/tracker"] = "runner[bot]";
+    await statusOf(
+      grantFixture("person grant"),
+      0,
+      /trusted v5 verdict is missing/,
+    );
+    await statusOf(fixture("stale selected source edit"), 0, /grant is stale/);
+    await statusOf(
+      fixture("selected source restored without revival"),
+      0,
+      /grant is stale/,
+    );
+    await statusOf(fixture("refused grant"), 0, /grant is refused/);
+    await statusOf(
+      fixture("freshness mismatch before reevaluation"),
+      0,
+      /selected source edit changed/,
+    );
+    await statusOf(
+      fixture("new application before reevaluation"),
+      0,
+      /latest readiness application/,
+    );
+    const malformed = fixture("person grant");
+    malformed.comments[0].body = malformed.comments[0].body.replace(
+      '"observedStops":[]',
+      '"observedStops":null',
+    );
+    await statusOf(malformed, 0, /verdict is malformed/);
+    const incomplete = fixture("person grant");
+    delete incomplete.edits[incomplete.nodeId];
+    await statusOf(incomplete, 0, /Source edit history is incomplete/);
+    const newComment = fixture("person grant");
+    newComment.comments.unshift(comment(123));
+    newComment.edits.IC_123 = { id: "created:IC_123", editedAt: null };
+    await statusOf(newComment, 0, /source observation is stale/);
+    const commentGrant = fixture("body-mode eligible selection");
+    await statusOf(commentGrant, 1);
+    const selected = commentGrant.comments[0];
+    commentGrant.edits[selected.node_id] = {
+      id: "EDIT_COMMENT",
+      editedAt: selected.updated_at,
+    };
+    await statusOf(commentGrant, 0, /selected source edit changed/);
+    const restored = fixture("person grant");
+    restored.edits[restored.nodeId].id = "EDIT_SAME_SECOND";
+    await statusOf(restored, 0, /selected source edit changed/);
+    const stopped = fixture("kept grant beside state:reporter");
+    await statusOf(stopped, 0, /1 state:reporter or state:carried/);
+    stopped.labels = ["state:ready"];
+    await statusOf(stopped, 0, /source observation is stale/);
+    await statusOf(fixture("answered stop keeps grant"), 1);
+  });
+}
 
 test("wait re-arms keep the full-poll cadence while reading only new items and status stays fresh", async (t) => {
   const bench = watching(t, "example/tracker#7");
@@ -3642,7 +3926,7 @@ test("status groups every item by who moves next, with its link and plan/row", a
     "example/tracker#2": { labels: ["state:grill"] },
     "example/tracker#3": { labels: ["state:owner"] },
     "example/tracker#4": {
-      labels: ["state:ready"],
+      ...grantFixture("person grant"),
       updatedAt: "2026-11-01T00:00:00Z",
     },
     "example/tracker#5": {
