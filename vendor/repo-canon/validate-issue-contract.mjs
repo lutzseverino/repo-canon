@@ -833,8 +833,8 @@ const wayfinderChildFields = new Set(["parent", "question"]);
 // The result it writes records that event as the one it evaluated.
 // Returns the feedback comment write (`null` for none, a `null`
 // `commentId` to create it), and the exit code with its message.
-// An open issue's evaluation always writes its result, unless the issue carries
-// no implementation contract and has never had a result.
+// An open issue's evaluation writes its result when there is a contract, a
+// readiness label, a prior result, or a Brief deletion to remember.
 export function decideIssueContract(snapshot) {
   if (
     snapshot.issue.state === "closed" ||
@@ -916,6 +916,11 @@ function decideCurrentContract(snapshot) {
   let result = assessStructure(snapshot);
   const previousFeedback = findFeedback(comments, snapshot.validatorLogin);
   const recorded = previousState(previousFeedback?.body);
+  const deletions = recordedBriefDeletions(previousFeedback, recorded);
+  const deletedBrief = briefDeletion(snapshot.event);
+  const newDeletion =
+    deletedBrief && !deletions.has(deletedBrief) ? deletedBrief : null;
+  if (newDeletion) deletions.add(newDeletion);
   const timeline = snapshot.issueEvents ? issueTimeline(snapshot) : null;
   let retainedEvidence = recorded?.seamsExemption ?? null;
   // Planning can retain past proof without selecting or authorizing a Brief.
@@ -964,6 +969,7 @@ function decideCurrentContract(snapshot) {
     contract,
     source,
     review,
+    newDeletion,
   });
   if (readiness.error)
     return issueDecision({ exitCode: 1, message: readiness.error });
@@ -1009,10 +1015,16 @@ function decideCurrentContract(snapshot) {
       feedback: feedbackChange(
         snapshot,
         invalidFeedback(result.errors, published),
+        deletions,
       ),
     });
   }
-  if (!contract && !previousFeedback && !result.labels.has(readyLabel)) {
+  if (
+    !contract &&
+    !previousFeedback &&
+    !newDeletion &&
+    !result.labels.has(readyLabel)
+  ) {
     const classification = classificationDiscrepancy(snapshot, result);
     return issueDecision({
       exitCode: 0,
@@ -1023,7 +1035,11 @@ function decideCurrentContract(snapshot) {
   return issueDecision({
     exitCode: readiness.grant.status === "refused" ? 1 : 0,
     message: readiness.grant.reason ?? `Valid ${result.kind}.`,
-    feedback: feedbackChange(snapshot, grantFeedback(published, status)),
+    feedback: feedbackChange(
+      snapshot,
+      grantFeedback(published, status),
+      deletions,
+    ),
   });
 }
 
@@ -1782,6 +1798,7 @@ function assessReadiness({
   contract,
   source,
   review,
+  newDeletion,
 }) {
   const recorded = previousState(previousFeedback?.body);
   const sourceInvalidation = recorded?.sourceInvalidation ?? null;
@@ -1805,6 +1822,7 @@ function assessReadiness({
     (result.valid
       ? legacyGrant(snapshot, recorded, contract, source, timeline)
       : null);
+  const superseding = supersedingDeletion(snapshot, result, newDeletion);
   const ending =
     previous?.status === "current"
       ? grantEnding(
@@ -1815,6 +1833,7 @@ function assessReadiness({
           previous,
           previousFeedback,
           timeline,
+          { newDeletion, superseding },
         )
       : null;
   const changed = ending?.kind === "source-changed";
@@ -1823,9 +1842,7 @@ function assessReadiness({
       ending.id.startsWith("source-change:")
       ? ending.id
       : `source-change:${digest(ending.id).slice(7)}`
-    : ((result.valid
-        ? supersedingDeletion(snapshot, result, recorded)
-        : null) ?? sourceInvalidation);
+    : ((result.valid ? superseding : null) ?? sourceInvalidation);
   let grant = previous ?? noGrant;
   if (ending)
     grant = {
@@ -2038,9 +2055,15 @@ function grantEnding(
   grant,
   feedback,
   timeline,
+  { newDeletion, superseding },
 ) {
   const removed = timeline.firstRemovalAfter(grant.application.id);
-  const transition = selectedSourceTransition(snapshot, result, feedback);
+  const transition = selectedSourceTransition(
+    snapshot,
+    result,
+    feedback,
+    superseding,
+  );
   const previous = grant.source;
   let replacement = transition;
   if (
@@ -2079,9 +2102,7 @@ function grantEnding(
       snapshot.event?.kind === "commentDeleted" &&
       previous.type === "comment" &&
       (String(comment?.id) === previous.id ||
-        (comment?.body &&
-          agentBriefHeading(comment.body) &&
-          BigInt(comment.id) > BigInt(previous.id)));
+        (newDeletion && BigInt(comment.id) > BigInt(previous.id)));
     replacement ??= {
       id: deleted
         ? `deleted-comment:${comment.nodeId ?? comment.id}`
@@ -2735,6 +2756,7 @@ function issueTimeline({
 // a result older than the issue's latest activity shows the validator has not
 // run since.
 const sourceEvidenceMarker = "repo-canon:selected-source";
+const briefDeletionsMarker = "repo-canon:brief-deletions";
 
 // The v1 revision retains its original bytes. Authenticated edit evidence is
 // private validator metadata beside that protocol, not another consumer-facing
@@ -2764,25 +2786,43 @@ function selectedSourceEvidence(snapshot, result) {
     : null;
 }
 
-// The deletion of an Agent Brief newer than the selected Brief source, as its
-// recorded invalidation names it; a direct body owns its own selection. A deletion already recorded is a replay and
-// changes nothing, so it cannot end a grant made after it.
-function supersedingDeletion(snapshot, result, recorded) {
-  const deleted =
-    snapshot.event?.kind === "commentDeleted" ? snapshot.event.comment : null;
-  const selected = result.contract?.comment;
-  if (
-    directContractKinds.includes(result.kind) ||
-    !deleted?.body ||
-    !agentBriefHeading(deleted.body) ||
-    (selected && BigInt(deleted.id) <= BigInt(selected.id))
-  )
-    return null;
-  const id = `deleted-comment:${deleted.nodeId ?? deleted.id}`;
-  return recorded?.sourceInvalidation === id ? null : id;
+function briefDeletion(event) {
+  const comment = event?.kind === "commentDeleted" ? event.comment : null;
+  return comment?.body && agentBriefHeading(comment.body)
+    ? `deleted-comment:${comment.nodeId ?? comment.id}`
+    : null;
 }
 
-function selectedSourceTransition(snapshot, result, previousFeedback) {
+// Retain evaluated deletions in the trusted feedback across source changes.
+// Seed the history with the deletion an earlier validator could remember.
+function recordedBriefDeletions(feedback, recorded) {
+  const evidence = attestationPayload(feedback?.body, briefDeletionsMarker);
+  const deletions = new Set(Array.isArray(evidence?.ids) ? evidence.ids : []);
+  const last = recorded?.sourceInvalidation;
+  if (typeof last === "string" && last.startsWith("deleted-comment:"))
+    deletions.add(last);
+  return deletions;
+}
+
+// Only a newly evaluated deletion of a newer Brief can supersede the selected
+// Brief. A direct body owns its own selection.
+function supersedingDeletion(snapshot, result, deletion) {
+  const selected = result.contract?.comment;
+  if (
+    !deletion ||
+    directContractKinds.includes(result.kind) ||
+    (selected && BigInt(snapshot.event.comment.id) <= BigInt(selected.id))
+  )
+    return null;
+  return deletion;
+}
+
+function selectedSourceTransition(
+  snapshot,
+  result,
+  previousFeedback,
+  deletion,
+) {
   const recorded = previousState(previousFeedback?.body);
   if (!recorded?.revision || !result.contract || !snapshot.sourceHistory)
     return null;
@@ -2804,7 +2844,6 @@ function selectedSourceTransition(snapshot, result, previousFeedback) {
   // A direct body owns selection while its edit stays unchanged.
   if (directContractKinds.includes(result.kind) || !since || !current)
     return null;
-  const deletion = supersedingDeletion(snapshot, result, recorded);
   if (deletion) return { id: deletion, editedAt: snapshot.evaluatedAt };
   const selected = result.contract.comment;
   const newer = observationComments(
@@ -2849,7 +2888,7 @@ function selectedSourceTransition(snapshot, result, previousFeedback) {
   return change;
 }
 
-function feedbackChange(snapshot, body) {
+function feedbackChange(snapshot, body, deletions) {
   const { comments, validatorLogin } = snapshot;
   const existing = findFeedback(comments, validatorLogin);
   const assessed = assessStructure(snapshot);
@@ -2858,6 +2897,11 @@ function feedbackChange(snapshot, body) {
     body = body.replace(
       "\n</details>",
       `\n<!-- ${sourceEvidenceMarker} ${JSON.stringify(evidence)} -->\n\n</details>`,
+    );
+  if (deletions.size)
+    body = body.replace(
+      "\n</details>",
+      `\n<!-- ${briefDeletionsMarker} ${JSON.stringify({ ids: [...deletions] })} -->\n\n</details>`,
     );
   const classification = classificationDiscrepancy(snapshot, assessed);
   if (classification)

@@ -502,6 +502,110 @@ test("a replayed Brief deletion cannot end a grant made after it was recorded", 
   assert.deepEqual(labelWrites(world), []);
 });
 
+test("older Brief deletions preserve later grants across intervening invalidations", async () => {
+  const world = contractWorld({ body: featureBody, labels: [] });
+  const fallback = world.comment(completeAgentBrief, "maintainer");
+  await evaluateWorld(world);
+  const deletions = [];
+  for (const index of [0, 1]) {
+    const newer = world.comment(completeAgentBrief, "reporter");
+    await evaluateWorld(world);
+    world.deleteComment(newer, "reporter");
+    deletions.push(world.pending.at(-1));
+    const deleted = await evaluateWorld(world);
+    assert.equal(
+      deleted.evaluation.sourceInvalidation,
+      `deleted-comment:COMMENT_${newer.id}`,
+    );
+    assert.equal(deleted.grant.status, index === 0 ? "absent" : "stale");
+    if (index > 0) {
+      world.unlabel("state:ready", "maintainer");
+      await evaluateWorld(world);
+    }
+    world.label("state:ready", "maintainer");
+    const granted = await evaluateWorld(world);
+    assert.equal(granted.grant.status, "current");
+    assert.equal(granted.grant.source.id, String(fallback.id));
+    for (const deletion of [...deletions, ...deletions.toReversed()]) {
+      world.pending.push(deletion);
+      const replayed = await evaluateWorld(world);
+      assert.deepEqual(replayed.grant, granted.grant);
+      assert.equal(
+        replayed.evaluation.sourceInvalidation,
+        granted.evaluation.sourceInvalidation,
+      );
+    }
+  }
+  const replacement = world.comment(completeAgentBrief, "reporter");
+  const stale = await evaluateWorld(world);
+  assert.equal(stale.grant.status, "stale");
+  assert.equal(stale.grant.endedBy.id, `created:COMMENT_${replacement.id}`);
+  world.deleteComment(replacement, "reporter");
+  const restored = await evaluateWorld(world);
+  assert.equal(restored.contract.source.id, String(fallback.id));
+  assert.deepEqual(restored.grant, stale.grant);
+  world.pending.push(...deletions.toReversed());
+  const replayed = await evaluateWorld(world, [0, 0]);
+  assert.deepEqual(replayed.grant, stale.grant);
+  assert.equal(
+    replayed.evaluation.sourceInvalidation,
+    restored.evaluation.sourceInvalidation,
+  );
+  assert.deepEqual(labelWrites(world), []);
+});
+
+test("deleting discussion beside a Brief preserves its current grant", async () => {
+  const world = contractWorld({ body: featureBody, labels: [] });
+  world.comment(completeAgentBrief, "maintainer");
+  await evaluateWorld(world);
+  world.label("state:ready", "maintainer");
+  const granted = await evaluateWorld(world);
+  assert.equal(granted.grant.status, "current");
+  const discussion = world.comment("Unrelated discussion.", "reporter");
+  world.deleteComment(discussion, "reporter");
+  const deleted = await evaluateWorld(world, [0, 0]);
+  assert.deepEqual(deleted.grant, granted.grant);
+  assert.equal(deleted.evaluation.sourceInvalidation, null);
+  assert.deepEqual(labelWrites(world), []);
+});
+
+test("a Brief deletion evaluated before any contract notice cannot end a later grant", async () => {
+  const world = contractWorld({ body: featureBody, labels: [] });
+  const first = world.comment("Initial discussion.", "maintainer");
+  const newer = world.comment(completeAgentBrief, "reporter");
+  world.deleteComment(newer, "reporter");
+  const deletion = world.pending.at(-1);
+  assert.deepEqual(await world.deliver(), [0, 0, 0]);
+  world.editComment(first, completeAgentBrief, "maintainer");
+  await evaluateWorld(world);
+  world.label("state:ready", "maintainer");
+  const granted = await evaluateWorld(world);
+  assert.equal(granted.grant.status, "current");
+  world.pending.push(deletion);
+  const replayed = await evaluateWorld(world);
+  assert.deepEqual(replayed.grant, granted.grant);
+  assert.equal(
+    replayed.evaluation.sourceInvalidation,
+    granted.evaluation.sourceInvalidation,
+  );
+  assert.deepEqual(labelWrites(world), []);
+});
+
+test("deleting a Brief beside an unchanged direct body preserves the body's grant", async () => {
+  const world = contractWorld({ body: ticketBody, labels: [] });
+  world.label("priority:high", "maintainer");
+  await evaluateWorld(world);
+  world.label("state:ready", "maintainer");
+  const granted = await evaluateWorld(world);
+  assert.equal(granted.grant.status, "current");
+  const brief = world.comment(completeAgentBrief, "reporter");
+  world.deleteComment(brief, "reporter");
+  const deleted = await evaluateWorld(world, [0, 0]);
+  assert.deepEqual(deleted.grant, granted.grant);
+  assert.equal(deleted.evaluation.sourceInvalidation, null);
+  assert.deepEqual(labelWrites(world), []);
+});
+
 test("the installed validator writes no labels on valid, invalid, unauthorized, closed or reopened issues", async (t) => {
   const path = installedValidator(
     t,
