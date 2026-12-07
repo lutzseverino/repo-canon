@@ -13,10 +13,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { parseStandards } from "../scripts/standards-declarations.mjs";
-import { adoptFixture, remoteSetupFor } from "../scripts/release/adoption.mjs";
+import { adoptFixture } from "../scripts/release/adoption.mjs";
 import {
   assertHostedRunners,
   checkLocationSource,
+  fixtureDeferrals,
   installedWorkflows,
   invoke,
   locations,
@@ -170,10 +171,9 @@ test("public CLI 12.0.0 resolves and adopts the standard and factory profiles at
     locations,
   );
 
-  const manifest = parseStandards(
+  const { "update-command": updateCommand } = parseStandards(
     readFileSync(join(root, "standards.yaml"), "utf8"),
   );
-  const { "update-command": updateCommand } = manifest;
   assert.equal(typeof updateCommand, "string");
 
   // Installed output: the flag selects `runner`, the answers file the others.
@@ -191,7 +191,7 @@ test("public CLI 12.0.0 resolves and adopts the standard and factory profiles at
         fixture,
         {
           checks,
-          requiredRemoteSetup: remoteSetupFor(manifest, profile, checks),
+          requiredRemoteSetup: fixtureDeferrals(checks),
           initialArgs:
             checks === "runner"
               ? [

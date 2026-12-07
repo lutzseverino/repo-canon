@@ -44,11 +44,7 @@ const fixtures = { standard: files, factory: files, workbench: workbenchFiles };
 
 // The fixture has no GitHub remote, so every applicable remote setup fix in
 // the selected source must be offered for deferral and remain deferred.
-export function remoteSetupFor(
-  manifest,
-  profile,
-  checks = fixtureCheckLocation,
-) {
+export function remoteSetupFor(manifest, profile) {
   const declarations = resolveDeclarations(manifest)[profile];
   if (!declarations) fail(`the source declares no ${profile} profile.`);
   return declarations
@@ -56,7 +52,7 @@ export function remoteSetupFor(
       (entry) =>
         (!entry.platform || entry.platform === "github") &&
         (!entry["check-locations"] ||
-          entry["check-locations"].includes(checks)),
+          entry["check-locations"].includes(fixtureCheckLocation)),
     )
     .flatMap(({ id, fixes = [] }) =>
       fixes

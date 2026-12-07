@@ -24,6 +24,15 @@ import {
 
 export { installCli, sourceUrl };
 export const locations = ["github", "runner", "self-reported"];
+
+export function fixtureDeferrals(checks = "github") {
+  const fixes = ["canonical-labels", "pull-request-integration"];
+  // The evaluation probe reports ready at self-reported because there is no
+  // automated issue-contract evaluator at that check location.
+  if (checks !== "self-reported") fixes.push("issue-contract-evaluation");
+  return fixes.map((id) => `github-repository-configuration/${id}`);
+}
+
 // The workflow files Repo Canon installs at `github`, by profile.
 export const repoCanonWorkflows = {
   standard: [

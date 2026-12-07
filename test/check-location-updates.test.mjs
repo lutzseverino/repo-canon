@@ -19,12 +19,12 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { adoptFixture, remoteSetupFor } from "../scripts/release/adoption.mjs";
-import { parseStandards } from "../scripts/standards-declarations.mjs";
+import { adoptFixture } from "../scripts/release/adoption.mjs";
 import {
   assertHostedRunners,
   checkLocationSource,
   commitAll,
+  fixtureDeferrals,
   installCli,
   installedWorkflows,
   invoke,
@@ -40,9 +40,6 @@ import {
 } from "./helpers/check-locations.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const manifest = parseStandards(
-  readFileSync(join(root, "standards.yaml"), "utf8"),
-);
 const ownFiles = {
   ".github/workflows/wordtally.yml": `name: Wordtally\non: push\njobs:\n  test:\n    runs-on: \${{ ${runnerVariable} }}\n    steps:\n      - run: node --test\n`,
   "notes/unrelated.md": "# Unrelated notes\n",
@@ -66,7 +63,7 @@ function adopt(cli, directory, label, profile, options) {
     fixture,
     {
       ...options,
-      requiredRemoteSetup: remoteSetupFor(manifest, profile, options?.checks),
+      requiredRemoteSetup: fixtureDeferrals(options?.checks),
     },
   );
   return project;
@@ -170,7 +167,7 @@ test("a legacy CLI 10 selection continues at github through CLI 11 and CLI 12", 
     "10.0.0",
     fixture,
     {
-      requiredRemoteSetup: remoteSetupFor(manifest, "standard"),
+      requiredRemoteSetup: fixtureDeferrals(),
       initialArgs: [
         "--standards-version",
         legacyVersion,
