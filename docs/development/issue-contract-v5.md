@@ -102,12 +102,25 @@ exact-revision review attestation. Existing revision-notice and writer-separatio
 proofs remain required. Remote readers check factual associations and freshness;
 they do not re-check roles, configuration authority or contract structure.
 
-Effective readiness requires all of the following:
+Structural validity and grant lifetime are independent. If a selected contract
+becomes structurally invalid without a change to its source, edit, revision or
+ready application, its unchanged grant remains `current`. For example, an empty
+Blocked by section may depend on a native blocker: unlinking that relationship
+makes the contract invalid; relinking it permits valid reevaluation. Neither
+invalid evaluation nor repeated invalid evaluation ends the grant. After valid
+reevaluation, the same grant resumes eligibility without another review gesture.
+An invalid/current verdict is schema-valid only with the complete selected
+revision/source/edit and current-grant identity; invalid selection with no such
+identity cannot carry a current grant. There is no held grant state.
 
-1. The live issue carries `state:ready`.
-2. The verdict has a current grant matching the latest live ready application,
+Effective readiness, execution and merge eligibility require all of the following:
+
+1. The verdict reports `contract.status: valid`. Schema validity or a current
+   grant alone is insufficient; an invalid/current verdict is always ineligible.
+2. The live issue carries `state:ready`.
+3. The verdict has a current grant matching the latest live ready application,
    the selected revision/source/edit and the current source observation.
-3. No live stop label is present: `state:triage`, `state:owner`, `state:grill`,
+4. No live stop label is present: `state:triage`, `state:owner`, `state:grill`,
    `state:reporter`, `state:carried` or `wontfix`.
 
 Every listed stop excludes readiness regardless of label order. Readers apply
@@ -116,9 +129,13 @@ answering it, unrelated relabeling and republication preserve a still-current
 grant. They may require a fresh observation but never new grant authority.
 Removing ready withdraws its grant; re-application names a new application.
 Selected-source edit, replacement, deletion or selection change permanently
-ends the old grant. Restoration of identical content cannot resurrect it.
+ends the old grant, including when a source change or ready removal occurs
+while the contract is structurally invalid. Later valid reevaluation or
+restoration of identical content cannot resurrect an ended grant.
 A deletion's fallback source starts ungranted. Other parent, execution, review
-and merge gates remain separate from effective readiness.
+and merge gates remain separate requirements. The validator publishes verdicts
+and makes zero label writes; it neither removes ready to express invalidity nor
+restores it on recovery.
 
 ## Observation and freshness
 
@@ -215,11 +232,39 @@ this name does not rewrite old proof. Mutable host run-report markers are
 separate and cannot substitute for this writer evidence. This document changes
 neither marker consumption nor account storage.
 
+## Publication and rollout
+
+The [route A decision](https://github.com/lutzseverino/repo-canon/issues/1430#issuecomment-7474346927)
+publishes this clarification before switching emission. The
+[protocol publication ticket #1467](https://github.com/lutzseverino/repo-canon/issues/1467)
+records immutable source-commit links for the schema and literal examples.
+Downstream copies record those full commit SHAs and paths, rather than a moving
+branch or a release assumption.
+
+Compatible execution readers ship and are verified next:
+[Canon #1468](https://github.com/lutzseverino/repo-canon/issues/1468) and
+[Scriptorium #399](https://github.com/lutzseverino/scriptorium/issues/399), with
+[installed-reader acceptance #400](https://github.com/lutzseverino/scriptorium/issues/400).
+Only then may [producer switch #1469](https://github.com/lutzseverino/repo-canon/issues/1469)
+emit invalid/current. This publication leaves the producer's pre-switch
+structural-invalidity behavior in place. It changes neither wire version nor
+existing grant states and adds no reader authority policy.
+
 ## Validation and ownership
 
-Run `node --test test/issue-contract-v5.test.mjs` for strict JSON Schema
-validation, malformed cases, factual eligibility examples, run payloads and the
-#920 transition. Historical fixtures also exercise retained v1–v4 evidence. The fixture's other
+Run `node --test test/issue-contract-v5-protocol.test.mjs` for standalone strict
+JSON Schema and literal-example conformance and factual eligibility checks,
+without importing producer or consumer runtime code. The examples include
+valid/current, relationship-only invalid/current, repeated invalid evaluation,
+and restored valid/current with the same grant, source/edit/revision and
+application. `live.nativeBlockers` illustrates the relationship changes outside
+the observation digest's existing serialization. Source edit, replacement,
+deletion and ready removal during invalidity retain their terminal identities
+through later validity; invalid/current is always ineligible.
+
+Run `node --test test/issue-contract-v5.test.mjs` for Canon-reader schema
+conformance, malformed cases, run payloads, the #920 transition and existing
+producer behavior. Historical fixtures also exercise retained v1–v4 evidence. The fixture's other
 platform facts are illustrative; its provenance distinguishes them from #920's
 copied historical proof. Full source validation stays in the
 [development guide](README.md#setup-and-validation).
@@ -227,6 +272,7 @@ copied historical proof. Full source validation stays in the
 Ownership check: triggers 3 and 4. Repo Canon owns this protocol and grant policy;
 the issue owns its grant/source/stop facts; hosts own execution and verdict-author
 trust. Consumers are the validator, readiness command and factory, with other
-hosts likely. Published names are hard to reverse. The existing posted-verdict
+hosts likely. Published names and semantics are hard to reverse. Cost now M;
+carrying cost S. The existing posted-verdict
 seam and separate protocol/reader tickets retain one judgment without shared
 cross-product authority code. No new deferred seam.
