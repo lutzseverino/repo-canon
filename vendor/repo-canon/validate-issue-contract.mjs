@@ -3149,12 +3149,17 @@ function selectionAccounts(source) {
     .filter((line) => !/^\s*(?:#.*)?$/.test(line));
   if (lines.some((line) => !/^ |^[\w"'-]+ *:(?: |$)/.test(line)))
     throw invalid();
+  const accountsKey = /^(?:accounts|"accounts"|'accounts')\s*:/;
   const starts = lines.flatMap((line, index) =>
-    /^(?:accounts|"accounts"|'accounts')\s*:/.test(line) ? [index] : [],
+    accountsKey.test(line.trimStart()) ? [index] : [],
   );
   if (!starts.length) return null;
   const [start] = starts;
-  if (starts.length !== 1 || !/^[^:]+: *(?:#.*)?$/.test(lines[start]))
+  if (
+    starts.length !== 1 ||
+    !accountsKey.test(lines[start]) ||
+    !/^[^:]+: *(?:#.*)?$/.test(lines[start])
+  )
     throw invalid();
   const accounts = new Map();
   const accountEntry =

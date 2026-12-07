@@ -312,6 +312,14 @@ test("adoption reports incomplete factory writer inventory and still requests ev
       "Invalid accounts map",
     ],
     [
+      {
+        ...files,
+        ".repo-standards/selection.yaml":
+          'platform: github\n  accounts:\n    factory: "factory[bot]"\n',
+      },
+      "Invalid accounts map",
+    ],
+    [
       { ...files, ".repo-standards/selection.yaml": null },
       "Could not read complete .repo-standards/selection.yaml.",
     ],
