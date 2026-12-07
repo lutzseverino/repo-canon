@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { PlatformError } from "../../vendor/postern/postern.mjs";
 import { pinnedFiles } from "../../.agents/skills/babysit/platform.mjs";
 import {
   checkLocation,
@@ -46,13 +47,9 @@ const policyFiles = {
 
 async function openIssues(connection) {
   const issues = await connection.issueTracker.issues({ state: "open" });
-  return [
-    ...new Map(
-      issues
-        .filter((issue) => issue.state === "open")
-        .map((issue) => [issue.number, issue]),
-    ).values(),
-  ].sort((left, right) => left.number - right.number);
+  const open = issues.filter(({ state }) => state === "open");
+  const unique = new Map(open.map((issue) => [issue.number, issue]));
+  return [...unique.values()].sort((left, right) => left.number - right.number);
 }
 
 function issueList(numbers) {
@@ -167,27 +164,28 @@ async function setup(request, phase) {
 
 async function evaluateOpenIssues(issues, connection, snapshot, options) {
   const regrants = [];
-  const unknownGrants = [];
-  const inspectedGrants = new Set();
+  const incompleteGrants = [];
   const requested = new Set();
   const failed = [];
-  let unconfirmed;
-  const { deadline, location, triageResult } = options;
+  const unconfirmed = [];
+  const { deadline, location, factoryAuthor, grantInspectionError } = options;
   const missingWriter = issues
     .filter(
       (issue) =>
-        isFactoryTriageAuthor(issue.author?.login, triageResult) &&
+        isFactoryTriageAuthor(issue.author?.login, { author: factoryAuthor }) &&
         !writerLinePresent(issue.body),
     )
     .map(({ number }) => number);
   for (const issue of issues) {
-    if (deadline.aborted) break;
     const { number } = issue;
+    if (deadline.aborted) {
+      if (issue.labels.includes("state:ready"))
+        incompleteGrants.push(`#${number} (deadline reached)`);
+      continue;
+    }
     if (issue.labels.includes("state:ready")) {
-      inspectedGrants.add(number);
       try {
-        if (options.grantInspectionError)
-          throw new Error(options.grantInspectionError);
+        if (grantInspectionError) throw new Error(grantInspectionError);
         const grant = await inspectIssueContractGrant(
           connection,
           issue,
@@ -195,7 +193,7 @@ async function evaluateOpenIssues(issues, connection, snapshot, options) {
         );
         if (grant.status !== "current") regrants.push(number);
       } catch (error) {
-        unknownGrants.push(`#${number} (${error.message})`);
+        incompleteGrants.push(`#${number} (${error.message})`);
       }
     }
     if (location === "github" && !deadline.aborted) {
@@ -203,7 +201,12 @@ async function evaluateOpenIssues(issues, connection, snapshot, options) {
         await requestContractEvaluation(connection, number, snapshot);
         requested.add(number);
       } catch (error) {
-        if (deadline.aborted) unconfirmed = number;
+        // A missing response or a timeout/server error can follow acceptance.
+        if (
+          error instanceof PlatformError &&
+          !(error.status >= 400 && error.status < 500 && error.status !== 408)
+        )
+          unconfirmed.push(number);
         else failed.push(`#${number} (${error.message})`);
       }
     }
@@ -214,26 +217,16 @@ async function evaluateOpenIssues(issues, connection, snapshot, options) {
   const outstanding = issueNumbers.filter((number) => !requested.has(number));
   const timedOut =
     location === "github" && deadline.aborted && outstanding.length;
-  const uninspectedGrants = issues
-    .filter(
-      ({ number, labels }) =>
-        labels.includes("state:ready") && !inspectedGrants.has(number),
-    )
-    .map(({ number }) => `#${number} (deadline reached)`);
-  const incompleteGrants = [...unknownGrants, ...uninspectedGrants];
-  const requests =
+  const message = [
     location === "runner" && issues.length
       ? `Evaluation incomplete at runner. Affected issues: ${affected}. ${runnerRecovery}`
-      : `Requested evaluations for ${issueList([...requested])}.`;
-  const message = [
-    requests,
+      : `Requested evaluations for ${issueList([...requested])}.`,
     failed.length &&
-      `Evaluation incomplete. Failed requests: ${failed.join(", ")}. Resolve the dispatch failures and run local adopt again or request those issue evaluations directly.`,
+      `Evaluation incomplete. Failed requests: ${failed.join(", ")}. Resolve the dispatch failures and request those issue evaluations directly.`,
+    unconfirmed.length &&
+      `Evaluation incomplete. Unconfirmed requests: ${issueList(unconfirmed)}. Check for a fresh notice on each unconfirmed issue before repeating its request.`,
     timedOut &&
-      `Evaluation deadline reached. Outstanding issues: ${issueList(outstanding)}.`,
-    unconfirmed && `Unconfirmed request: #${unconfirmed}.`,
-    timedOut &&
-      "Check for a fresh notice on any unconfirmed issue, then evaluate the outstanding issues that still need a request.",
+      `Evaluation deadline reached. Outstanding issues: ${issueList(outstanding)}. Request evaluations for the outstanding issues that still need them.`,
     `Readiness that does not carry over: ${issueList(regrants)}.`,
     incompleteGrants.length &&
       `Grant inventory incomplete for ${incompleteGrants.join(", ")}. Restore the missing facts and repeat the inventory before hand re-grants.`,

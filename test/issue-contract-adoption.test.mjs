@@ -280,7 +280,7 @@ test("adoption reports unreadable writer inventory and still requests evaluation
   assert.doesNotMatch(result.message, /without a Canon writer line: none/);
 });
 
-test("runner inventory uses the pinned runner account without reading the legacy variable", (t) => {
+test("runner inventory uses the current runner account variable", (t) => {
   const ready = issue(40, {
     body: ticket,
     labels: page([{ name: "state:ready" }]),
@@ -298,26 +298,114 @@ test("runner inventory uses the pinned runner account without reading the legacy
   const unavailable = run(scenario, "runner");
   assert.match(
     unavailable.message,
-    /Grant inventory incomplete for #40.*accounts\.runner/,
+    /Grant inventory incomplete for #40.*REPO_CANON_RUNNER_ACCOUNT/,
   );
+  scenario.updateState({ runnerAccount: " runner[bot] " });
+  const inspected = run(scenario, "runner");
+  assert.match(inspected.message, /Readiness that does not carry over: none\./);
+  assert.doesNotMatch(inspected.message, /Grant inventory incomplete/);
   scenario.updateState({
     files: {
       ...runnerFiles,
       ".repo-standards/selection.yaml":
-        "accounts:\n  factory: factory[bot]\n  runner: runner[bot]\n",
+        'accounts:\n  factory: "factory[bot]"\n  runner: "runner[bot]"\n',
+    },
+    runnerAccount: "other-runner[bot]",
+  });
+  assert.match(run(scenario, "runner").message, /does not carry over: #40\./);
+  scenario.updateState({ runnerAccountError: 403 });
+  assert.match(
+    run(scenario, "runner").message,
+    /Grant inventory incomplete for #40.*Variables: read/,
+  );
+  assert.deepEqual(scenario.readState().dispatches ?? [], []);
+});
+
+test("body-mode grants need authenticated cutoff and source records", (t) => {
+  const ready = issue(40, {
+    body: ticket,
+    labels: page([{ name: "state:ready" }]),
+  });
+  const cutoff = "c".repeat(40);
+  const receipt = {
+    format: "repo-canon/issue-contract-cutoff/v1",
+    repository: "acme/widgets",
+    complete: true,
+    publicationFrozen: true,
+    release: "v0.33.0",
+    sha: "d".repeat(40),
+    epoch: time,
+    issues: [{ issue: ready.id, number: ready.number }],
+  };
+  const ledger = {
+    "issues/40.json": {
+      issue: ready.id,
+      cutoff,
+      migrated: false,
+      retired: false,
+      intake: null,
+    },
+  };
+  const scenario = adoption(t, {
+    files: {
+      ...files,
+      ".github/issue-contracts.json": JSON.stringify({ mode: "body", cutoff }),
+    },
+    issues: [ready],
+    comments: { 40: [legacyApproval(ready, 32)] },
+    events: { 40: [readinessApplication] },
+    contractFiles: { "repo-canon/issue-contracts": ledger },
+  });
+  const absent = run(scenario);
+  assert.match(absent.message, /does not carry over: none\./);
+  assert.match(
+    absent.message,
+    /Grant inventory incomplete for #40.*cutoff receipt unavailable/i,
+  );
+  scenario.updateState({
+    contractFiles: { [cutoff]: { "cutoff.json": receipt } },
+  });
+  const lostRecord = run(scenario);
+  assert.match(lostRecord.message, /does not carry over: none\./);
+  assert.match(
+    lostRecord.message,
+    /Grant inventory incomplete for #40.*source record unavailable/i,
+  );
+  scenario.updateState({
+    contractFiles: {
+      [cutoff]: { "cutoff.json": receipt },
+      "repo-canon/issue-contracts": ledger,
     },
   });
-  const migrated = run(scenario, "runner");
-  assert.match(migrated.message, /Readiness that does not carry over: none\./);
-  assert.doesNotMatch(migrated.message, /Grant inventory incomplete/);
-  assert.deepEqual(scenario.readState().dispatches ?? [], []);
-  assert.ok(
+  const restored = run(scenario);
+  assert.match(restored.message, /does not carry over: none\./);
+  assert.doesNotMatch(restored.message, /Grant inventory incomplete/);
+  assert.deepEqual(scenario.readState().dispatches, [40, 40, 40]);
+  assert.deepEqual(
     scenario
       .readState()
-      .requests.every(
-        (request) => !request.includes("REPO_CANON_RUNNER_ACCOUNT"),
+      .requests.filter((request) =>
+        /^(PATCH|PUT|DELETE)|^POST .*\/comments/.test(request),
       ),
+    [],
   );
+});
+
+test("dispatch transport failures stay unconfirmed before the batch deadline", (t) => {
+  const scenario = adoption(t, {
+    files,
+    issues: [issue(40), issue(41), issue(42), issue(43), issue(44)],
+    dispatchErrors: { 40: "timeout", 41: "disconnected", 42: 502, 43: 408 },
+  });
+  const result = run(scenario);
+  assert.deepEqual(scenario.readState().dispatches, [40, 41, 42, 43, 44]);
+  assert.match(result.message, /Requested evaluations for #44\./);
+  assert.match(result.message, /Unconfirmed requests: #40, #41, #42, #43\./);
+  assert.match(
+    result.message,
+    /Check for a fresh notice on each unconfirmed issue/,
+  );
+  assert.doesNotMatch(result.message, /Failed requests|deadline reached/);
 });
 
 test("adoption reports accepted and outstanding issues when the batch reaches its deadline", (t) => {
@@ -335,10 +423,10 @@ test("adoption reports accepted and outstanding issues when the batch reaches it
   assert.deepEqual(scenario.readState().dispatches, [40, 41]);
   assert.match(result.message, /Requested evaluations for #40\./);
   assert.match(result.message, /Outstanding issues: #41, #42\./);
-  assert.match(result.message, /Unconfirmed request: #41\./);
+  assert.match(result.message, /Unconfirmed requests: #41\./);
   assert.match(result.message, /Grant inventory incomplete for #42/);
   assert.match(
     result.message,
-    /Check for a fresh notice.*evaluate the outstanding issues/,
+    /Check for a fresh notice.*before repeating its request/,
   );
 });

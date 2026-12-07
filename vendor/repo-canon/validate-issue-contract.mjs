@@ -73,17 +73,7 @@ export function specificationSourceConnections(
 // validator never uses it to identify its own results. Its trimming and login
 // matching live in babysit's trusted-result-account.mjs, which the installed
 // required-checks check carries as a resource without this validator.
-export async function readTrustedResultAccount(connection, declaredAccounts) {
-  if (declaredAccounts) {
-    const login = declaredAccounts.get("runner");
-    return {
-      login: login ?? actionsValidatorLogin,
-      configured: Boolean(login),
-      error: login
-        ? null
-        : "Declare accounts.runner in the repository selection.",
-    };
-  }
+export async function readTrustedResultAccount(connection) {
   let data;
   try {
     ({ data } = await connection.access.request({
@@ -2996,7 +2986,7 @@ export function factoryTriageResult(
     if (error.code === "ENOENT") return null;
     throw error;
   }
-  return configuredFactory(null, source);
+  return parseFactoryTriageResult(source);
 }
 
 function parseFactoryTriageResult(source) {
@@ -3035,31 +3025,16 @@ function selectionAccounts(source) {
     throw invalid();
   const accounts = new Map();
   const accountEntry =
-    /^ {2}(?:([a-z0-9-]+)|"([a-z0-9-]+)"|'([a-z0-9-]+)'): +(?:([^ '"\t]+)|"([^"]+)"|'([^']+)')(?: +#.*| *)$/;
-  const roleSyntax = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-  const loginSyntax = /^[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?(?:\[bot\])?$/;
+    /^ {2}(['"]?)([a-z0-9]+(?:-[a-z0-9]+)*)\1: +(['"]?)([A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?(?:\[bot\])?)\3(?: +#.*| *)$/;
   for (const line of lines.slice(start + 1)) {
     if (!/^\s/.test(line)) break;
     const entry = accountEntry.exec(line);
     if (!entry) throw invalid();
-    const [
-      ,
-      bareRole,
-      doubleRole,
-      singleRole,
-      bareLogin,
-      doubleLogin,
-      singleLogin,
-    ] = entry;
-    const role = bareRole ?? doubleRole ?? singleRole;
-    const login = bareLogin ?? doubleLogin ?? singleLogin;
+    const [, , role, loginQuote, login] = entry;
     if (
-      !roleSyntax.test(role) ||
-      !loginSyntax.test(login) ||
-      /^(?:null|true|false|\d+(?:e-?\d+)?|0[ox][\da-f]+)$/i.test(
-        bareLogin ?? "",
-      ) ||
-      accounts.has(role)
+      accounts.has(role) ||
+      (!loginQuote &&
+        /^(?:null|true|false|\d+(?:e-?\d+)?|0[ox][\da-f]+)$/i.test(login))
     )
       throw invalid();
     accounts.set(role, login);
@@ -3068,53 +3043,44 @@ function selectionAccounts(source) {
   return accounts;
 }
 
-function configuredFactory(accounts, legacySource) {
-  if (accounts) {
-    const author = accounts.get("factory");
-    return author ? { author, marker: "repo-canon:run" } : null;
-  }
-  return legacySource === null ? null : parseFactoryTriageResult(legacySource);
-}
-
-// Remote adoption uses account facts from the same pinned checkout as the
-// installed validator. The legacy readers above remain the migration seam.
+// Match the installed validator's authority until the account-reader switch.
+// Writer inventory can also identify the factory from a newer selection.
 export async function readIssueContractAccounts(
   connection,
   { selection, readPinnedFile, location },
 ) {
-  const unavailable = (error) => ({
-    triageResult: null,
-    factoryError: error,
-    validatorLogin: actionsValidatorLogin,
-    grantInspectionError: error,
-  });
-  let declaredAccounts;
-  let triageResult;
+  let triageResult = null;
+  let grantInspectionError;
   try {
-    declaredAccounts = selectionAccounts(selection);
-    triageResult = configuredFactory(
-      declaredAccounts,
-      declaredAccounts
-        ? null
-        : await readPinnedFile(legacyFactoryConfiguration),
-    );
+    const source = await readPinnedFile(legacyFactoryConfiguration);
+    if (source !== null) triageResult = parseFactoryTriageResult(source);
   } catch (error) {
-    return unavailable(error.message);
+    grantInspectionError = error.message;
+  }
+  let factoryAuthor;
+  let factoryError;
+  try {
+    const accounts = selectionAccounts(selection);
+    factoryAuthor = accounts ? accounts.get("factory") : triageResult?.author;
+    if (!factoryAuthor)
+      factoryError =
+        grantInspectionError ??
+        "The destination does not declare a factory account.";
+  } catch (error) {
+    factoryError = error.message;
   }
   const resultAccount =
-    location === "runner"
-      ? await readTrustedResultAccount(
-          connection,
-          declaredAccounts ?? new Map(),
-        )
-      : null;
+    location === "runner" ? await readTrustedResultAccount(connection) : null;
+  if (resultAccount && !resultAccount.configured)
+    grantInspectionError ??=
+      resultAccount.error ??
+      "Configure REPO_CANON_RUNNER_ACCOUNT on the repository.";
   return {
     triageResult,
-    factoryError: triageResult
-      ? null
-      : "The destination does not declare a factory account.",
+    factoryAuthor,
+    factoryError,
     validatorLogin: resultAccount?.login ?? actionsValidatorLogin,
-    grantInspectionError: resultAccount?.error ?? null,
+    grantInspectionError,
   };
 }
 
@@ -3403,7 +3369,7 @@ async function readIssueContractDecision(
   if (facts.mode === "body") {
     snapshot.contractSources = facts;
     if (captureIntake) {
-      const record = await captureContractIntake(
+      await captureContractIntake(
         connection,
         issueNumber,
         triageResult,
@@ -3413,28 +3379,27 @@ async function readIssueContractDecision(
         null,
         { persist },
       );
-      if (!persist) facts.record = record;
     } else if (initialRecord) {
       // A native contract may mention Agent Brief as context. Preserve its
       // native shape without certifying that text as original triage intake.
-      if (persist)
-        await saveContractSourceRecord(
-          connection,
-          issueNumber,
-          facts,
-          initialRecord,
-        );
-      else facts.record = initialRecord;
-    }
-    const selected = selectedSource(snapshot);
-    if (persist)
       await saveContractSourceRecord(
         connection,
         issueNumber,
         facts,
-        selected.record,
+        initialRecord,
+        persist,
       );
-    else if (selected.record) facts.record = selected.record;
+    }
+    const selected = selectedSource(snapshot);
+    if (!persist && selected.missingEvidence)
+      throw new Error(selected.missingEvidence);
+    await saveContractSourceRecord(
+      connection,
+      issueNumber,
+      facts,
+      selected.record,
+      persist,
+    );
   }
   if (initialStructure.usesWorkflowState) {
     // The edit history records intervening source changes even after restoration.

@@ -137,11 +137,10 @@ At `github`, the evaluation probe checks the receiver and validator bytes at
 one default-branch commit. If default is missing them or still has the
 previous release, defer the fix and run local `adopt` after merging the
 installation. The fix rechecks availability, enumerates every page of open
-issues, and requests one evaluation per issue. It reports accepted and
-outstanding requests by issue, including any dispatch whose outcome was
-unconfirmed at the deadline. Check that issue for a fresh notice before
-requesting evaluation again. The validator publishes the verdict when
-the evaluation runs.
+issues, and requests one evaluation per issue. It reports acknowledged,
+failed and outstanding requests by issue. When a dispatch is unconfirmed,
+check for a fresh notice before repeating it. The validator publishes the
+verdict when the evaluation runs.
 
 Headless updates defer this remote setup along with the other fixes. At
 `runner`, the report names the affected issues and the neutral evaluation
@@ -149,10 +148,11 @@ entry point for the repository's runner. At `self-reported`, a local run
 reports the evaluation as not applicable.
 
 The report lists ready issues whose grants do not carry over and
-factory-opened issues whose bodies lack the Canon writer line. It reads
-declared accounts from the pinned destination selection and uses the
-validator's legacy factory reader for older selections. It marks an
-inventory incomplete when the account or grant evidence it needs is missing.
+factory-opened issues whose bodies lack the Canon writer line. Grant
+inspection uses the validator's current account readers, including the runner
+variable at `runner`. The writer inventory also recognizes a factory in the
+pinned destination selection. Missing evidence makes the affected inventory
+incomplete.
 Follow “Drain grants before the observation window” in Repo Canon's adoption
 guide to record hand re-grants and later person grants for revised legacy issues.
 

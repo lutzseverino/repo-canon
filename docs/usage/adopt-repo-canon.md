@@ -354,8 +354,8 @@ installed validator and its dispatch receiver. This includes upgrades where
 default still carries a working older validator. Defer the fix in that
 adoption, merge the installation, then run local `adopt`. Headless updates
 also defer the fix to that local run. The report lists acknowledged and
-outstanding requests by issue and gives recovery. For a dispatch the deadline
-left unconfirmed, check for a fresh notice before requesting it again. Each
+outstanding requests by issue and gives recovery. For an unconfirmed dispatch,
+check for a fresh notice before requesting it again. Each
 resulting notice records the verdict.
 
 At `runner`, the report lists the issues for the repository runner to

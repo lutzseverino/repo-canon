@@ -262,6 +262,7 @@ export async function saveContractSourceRecord(
   number,
   facts,
   record,
+  persist = true,
 ) {
   if (!record || same(record, facts.record)) return;
   if (
@@ -286,14 +287,16 @@ export async function saveContractSourceRecord(
     throw new Error(
       "Cannot reset durable contract migration, retirement or original intake.",
     );
-  const write = await put(
-    connection,
-    `issues/${number}.json`,
-    record,
-    facts.recordSha,
-  );
+  if (persist) {
+    const write = await put(
+      connection,
+      `issues/${number}.json`,
+      record,
+      facts.recordSha,
+    );
+    facts.recordSha = write.content.sha;
+  }
   facts.record = record;
-  facts.recordSha = write.content.sha;
 }
 
 // Host-side prepublication operation, before replacing intake. The model
@@ -323,8 +326,7 @@ export async function captureContractIntake(
       triageResult,
     );
     const record = { ...facts.record, intake };
-    if (persist)
-      await saveContractSourceRecord(connection, number, facts, record);
+    await saveContractSourceRecord(connection, number, facts, record, persist);
     return record;
   }
   if (facts.receipt.issues.some((entry) => entry.number === number))
@@ -360,8 +362,7 @@ export async function captureContractIntake(
       issue.nodeId,
       triageResult,
     );
-  if (persist)
-    await saveContractSourceRecord(connection, number, facts, record);
+  await saveContractSourceRecord(connection, number, facts, record, persist);
   return record;
 }
 
