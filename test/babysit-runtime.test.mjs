@@ -14,8 +14,10 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 
 import {
+  canonicalModules,
   moduleDigestsFile,
   runtimeContents,
   runtimeModuleDigests,
@@ -23,6 +25,11 @@ import {
   runtimePath,
   skillRuntimeFiles,
 } from "../scripts/babysit-runtime.mjs";
+import {
+  assertRuntimeUsage,
+  runtimeCheckouts,
+  runtimeCommands,
+} from "./helpers/runtime-checkout.mjs";
 import { skillProblems } from "../scripts/owned-skill-reads.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -326,16 +333,59 @@ test("the standalone release uses its own shared Postern", (t) => {
   );
 });
 
-test("a changed file in the release requires repair before commands can start", (t) => {
-  const { directory, checkout, skill } = copiedInstallation(t);
-  rmSync(join(checkout, "test/fixtures/issue-contract-v5.schema.json"));
-  const result = runNode(directory, [join(skill, "merge.mjs")]);
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(
-    result.stderr,
-    /Install the complete, matching Repo Canon runtime/,
-  );
+test("standalone runtime commands start in clean LF and CRLF clones", (t) => {
+  const { directory, checkout } = copiedInstallation(t);
+  execFixtureGit(["-C", checkout, "init", "--quiet"], { timeout: 15000 });
+  for (const name of ["triage", "review", "orchestrate"]) {
+    const path = `.agents/skills/${name}`;
+    cpSync(new URL(path, root), join(checkout, path), { recursive: true });
+  }
+  const skills = Object.keys(skillRuntimeFiles);
+  const paths = [...new Set(skills.flatMap(canonicalModules))];
+  const [lf, crlf] = runtimeCheckouts(directory, checkout, paths);
+  for (const clone of [lf, crlf]) {
+    assertRuntimeUsage(directory, clone, [
+      ...runtimeCommands,
+      "review/round",
+      "orchestrate/workbench",
+    ]);
+    const sharedPostern = join(clone, "vendor/postern/postern.mjs");
+    for (const path of [
+      ".agents/skills/babysit",
+      ".agents/skills/review/runtime/.agents/skills/babysit",
+      ".agents/skills/orchestrate/runtime/.agents/skills/babysit",
+    ]) {
+      assertPlatformErrorIdentity(directory, join(clone, path), sharedPostern);
+    }
+  }
+  for (const skill of skills) {
+    assert.equal(
+      runtimeModuleDigests(lf, skill),
+      runtimeModuleDigests(crlf, skill),
+      skill,
+    );
+  }
 });
+
+for (const [problem, damage] of Object.entries({
+  missing: (path) => rmSync(path),
+  edited: (path) => writeFileSync(path, readFileSync(path, "utf8") + " "),
+})) {
+  test(`a ${problem} runtime file requires repair before commands can start`, (t) => {
+    const { directory, checkout } = copiedInstallation(t, "triage");
+    damage(join(checkout, "test/fixtures/issue-contract-v5.schema.json"));
+    for (const command of ["babysit/merge", "triage/ready"]) {
+      const result = runNode(directory, [
+        join(checkout, ".agents/skills", `${command}.mjs`),
+      ]);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(
+        result.stderr,
+        /Install the complete, matching Repo Canon runtime/,
+      );
+    }
+  });
+}
 
 for (const [name, sources] of Object.entries(skillRuntimeFiles)) {
   test(`${name} runtime matches every canonical owner and retains all license notices`, () => {

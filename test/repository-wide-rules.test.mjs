@@ -39,6 +39,12 @@ import {
   publicCli,
   sourceUrl,
 } from "./helpers/fixture-source.mjs";
+import { runtimeModules } from "../scripts/babysit-runtime.mjs";
+import {
+  assertRuntimeUsage,
+  runtimeCheckouts,
+  runtimeCommands,
+} from "./helpers/runtime-checkout.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const version = "v1.0.0";
@@ -439,7 +445,9 @@ for (const [
       writeFileSync(target, content);
     }
     const originalAttributes =
-      "* text=auto eol=lf\n*.bat text eol=crlf\n# Project-owned attributes\n";
+      label === "standard"
+        ? "# Project-owned attributes\n"
+        : "* text=auto eol=lf\n*.bat text eol=crlf\n# Project-owned attributes\n";
     writeFileSync(join(project, ".gitattributes"), originalAttributes);
     const ownScripts = [
       "scripts/own.mjs",
@@ -1282,5 +1290,17 @@ for (const [
     assert.equal(configuration.target, ".scriptorium/config.json");
     assert.equal(configuration.exact, ".scriptorium/config.json");
     assert.equal(configuration.rules, undefined);
+    if (label === "standard") {
+      for (const checkout of runtimeCheckouts(
+        directory,
+        project,
+        runtimeModules,
+      )) {
+        assertRuntimeUsage(checkout, checkout, [
+          ...runtimeCommands,
+          "review/round",
+        ]);
+      }
+    }
   });
 }
