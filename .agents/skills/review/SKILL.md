@@ -3,6 +3,8 @@ name: review
 description: Review an implemented draft pull request as an agent that did not write it, fix small findings or hand it back, then mark it ready and babysit it to merge. Use when a draft PR waits on review, or when asked to review and land one.
 ---
 
+A prompt or brief naming this skill is its invocation.
+
 Run as an independent reviewer who wrote none of the change; otherwise stop
 and request a fresh agent. The installed `github-repository-configuration`
 rules' Review of an implemented pull request section owns review policy;
@@ -13,10 +15,8 @@ From the repository root, run
 the supplied credential. Add `--issue <n>` for a linked issue. It prints
 `head`, `base`, `round`, `reviewed`, `held`, `draft`, closing `issues` and owner
 `gates`, plus `implement-rounds`, `first-reviewed-head`,
-`first-added-lines`, `added-lines`, `growth` and `simplify`. Fetch the PR base,
-current head and earlier reviewed commits into the target checkout first;
-missing objects stop the reader. Review authority stays account-scoped;
-growth and implementation history span complete standing reviews by all accounts.
+`first-added-lines`, `added-lines`, `growth` and `simplify`. First fetch the PR
+base, current head and earlier reviewed commits; missing objects stop the reader.
 
 | Exit | Recovery                                                                                                                                              |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,8 +47,8 @@ growth and implementation history span complete standing reviews by all accounts
 3. **Fix small findings** only without contract/larger findings; otherwise
    carry all findings unchanged. When `simplify yes` and no contract/larger
    finding remains, run [Simplify](references/simplify.md) before the holding
-   review. Otherwise retain the head without fixes. Commit changes on the PR
-   branch, run required checks and push. Rerun `round.mjs` for the final head.
+   review. Without fixes or simplification, retain the head. Commit changes on
+   the PR branch, run required checks and push. Rerun `round.mjs` for the final head.
    At `self-reported`, without contract/larger findings, run [Self-reported reruns](references/self-reported-reruns.md);
    failure becomes a larger finding. Done when the diff from the reviewed head
    to that head holds only fixes/simplification and checks pass.
@@ -77,6 +77,8 @@ growth and implementation history span complete standing reviews by all accounts
    independent question stops.
 
 ## Reads
+
+Paths are relative to the repository root.
 
 - `.repo-standards/rules/planning.md`: planning policy. If absent, use
   `CONTRIBUTING.md`; without both, report the gap and stop the dependent step.

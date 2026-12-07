@@ -29,5 +29,5 @@ and the repository's checks on any provider.
    both independent axes. Carry the original findings and simplify evidence
    forward; post the holding review only for that final head. This pass does
    not replenish implementation attempts or override a nonconvergence stop.
-   Do not repeat it solely because the same trigger remains true after the
-   pass; a changed head during later delivery needs its own assessment.
+   Do not repeat it on the simplified head solely because the trigger still
+   holds; any later new head needs its own assessment.
