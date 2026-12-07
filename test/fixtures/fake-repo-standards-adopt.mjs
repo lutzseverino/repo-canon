@@ -1,4 +1,5 @@
 import { execFixtureGit } from "../../scripts/support/fixture-git.mjs";
+import { parseStandards } from "../../scripts/standards-declarations.mjs";
 // The `adopt` and `status` commands of a fake Repository Standards CLI, for
 // release verification's fixture adoption. It walks the answers-file stages
 // as the real `adopt` does: the template, the discovery scopes with the
@@ -21,15 +22,20 @@ import {
 import { dirname, join } from "node:path";
 
 const scenario = process.env.FAKE_ADOPT ?? "complete";
+const updateScenario = process.env.FAKE_UPDATE ?? "complete";
 const cli11 = process.env.STUB_CLI_VERSION === "11.0.0";
-const updateCli = ["10.0.0", "11.0.0"].includes(process.env.STUB_CLI_VERSION);
-const answersFormat = cli11
-  ? "repo-standards/answers/v2"
-  : "repo-standards/answers/v1";
-const statusFormat = cli11
-  ? "repo-standards/status/v10"
-  : "repo-standards/status/v9";
-const checkSelection = cli11 ? { checks: "github" } : {};
+const cli13 = process.env.STUB_CLI_VERSION === "13.0.0";
+const updateCli = cli13 || cli11 || process.env.STUB_CLI_VERSION === "10.0.0";
+const answersFormat = `repo-standards/answers/v${cli13 ? 3 : cli11 ? 2 : 1}`;
+const statusFormat = `repo-standards/status/v${cli13 ? 11 : cli11 ? 10 : 9}`;
+const checkSelection = cli11 || cli13 ? { checks: "github" } : {};
+const accounts = {
+  id: "accounts",
+  question: "Which platform accounts should the project record?",
+  context: "Optional. Null or omission leaves every role unchanged.",
+  details: {},
+  answer: null,
+};
 const args = process.argv.slice(2);
 const option = (name) => {
   const index = args.indexOf(name);
@@ -52,6 +58,24 @@ const remoteSetup = ["canonical-labels", "pull-request-integration"].map(
     reason: "No unambiguous github.com repository was found in Git remotes.",
   }),
 );
+
+// Protocol fixtures can serve the actions from the selected release tags.
+function manifestSetup(version, profile) {
+  const repository = process.env.FAKE_ADOPT_SOURCE;
+  if (!repository) return remoteSetup;
+  const manifest = parseStandards(
+    execFixtureGit(["-C", repository, "show", `${version}:standards.yaml`], {
+      encoding: "utf8",
+    }),
+  );
+  const declaration =
+    manifest.profiles[profile].declarations["github-repository-configuration"];
+  return (declaration?.fixes ?? []).map(({ id }) => ({
+    declaration: "github-repository-configuration",
+    id,
+    reason: remoteSetup[0].reason,
+  }));
+}
 const draft = {
   coverage: "Drafted from the repository tree.",
   candidates: [
@@ -94,20 +118,20 @@ function reject(message) {
 }
 
 if (args[0] === "status") {
-  print(
+  const status =
     state?.phase === "complete"
       ? {
           format: statusFormat,
           readyToCommit: !(
             state.version === "v1.0.0" &&
             updateCli &&
-            process.env.FAKE_UPDATE === "not-ready"
+            updateScenario === "not-ready"
           ),
           readinessReasons: [],
           deferred:
             state.version === "v1.0.0" &&
             updateCli &&
-            process.env.FAKE_UPDATE === "undeferred"
+            updateScenario === "undeferred"
               ? []
               : state.deferred,
           selection: {
@@ -116,7 +140,7 @@ if (args[0] === "status") {
               repository: source,
               version: state.version,
               commit:
-                process.env.FAKE_UPDATE === "wrong-commit" && updateCli
+                updateScenario === "wrong-commit" && updateCli
                   ? "0".repeat(40)
                   : process.env.STUB_RESOLVED_COMMIT,
             },
@@ -125,10 +149,12 @@ if (args[0] === "status") {
           },
           impact: {
             derived:
-              process.env.FAKE_UPDATE === "missing-line" && updateCli
+              updateScenario === "missing-line" && updateCli
                 ? null
-                : (state.line ??
-                  "Exact update: the run asks for no contextual work."),
+                : updateScenario === "multiline-action" && updateCli
+                  ? "First action.\nSecond action."
+                  : (state.line ??
+                    "Exact update: the run asks for no contextual work."),
           },
         }
       : {
@@ -136,9 +162,13 @@ if (args[0] === "status") {
           readyToCommit: false,
           readinessReasons: ["No complete adoption is recorded."],
           deferred: [],
-        },
-    0,
-  );
+        };
+  if (process.env.FAKE_ADOPT_LOG)
+    appendFileSync(
+      process.env.FAKE_ADOPT_LOG,
+      JSON.stringify({ status }) + "\n",
+    );
+  print(status, 0);
 }
 
 const answersPath = option("--answers");
@@ -159,7 +189,12 @@ if (
   if (process.env.FAKE_ADOPT_LOG)
     appendFileSync(
       process.env.FAKE_ADOPT_LOG,
-      JSON.stringify({ answersFormat: submitted.format, args }) + "\n",
+      JSON.stringify({
+        answersFormat: submitted.format,
+        args,
+        submitted,
+        profile: state.profile,
+      }) + "\n",
     );
 }
 const given = new Map(
@@ -188,9 +223,7 @@ const report = (outcome, asked, rest = {}) => ({
   format:
     process.env.STUB_CLI_VERSION === "6.0.0"
       ? "repo-standards/adopt/v1"
-      : cli11
-        ? "repo-standards/adopt/v3"
-        : "repo-standards/adopt/v2",
+      : `repo-standards/adopt/v${cli13 ? 4 : cli11 ? 3 : 2}`,
   outcome,
   selection: {
     cli: process.env.STUB_CLI_VERSION,
@@ -207,7 +240,7 @@ const report = (outcome, asked, rest = {}) => ({
   answers: {
     format: answersFormat,
     source,
-    questions: asked,
+    questions: cli13 && outcome !== "complete" ? [...asked, accounts] : asked,
   },
   nextSteps: [],
   ...rest,
@@ -231,17 +264,19 @@ if (state?.phase === "complete" && !answersPath && updateCli) {
       process.env.FAKE_ADOPT_LOG,
       JSON.stringify({ update: true, profile, args }) + "\n",
     );
-  const updateScenario = process.env.FAKE_UPDATE ?? "complete";
   const line =
     updateScenario === "complete"
       ? "Exact update: the run asks for no contextual work."
       : "Contextual update: the run asks for contextual work on repository-readme, which needs review before it is committed.";
-  const asksScopes = [
-    "questions",
-    "fallback-scope",
-    "rejected-scope",
-    "scope-repeat",
-  ].includes(updateScenario);
+  const asksScopes =
+    !workbench &&
+    [
+      "questions",
+      "fallback-scope",
+      "rejected-scope",
+      "scope-repeat",
+      "unknown-format",
+    ].includes(updateScenario);
   save({
     ...state,
     phase: asksScopes
@@ -299,7 +334,7 @@ if (state?.phase === "complete" && !answersPath && updateCli) {
       report("blocked", [], { ...rest, blockers: [{ message: "A blocker." }] }),
     );
   if (asksScopes) {
-    /** @type {{ id: string, answer: unknown, details?: object }[]} */
+    /** @type {{ id: string, answer: unknown, choices?: string[], details?: object }[]} */
     const asked = [
       {
         id: "scope:documentation",
@@ -311,7 +346,12 @@ if (state?.phase === "complete" && !answersPath && updateCli) {
         answer: stackDraft,
         details: { unresolved: [] },
       })),
-      { id: "remote-setup", answer: null, details: remoteSetup },
+      {
+        id: "remote-setup",
+        answer: null,
+        choices: ["defer", "resolve"],
+        details: manifestSetup("v1.0.0", profile),
+      },
     ];
     if (updateScenario === "fallback-scope")
       asked.push({ id: "scope:project-readmes", answer: null });
@@ -372,6 +412,12 @@ if (state?.phase === "complete" && !answersPath && updateCli) {
     );
   }
   if (updateScenario === "wrong-version") rest.selection.version = "v1.0.1";
+  if (workbench && updateScenario === "workbench-deferred")
+    save({ ...state, version: "v1.0.0", line, deferred: remoteSetup });
+  if (workbench && updateScenario === "workbench-rules")
+    mkdirSync(join(project, ".repo-standards/rules"));
+  if (workbench && updateScenario === "workbench-github")
+    mkdirSync(join(project, ".github"));
   print(report("complete", [], rest), updateScenario === "nonzero" ? 1 : 0);
 }
 
@@ -401,7 +447,11 @@ if (state?.phase === "update-questions") {
   }
   if (given.get("remote-setup") !== "defer")
     reject("Remote setup must be deferred.");
-  save({ ...state, phase: "update-contextual" });
+  save({
+    ...state,
+    phase: "update-contextual",
+    deferred: manifestSetup(state.version, profile),
+  });
   print(
     report(
       "contextual",
@@ -419,7 +469,8 @@ if (state?.phase === "update-contextual") {
       ? ["repository-readme", "documentation"]
       : ["repository-readme"];
   if (
-    questions.length !== requested.length ||
+    questions.filter(({ id }) => id !== "accounts").length !==
+      requested.length ||
     requested.some((id) => !given.has(`assessment:${id}`))
   )
     reject("Only the requested assessments may be submitted.");
@@ -513,7 +564,9 @@ if (state === null) {
       question: "Defer?",
       choices: ["defer", "resolve"],
       details:
-        scenario === "undeferred" ? remoteSetup.slice(0, 1) : remoteSetup,
+        scenario === "undeferred"
+          ? remoteSetup.slice(0, 1)
+          : manifestSetup(given.get("version"), profile),
       answer: given.get("remote-setup") ?? null,
     });
     if (scenario === "confirmation")
@@ -535,7 +588,10 @@ if (state === null) {
     phase: workbench ? "complete" : "contextual",
     version: given.get("version"),
     profile,
-    deferred: given.get("remote-setup") === "defer" ? remoteSetup : [],
+    deferred:
+      given.get("remote-setup") === "defer"
+        ? manifestSetup(given.get("version"), profile)
+        : [],
   });
   if (workbench) print(report("complete", []), 0);
   print(contextual(false));

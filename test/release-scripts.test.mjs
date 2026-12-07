@@ -190,7 +190,7 @@ function fixture(t) {
     return { status: child.status, output: `${child.stdout}${child.stderr}` };
   };
 
-  return { git, commit, run };
+  return { path: repository, git, commit, run };
 }
 
 const previousDeclarations = [
@@ -471,15 +471,17 @@ function publishedRelease(
   documents = {},
   previousProfiles = ["standard", "factory"],
   previousFloor = "6.0.0",
+  previousManifest = undefined,
 ) {
   const repository = fixture(t);
   const previousCommit = repository.commit(
     {
       "standards.yaml":
+        previousManifest ??
         `format: repo-standards/v2\nrequires:\n  repo-standards: ">=${previousFloor}"\n\nprofiles:\n` +
-        previousProfiles
-          .map((name) => `  ${name}:\n    declarations: {}\n`)
-          .join("\n"),
+          previousProfiles
+            .map((name) => `  ${name}:\n    declarations: {}\n`)
+            .join("\n"),
     },
     "previous",
   );
@@ -515,6 +517,7 @@ function publishedRelease(
   repository.git("tag", "v1.0.2");
   repository.git("push", "--quiet", "origin", "v1.0.0", "v1.0.1", "v1.0.2");
   const environment = {
+    ...(previousManifest ? { FAKE_ADOPT_SOURCE: repository.path } : {}),
     STUB_RELEASE: JSON.stringify({ isDraft: false, isPrerelease: false }),
     STUB_RESOLVED_COMMIT: releaseCommit,
     STUB_RELEASES: JSON.stringify([
@@ -817,6 +820,127 @@ test("release:check-update updates the workbench profile once the previous relea
   ]);
 });
 
+const protocolProfiles = ["standard", "factory", "workbench"];
+const setupDeclaration = "github-repository-configuration";
+
+function protocolManifest(actions) {
+  const declarations = {
+    [setupDeclaration]: {
+      kind: "file",
+      fixes: actions.map((id) => ({ id, "remote-setup": {} })),
+    },
+  };
+  // JSON is a subset of YAML. These minimal manifests give the CLI stub
+  // the action identities for the selected tag and profile.
+  return JSON.stringify({
+    format: "repo-standards/v2",
+    requires: { "repo-standards": ">=11.0.0" },
+    profiles: {
+      standard: { declarations },
+      factory: { declarations },
+      workbench: { declarations: {} },
+    },
+  });
+}
+
+test("CLI 13.0.0: release:check-update resumes adopt/v4 and verifies status/v11 for each profile", (t) => {
+  const candidateActions = [
+    "canonical-labels",
+    "pull-request-integration",
+    "issue-contract-evaluation",
+  ];
+  const { status, output, calls } = checkUpdate(
+    t,
+    "complete",
+    { STUB_NEWEST_CLI: "13.0.0", FAKE_UPDATE: "questions" },
+    protocolProfiles,
+    {
+      previousManifest: protocolManifest([
+        "canonical-labels",
+        "pull-request-integration",
+      ]),
+      documents: { "standards.yaml": protocolManifest(candidateActions) },
+    },
+  );
+  assert.equal(status, 0, output);
+  const setupIds = (entries) =>
+    entries.map(({ declaration, id }) => `${declaration}/${id}`);
+  const expected = candidateActions.map((id) => `${setupDeclaration}/${id}`);
+  const completions = calls.flatMap((entry) =>
+    entry.status ? [entry.status] : [],
+  );
+  assert.equal(
+    completions.length,
+    6,
+    "baseline and completed update per profile",
+  );
+
+  for (const profile of protocolProfiles) {
+    const [baseline, candidate] = completions.filter(
+      (status) => status.selection.profile === profile,
+    );
+    assert.equal(baseline.selection.standards.version, "v0.9.0");
+    assert.equal(candidate.selection.standards.version, "v1.0.0");
+    assert.equal(candidate.format, "repo-standards/status/v11");
+    assert.equal(candidate.readyToCommit, true);
+    const rounds = calls.filter(
+      (entry) => entry.submitted && entry.profile === profile,
+    );
+    if (profile === "workbench") {
+      assert.equal(rounds.length, 0);
+      assert.deepEqual(setupIds(baseline.deferred), []);
+      assert.deepEqual(setupIds(candidate.deferred), []);
+      assert.match(
+        output,
+        /workbench profile; questions none; outcome complete, ready to commit with no remote setup/,
+      );
+      continue;
+    }
+
+    assert.deepEqual(setupIds(baseline.deferred), expected.slice(0, 2));
+    assert.deepEqual(setupIds(candidate.deferred), expected);
+    assert.equal(rounds.length, 2);
+    for (const { submitted } of rounds) {
+      assert.equal(submitted.format, "repo-standards/answers/v3");
+      assert.deepEqual(
+        submitted.questions.find(({ id }) => id === "accounts"),
+        {
+          id: "accounts",
+          question: "Which platform accounts should the project record?",
+          context: "Optional. Null or omission leaves every role unchanged.",
+          details: {},
+          answer: null,
+        },
+      );
+    }
+    const scope = rounds[0].submitted.questions;
+    const deferral = scope.find(({ id }) => id === "remote-setup");
+    assert.deepEqual(deferral.choices, ["defer", "resolve"]);
+    assert.deepEqual(setupIds(deferral.details), expected);
+    assert.equal(deferral.answer, "defer");
+    assert.equal(
+      scope.find(({ id }) => id === "inspection").answer,
+      "sha256:update",
+    );
+    assert.equal(
+      scope.find(({ id }) => id === "scope:documentation").answer.coverage,
+      "The previous adoption scope, proposed for validation.",
+    );
+    assert.deepEqual(
+      rounds[1].submitted.questions.find(
+        ({ id }) => id === "assessment:repository-readme",
+      ).answer,
+      adoptionAssessments["repository-readme"],
+    );
+    assert.match(
+      output,
+      new RegExp(
+        `with the ${profile} profile; questions .*assessment:repository-readme; outcome complete.*Adopter action: Contextual update:`,
+      ),
+    );
+  }
+});
+
 for (const newest of ["10.0.0", "11.0.0"]) {
   for (const scenario of ["questions", "fallback-scope"]) {
     test(`CLI ${newest}: release:check-update answers renewed scope, new discovery and remote setup questions (${scenario})`, (t) => {
@@ -956,7 +1080,9 @@ for (const newest of ["10.0.0", "11.0.0"]) {
     assert.match(output, /A failed check\./);
     assert.match(output, /The update could not continue\./);
   });
+}
 
+for (const newest of ["10.0.0", "11.0.0", "13.0.0"]) {
   for (const [scenario, message] of /** @type {[string, RegExp][]} */ ([
     [
       "unknown-format",
@@ -980,6 +1106,7 @@ for (const newest of ["10.0.0", "11.0.0"]) {
     ["wrong-version", /the update selected/],
     ["wrong-commit", /the ready status does not identify the verified release/],
     ["missing-line", /did not report a derived adopter-action line/],
+    ["multiline-action", /did not report a derived adopter-action line/],
   ])) {
     test(`CLI ${newest}: release:check-update fails an update with ${scenario}`, (t) => {
       const { status, output, calls } = checkUpdate(t, "complete", {
@@ -989,6 +1116,15 @@ for (const newest of ["10.0.0", "11.0.0"]) {
       assert.notEqual(status, 0, output);
       assert.match(output, message);
       assert.equal(calls.filter((entry) => entry.update).length, 2);
+      if (scenario === "unknown-format") {
+        assert.ok(!calls.some((entry) => entry.submitted));
+        assert.ok(
+          !calls.some(
+            (entry) => entry.status?.selection.standards.version === "v1.0.0",
+          ),
+        );
+        assert.doesNotMatch(output, /pass:/);
+      }
       assert.ok(
         !calls.some(
           (entry) =>
@@ -1013,6 +1149,26 @@ for (const newest of ["10.0.0", "11.0.0"]) {
   });
 }
 
+for (const [scenario, message] of /** @type {[string, RegExp][]} */ ([
+  ["workbench-deferred", /the workbench profile has none/],
+  [
+    "workbench-rules",
+    /the workbench adoption installed \.repo-standards\/rules/,
+  ],
+  ["workbench-github", /the workbench adoption installed \.github/],
+])) {
+  test(`CLI 13.0.0: release:check-update rejects ${scenario} in the completed workbench update`, (t) => {
+    const { status, output } = checkUpdate(
+      t,
+      "complete",
+      { STUB_NEWEST_CLI: "13.0.0", FAKE_UPDATE: scenario },
+      ["workbench"],
+    );
+    assert.equal(status, 1, output);
+    assert.match(output, message);
+  });
+}
+
 test("release:check-update fails when no previous stable release is published", (t) => {
   const { status, output } = checkUpdate(t, "complete", {
     STUB_RELEASES: "[]",
@@ -1031,7 +1187,7 @@ test("release:check-update fails when no previous stable release is published", 
  * @param {string} scenario
  * @param {(environment: any) => Record<string, string>} overrides
  * @param {string[]} [previousProfiles]
- * @param {{ documents?: Record<string, string>, previousFloor?: string }} [release]
+ * @param {{ documents?: Record<string, string>, previousFloor?: string, previousManifest?: string }} [release]
  */
 function adoptionRun(
   t,
@@ -1039,13 +1195,18 @@ function adoptionRun(
   scenario,
   overrides,
   previousProfiles = undefined,
-  { documents = {}, previousFloor = undefined } = {},
+  {
+    documents = {},
+    previousFloor = undefined,
+    previousManifest = undefined,
+  } = {},
 ) {
   const { run, releaseCommit, environment } = publishedRelease(
     t,
     documents,
     previousProfiles,
     previousFloor,
+    previousManifest,
   );
   const log = join(
     mkdtempSync(join(tmpdir(), "repo-canon-adopt-log-")),
