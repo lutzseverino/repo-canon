@@ -44,7 +44,8 @@ stage `Implement`. Hand-launch `brief` runs the same check and records its resul
 Record the command and result with the handoff. Exit `0` with `allowed: true`
 permits it. Exit `1` reports what holds it, including open native blockers, an
 unready native parent, or a tracker read failure. For pull requests this covers
-each issue they close. Retain the queued work until the reported hold clears.
+each issue they close. Fix invalid or missing records from their sources, or
+retain the queued work until the reported hold clears. Never bypass a refusal.
 
 For ordinary execution, record `executing` only after approval and when the lane
 has space and no earlier proposed or queued plan. Recheck before handoff. A queued
@@ -54,4 +55,5 @@ When a lane frees, its next approved plan needs no new goal approval.
 
 Implement, Review, Merge, Release, Live acceptance and Close require admission.
 Research, filing, grills and contract preparation reserve no slot. Admission is
-read-only. Apply the repository's remaining acceptance, review and delivery gates.
+read-only, supplies no scheduler or host reservation, and replaces none of the
+repository's acceptance, readiness, review or delivery gates.

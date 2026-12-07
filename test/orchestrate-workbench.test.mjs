@@ -4913,6 +4913,12 @@ const readyParent = () => {
         created_at: "2026-11-26T19:30:00Z",
       },
     ],
+    links: [
+      {
+        createdAt: "2026-11-26T19:00:00Z",
+        actor: { __typename: "User", login: "maintainer" },
+      },
+    ],
   };
 };
 
@@ -5063,6 +5069,10 @@ test("execution admission refuses a stale parent grant, an unauthorized link and
     {
       facts: { linkError: "Link history is unavailable" },
       cause: /Link history is unavailable/,
+    },
+    {
+      facts: { links: [] },
+      cause: /sub-issue link time is unknown/,
     },
   ]) {
     const result = await runBrief(

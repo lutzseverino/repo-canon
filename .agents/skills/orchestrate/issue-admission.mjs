@@ -125,10 +125,8 @@ async function parentLinkHold(connection, parent, appliedAt) {
   );
   if (links.some((event) => !Number.isFinite(Date.parse(event?.createdAt))))
     throw new Error("GitHub returned an unreadable sub-issue link time");
-  if (!links.length)
-    return Date.parse(parent.linkTime) >= Date.parse(appliedAt)
-      ? "readiness must follow the latest sub-issue link"
-      : null;
+  // GitHub reports link times, so a parent without one has an unknown link.
+  if (!links.length) return "its sub-issue link time is unknown";
   if (links.at(-1).createdAt !== parent.linkTime)
     throw new Error("sub-issue link history changed while reading it");
   const checked = new Set();
@@ -145,6 +143,7 @@ async function parentLinkHold(connection, parent, appliedAt) {
   return null;
 }
 
+// Seam (deferred): readiness-grant interpretation, also in triage/ready.mjs; consumers: 2; extract at 3.
 async function parentHold(reference, connectionOf) {
   const connection = connectionOf(reference.repository);
   const parent = await connection.issueTracker.issue(reference.number);
