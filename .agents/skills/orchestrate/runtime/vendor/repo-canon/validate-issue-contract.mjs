@@ -1977,6 +1977,22 @@ function assessReadiness({
   };
 }
 
+function matchesLegacySourceEdit(recorded, feedback, edit) {
+  if (!edit) return false;
+  const previous = attestationPayload(feedback?.body, sourceEvidenceMarker);
+  const exactEdit =
+    previous?.edit ??
+    (recorded.source?.editId
+      ? { id: recorded.source.editId, editedAt: recorded.source.editedAt }
+      : null);
+  const noticedAt = recorded.evaluatedAt ?? recorded.publishedAt;
+  // Old notices without exact identities can carry only an edit strictly
+  // before the recorded evaluation. Equal-second edits cannot prove it.
+  return exactEdit
+    ? same(exactEdit, edit)
+    : edit.editedAt === null || (noticedAt && edit.editedAt < noticedAt);
+}
+
 // A legacy approval can carry only when its granting event and selected edit
 // are still provable. Historical proof without these facts stays historical.
 function legacyGrant(snapshot, recorded, contract, source, timeline) {
@@ -1992,23 +2008,12 @@ function legacyGrant(snapshot, recorded, contract, source, timeline) {
     recorded.reviewEventId,
     recorded.reviewer,
   );
-  const previous = attestationPayload(
-    findFeedback(snapshot.comments, snapshot.validatorLogin)?.body,
-    sourceEvidenceMarker,
-  );
-  const exactEdit =
-    previous?.edit ??
-    (recorded.source?.editId
-      ? { id: recorded.source.editId, editedAt: recorded.source.editedAt }
-      : null);
-  const noticedAt = recorded.evaluatedAt ?? recorded.publishedAt;
-  // Old notices without exact identities can carry only an edit strictly
-  // before the recorded evaluation. Equal-second edits cannot prove it.
-  const unchanged = exactEdit
-    ? same(exactEdit, source.edit)
-    : source.edit.editedAt === null ||
-      (noticedAt && source.edit.editedAt < noticedAt);
-  if (!application || application.actor !== recorded.reviewer || !unchanged)
+  const feedback = findFeedback(snapshot.comments, snapshot.validatorLogin);
+  if (
+    !application ||
+    application.actor !== recorded.reviewer ||
+    !matchesLegacySourceEdit(recorded, feedback, source.edit)
+  )
     return null;
   const factory = isFactoryTriageAuthor(
     recorded.reviewer,
@@ -3256,8 +3261,12 @@ export function matchesLegacyIssueContractApproval(
   if (bodyMode) {
     if (state.observation !== observation.digest) return false;
   } else {
+    const edit = fromBody
+      ? observation.bodyEdit
+      : observation.commentEdits.find(({ id }) => id === state.source.id)?.edit;
     const evaluated = Date.parse(state.evaluatedAt ?? comment.updatedAt);
     if (
+      !matchesLegacySourceEdit(state, comment, edit) ||
       !Number.isFinite(evaluated) ||
       observationComments(comments, validatorLogin).some(
         ({ updatedAt }) => Date.parse(updatedAt) >= evaluated,

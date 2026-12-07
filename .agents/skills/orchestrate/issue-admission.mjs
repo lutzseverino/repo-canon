@@ -30,15 +30,18 @@ async function readRelationshipPages(
     if (response?.errors?.length)
       throw new Error(response.errors.map(({ message }) => message).join("; "));
     const page = select(response?.data?.repository);
+    const count = page?.filteredCount ?? page?.totalCount;
+    // Timeline filteredCount excludes items before the cursor.
+    const pageTotal = page?.filteredCount == null ? count : nodes.length + count;
     if (
       !Array.isArray(page?.nodes) ||
-      !Number.isSafeInteger(page.totalCount) ||
-      page.totalCount < 0 ||
-      (total !== null && total !== page.totalCount) ||
+      !Number.isSafeInteger(count) ||
+      count < 0 ||
+      (total !== null && total !== pageTotal) ||
       typeof page.pageInfo?.hasNextPage !== "boolean"
     )
       throw new Error(`GitHub returned incomplete ${relationship}`);
-    total = page.totalCount;
+    total = pageTotal;
     nodes.push(...page.nodes);
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
     if (
@@ -105,7 +108,7 @@ const parentLinksQuery = `query AdmissionParentLinks($owner: String!, $name: Str
     issue(number: $number) {
       timelineItems(itemTypes: [SUB_ISSUE_ADDED_EVENT], first: 100, after: $after) {
         nodes { ... on SubIssueAddedEvent { createdAt actor { __typename login } } }
-        totalCount: filteredCount
+        filteredCount
         pageInfo { hasNextPage endCursor }
       }
     }

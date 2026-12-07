@@ -165,18 +165,24 @@ function tracker(items) {
         });
       }
       if (query.includes("AdmissionParentLinks")) {
-        const { owner, name, number } = variables;
+        const { owner, name, number, after } = variables;
         const item = items[`${owner}/${name}#${number}`];
         if (item.linkError)
           return json({ errors: [{ message: item.linkError }] });
         const links = item.links ?? [];
+        const offset = Number(after);
+        const end = offset + 100;
         return json({
           data: {
             repository: {
               issue: {
                 timelineItems: {
-                  ...connection(links),
-                  totalCount: links.length,
+                  nodes: links.slice(offset, end),
+                  filteredCount: links.length - offset,
+                  pageInfo: {
+                    hasNextPage: end < links.length,
+                    endCursor: end < links.length ? String(end) : null,
+                  },
                 },
               },
             },
@@ -4910,18 +4916,18 @@ const readyParent = () => {
   };
 };
 
-test("an execution brief accepts a parent with a current grant and an authorized later link", async (t) => {
+test("an execution brief accepts a current parent grant with paginated authorized later links", async (t) => {
   const bench = workbench(t);
   writeExecution(bench, executionPolicy());
   const target = "example/tracker#12";
   const parent = {
     ...readyParent(),
-    links: [
-      {
-        createdAt: "2026-11-26T20:01:00Z",
-        actor: { __typename: "User", login: "maintainer" },
-      },
-    ],
+    links: Array.from({ length: 101 }, (_, index) => ({
+      createdAt: new Date(Date.UTC(2026, 10, 26, 20, 1, index))
+        .toISOString()
+        .replace(".000Z", "Z"),
+      actor: { __typename: "User", login: "maintainer" },
+    })),
   };
   const result = await runBrief(
     briefArgs(bench.path("review"), "Implement", target),
@@ -4996,6 +5002,23 @@ test("execution admission accepts a matching legacy parent approval during rollo
   assert.equal(stale.code, 1);
   assert.match(
     JSON.parse(stale.stdout).reason,
+    /readiness approval does not match the live contract source/,
+  );
+
+  parent.body = readyParent().body;
+  const selectedSource = { edit: parent.edit };
+  parent.comments[0].body += `\n<!-- repo-canon:selected-source ${JSON.stringify(selectedSource)} -->`;
+  const exact = await runBrief(admissionArgs(bench), undefined, dependencies);
+  assert.equal(exact.code, 0, exact.stderr || exact.stdout);
+  parent.edit = { ...parent.edit, id: "EDIT_BODY_2" };
+  const restored = await runBrief(
+    admissionArgs(bench),
+    undefined,
+    dependencies,
+  );
+  assert.equal(restored.code, 1);
+  assert.match(
+    JSON.parse(restored.stdout).reason,
     /readiness approval does not match the live contract source/,
   );
 });
