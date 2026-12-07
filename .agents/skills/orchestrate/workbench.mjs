@@ -1263,14 +1263,14 @@ const hasDeliveryHandoff = (body, head) => {
   );
 };
 
+// Seam (deferred): ownership sentence; consumers: guide production and launch recognition (2); extraction: https://github.com/lutzseverino/repo-canon/issues/1453
 const standardOwnership =
-  "Use `implement`, then separate `review` through merge; factories without review use `babysit` instead. Address review hand-backs on the same draft PR.";
+  "Use `implement`, then separate `review` through merge; factories without review use `babysit` instead.";
 const handOwnership =
   "For every skip-labelled PR and every PR opened by a directly launched worker, including a PR without a skip label, the implementing worker delivers an open PR and hands it to the orchestrating agent without merging. Worker completion is the recorded PR handoff, the body's delivery record under the `comments` rules; the issue stays open until delivery finishes. The orchestrating agent continues `babysit` and owns the merge under the contribution guide and applicable review rules.";
 
 // The target owns the delivery rules. The launch caller establishes the PR's
 // provenance from the worker or factory record and confirms the session tools.
-// Seam (deferred): hand delivery policy recognition; consumers: 1; extract at 3.
 const mergeDuty = async (options, skill, tracked, facts, connectionOf) => {
   const {
     stage,
@@ -1372,7 +1372,7 @@ const mergeDuty = async (options, skill, tracked, facts, connectionOf) => {
   const [deliveryPolicy] = policyBlocks(files.contribution, "Pull requests");
   if (
     deliveryPolicy?.type !== "paragraph" ||
-    normalized(deliveryPolicy.text) !== standardOwnership
+    !`${normalized(deliveryPolicy.text)} `.startsWith(`${standardOwnership} `)
   )
     throw refuse(
       `the orchestrating agent must establish merge ownership in ${source(authority)}.`,
