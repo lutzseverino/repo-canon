@@ -25,6 +25,7 @@ export function roundConnection(state, connectTo = connect) {
         state: pull.state ?? "open",
         draft: pull.draft,
         head: { sha: pull.head },
+        base: { sha: pull.base ?? "d".repeat(40) },
         labels: (pull.labels ?? []).map((name) => ({ name })),
       });
     if (url.pathname === `${repository}/pulls/${pull.number}/reviews`) {
@@ -134,3 +135,14 @@ export function roundConnection(state, connectTo = connect) {
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
+
+// Immutable-object statistics for tests that exercise platform behavior rather
+// than a real checkout. Integration rehearsals supply Git itself instead.
+export const roundGit =
+  (state) =>
+  (...args) => {
+    if (args[0] === "merge-base") return "d".repeat(40);
+    if (args[0] === "diff")
+      return `${state.additions?.[args[5]] ?? 100}\t0\tsrc/ledger.mjs\0`;
+    throw new Error(`Unexpected git ${args.join(" ")}`);
+  };

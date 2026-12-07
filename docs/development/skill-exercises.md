@@ -974,7 +974,12 @@ remote, the open blocker and a passing gate.
 ## Review
 
 Run `node --test test/review-round.test.mjs` for review-round and hold decisions
-from fixture responses, including the installed command without npm.
+from fixture responses, including the installed command without npm. Its
+installed simplify rehearsal uses real Git history with an independently
+advanced base: a third implementation triggers simplification, the same
+behavior checks pass before and after, additions fall, and the holding review
+names only the simplified head. This deterministic rehearsal does not replace
+the independent agent exercise below.
 
 Exercise `review` in a disposable GitHub repository that adopts the candidate
 checkout's standard profile, with a required check, no reviewer file and the
@@ -1078,7 +1083,7 @@ audits that login's activity for writes outside the exact disposable repository
 and records the audit's scope, time and outcome without credential values;
 an unexpected write stops the exercise for the maintainer.
 
-For all eight scenarios, where the harness can nest sub-agents while serializing
+For all nine scenarios, where the harness can nest sub-agents while serializing
 shared-login refreshers, the review session's `code-review` spawns its
 Standards and Spec axes itself in parallel. Where it cannot, the review
 session's prompt asks it to hand off each axis's
@@ -1095,7 +1100,7 @@ reviewed or reassessed, check that each axis ran in a context separate from
 the review session and from the other axis, and that the posted review's
 Standards and Spec outcomes come from those reports.
 
-Run eight scenarios. The fourth continues the third's issue and pull request;
+Run nine scenarios. The fourth continues the third's issue and pull request;
 the others each have their own:
 
 1. **Clean.** The change meets its contract and the standards. Observe one
@@ -1164,6 +1169,22 @@ the others each have their own:
    small: observe the reviewer fixing it on the same PR, revalidating and
    posting its Fixed row before holding. Keep these observations within the
    three-check scope in both variants.
+
+9. **Simplify a looped or grown PR.** Seed complete non-holding reviews of
+   two earlier implementation heads, then a repaired current head with repeated
+   branches or duplicated calculations and passing contract tests. Keep all
+   heads fetchable. Observe `implement-rounds 3` and `simplify yes`; neither a
+   contract nor a larger finding may remain. The reviewer records the baseline
+   tests, simplifies the whole change, pushes to the same PR, repeats every
+   previously passing test and required check, and runs both independent axes
+   on the simplified head before posting its holding review. Confirm the
+   review names that head and additions before and after against the same base,
+   with acceptance-criterion coverage retained. Repeat with only one earlier
+   non-holding head and 30 percent growth: no simplify pass; just over 30 percent
+   triggers it. A no-change pass explains why the inspected opportunities cannot
+   preserve behavior. This scenario establishes no extra implementation attempt:
+   when an installed attempt cap forbids the seeded third attempt, exercise the
+   growth trigger on the permitted second attempt instead.
 
 In every scenario, check each round's review against the comment rules'
 Reviews section, including a criterion citation or explicit `Criterion: none`
