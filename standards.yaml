@@ -2,7 +2,7 @@ format: repo-standards/v2
 name: repo-canon
 description: Repository documentation, contribution, agent workflow, and GitHub validation standards
 update-command: npm exec --yes --package @lutzseverino/repo-standards@12.0.0 -- repo-standards-update
-adopter-action: Record execution-lane policy before resuming execution handoffs, verify source-reader visibility for cross-repository readiness, audit superseded ADR links, and update gate-wait queries where applicable.
+adopter-action: Verify v5 readiness readers before switching the validator, upgrade affected Factory hosts and hand-launch guidance, and replace standalone Babysit and Triage directory copies with links into the complete release checkout.
 requires:
   repo-standards: ">=12.0.0"
 
