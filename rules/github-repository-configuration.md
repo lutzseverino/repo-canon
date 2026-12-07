@@ -380,6 +380,27 @@ above:
 npm exec --yes --package @lutzseverino/repo-standards@12.0.0 -- repo-standards-update
 ```
 
+### Evaluate open issue contracts after installation
+
+Local adoption and upgrade request one evaluation per open issue at
+`github` after default carries the installed validator and its dispatch
+receiver. Defer the evaluation fix until the installation merges, including
+upgrades over an older validator, and recover with the next local `adopt`.
+Headless updates defer the fix under the ordinary remote-setup rule. At
+`runner`, the repository runner owns evaluation through the neutral entry
+point. At `self-reported` the evaluation fix is inapplicable.
+
+The evaluation report names acknowledged and outstanding requests and their
+recovery. It also lists readiness grants that do not carry over and
+factory-opened issues without the Canon writer line. When account evidence
+is unavailable, the report marks the affected inventory incomplete. A request
+grants no readiness. For the
+breaking grant rollout, the orchestrator records the inventory and adopted
+versions and logs the approved one-time hand re-grants before starting the
+seven-day observation window. Later revisions of legacy factory-opened
+issues without Canon writer provenance require a person's grant. Preserve
+historical notice and writer evidence as published.
+
 ## Trusted review configuration
 
 For each `babysit` request, wait or merge invocation, resolve the destination

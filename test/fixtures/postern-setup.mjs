@@ -3,6 +3,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const statePath = process.env.FAKE_GH_STATE;
+const operationDeadline = new AbortController();
+const requestTimeout = AbortSignal.timeout;
+AbortSignal.timeout = (milliseconds) =>
+  milliseconds > 60_000
+    ? operationDeadline.signal
+    : requestTimeout(milliseconds);
+
 globalThis.fetch = async (input, options = {}) => {
   const state = JSON.parse(readFileSync(statePath, "utf8"));
   const save = () => writeFileSync(statePath, `${JSON.stringify(state)}\n`);
@@ -57,6 +64,160 @@ globalThis.fetch = async (input, options = {}) => {
     return json(items.slice((number - 1) * size, number * size), 200, headers);
   };
   const fail = state.failure;
+  if (state.issueEvaluation) {
+    const tag = "v0.26.0";
+    const sha = "e".repeat(40);
+    const seams = "repos/lutzseverino/repo-canon";
+    if (endpoint === `${seams}/releases/tags/${tag}`)
+      return json({
+        tag_name: tag,
+        draft: false,
+        prerelease: false,
+        published_at: "2026-01-01T00:00:00Z",
+      });
+    if (endpoint === `${seams}/git/ref/tags/${tag}`)
+      return json({ ref: `refs/tags/${tag}`, object: { type: "tag", sha } });
+    if (endpoint === `${seams}/git/tags/${sha}`)
+      return json({
+        tag,
+        sha,
+        object: { type: "commit", sha: "f".repeat(40) },
+      });
+    const connection = (nodes, next = null) => ({
+      nodes,
+      pageInfo: { hasNextPage: next !== null, endCursor: next },
+    });
+    const issues = state.issues ?? [];
+    if (endpoint === "graphql") {
+      const { query, variables } = body;
+      const oid = "a".repeat(40);
+      if (query.includes("PinnedFilesRevision"))
+        return json({
+          data: {
+            repository: {
+              nameWithOwner: state.repo,
+              defaultBranchRef: {
+                name: "main",
+                target: { __typename: "Commit", oid },
+              },
+            },
+          },
+        });
+      if (query.includes("query PinnedFiles(")) {
+        if (variables.revision !== oid)
+          throw new Error("Unpinned default read.");
+        const files = Object.fromEntries(
+          Object.entries(variables)
+            .filter(([key]) => !["owner", "name", "revision"].includes(key))
+            .map(([key, spec]) => {
+              const text = state.files?.[spec.slice(41)];
+              return [
+                key,
+                text === undefined
+                  ? null
+                  : { __typename: "Blob", isTruncated: false, text },
+              ];
+            }),
+        );
+        return json({
+          data: {
+            repository: { commit: { __typename: "Commit", oid }, ...files },
+          },
+        });
+      }
+      if (query.includes("query PosternIssues(")) {
+        const offset = Number(variables.after ?? 0);
+        const next = offset + (state.pageSize ?? 2);
+        state.issuePages = [...(state.issuePages ?? []), offset];
+        save();
+        return json({
+          data: {
+            repository: {
+              issues: connection(
+                issues.slice(offset, next),
+                next < issues.length ? String(next) : null,
+              ),
+            },
+          },
+        });
+      }
+      if (query.includes("query ContractSourceEdits"))
+        return json({
+          data: {
+            nodes: variables.ids.map((id) => ({
+              id,
+              lastEditedAt: null,
+              userContentEdits: { nodes: [] },
+            })),
+          },
+        });
+      if (query.includes("query ContractSourceHistory"))
+        return json({
+          data: {
+            node: {
+              id: variables.id,
+              lastEditedAt: null,
+              userContentEdits: { totalCount: 0, ...connection([]) },
+            },
+          },
+        });
+    }
+    if (method === "POST" && endpoint.endsWith("/dispatches")) {
+      const { issue } = body.client_payload ?? {};
+      if (body.event_type !== "repo-canon-issue-contract")
+        throw new Error("Invalid evaluation event type.");
+      state.dispatches = [...(state.dispatches ?? []), issue];
+      save();
+      if (state.expireOnDispatch === issue) {
+        operationDeadline.abort(
+          new DOMException("Adoption budget expired", "TimeoutError"),
+        );
+        options.signal?.throwIfAborted();
+      }
+      if (state.dispatchErrors?.[issue] === "timeout")
+        throw new DOMException("fixture request timed out", "TimeoutError");
+      if (state.dispatchErrors?.[issue] === "disconnected")
+        throw new TypeError("fixture connection lost");
+      if (state.dispatchErrors?.[issue])
+        return error(state.dispatchErrors[issue], "Dispatch response lost");
+      return state.failDispatch === issue
+        ? error(403, "Dispatch refused by fixture")
+        : new Response(null, { status: 204 });
+    }
+    const discussion = /\/issues\/(\d+)\/(comments|events)(?:\?|$)/.exec(
+      endpoint,
+    );
+    if (method === "GET" && discussion)
+      return page(state[discussion[2]]?.[discussion[1]] ?? []);
+    if (method === "GET" && endpoint.includes("/collaborators/"))
+      return json({ permission: "admin", role_name: "admin" });
+    if (method === "GET" && endpoint.endsWith("/REPO_CANON_RUNNER_ACCOUNT")) {
+      if (state.runnerAccountError)
+        return error(state.runnerAccountError, "Variable access refused");
+      return state.runnerAccount === undefined
+        ? error(404, "Variable not found")
+        : json({
+            name: "REPO_CANON_RUNNER_ACCOUNT",
+            value: state.runnerAccount,
+          });
+    }
+    const stored = /\/contents\/(cutoff\.json|issues\/\d+\.json)\?/.exec(
+      endpoint,
+    );
+    if (method === "GET" && stored) {
+      const value =
+        state.contractFiles?.[url.searchParams.get("ref")]?.[stored[1]];
+      if (!value) return error(404, "Not Found");
+      const bytes = Buffer.from(JSON.stringify(value));
+      return json({
+        type: "file",
+        encoding: "base64",
+        sha: "b".repeat(40),
+        size: bytes.length,
+        content: bytes.toString("base64"),
+      });
+    }
+  }
   if (
     fail &&
     (fail.at === "account"

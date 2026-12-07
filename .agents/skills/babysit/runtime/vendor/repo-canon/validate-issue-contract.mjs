@@ -43,6 +43,8 @@ import {
 // The on-Actions acting login and the sole fallback for result readers.
 export const actionsValidatorLogin = "github-actions[bot]";
 export const sourceReadCredentialName = "REPO_CANON_SOURCE_READ_TOKEN";
+export const issueContractAccountSelection = ".repo-standards/selection.yaml";
+const legacyFactoryConfiguration = ".scriptorium/config.json";
 
 /**
  * @param {ReturnType<typeof connect>} connection
@@ -2975,7 +2977,7 @@ const triggerWaitBound = 30000;
 // readiness.
 /** @param {string | URL} [path] */
 export function factoryTriageResult(
-  path = new URL("../../.scriptorium/config.json", import.meta.url),
+  path = new URL(`../../${legacyFactoryConfiguration}`, import.meta.url),
 ) {
   let source;
   try {
@@ -2984,6 +2986,10 @@ export function factoryTriageResult(
     if (error.code === "ENOENT") return null;
     throw error;
   }
+  return parseFactoryTriageResult(source);
+}
+
+function parseFactoryTriageResult(source) {
   const { triageResult } = JSON.parse(source) ?? {};
   if (triageResult === undefined) return null;
   const { marker, author } = triageResult ?? {};
@@ -2996,6 +3002,86 @@ export function factoryTriageResult(
       `The factory configuration's triageResult needs a non-empty trimmed marker and author.`,
     );
   return { marker, author };
+}
+
+// Read the block map emitted by Repo Standards. An unsupported declaration
+// must not fall through to a legacy account or look like an empty inventory.
+function selectionAccounts(source) {
+  if (source === null) return null;
+  const invalid = () =>
+    new Error(`Invalid accounts map in ${issueContractAccountSelection}.`);
+  const lines = source
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*(?:#.*)?$/.test(line));
+  if (lines.some((line) => !/^ |^[\w"'-]+ *:(?: |$)/.test(line)))
+    throw invalid();
+  const starts = lines.flatMap((line, index) =>
+    /^(?:accounts|"accounts"|'accounts')\s*:/.test(line) ? [index] : [],
+  );
+  if (!starts.length) return null;
+  const [start] = starts;
+  if (starts.length !== 1 || !/^[^:]+: *(?:#.*)?$/.test(lines[start]))
+    throw invalid();
+  const accounts = new Map();
+  const accountEntry =
+    /^ {2}(['"]?)([a-z0-9]+(?:-[a-z0-9]+)*)\1: +(['"]?)([A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?(?:\[bot\])?)\3(?: +#.*| *)$/;
+  for (const line of lines.slice(start + 1)) {
+    if (!/^\s/.test(line)) break;
+    const entry = accountEntry.exec(line);
+    if (!entry) throw invalid();
+    const [, , role, loginQuote, login] = entry;
+    if (
+      accounts.has(role) ||
+      (!loginQuote &&
+        /^(?:null|true|false|\d+(?:e-?\d+)?|0[ox][\da-f]+)$/i.test(login))
+    )
+      throw invalid();
+    accounts.set(role, login);
+  }
+  if (!accounts.size) throw invalid();
+  return accounts;
+}
+
+// Match the installed validator's authority until the account-reader switch.
+// Writer inventory can also identify the factory from a newer selection.
+export async function readIssueContractAccounts(
+  connection,
+  { selection, readPinnedFile, location },
+) {
+  let triageResult = null;
+  let grantInspectionError;
+  try {
+    const source = await readPinnedFile(legacyFactoryConfiguration);
+    if (source !== null) triageResult = parseFactoryTriageResult(source);
+  } catch (error) {
+    grantInspectionError = error.message;
+  }
+  let factoryAuthor;
+  let factoryError;
+  try {
+    const accounts = selectionAccounts(selection);
+    factoryAuthor = accounts ? accounts.get("factory") : triageResult?.author;
+    if (!factoryAuthor)
+      factoryError =
+        grantInspectionError ??
+        "The destination does not declare a factory account.";
+  } catch (error) {
+    factoryError = error.message;
+  }
+  const resultAccount =
+    location === "runner" ? await readTrustedResultAccount(connection) : null;
+  if (resultAccount && !resultAccount.configured)
+    grantInspectionError ??=
+      resultAccount.error ??
+      "Configure REPO_CANON_RUNNER_ACCOUNT on the repository.";
+  return {
+    triageResult,
+    factoryAuthor,
+    factoryError,
+    validatorLogin: resultAccount?.login ?? actionsValidatorLogin,
+    grantInspectionError,
+  };
 }
 
 // A tracker label change as the decision's timeline reads it.
@@ -3044,6 +3130,133 @@ export async function runIssueContractValidation(
   }
   const issueNumber = event.issue;
   const current = await tracker.issue(issueNumber);
+  if (current.state === "closed") {
+    console.log(decideIssueContract({ issue: current }).message);
+    return;
+  }
+  const { decision, facts, snapshot } = await readIssueContractDecision(
+    event,
+    connection,
+    current,
+    {
+      resolveIssue,
+      pause,
+      now,
+      triageResult,
+      sourceConfiguration,
+      resolveBoundary,
+      sourceConnectionFor,
+      validatorLogin,
+      persist: true,
+    },
+  );
+  if (facts?.mode === "body" && decision.sourceRecord)
+    await saveContractSourceRecord(
+      connection,
+      issueNumber,
+      facts,
+      decision.sourceRecord,
+    );
+  let writtenFeedback;
+  if (decision.feedback?.commentId == null && decision.feedback)
+    writtenFeedback = await tracker.createComment(
+      issueNumber,
+      decision.feedback.body,
+    );
+  else if (decision.feedback)
+    writtenFeedback = await tracker.updateComment(
+      decision.feedback.commentId,
+      decision.feedback.body,
+    );
+  if (facts?.mode === "body" && decision.feedback && facts.record) {
+    const notice = {
+      id: writtenFeedback?.id ?? decision.feedback.commentId,
+      body: decision.feedback.body,
+      user: { login: validatorLogin },
+      updated_at: writtenFeedback?.updatedAt ?? snapshot.evaluatedAt,
+    };
+    const record = { ...facts.record, notice };
+    if (
+      feedbackState(decision.feedback.body)?.factoryTriage &&
+      record.publication &&
+      !record.publication.noticedAt
+    )
+      record.publication = {
+        ...record.publication,
+        noticedAt: notice.updated_at,
+      };
+    await saveContractSourceRecord(connection, issueNumber, facts, record);
+  }
+  (decision.exitCode === 0 ? console.log : console.error)(decision.message);
+  return decision.exitCode;
+}
+
+// Adoption forecasts the installed validator's decision with the same live facts.
+// The forecast confers no readiness and makes no ledger or feedback writes.
+export async function inspectIssueContractGrant(
+  connection,
+  issue,
+  {
+    sourceConfiguration,
+    triageResult,
+    validatorLogin,
+    sourceConnectionFor,
+    deadline,
+  },
+) {
+  const { decision, snapshot } = await readIssueContractDecision(
+    {
+      kind: "edited",
+      issue: issue.number,
+      repository: connection.repository.path,
+    },
+    connection,
+    issue,
+    {
+      resolveIssue: ({ repository, number }) =>
+        sourceConnectionFor(repository).issueTracker.issue(number),
+      pause: (milliseconds) =>
+        wait(milliseconds, undefined, { signal: deadline }),
+      now: Date.now,
+      sourceConfiguration,
+      triageResult,
+      validatorLogin,
+      sourceConnectionFor,
+      resolveBoundary: resolveSeamsBoundary,
+      persist: false,
+    },
+  );
+  if (!decision.feedback) throw new Error(decision.message);
+  const grant = feedbackState(decision.feedback.body)?.grant;
+  if (!grant)
+    throw new Error("The validator did not produce a readiness verdict.");
+  if (grant.status !== "current") {
+    const refusal = Object.values(snapshot.permissions).find(
+      (role) => role.error,
+    );
+    if (refusal) throw new Error(refusal.error);
+  }
+  return grant;
+}
+
+async function readIssueContractDecision(
+  event,
+  connection,
+  current,
+  {
+    resolveIssue,
+    pause,
+    now,
+    triageResult,
+    sourceConfiguration,
+    resolveBoundary,
+    sourceConnectionFor,
+    validatorLogin,
+    persist,
+  },
+) {
+  const tracker = connection.issueTracker;
+  const issueNumber = event.issue;
   const legacyIssue = (issue) => ({
     ...issue,
     node_id: issue.nodeId,
@@ -3052,11 +3265,6 @@ export async function runIssueContractValidation(
     html_url: issue.url,
   });
   const issue = legacyIssue(current);
-  if (issue.state === "closed") {
-    const decision = decideIssueContract({ issue });
-    console.log(decision.message);
-    return;
-  }
   if (!tracker.capabilities.bodyEditTime)
     throw new Error(
       "Issue body edit time is unavailable; cannot validate readiness.",
@@ -3140,8 +3348,12 @@ export async function runIssueContractValidation(
     try {
       snapshot.seamsBoundary = await resolveBoundary(connection);
     } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
-      return 1;
+      return {
+        decision: issueDecision({
+          exitCode: 1,
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      };
     }
   }
   const discussion = observationComments(
@@ -3156,7 +3368,7 @@ export async function runIssueContractValidation(
   snapshot.bodyRevision.editId = snapshot.sourceEdits[current.nodeId].id;
   if (facts.mode === "body") {
     snapshot.contractSources = facts;
-    if (captureIntake)
+    if (captureIntake) {
       await captureContractIntake(
         connection,
         issueNumber,
@@ -3164,8 +3376,10 @@ export async function runIssueContractValidation(
         facts,
         current,
         snapshot.sourceEdits,
+        null,
+        { persist },
       );
-    else if (initialRecord)
+    } else if (initialRecord) {
       // A native contract may mention Agent Brief as context. Preserve its
       // native shape without certifying that text as original triage intake.
       await saveContractSourceRecord(
@@ -3173,13 +3387,18 @@ export async function runIssueContractValidation(
         issueNumber,
         facts,
         initialRecord,
+        persist,
       );
+    }
     const selected = selectedSource(snapshot);
+    if (!persist && selected.missingEvidence)
+      throw new Error(selected.missingEvidence);
     await saveContractSourceRecord(
       connection,
       issueNumber,
       facts,
       selected.record,
+      persist,
     );
   }
   if (initialStructure.usesWorkflowState) {
@@ -3264,49 +3483,7 @@ export async function runIssueContractValidation(
   snapshot.evaluatedAt = new Date(Math.floor(now() / 1000) * 1000)
     .toISOString()
     .replace(".000Z", "Z");
-  const decision = decideIssueContract(snapshot);
-  if (facts.mode === "body" && decision.sourceRecord)
-    await saveContractSourceRecord(
-      connection,
-      issueNumber,
-      facts,
-      decision.sourceRecord,
-    );
-  let writtenFeedback;
-  if (decision.feedback?.commentId == null && decision.feedback)
-    writtenFeedback = await tracker.createComment(
-      issueNumber,
-      decision.feedback.body,
-    );
-  else if (decision.feedback)
-    writtenFeedback = await tracker.updateComment(
-      decision.feedback.commentId,
-      decision.feedback.body,
-    );
-  if (facts.mode === "body" && decision.feedback && facts.record) {
-    const notice = {
-      id: writtenFeedback?.id ?? decision.feedback.commentId,
-      body: decision.feedback.body,
-      user: { login: validatorLogin },
-      updated_at: writtenFeedback?.updatedAt ?? snapshot.evaluatedAt,
-    };
-    const record = {
-      ...facts.record,
-      notice,
-    };
-    if (
-      feedbackState(decision.feedback.body)?.factoryTriage &&
-      record.publication &&
-      !record.publication.noticedAt
-    )
-      record.publication = {
-        ...record.publication,
-        noticedAt: notice.updated_at,
-      };
-    await saveContractSourceRecord(connection, issueNumber, facts, record);
-  }
-  (decision.exitCode === 0 ? console.log : console.error)(decision.message);
-  return decision.exitCode;
+  return { decision: decideIssueContract(snapshot), facts, snapshot };
 }
 
 // Repository-facing cutoff input. Uses the same selector, revision and result

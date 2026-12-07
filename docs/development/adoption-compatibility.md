@@ -70,10 +70,9 @@ applies at every offered location. Repository Standards owns the selection:
 its `checks` answer or `--checks` flag, the recorded `github` meaning of a
 supported selection without the field, retained and headless preservation, and
 the additions and removals reported when a deliberate update changes the
-location. Repo Canon reads no selection itself and keeps no runner registry,
-with one exception: PR integration setup reads the operation request's
-optional `checks` field, which the script protocol documents as the selected
-location, and treats its absence as `github`. Wait and merge instead tell the
+location. PR integration and issue evaluation setup read the selected
+location from the operation request's optional `checks` field, as documented
+in the script protocol. An absent field means `github`. Wait and merge tell the
 location from the trusted `.github/required-checks.json`: `Runner checks`
 means `runner`, `Review rerun` means `self-reported`, and any other
 declaration means `github`. Declaration `checks` still names executable
