@@ -161,8 +161,9 @@ test("every lutzseverino GitHub document link in source inputs is pinned", () =>
 // removed `factory:needs-input`. Installed text names only the new labels; the
 // vendored upstream snapshot and each skill's credits describe upstream's own
 // roles, the triage label mapping's first column names them,
-// and the canonical label metadata names the former labels setup renames.
-test("no source input names a label that ADR 0031 renamed or removed", () => {
+// the canonical label metadata names the former labels setup renames, and
+// migration guidance names the split labels setup retains.
+test("no source input names a retired label outside migration references", () => {
   const former =
     /(?<![\w-])(?:needs-triage|needs-info|ready-for-agent|ready-for-human|needs-input|needsInput)(?![\w-])/;
   for (const path of sourceInputFiles()) {
@@ -175,6 +176,8 @@ test("no source input names a label that ADR 0031 renamed or removed", () => {
     let text = readFileSync(join(root, path), "utf8");
     if (path === "docs/agents/triage-labels.md")
       text = text.replace(/^\| `[\w-]+` +\|/gm, "|");
+    if (path === "guidance/github-repository-configuration.md")
+      text = text.replace(/`(?:needs-info|factory:needs-input)`/g, "");
     assert.doesNotMatch(text, former, path);
   }
 });

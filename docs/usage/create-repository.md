@@ -75,8 +75,11 @@ capabilities. Supply the hosting platform's authenticated tool if you want a
 remote. Repository Standards acquires public GitHub standards sources only;
 Canon's project remote setup supports github.com with its documented GitHub
 CLI versions and permissions, even though repository creation itself assumes
-no host. Complete copies of `babysit`, `triage`, `review` and `orchestrate`
-include their command runtimes. Follow each skill's Reads section and the
+no host. For `babysit` and `triage`, link their skill directories into your
+agent's skills directory from a complete checkout of the matching published
+release; their commands need shared validator and schema files outside those
+directories. Complete copies of `review` and `orchestrate` retain their
+directory-local runtime bundles. Follow each skill's Reads section and the
 [standalone installation requirements](install-skills.md#what-a-skill-needs-on-its-own).
 
 ## Interview and founding commit
