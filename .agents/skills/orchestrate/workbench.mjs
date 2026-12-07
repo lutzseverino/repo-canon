@@ -5,7 +5,7 @@
 // Usage: node workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file>
 //        node workbench.mjs brief <stage> <target> --plan <plan directory> --row <row>
 //          --model <model>@<effort> --reason <one line> --stages <rules file>
-//          [--delivery-origin hand|factory] [--merge-tool merge.mjs|none] < <context>
+//          [--delivery-origin hand|factory] [--merge-tool merge.mjs|none] [--release-scope prepare] < <context>
 //        node workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
 //        node workbench.mjs wait-token <workbench>
 //        node workbench.mjs write <workbench> <record> < <new content>
@@ -53,6 +53,11 @@ import { checkAdmission, readExecution, workbenchOf } from "./admission.mjs";
 const { connectionFor, executedAsScript, pinnedFiles, requestTimeoutMs } =
   /** @type {typeof import("../babysit/platform.mjs")} */ (
     await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
+  );
+
+const { marked } =
+  /** @type {typeof import("../../../vendor/marked/marked.esm.js")} */ (
+    await import(runtimeModule("vendor/marked/marked.esm.js"))
   );
 
 class UsageError extends Error {}
@@ -163,7 +168,7 @@ const rateLimitLine = (item, cooldown, now) => {
 };
 
 const usage =
-  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> [--delivery-origin hand|factory] [--merge-tool merge.mjs|none] < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds> | workbench.mjs wait-token <workbench> | workbench.mjs write <workbench> <record> < <new content> | workbench.mjs append-log <workbench> <plan> < <event content>";
+  "usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <factory-workflow rules file> | workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <factory-workflow rules file> [--delivery-origin hand|factory] [--merge-tool merge.mjs|none] [--release-scope prepare] < <context> | workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file> | workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds> | workbench.mjs wait-token <workbench> | workbench.mjs write <workbench> <record> < <new content> | workbench.mjs append-log <workbench> <plan> < <event content>";
 const commands = {
   admission: { positional: ["stage", "target"], options: ["plan", "row", "stages"] },
   "append-log": { positional: ["workbench", "plan"], options: [] },
@@ -171,7 +176,7 @@ const commands = {
   brief: {
     positional: ["stage", "target"],
     options: ["plan", "row", "model", "reason", "stages"],
-    optional: ["delivery-origin", "merge-tool"],
+    optional: ["delivery-origin", "merge-tool", "release-scope"],
   },
   wait: { positional: ["workbench"], options: ["interval", "max-duration"] },
   "wait-token": { positional: ["workbench"], options: [] },
@@ -735,6 +740,8 @@ const readTracker = async (item, connection, refused = (_error) => {}) => {
       ),
     );
     facts.head = head;
+    facts.base = detail.base?.ref;
+    facts.body = detail.body;
     facts.checks = {
       runs: byId(
         runs
@@ -1207,48 +1214,150 @@ const deliveryStages = new Set(["Implement", "Review", "Merge"]);
 const deliveryFiles = {
   contribution: "CONTRIBUTING.md",
   factoryRules: ".repo-standards/rules/factory-workflow.md",
-  factoryConfig: ".scriptorium/config.json",
 };
+const releaseProcedure = "docs/development/release.md";
 const independentReviewer = "independent reviewer";
 const orchestrator = "orchestrating agent";
 const mergeTool = "merge.mjs";
-const normalizedSection = (file, heading) =>
-  sections(file ?? "")
-    .get(heading)?.join(" ").replace(/\s+/g, " ").trim() ?? "";
+const normalized = (text) => text.replace(/\s+/g, " ").trim();
 
-// Separate the target's pinned authority from the launcher's observations of
-// PR provenance and session tools. A capability never reallocates ownership.
+// Only operative top-level Markdown counts. A quoted or fenced copy cannot
+// establish authority, and duplicate headings leave the source ambiguous.
+/** @param {ReturnType<typeof marked.lexer>[number][]} blocks */
+const headingBlocks = (blocks, depth, title) => {
+  const matches = blocks.flatMap((block, index) =>
+    block.type === "heading" && block.depth === depth && block.text === title
+      ? [index]
+      : [],
+  );
+  if (matches.length !== 1) return [];
+  const first = matches[0] + 1;
+  const end = blocks.findIndex(
+    (block, index) =>
+      index >= first && block.type === "heading" && block.depth <= depth,
+  );
+  return blocks.slice(first, end < 0 ? undefined : end);
+};
+
+const policyBlocks = (markdown, title) =>
+  headingBlocks(marked.lexer(markdown ?? ""), 2, title).filter(
+    (block) => block.type !== "space",
+  );
+
+const hasDeliveryHandoff = (body, head) => {
+  const evidence = headingBlocks(marked.lexer(body ?? ""), 2, "Evidence");
+  const delivery = headingBlocks(evidence, 3, "Delivery");
+  const fields = delivery.flatMap((block) =>
+    block.type === "list" && !block.ordered
+      ? block.items.map(({ text }) => text)
+      : [],
+  );
+  const value = (name) => {
+    const prefix = `**${name}:** `;
+    const matches = fields.filter((field) => field.startsWith(prefix));
+    return matches.length === 1 ? matches[0].slice(prefix.length).trim() : "";
+  };
+  return (
+    value("Head") === head &&
+    ["Required checks", "Validation", "Findings"].every(value)
+  );
+};
+
+const standardOwnership =
+  "Use `implement`, then separate `review` through merge; factories without review use `babysit` instead. Address review hand-backs on the same draft PR.";
+const handOwnership =
+  "For every skip-labelled PR and every PR opened by a directly launched worker, including a PR without a skip label, the implementing worker delivers an open PR and hands it to the orchestrating agent without merging. Worker completion is the recorded PR handoff, the body's delivery record under the `comments` rules; the issue stays open until delivery finishes. The orchestrating agent continues `babysit` and owns the merge under the contribution guide and applicable review rules.";
+
+// The target owns the delivery rules. The launch caller establishes the PR's
+// provenance from the worker or factory record and confirms the session tools.
 // Seam (deferred): hand delivery policy recognition; consumers: 1; extract at 3.
 const mergeDuty = async (options, skill, tracked, facts, connectionOf) => {
-  const { stage, target, "delivery-origin": origin, "merge-tool": tool } = options;
+  const {
+    stage,
+    target,
+    "delivery-origin": origin,
+    "merge-tool": tool,
+    "release-scope": releaseScope,
+  } = options;
   const refuse = (detail, cause = undefined) =>
     new Error(`Merge handoff for ${target}: ${detail}`, { cause });
+  if (stage === "Release") {
+    if (
+      skill !== "`release`" ||
+      !tracked ||
+      facts.pull ||
+      facts.state !== "open" ||
+      releaseScope !== "prepare" ||
+      origin ||
+      tool
+    )
+      throw refuse(
+        "The orchestrating agent must establish the release owner and supported operation from the target's release procedure. Use --release-scope prepare only for a preparation handoff on an open release planning issue.",
+      );
+    const { files, revision } = await pinnedFiles(
+      connectionOf(tracked.repository),
+      {
+        procedure: releaseProcedure,
+      },
+    ).catch((error) => {
+      throw refuse(
+        `the orchestrating agent must establish the target's release procedure. ${error.message}`,
+        error,
+      );
+    });
+    if (!files.procedure?.trim())
+      throw refuse(
+        `The orchestrating agent must establish the target's release procedure at ${revision}.`,
+      );
+    return [
+      "Merge duty: prepare the release and report to the orchestrating agent before any merge or publication",
+      "Merge handoff: the orchestrating agent verifies the existing release owner and supported operation before resuming the procedure",
+      `Release procedure: https://github.com/${tracked.repository}/blob/${revision}/${releaseProcedure}`,
+    ];
+  }
+  if (releaseScope) throw refuse(`--release-scope does not apply to ${stage}.`);
   if (!deliveryStages.has(stage)) {
     if (origin || tool) throw refuse(`merge options do not apply to ${stage}.`);
-    if (/`(?:review|babysit)`/.test(skill))
-      throw refuse(`the orchestrating agent must establish the delivery route for ${stage}.`);
-    if (stage === "Release")
-      return ["Merge duty: follow the target repository's release procedure"];
+    const liveAcceptance =
+      stage === "Live acceptance" &&
+      skill === "`implement`, under a time-bounded grant";
+    if (!liveAcceptance && /`(?:implement|review|babysit|release)`/.test(skill))
+      throw refuse(
+        `the orchestrating agent must establish the delivery route for ${stage}.`,
+      );
     return ["Merge duty: none for this stage"];
   }
   if (stage !== "Merge" && skill !== `\`${stage.toLowerCase()}\``)
-    throw refuse(`the orchestrating agent must resolve the hand skill for ${stage}.`);
+    throw refuse(
+      `the orchestrating agent must resolve the hand skill for ${stage}.`,
+    );
   if (!tracked) {
     if (stage === "Implement" && !origin && (!tool || tool === "none"))
-      return ["Merge duty: report to the orchestrating agent; PR delivery requires a tracked target"];
-    throw refuse(`${stage} needs a tracked target to establish merge ownership.`);
+      return [
+        "Merge duty: report to the orchestrating agent; PR delivery requires a tracked target",
+      ];
+    throw refuse(
+      `${stage} needs a tracked target to establish merge ownership.`,
+    );
   }
   if (
     stage !== "Implement" &&
-    (!facts.pull || facts.state !== "open" || !/^[a-f0-9]{40}$/i.test(facts.head ?? ""))
+    (!facts.pull ||
+      facts.state !== "open" ||
+      !/^[a-f0-9]{40}$/i.test(facts.head ?? ""))
   )
-    throw refuse(`${stage} needs an open pull request with a readable full head SHA.`);
+    throw refuse(
+      `${stage} needs an open pull request with a readable full head SHA.`,
+    );
   if (origin && !["hand", "factory"].includes(origin))
     throw refuse("--delivery-origin must be hand or factory.");
   if (tool && ![mergeTool, "none"].includes(tool))
-    throw refuse(`unsupported --merge-tool ${tool}; establish the session's supported babysit route.`);
+    throw refuse(
+      `unsupported --merge-tool ${tool}; establish the session's supported babysit route.`,
+    );
+  const connection = connectionOf(tracked.repository);
   const { files, revision } = await pinnedFiles(
-    connectionOf(tracked.repository),
+    connection,
     deliveryFiles,
   ).catch((error) => {
     throw refuse(
@@ -1256,72 +1365,93 @@ const mergeDuty = async (options, skill, tracked, facts, connectionOf) => {
       error,
     );
   });
+  const source = (authority) =>
+    `https://github.com/${tracked.repository}/blob/${revision}/${authority}`;
   let owner = independentReviewer;
   let authority = `${deliveryFiles.contribution}#pull-requests`;
+  const [deliveryPolicy] = policyBlocks(files.contribution, "Pull requests");
   if (
-    !normalizedSection(files.contribution, "Pull requests").includes(
-      "Use `implement`, then separate `review` through merge",
-    )
+    deliveryPolicy?.type !== "paragraph" ||
+    normalized(deliveryPolicy.text) !== standardOwnership
   )
-    throw refuse(`the orchestrating agent must establish merge ownership in ${authority} at ${revision}.`);
+    throw refuse(
+      `the orchestrating agent must establish merge ownership in ${source(authority)}.`,
+    );
 
-  if (files.factoryRules !== null || files.factoryConfig !== null) {
-    const skipped = normalizedSection(files.factoryRules, "Skipped work");
+  if (origin === "factory") {
+    if (!facts.pull || files.factoryRules === null)
+      throw refuse(
+        `the claimed factory delivery conflicts with the target rules at ${revision}.`,
+      );
+    throw refuse(
+      `return this PR to the delivery owner named in its factory run record under ${source(`${deliveryFiles.factoryRules}#run-kinds`)}. Confirm the recorded owner with the factory before continuing.`,
+    );
+  }
+  if (files.factoryRules !== null) {
+    authority = `${deliveryFiles.factoryRules}#skipped-work`;
+    const blocks = policyBlocks(files.factoryRules, "Skipped work");
     if (
-      !skipped.includes(
-        "For every skip-labelled PR and every PR opened by a directly launched worker, including a PR without a skip label, the implementing worker delivers an open PR and hands it to the orchestrating agent without merging.",
-      ) ||
-      !skipped.includes("The orchestrating agent continues `babysit` and owns the merge")
+      blocks.filter(
+        (block) =>
+          block.type === "paragraph" &&
+          normalized(block.text) === handOwnership,
+      ).length !== 1
     )
-      throw refuse(`the orchestrating agent must resolve merge ownership in ${deliveryFiles.factoryRules} at ${revision}.`);
-    let configuration;
-    try {
-      configuration = JSON.parse(files.factoryConfig ?? "");
-    } catch (error) {
-      throw refuse(`the orchestrating agent must resolve unreadable ${deliveryFiles.factoryConfig} at ${revision}: ${error.message}`);
-    }
-    const skip = configuration?.labels?.skip;
-    if (
-      ![1, 2, 3].includes(configuration?.version) ||
-      typeof skip !== "string" ||
-      !skip ||
-      skip !== skip.trim()
-    )
-      throw refuse(`the orchestrating agent must confirm the skip role in ${deliveryFiles.factoryConfig} at ${revision}.`);
-    const deliveryOrigin = facts.pull ? origin : "hand";
-    if (!deliveryOrigin || (!facts.pull && origin === "factory"))
-      throw refuse("confirm --delivery-origin from the worker or factory record for this target.");
-    if (deliveryOrigin === "factory" && facts.labels.includes(skip))
-      throw refuse(`the factory delivery origin conflicts with ${skip}. The orchestrating agent must reconcile ownership with the recorded handoff.`);
-    if (deliveryOrigin === "hand") {
-      owner = orchestrator;
-      authority = `${deliveryFiles.factoryRules}#skipped-work`;
-    } else {
-      const { runKinds } = configuration;
-      if (
-        !runKinds ||
-        typeof runKinds !== "object" ||
-        Array.isArray(runKinds) ||
-        (Object.hasOwn(runKinds, "review") && runKinds.review?.skill !== "review")
-      )
-        throw refuse(`the orchestrating agent must resolve the review route in ${deliveryFiles.factoryConfig} at ${revision}.`);
-      owner = runKinds.review ? "factory review run" : "factory implement run";
-      authority = `${deliveryFiles.factoryRules}#run-kinds`;
-    }
-  } else if (origin === "factory") {
-    throw refuse(`factory delivery conflicts with the target rules at ${revision}.`);
+      throw refuse(
+        `the orchestrating agent must resolve merge ownership in ${source(authority)}.`,
+      );
+    if (facts.pull && origin !== "hand")
+      throw refuse(
+        "confirm --delivery-origin from the worker or factory record for this PR.",
+      );
+    owner = orchestrator;
   }
 
-  const evidence = `https://github.com/${tracked.repository}/blob/${revision}/${authority}`;
+  const evidence = source(authority);
   const route = `babysit (${mergeTool})`;
-  const fields = [`Merge owner: ${owner}`, `Merge route: ${route}`, `Merge authority: ${evidence}`];
+  const fields = [
+    `Merge owner: ${owner}`,
+    `Merge route: ${route}`,
+    `Merge authority: ${evidence}`,
+  ];
+  if (facts.pull && !hasDeliveryHandoff(facts.body, facts.head))
+    throw refuse(
+      `the ${owner} needs a current-head Delivery handoff before continuing on this PR.`,
+    );
   if (stage === "Implement")
-    return [`Merge duty: hand off the PR through Delivery to the ${owner}`, ...fields];
+    return [
+      `Merge duty: hand off the PR through Delivery to the ${owner}`,
+      ...fields,
+    ];
   if (stage === "Merge" || owner !== independentReviewer) {
-    throw refuse(`the ${owner} retains ${route} under ${evidence}. Continue with that owner on the same PR.`);
+    throw refuse(
+      `the ${owner} retains ${route} under ${evidence}. Continue with that owner on the same PR.`,
+    );
   }
   if (tool !== mergeTool)
-    throw refuse(`the ${owner} retains ${route} under ${evidence}. Establish a review session that supports ${mergeTool} before launching.`);
+    throw refuse(
+      `the ${owner} retains ${route} under ${evidence}. Establish a review session that supports ${mergeTool} before launching.`,
+    );
+  const readRoute = async (result) =>
+    result.catch((error) => {
+      throw refuse(
+        `the ${owner} must establish the PR's supported merge route. ${error.message}`,
+        error,
+      );
+    });
+  const { data: repository } = await readRoute(
+    connection.access.request({ path: `/repos/${tracked.repository}` }),
+  );
+  if (!facts.base || facts.base !== repository?.default_branch)
+    throw refuse(
+      `the ${owner} must resolve the PR destination. ${mergeTool} requires the target's current default branch.`,
+    );
+  if (
+    await readRoute(connection.pullRequests.mergesThroughQueue(tracked.number))
+  )
+    throw refuse(
+      `the ${owner} must resolve the target's merge queue with the repository owner before delivery.`,
+    );
   return [
     "Merge duty: review, then deliver through the live babysit gates",
     ...fields,

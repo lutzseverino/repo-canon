@@ -77,6 +77,17 @@ function tracker(items) {
     if (items.fail) return json({ message: "Server Error" }, 502);
     if (path === "/graphql") {
       const { query, variables } = JSON.parse(options.body);
+      if (query.includes("query PosternMergeQueue")) {
+        const item =
+          items[`${variables.owner}/${variables.name}#${variables.number}`];
+        return json({
+          data: {
+            repository: {
+              pullRequest: { isMergeQueueEnabled: item.mergeQueue ?? false },
+            },
+          },
+        });
+      }
       if (
         !query.includes("issueOrPullRequest") &&
         !query.includes("page0:node")
@@ -263,7 +274,12 @@ function tracker(items) {
     const pr = /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/.exec(path);
     if (pr) {
       const item = items[`${pr[1]}/${pr[2]}#${pr[3]}`];
-      return json({ head: { sha: item.head ?? "a".repeat(40) } });
+      const head = item.head ?? "a".repeat(40);
+      return json({
+        head: { sha: head },
+        base: { ref: item.base ?? "main" },
+        body: item.body ?? deliveryBody(head),
+      });
     }
     const checks =
       /^\/repos\/([^/]+)\/([^/]+)\/commits\/([^/]+)\/(check-runs|status)$/.exec(
@@ -3888,20 +3904,24 @@ const contributionGuide = readFileSync(
 );
 const factoryGuide = readFileSync(installedStages, "utf8");
 const deliveryRevision = "b".repeat(40);
+const deliveryBody = (head) => `## Evidence
 
-/** @param {{factory?: boolean, contribution?: string | null, factoryRules?: string | null, factoryConfig?: string | null}} [policy] */
+### Delivery
+
+- **Head:** ${head}
+- **Required checks:** CI passed
+- **Validation:** pnpm validate passed
+- **Findings:** None.
+`;
+
+/** @param {{factory?: boolean, contribution?: string | null, factoryRules?: string | null, procedure?: string | null, defaultBranch?: string}} [policy] */
 function deliveryTracker(items, policy = {}) {
-  const { factory = false, ...overrides } = policy;
+  const { factory = false, defaultBranch = "main", ...overrides } = policy;
   const files = {
     contribution: contributionGuide,
     factoryRules: factory ? factoryGuide : null,
-    factoryConfig: factory
-      ? JSON.stringify({
-          version: 3,
-          labels: { skip: "factory:skip" },
-          runKinds: { review: { skill: "review" } },
-        })
-      : null,
+    procedure:
+      "# Release\n\nPrepare a draft release PR, then merge it before publishing.",
     ...overrides,
   };
   const fixture = tracker(items);
@@ -3916,6 +3936,8 @@ function deliveryTracker(items, policy = {}) {
           ...access,
           request: async (request) => {
             const query = request.body?.query ?? "";
+            if (request.path === `/repos/${repository}`)
+              return { data: { default_branch: defaultBranch } };
             if (query.includes("query PinnedFilesRevision")) {
               return {
                 data: {
@@ -3923,7 +3945,7 @@ function deliveryTracker(items, policy = {}) {
                     repository: {
                       nameWithOwner: repository,
                       defaultBranchRef: {
-                        name: "main",
+                        name: defaultBranch,
                         target: { __typename: "Commit", oid: deliveryRevision },
                       },
                     },
@@ -4121,37 +4143,25 @@ test("hand implementation names the existing orchestrator handoff even when the 
   );
 });
 
-test("brief hands a factory PR back to its configured delivery run", async (t) => {
+test("brief returns a factory PR to its recorded owner without assigning a hand merge", async (t) => {
   const bench = workbench(t);
   writeExecution(bench, executionPolicy());
   const plan = bench.path("review");
   const target = "example/tracker#12";
-  for (const [runKinds, owner] of [
-    [{ review: { skill: "review" } }, "factory review run"],
-    [{}, "factory implement run"],
-  ]) {
-    const result = await runBrief(
-      briefArgs(plan, "Review", target, {
-        "--delivery-origin": "factory",
-        "--merge-tool": "merge.mjs",
-      }),
-      undefined,
-      deliveryTracker(
-        { [target]: { pull: true } },
-        {
-          factory: true,
-          factoryConfig: JSON.stringify({
-            version: 3,
-            labels: { skip: "factory:skip" },
-            runKinds,
-          }),
-        },
-      ),
-    );
-    assert.equal(result.code, 1, result.stderr);
-    assert.match(result.stderr, new RegExp(`${owner} retains babysit`));
-    assert.equal(result.stdout, "");
-  }
+  const result = await runBrief(
+    briefArgs(plan, "Review", target, {
+      "--delivery-origin": "factory",
+      "--merge-tool": "merge.mjs",
+    }),
+    undefined,
+    deliveryTracker({ [target]: { pull: true } }, { factory: true }),
+  );
+  assert.equal(result.code, 1, result.stderr);
+  assert.match(
+    result.stderr,
+    /return this PR to the delivery owner named in its factory run record/,
+  );
+  assert.equal(result.stdout, "");
   assert.deepEqual(
     readdirSync(plan).filter((name) => name.startsWith("brief-")),
     [],
@@ -4183,10 +4193,8 @@ test("brief refuses Review without established ownership, a compatible child or 
     },
     { policy: { factory: true }, reason: /confirm --delivery-origin/ },
     {
-      policy: { factory: true },
-      item: { labels: ["factory:skip"] },
       options: { "--delivery-origin": "factory" },
-      reason: /conflicts with factory:skip/,
+      reason: /claimed factory delivery conflicts with the target rules/,
     },
     {
       policy: {
@@ -4196,6 +4204,27 @@ test("brief refuses Review without established ownership, a compatible child or 
       options: { "--delivery-origin": "hand" },
       reason: /resolve merge ownership/,
     },
+    {
+      policy: {
+        contribution:
+          "## Pull requests\n\n~~~md\nUse `implement`, then separate `review` through merge; factories without review use `babysit` instead. Address review hand-backs on the same draft PR.\n~~~\n\nThe orchestrator owns the merge.",
+      },
+      reason: /establish merge ownership/,
+    },
+    { item: { body: "" }, reason: /needs a current-head Delivery handoff/ },
+    {
+      item: { body: deliveryBody("c".repeat(40)) },
+      reason: /needs a current-head Delivery handoff/,
+    },
+    {
+      item: { body: `\`\`\`md\n${deliveryBody("a".repeat(40))}\`\`\`` },
+      reason: /needs a current-head Delivery handoff/,
+    },
+    {
+      item: { base: "release" },
+      reason: /requires the target's current default branch/,
+    },
+    { item: { mergeQueue: true }, reason: /resolve the target's merge queue/ },
     { item: { head: "unknown" }, reason: /readable full head SHA/ },
     { item: { state: "closed" }, reason: /needs an open pull request/ },
     { item: { pull: false }, reason: /needs an open pull request/ },
@@ -4221,6 +4250,50 @@ test("brief refuses Review without established ownership, a compatible child or 
   );
 });
 
+test("Release needs a preparation scope and a pinned procedure before brief generation", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const plan = bench.path("review");
+  const target = "example/tracker#12";
+  const items = { [target]: {} };
+  const unbounded = await runBrief(
+    briefArgs(plan, "Release", target),
+    undefined,
+    deliveryTracker(items),
+  );
+  assert.equal(unbounded.code, 1, unbounded.stderr);
+  assert.match(
+    unbounded.stderr,
+    /establish the release owner and supported operation/,
+  );
+  const args = briefArgs(plan, "Release", target, {
+    "--release-scope": "prepare",
+  });
+  const missing = await runBrief(
+    args,
+    undefined,
+    deliveryTracker(items, { procedure: null }),
+  );
+  assert.equal(missing.code, 1, missing.stderr);
+  assert.match(missing.stderr, /establish the target's release procedure/);
+  assert.deepEqual(
+    readdirSync(plan).filter((name) => name.startsWith("brief-")),
+    [],
+  );
+  const prepare = await runBrief(args, undefined, deliveryTracker(items));
+  assert.equal(prepare.code, 0, prepare.stderr);
+  const header = fields(prepare.stdout);
+  assert.match(header["Merge duty"], /before any merge or publication/);
+  assert.match(
+    header["Merge handoff"],
+    /orchestrating agent verifies the existing release owner and supported operation/,
+  );
+  assert.match(
+    header["Release procedure"],
+    new RegExp(`${deliveryRevision}/docs/development/release\\.md$`),
+  );
+});
+
 test("brief writes and prints each hand-skill stage's brief, copying its skill cell and deriving the report", async (t) => {
   const bench = workbench(t);
   const plan = bench.path("review");
@@ -4232,12 +4305,10 @@ test("brief writes and prints each hand-skill stage's brief, copying its skill c
     if (stage === "Merge") continue;
     const target = "example/tracker#12";
     const { code, stdout, stderr } = await runBrief(
-      briefArgs(
-        plan,
-        stage,
-        target,
-        stage === "Review" ? { "--merge-tool": "merge.mjs" } : {},
-      ),
+      briefArgs(plan, stage, target, {
+        "--merge-tool": stage === "Review" ? "merge.mjs" : undefined,
+        "--release-scope": stage === "Release" ? "prepare" : undefined,
+      }),
       undefined,
       deliveryTracker({ [target]: { pull: stage === "Review" } }),
     );
@@ -4250,7 +4321,7 @@ test("brief writes and prints each hand-skill stage's brief, copying its skill c
     assert.equal(header.Skill, skill);
     assert.equal(header.Target, "example/tracker#12");
     if (stage === "Release")
-      assert.match(header["Merge duty"], /repository's release procedure/);
+      assert.match(header["Merge duty"], /before any merge or publication/);
     else if (!["Implement", "Review"].includes(stage))
       assert.equal(header["Merge duty"], "none for this stage");
     assert.equal(header["Plan/row"], "review/routing");

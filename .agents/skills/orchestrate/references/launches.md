@@ -19,12 +19,14 @@ brief. Generate a fresh brief on resumption. Append a dated announcement in `log
 the brief and pending report. Consume a finished report with its
 [receipt](templates.md#planmd-and-logmd) and the row's new state.
 
-For a factory PR, pass `--delivery-origin hand|factory` from its worker handoff or
-factory run record. For Review, pass `--merge-tool merge.mjs` only when the receiving
-session supports that command. Pass `none` for a known restriction. Follow the
-brief's Merge duty or the named refusal before starting a session. A Merge
-handoff resumes with the existing owner on the same PR through `babysit`'s live
-preconditions. Resolve ownership conflicts through the owner-question route.
+For factory repositories, pass `--delivery-origin hand|factory` from the worker
+handoff or factory record. For Review, pass `--merge-tool merge.mjs` if the
+session supports it, or `--merge-tool none`. Follow the named handoff on refusal.
+
+For Release preparation, pass `--release-scope prepare` with the planning issue.
+Report to the orchestrating agent before merge or publication. They verify the
+existing release owner and route from the pinned procedure.
+
 Immediately before **every** launch, read validated Scriptorium status **once**, from that host's
 installation:
 
@@ -95,7 +97,7 @@ With Node.js 24 or 26 and current GitHub CLI credentials, run from records only:
 
 ```sh
 node <skill>/workbench.mjs status <workbench> --stale-after <seconds> --stages <installed factory-workflow rules>
-node <skill>/workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <installed factory-workflow rules> [--delivery-origin hand|factory] [--merge-tool merge.mjs|none] < <context>
+node <skill>/workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <installed factory-workflow rules> [--delivery-origin hand|factory] [--merge-tool merge.mjs|none] [--release-scope prepare] < <context>
 node <skill>/workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
 ```
 
@@ -108,8 +110,8 @@ Grill session with that skill; an unfinished Grill launch for the issue stays
 under Running and suppresses that action. An Open inbox entry linking the issue
 or naming its exact plan/row refuses status, naming the issue, row and entry;
 other operational decisions and chores stay under Owner's move.
-Brief reads tracker targets live. Specification, Tickets and Implement need open targets.
-Review needs an open PR, full head, pinned delivery rules and a compatible session.
+Specification, Tickets and Implement need open targets. Review needs an open
+PR to the default branch with a current-head Delivery record and compatible tools.
 Brief refusals write nothing. A failed status read prints `unavailable: <item> (<reason>)`. The
 [records](templates.md) are the watches, from the moment a row names an issue: link a
 row's blockers on it. Each status or wait invocation shares one queue across repository
