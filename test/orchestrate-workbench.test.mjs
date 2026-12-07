@@ -3951,7 +3951,12 @@ const fields = (text) =>
 const dispatch = (
   bench,
   prompt,
-  { stage = "Intake", invocation = "slash" } = {},
+  {
+    stage = "Intake",
+    target = "routing",
+    row = "routing",
+    invocation = "slash",
+  } = {},
 ) =>
   spawnSync(
     process.execPath,
@@ -3959,11 +3964,11 @@ const dispatch = (
       script,
       "launch",
       stage,
-      "routing",
+      target,
       "--plan",
       bench.path("review"),
       "--row",
-      "routing",
+      row,
       "--stages",
       installedStages,
       "--invocation",
@@ -4082,6 +4087,46 @@ test("dispatch refuses a previously admitted brief after the plan returns to the
   assert.equal(result.status, 1);
   assert.match(result.stderr, /admission refused: queued/);
   assert.equal(result.stdout, "");
+});
+
+test("dispatch cannot apply one target's exception to another target's brief", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const generated = await runBrief(
+    briefArgs(bench.path("review"), "Implement", "routing"),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  const queued = executionPolicy({ review: "queued" });
+  queued.exceptions.push({
+    plan: "review",
+    row: "expedited",
+    stage: "Implement",
+    target: "expedited",
+    date: "2026-11-20T09:00:00Z",
+    source: "decisions.md#expedited",
+  });
+  writeExecution(bench, queued);
+  writeFileSync(bench.path("host-launcher"), "#!/bin/sh\ncat\n", {
+    mode: 0o700,
+  });
+  const args = { stage: "Implement", row: "expedited", target: "expedited" };
+  const mismatched = dispatch(bench, generated.stdout, args);
+  assert.equal(mismatched.status, 1, mismatched.stderr);
+  assert.match(
+    mismatched.stderr,
+    /use the brief generated for this stage, target, plan and row/,
+  );
+  assert.equal(mismatched.stdout, "");
+
+  const expedited = await runBrief(
+    briefArgs(bench.path("review"), args.stage, args.target, {
+      "--row": args.row,
+    }),
+  );
+  assert.equal(expedited.code, 0, expedited.stderr);
+  const allowed = dispatch(bench, expedited.stdout, args);
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.equal(allowed.stdout, expedited.stdout);
 });
 
 test("brief writes and prints each hand-skill stage's brief, copying its skill cell and deriving the report", async (t) => {

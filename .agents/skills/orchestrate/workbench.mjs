@@ -1323,11 +1323,29 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
 };
 
 const launch = async (options, { connectionOf, input }) => {
-  const { invocation } = handoff(options);
+  const { stage, target, row } = options;
+  const { directory, invocation } = handoff(options);
   const prompt = await input();
   if (prompt.split(/\r?\n/, 1)[0] !== invocation)
     throw new Error(
-      `launch refused for ${options.stage}: ${options.target}; put ${invocation} alone on the first line of the prompt printed by workbench brief`,
+      `launch refused for ${stage}: ${target}; put ${invocation} alone on the first line of the prompt printed by workbench brief`,
+    );
+  // Admission applies to the operation named in the brief, before its Context.
+  const [, , metadata = ""] = prompt.split(/\r?\n\r?\n/, 3);
+  const fields = metadata.split(/\r?\n/);
+  const reportPrefix = "Launch report: ";
+  const report = fields
+    .find((line) => line.startsWith(reportPrefix))
+    ?.slice(reportPrefix.length);
+  if (
+    !fields.includes(`Operation: ${stage}`) ||
+    !fields.includes(`Target: ${target}`) ||
+    !fields.includes(`Plan/row: ${basename(directory)}/${row}`) ||
+    !report ||
+    dirname(report) !== directory
+  )
+    throw new Error(
+      `launch refused for ${stage}: ${target}; use the brief generated for this stage, target, plan and row`,
     );
   requireAdmission(options);
   await checkLaunchTarget(options, connectionOf);

@@ -107,8 +107,8 @@ Pass the same stage, target, plan, row and invocation format to both commands.
 Use the host's format, `slash` for `/triage` or `dollar` for `$triage`. When
 the stage lists multiple skills, select one with `--skill`. Brief prints the
 invocation as the first line.
-Launch requires that exact first line, rechecks admission and the target, then
-pipes the prompt unchanged to the host executable's standard input. The host
+Launch matches the invocation and brief to the arguments, rechecks admission
+and the target, then pipes the prompt unchanged to the host executable's standard input. The host
 executable starts the session in the intended workspace with the chosen model.
 For an unsupported format or a host without a launcher, hand off the named
 stage, target and skill to an operator with a supported launcher.
