@@ -25,6 +25,7 @@
 // cooldown, using one interval after a refusal without retryAt.
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import { once } from "node:events";
 import {
   closeSync,
   constants,
@@ -43,6 +44,8 @@ import {
   watch,
   writeFileSync,
 } from "node:fs";
+import { createConnection, createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
@@ -785,6 +788,88 @@ const observationPath = async (workbench) => {
 const editReceipts = async (workbench, token) =>
   join(dirname(await observationPath(workbench)), `workbench-wait-${digestOf(token)}`);
 
+const armOwningWait = () =>
+  new Error("first arm the owning wait and pass its WORKBENCH_WAIT_TOKEN");
+
+const owningEndpoint = async (workbench, token) => {
+  if (!token) throw armOwningWait();
+  const active = join(await editReceipts(workbench, token), "active");
+  let endpoint;
+  try {
+    endpoint = readText(active);
+  } catch (error) {
+    // Older waits used a directory as their active marker.
+    if (error.code !== "EISDIR") throw error;
+  }
+  if (!endpoint) throw armOwningWait();
+  return endpoint;
+};
+
+// Each wait publishes on its own event loop. Closing it and committing an
+// edit cannot interleave, and a replacement wait has a different endpoint.
+const serveOwningWrites = async (workbench, receipts, token) => {
+  const directory = mkdtempSync(join(tmpdir(), "wb-"));
+  const endpoint = process.platform === "win32"
+    ? `\\\\.\\pipe\\workbench-${randomUUID()}`
+    : join(directory, "write");
+  const pending = new Set();
+  const server = createServer({ allowHalfOpen: true }, async (socket) => {
+    socket.on("error", () => {});
+    pending.add(socket);
+    try {
+      const request = JSON.parse(await text(socket));
+      if (!server.listening || request.token !== token) throw armOwningWait();
+      const { record, body, create } = request;
+      if (typeof record !== "string" || typeof body !== "string")
+        throw new Error("owning writes require a record path and text");
+      const path = recordPath(workbench, record, body, create);
+      publishRecord(workbench, path, body, receipts, create);
+      socket.end(JSON.stringify({ ok: true }));
+    } catch (error) {
+      socket.end(JSON.stringify({ error: error.message }));
+    } finally {
+      pending.delete(socket);
+    }
+  });
+  const close = () => {
+    server.close();
+    for (const socket of pending) socket.destroy();
+    rmSync(directory, { recursive: true, force: true });
+  };
+  try {
+    server.listen(endpoint);
+    await once(server, "listening");
+    mkdirSync(receipts, { recursive: true, mode: 0o700 });
+    writeFileSync(join(receipts, "active"), endpoint, { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    close();
+    if (error.code === "EEXIST")
+      throw new Error("a wait already owns this WORKBENCH_WAIT_TOKEN; use a fresh token when re-arming", {
+        cause: error,
+      });
+    throw error;
+  }
+  return () => {
+    close();
+    // Retire the entire directory before allowing another wait to claim it.
+    const retired = `${receipts}-${randomUUID()}`;
+    renameSync(receipts, retired);
+    rmSync(retired, { recursive: true, force: true });
+  };
+};
+
+const sendOwningWrite = async (endpoint, request) => {
+  const socket = createConnection(endpoint);
+  socket.end(JSON.stringify(request));
+  let response;
+  try {
+    response = JSON.parse(await text(socket));
+  } catch {
+    throw armOwningWait();
+  }
+  if (!response.ok) throw new Error(response.error);
+};
+
 const publishRecord = (workbench, path, body, receipts, create = false) => {
   const previous = readRecord(path);
   const temporary = mkdtempSync(join(dirname(path), ".workbench-write-"));
@@ -793,20 +878,15 @@ const publishRecord = (workbench, path, body, receipts, create = false) => {
     writeFileSync(staged, body, { mode: previous?.mode });
     const { revision } = readRecord(staged);
     // Install the receipt before the record so the file event can't race it.
-    // The prepared receipt directory may disappear once the wait ends.
-    try {
-      writeFileSync(
-        join(receipts, revision),
-        JSON.stringify({
-          path: relative(workbench, path),
-          previous: previous?.revision ?? null,
-          digest: previous?.digest ?? null,
-        }),
-        { flag: "wx" },
-      );
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
+    writeFileSync(
+      join(receipts, revision),
+      JSON.stringify({
+        path: relative(workbench, path),
+        previous: previous?.revision ?? null,
+        digest: previous?.digest ?? null,
+      }),
+      { flag: "wx" },
+    );
     if (readRecord(path)?.revision !== previous?.revision)
       throw new Error(`${relative(workbench, path)} changed during write; reread it before retrying`);
     if (create) linkSync(staged, path);
@@ -816,25 +896,28 @@ const publishRecord = (workbench, path, body, receipts, create = false) => {
   }
 };
 
-const writeRecord = async ({ workbench: root, record }, { input, waitToken }) => {
-  if (!waitToken)
-    throw new Error("write requires the owning wait's WORKBENCH_WAIT_TOKEN");
-  const workbench = realpathSync(root);
+const recordPath = (workbench, record, body, create) => {
   const path = resolve(workbench, record);
   const label = relative(workbench, path);
   const directory = dirname(path);
-  if (!label || label.split(sep)[0] === ".." ||
-      directory !== realpathSync(directory))
+  if (!label || label.split(sep)[0] === ".." || directory !== realpathSync(directory))
     throw new Error("write requires a record in the workbench");
-  const body = await input();
   const name = basename(path);
   const topRecord = ["index.md", "inbox.md"].includes(label);
-  const launchBrief = name.endsWith(".md") && name !== "log.md" && reportOf(body);
-  const planRecord = directory !== workbench && workbenchOf(directory) === workbench &&
-    (name === "plan.md" || launchBrief);
-  if (!topRecord && !planRecord)
+  const launchBrief = name.endsWith(".md") && !["plan.md", "log.md"].includes(name) && reportOf(body);
+  const inPlan = directory !== workbench && workbenchOf(directory) === workbench;
+  const allowed = create
+    ? inPlan && launchBrief
+    : topRecord || (inPlan && (name === "plan.md" || launchBrief));
+  if (!allowed)
     throw new Error(`${label} is not an index, inbox, plan or launch brief`);
-  publishRecord(workbench, path, body, await editReceipts(workbench, waitToken));
+  return path;
+};
+
+const writeRecord = async ({ workbench: root, record }, { input, waitToken }) => {
+  const endpoint = await owningEndpoint(root, waitToken);
+  const body = await input();
+  await sendOwningWrite(endpoint, { token: waitToken, record, body });
   return 0;
 };
 
@@ -1215,13 +1298,16 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
       `--model must take the model: label's <model>@<effort> form, not ${model}`,
     );
   if (/[\r\n]/.test(reason)) throw new Error("--reason must be one line");
-  const directory = resolve(plan);
-  if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory())
-    throw new Error(`--plan names no plan directory: ${directory}`);
+  const requested = resolve(plan);
+  if (!statSync(requested, { throwIfNoEntry: false })?.isDirectory())
+    throw new Error(`--plan names no plan directory: ${requested}`);
+  const directory = realpathSync(requested);
   if (!slug(target)) throw new Error(`<target> ${target} names nothing`);
   const skill = handSkill(options.stages, stage);
   const admission = checkAdmission(options);
   if (!admission.allowed) throw new Error(`admission refused: ${admission.reason}`);
+  const workbench = workbenchOf(directory);
+  const endpoint = await owningEndpoint(workbench, waitToken);
   const context = (await input()).replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
   if (!context) throw new Error("refused: an empty Context on standard input");
   const tracked = trackerTarget(target);
@@ -1276,11 +1362,12 @@ const brief = async (options, { connectionOf, input, now, stdout, waitToken }) =
     "status: done",
     "",
   ].join("\n");
-  const path = join(directory, `${name}.md`);
-  if (waitToken) {
-    const workbench = workbenchOf(directory);
-    publishRecord(workbench, path, content, await editReceipts(workbench, waitToken), true);
-  } else writeFileSync(path, content, { flag: "wx" });
+  await sendOwningWrite(endpoint, {
+    token: waitToken,
+    record: relative(workbench, join(directory, `${name}.md`)),
+    body: content,
+    create: true,
+  });
   stdout.write(content);
   return 0;
 };
@@ -1361,10 +1448,7 @@ const wait = async (
   const limitMs = options["max-duration"] * 1000;
   const intervalMs = options.interval * 1000;
   const receipts = waitToken ? await editReceipts(workbench, waitToken) : undefined;
-  if (receipts) {
-    mkdirSync(receipts, { recursive: true, mode: 0o700 });
-    mkdirSync(join(receipts, "active"));
-  }
+  let closeOwner;
   const events = watchers();
   try {
     const { facts: saved = {}, ...initialSchedule } = await loadObservation(workbench);
@@ -1490,6 +1574,8 @@ const wait = async (
         cooldownUntil(schedule.cooldown, intervalMs),
         (schedule.trackerPollAt ?? -Infinity) + intervalMs,
       );
+      if (receipts && !closeOwner)
+        closeOwner = await serveOwningWrites(realpathSync(workbench), receipts, waitToken);
       await pauseFor(
         Math.max(Math.min(trackerPollAt, upstreamPollAt, deadline) - now(), 0),
         events.next(),
@@ -1497,7 +1583,7 @@ const wait = async (
     }
   } finally {
     events.close();
-    if (receipts) rmSync(receipts, { recursive: true, force: true });
+    closeOwner?.();
   }
 };
 
@@ -1532,9 +1618,8 @@ export const main = async (
   const readTrackers = trackerReader(connect, fetch, now);
   try {
     if (options.command === "wait-token") {
-      const token = randomUUID();
-      mkdirSync(await editReceipts(options.workbench, token), { mode: 0o700 });
-      stdout.write(`${token}\n`);
+      await observationPath(options.workbench);
+      stdout.write(`${randomUUID()}\n`);
       return 0;
     }
     if (options.command === "write") return await writeRecord(options, { input, waitToken });

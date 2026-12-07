@@ -1,6 +1,6 @@
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import {
   appendFileSync,
   existsSync,
@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { connect } from "../vendor/postern/postern.mjs";
 import { marked } from "../vendor/marked/marked.esm.js";
 import { main } from "../.agents/skills/orchestrate/workbench.mjs";
@@ -401,12 +402,60 @@ const waitArgs = (root, interval = "0.01", maxDuration = "5") => [
 ];
 
 const waitToken = "owning-session-wait";
-const ownerWrite = (bench, path, input) =>
-  execFileSync(process.execPath, [script, "write", bench.root, path], {
-    env: { ...process.env, WORKBENCH_WAIT_TOKEN: waitToken },
-    input,
-    stdio: ["pipe", "pipe", "pipe"],
+const execWorkbench = promisify(execFile);
+const foreground = async (args, token, input, cwd) => {
+  const command = execWorkbench(process.execPath, [script, ...args], {
+    cwd,
+    env: { ...process.env, WORKBENCH_WAIT_TOKEN: token },
+    timeout: 10_000,
   });
+  command.child.stdin.end(input);
+  try {
+    return { status: 0, ...(await command) };
+  } catch (error) {
+    return { status: error.code, stdout: error.stdout, stderr: error.stderr };
+  }
+};
+
+const startWait = (root, token = waitToken, connect = unreachable) => {
+  const armed = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  const output = capture();
+  let paused = false;
+  const ended = main(waitArgs(root, "10", "15"), {
+    ...output.streams,
+    connect,
+    waitToken: token,
+    pause: async () => {
+      if (paused) throw new Error("fixture finished with the wait still armed");
+      paused = true;
+      armed.resolve(undefined);
+      await resume.promise;
+    },
+  });
+  return {
+    armed: Promise.race([
+      armed.promise.then(() => true),
+      ended.then(() => false),
+    ]),
+    ended,
+    resume: () => resume.resolve(undefined),
+    output,
+  };
+};
+
+const ownerWrite = async (bench, path, input) => {
+  const output = capture();
+  assert.equal(
+    await main(["write", bench.root, path], {
+      ...output.streams,
+      waitToken,
+      input: async () => input,
+    }),
+    0,
+    output.stderr,
+  );
+};
 
 const transportConnection = (repository, options) =>
   connect(`https://github.com/${repository}`, options);
@@ -1003,12 +1052,16 @@ test("an armed wait adopts an overlapping status cooldown and keeps it through a
           assert.equal(requests, 0, "wait must observe status's refusal");
           assert.equal(ms, 1000);
           now = 2000;
-          ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note\n`);
+          await ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note\n`);
         } else {
           assert.equal(requests, 0, "an own edit keeps the cooldown");
           assert.equal(ms, 1000);
           now = 3000;
-          ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My other note\n`);
+          await ownerWrite(
+            bench,
+            "inbox.md",
+            `${emptyInbox}\n### My other note\n`,
+          );
           bench.write("incoming/answer.md", "An answer.\n");
         }
         return "event";
@@ -2366,8 +2419,8 @@ test("the owning session can edit each record while the same wait stays armed", 
     () => ownerWrite(bench, "index.md", `${indexText(["review"])}\nMy note.\n`),
     () => ownerWrite(bench, "review/plan.md", planText({ done: ["Edited."] })),
     () => ownerWrite(bench, "review/brief-01.md", brief("report-02.md")),
-    () => {
-      ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My last note\n`);
+    async () => {
+      await ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My last note\n`);
       // The old report was dropped and the replacement remains actionable.
       bench.write("review/report-01.md", "status: done\n");
       bench.write("review/report-02.md", "status: done\n");
@@ -2388,18 +2441,8 @@ test("the owning session can edit each record while the same wait stays armed", 
   assert.equal(output.stdout, "finished: read review/report-02.md\n");
 });
 
-test("a prepared token attributes a write before the background wait starts", async (t) => {
+test("foreground writes and briefs require an armed wait before publication", (t) => {
   const bench = workbench(t);
-  const status = capture();
-  assert.equal(
-    await main(statusArgs(bench.root), {
-      ...status.streams,
-      connect: unreachable,
-    }),
-    0,
-    status.stderr,
-  );
-
   const token = execFileSync(
     process.execPath,
     [script, "wait-token", bench.root],
@@ -2407,29 +2450,214 @@ test("a prepared token attributes a write before the background wait starts", as
       encoding: "utf8",
     },
   ).trim();
-  execFileSync(process.execPath, [script, "write", bench.root, "inbox.md"], {
-    env: { ...process.env, WORKBENCH_WAIT_TOKEN: token },
-    input: `${emptyInbox}\n### My note\n`,
-  });
+  for (const waitToken of ["", token, "stale-token"]) {
+    for (const args of [
+      ["write", bench.root, "inbox.md"],
+      briefArgs(bench.path("review"), "Grill", "routing"),
+    ]) {
+      const { status, stdout, stderr } = spawnSync(
+        process.execPath,
+        [script, ...args],
+        {
+          encoding: "utf8",
+          env: { ...process.env, WORKBENCH_WAIT_TOKEN: waitToken },
+          input: `${emptyInbox}\n### My note\n`,
+        },
+      );
+      assert.equal(status, 1, stderr || stdout);
+      assert.equal(stdout, "");
+      assert.match(stderr, /arm the owning wait.*WORKBENCH_WAIT_TOKEN/);
+      assert.equal(readFileSync(bench.path("inbox.md"), "utf8"), emptyInbox);
+      assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+        "log.md",
+        "plan.md",
+      ]);
+    }
+  }
+});
 
-  const output = capture();
-  assert.equal(
-    await main(waitArgs(bench.root), {
-      ...output.streams,
-      connect: unreachable,
-      waitToken: token,
-      pause: async () => bench.write("incoming/answer.md", "An answer.\n"),
-    }),
-    0,
-    output.stderr,
+test("the owning wait attributes both foreground commands and wakes for the worker report", async (t) => {
+  const bench = workbench(t);
+  const owner = startWait(bench.root);
+  try {
+    assert.ok(await owner.armed, owner.output.stderr);
+    const contender = await foreground(waitArgs(bench.root), waitToken, "");
+    assert.equal(contender.status, 1, contender.stderr);
+    assert.match(
+      contender.stderr,
+      /a wait already owns this WORKBENCH_WAIT_TOKEN/,
+    );
+
+    const body = `${emptyInbox}\n### My note\n`;
+    const write = await foreground(
+      ["write", bench.root, "inbox.md"],
+      waitToken,
+      body,
+    );
+    assert.equal(write.status, 0, write.stderr);
+    assert.equal(readFileSync(bench.path("inbox.md"), "utf8"), body);
+
+    const brief = await foreground(
+      briefArgs(bench.path("review"), "Grill", "routing"),
+      waitToken,
+      "Route the guide's grill.\n",
+    );
+    assert.equal(brief.status, 0, brief.stderr);
+    const report = fields(brief.stdout)["Launch report"];
+    assert.ok(report);
+    assert.equal(
+      readFileSync(report.replace(/-report\.md$/, ".md"), "utf8"),
+      brief.stdout,
+    );
+    writeFileSync(report, "Worker outcome.\n\nstatus: done\n");
+    owner.resume();
+    assert.equal(await owner.ended, 0, owner.output.stderr);
+    assert.equal(
+      owner.output.stdout,
+      `finished: read review/${report.split("/").at(-1)}\n`,
+    );
+  } finally {
+    owner.resume();
+    await owner.ended;
+  }
+});
+
+test("an edit stalled on input cannot publish through a replacement wait", async (t) => {
+  for (const command of ["write", "brief"]) {
+    await t.test(command, async (t) => {
+      const bench = workbench(t);
+      const args =
+        command === "write"
+          ? ["write", bench.root, "inbox.md"]
+          : briefArgs(bench.path("review"), "Grill", "routing");
+      const owner = startWait(bench.root);
+      const reading = Promise.withResolvers();
+      const input = Promise.withResolvers();
+      const output = capture();
+      let replacement;
+      try {
+        assert.ok(await owner.armed, owner.output.stderr);
+        const editing = main(args, {
+          ...output.streams,
+          waitToken,
+          input: () => {
+            reading.resolve(true);
+            return input.promise;
+          },
+        });
+        assert.ok(
+          await Promise.race([reading.promise, editing.then(() => false)]),
+          output.stderr,
+        );
+        bench.write("incoming/answer.md", "An answer.\n");
+        owner.resume();
+        assert.equal(await owner.ended, 0, owner.output.stderr);
+
+        replacement = startWait(bench.root);
+        assert.ok(await replacement.armed, replacement.output.stderr);
+        input.resolve("The old edit.\n");
+        assert.equal(await editing, 1, output.stderr);
+        assert.match(
+          output.stderr,
+          /arm the owning wait.*WORKBENCH_WAIT_TOKEN/,
+        );
+        assert.equal(readFileSync(bench.path("inbox.md"), "utf8"), emptyInbox);
+        assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+          "log.md",
+          "plan.md",
+        ]);
+      } finally {
+        input.resolve("");
+        owner.resume();
+        replacement?.resume();
+        await owner.ended;
+        await replacement?.ended;
+      }
+    });
+  }
+});
+
+test("a foreground edit started with a re-arm only publishes through the owning wait", async (t) => {
+  const bench = workbench(t);
+  const nextToken = "next-wait";
+  const owner = startWait(bench.root, nextToken);
+  try {
+    const body = `${emptyInbox}\n### Concurrent edit\n`;
+    const result = await foreground(
+      ["write", bench.root, "inbox.md"],
+      nextToken,
+      body,
+    );
+    assert.ok(await owner.armed, owner.output.stderr);
+    assert.ok([0, 1].includes(result.status), result.stderr);
+    if (result.status === 1) assert.match(result.stderr, /arm the owning wait/);
+    assert.equal(
+      readFileSync(bench.path("inbox.md"), "utf8"),
+      result.status === 0 ? body : emptyInbox,
+    );
+    bench.write("incoming/answer.md", "An answer.\n");
+    owner.resume();
+    assert.equal(await owner.ended, 0, owner.output.stderr);
+    assert.equal(owner.output.stdout, "incoming/: file answer.md created\n");
+    for (const args of [
+      ["write", bench.root, "inbox.md"],
+      briefArgs(bench.path("review"), "Grill", "routing"),
+    ]) {
+      const stale = await foreground(args, nextToken, "Too late.\n");
+      assert.equal(stale.status, 1, stale.stderr);
+      assert.match(stale.stderr, /arm the owning wait/);
+    }
+    assert.equal(
+      readFileSync(bench.path("inbox.md"), "utf8"),
+      result.status === 0 ? body : emptyInbox,
+    );
+    assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+      "log.md",
+      "plan.md",
+    ]);
+  } finally {
+    owner.resume();
+    await owner.ended;
+  }
+});
+
+test("a killed wait cannot authorize writes or briefs through its leftover marker", async (t) => {
+  const bench = workbench(t);
+  const writeArgs = ["write", bench.root, "inbox.md"];
+  const waiting = execWorkbench(
+    process.execPath,
+    [script, ...waitArgs(bench.root, "10", "15")],
+    {
+      env: { ...process.env, WORKBENCH_WAIT_TOKEN: waitToken },
+      timeout: 10_000,
+    },
   );
-  assert.equal(output.stdout, "incoming/: file answer.md created\n");
-  assert.deepEqual(
-    readdirSync(bench.path(".git")).filter((name) =>
-      name.startsWith("workbench-wait-"),
-    ),
-    [],
-  );
+  const ended = waiting.catch((error) => error);
+  try {
+    let active;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      active = await foreground(writeArgs, waitToken, emptyInbox);
+      if (active.status === 0) break;
+      assert.match(active.stderr, /arm the owning wait/);
+    }
+    assert.equal(active?.status, 0, active?.stderr);
+  } finally {
+    waiting.child.kill("SIGKILL");
+    await ended;
+  }
+  for (const args of [
+    writeArgs,
+    briefArgs(bench.path("review"), "Grill", "routing"),
+  ]) {
+    const result = await foreground(args, waitToken, "Too late.\n");
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /arm the owning wait/);
+  }
+  assert.equal(readFileSync(bench.path("inbox.md"), "utf8"), emptyInbox);
+  assert.deepEqual(readdirSync(bench.path("review")).sort(), [
+    "log.md",
+    "plan.md",
+  ]);
 });
 
 test("an intervening other writer on the same record wakes amid own edits", async (t) => {
@@ -2445,8 +2673,12 @@ test("an intervening other writer on the same record wakes amid own edits", asyn
         pauses++;
         if (pauses === 2)
           bench.write("inbox.md", `${emptyInbox}\n### Another writer\n`);
-        ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note ${pauses}\n`);
-        ownerWrite(
+        await ownerWrite(
+          bench,
+          "inbox.md",
+          `${emptyInbox}\n### My note ${pauses}\n`,
+        );
+        await ownerWrite(
           bench,
           "inbox.md",
           `${emptyInbox}\n### My next note ${pauses}\n`,
@@ -2475,8 +2707,8 @@ test("restoring a record wakes the wait only when the intervening edit was from 
     },
     {
       name: "another writer restores the original contents",
-      edit: (bench, intermediate, original) => {
-        ownerWrite(bench, "inbox.md", intermediate);
+      edit: async (bench, intermediate, original) => {
+        await ownerWrite(bench, "inbox.md", intermediate);
         bench.write("inbox.md", original);
       },
       wakes: true,
@@ -2497,8 +2729,8 @@ test("restoring a record wakes the wait only when the intervening edit was from 
           pause: async () => {
             pauses++;
             if (pauses === 1) {
-              edit(bench, intermediate, original);
-              ownerWrite(bench, "inbox.md", original);
+              await edit(bench, intermediate, original);
+              await ownerWrite(bench, "inbox.md", original);
             } else {
               bench.write("incoming/answer.md", "An answer.\n");
             }
@@ -3127,7 +3359,7 @@ test("reloading records watches new launches without restarting the deadline", a
       pause: async () => {
         pauses++;
         if (pauses === 1)
-          ownerWrite(bench, "review/brief-02.md", brief("report-02.md"));
+          await ownerWrite(bench, "review/brief-02.md", brief("report-02.md"));
         if (pauses === 2) bench.write("review/report-02.md", "status: done\n");
       },
     }),
@@ -3174,7 +3406,7 @@ test("reloading records watches new launches without restarting the deadline", a
       pause: async (ms) => {
         elapsed += ms;
         pauses++;
-        ownerWrite(
+        await ownerWrite(
           bench,
           `review/brief-1${pauses}.md`,
           brief(`report-1${pauses}.md`),
@@ -3205,7 +3437,7 @@ test("an own plan edit adds a tracker watch without moving the saved full poll",
         pauses.push(ms);
         if (pauses.length === 1) {
           now = 2000;
-          ownerWrite(
+          await ownerWrite(
             bench,
             "review/plan.md",
             planText({
@@ -3245,7 +3477,7 @@ test("a non-rate-limit tracker error still fails the wait after an own edit", as
       now: () => now,
       pause: async (ms) => {
         now += ms;
-        ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note\n`);
+        await ownerWrite(bench, "inbox.md", `${emptyInbox}\n### My note\n`);
         items.fail = true;
       },
     }),
@@ -3394,7 +3626,7 @@ test("an upstream commit touching a watched record wakes amid own edits, and oth
       pause: async (ms) => {
         elapsed += ms;
         pauses += 1;
-        ownerWrite(
+        await ownerWrite(
           { root: workbench },
           "inbox.md",
           `${emptyInbox}\n### Mine ${pauses}\n`,
@@ -3539,7 +3771,7 @@ test("a platform failure at arming or while polling is an error", async (t) => {
   assert.equal(output.stdout, "");
 });
 
-test("the installed script runs with plain node and reports each exit", (t) => {
+test("the installed script runs with plain node and reports each exit", async (t) => {
   const bench = workbench(t);
   const { root } = bench;
   writeExecution(bench, executionPolicy());
@@ -3556,21 +3788,29 @@ test("the installed script runs with plain node and reports each exit", (t) => {
   const stages = fileURLToPath(
     new URL("../.repo-standards/rules/factory-workflow.md", import.meta.url),
   );
-  const generated = run(
-    "brief",
-    "Review",
-    "example/tracker",
-    "--plan",
-    "review",
-    "--row",
-    "check",
-    "--model",
-    "m@high",
-    "--reason",
-    "A reason.",
-    "--stages",
-    stages,
-  );
+  const owner = startWait(root);
+  assert.ok(await owner.armed, owner.output.stderr);
+  const generated = await foreground(
+    [
+      "brief",
+      "Review",
+      "example/tracker",
+      "--plan",
+      "review",
+      "--row",
+      "check",
+      "--model",
+      "m@high",
+      "--reason",
+      "A reason.",
+      "--stages",
+      stages,
+    ],
+    waitToken,
+    "Check the guide.\n",
+    root,
+  ).finally(owner.resume);
+  await owner.ended;
   assert.equal(generated.status, 0, generated.stderr);
   assert.match(generated.stdout, /\n## Context\n\nCheck the guide\.\n/);
   const status = run(
@@ -3921,14 +4161,27 @@ const runBrief = async (
   dependencies = {},
 ) => {
   const output = capture();
-  const code = await main(args, {
-    ...output.streams,
-    connect: unreachable,
-    input: async () => context,
-    now: () => Date.parse("2026-11-20T09:30:00Z"),
-    ...dependencies,
-  });
-  return { code, ...output };
+  const run = async () => {
+    const code = await main(args, {
+      ...output.streams,
+      connect: unreachable,
+      input: async () => context,
+      now: () => Date.parse("2026-11-20T09:30:00Z"),
+      waitToken,
+      ...dependencies,
+    });
+    return { code, ...output };
+  };
+  const plan = args.includes("--plan") && args[args.indexOf("--plan") + 1];
+  if (args[0] !== "brief" || !plan || !existsSync(plan)) return run();
+  const owner = startWait(dirname(plan), waitToken, dependencies.connect);
+  try {
+    await owner.armed;
+    return await run();
+  } finally {
+    owner.resume();
+    await owner.ended;
+  }
 };
 
 // The header fields a generated brief starts with, by name.
@@ -4776,9 +5029,6 @@ test("dated exceptions authorize only the named row, stage and target", async (t
 });
 
 test("admission and briefs report the newest exact-scope exception in any order", async (t) => {
-  const bench = workbench(t, {
-    plans: { review: planText(), prior: planText() },
-  });
   const policy = executionPolicy({ prior: "executing", review: "queued" });
   const target = "example/tracker#12";
   const scope = { plan: "review", row: "routing", stage: "Implement", target };
@@ -4815,7 +5065,10 @@ test("admission and briefs report the newest exact-scope exception in any order"
     "reverse chronological": [...laterOutOfScope, newest, middle, oldest],
     scrambled: [middle, ...laterOutOfScope, oldest, newest],
   })) {
-    await t.test(order, async () => {
+    await t.test(order, async (t) => {
+      const bench = workbench(t, {
+        plans: { review: planText(), prior: planText() },
+      });
       policy.exceptions = exceptions;
       writeExecution(bench, policy);
       const admission = await runBrief(admissionArgs(bench));

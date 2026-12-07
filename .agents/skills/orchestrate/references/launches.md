@@ -95,9 +95,10 @@ With Node.js 24 or 26 and current GitHub CLI credentials, run from records only:
 
 ```sh
 node <skill>/workbench.mjs status <workbench> --stale-after <seconds> --stages <installed factory-workflow rules>
-node <skill>/workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --model <model>@<effort> --reason <one line> --stages <installed factory-workflow rules> < <context>
 node <skill>/workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
 ```
+
+Arm [the owning wait](writing-while-waiting.md) before generating a brief.
 
 Durations are caller-chosen, with no defaults. Status prints the orchestrator, each
 active plan's Done means (●/○) and every watched item by who moves next, with its link

@@ -1,7 +1,7 @@
 import "./helpers/temporary-directory.mjs";
 import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   cpSync,
@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import { repository as contractRepository } from "./helpers/issue-contracts.mjs";
 import { parseRequiredChecks } from "../.agents/skills/babysit/required-checks.mjs";
@@ -1276,23 +1277,22 @@ test("the orchestrate fixture supports checked handoffs, fresh-process continuat
     "--stages",
     join(root, ".repo-standards/rules/factory-workflow.md"),
   ];
-  const run = (command, extra = []) => {
+  const admission = () => {
     // execFileSync throws on a meaningful refusal, retaining its machine result.
     try {
       return {
         status: 0,
-        stdout: execFileSync(
-          process.execPath,
-          [script, command, ...args, ...extra],
-          { encoding: "utf8", input: "Simulate this local handoff only.\n" },
-        ),
+        stdout: execFileSync(process.execPath, [script, "admission", ...args], {
+          encoding: "utf8",
+          input: "Simulate this local handoff only.\n",
+        }),
       };
     } catch (error) {
       return { status: error.status, stdout: error.stdout };
     }
   };
   for (let session = 0; session < 2; session++) {
-    const queued = run("admission");
+    const queued = admission();
     assert.equal(queued.status, 1);
     assert.equal(JSON.parse(queued.stdout).state, "queued");
     assert.equal(JSON.parse(queued.stdout).eligible, false);
@@ -1302,7 +1302,7 @@ test("the orchestrate fixture supports checked handoffs, fresh-process continuat
     index,
     originalIndex.replace('"first": "executing"', '"first": "finished"'),
   );
-  const available = run("admission");
+  const available = admission();
   assert.equal(available.status, 1);
   assert.equal(JSON.parse(available.stdout).eligible, true);
   writeFileSync(
@@ -1312,19 +1312,7 @@ test("the orchestrate fixture supports checked handoffs, fresh-process continuat
       '"next": "executing"',
     ),
   );
-  assert.equal(run("admission").status, 0);
-  const handoff = run("brief", [
-    "--model",
-    "simulated@high",
-    "--reason",
-    "Controlled fixture input.",
-  ]);
-  assert.equal(handoff.status, 0, handoff.stdout);
-  assert.equal(
-    JSON.parse(/^Admission: (.+)$/m.exec(handoff.stdout)[1]).allowed,
-    true,
-  );
-  assert.equal(readFileSync(join(bench, "next/plan.md"), "utf8"), approval);
+  assert.equal(admission().status, 0);
 
   const linkedScript = join(
     manifest.repositories.orchestrate.path,
@@ -1336,6 +1324,26 @@ test("the orchestrate fixture supports checked handoffs, fresh-process continuat
     [linkedScript, "wait-token", bench],
     { encoding: "utf8" },
   ).trim();
+  const launch = async (command, briefArgs) => {
+    const brief = promisify(execFile)(
+      process.execPath,
+      [
+        command,
+        "brief",
+        ...briefArgs,
+        "--model",
+        "simulated@high",
+        "--reason",
+        "Controlled wait exercise.",
+      ],
+      {
+        env: { ...process.env, WORKBENCH_WAIT_TOKEN: waitToken },
+        timeout: 10_000,
+      },
+    );
+    brief.child.stdin.end("Simulate this local handoff only.\n");
+    return (await brief).stdout;
+  };
   let wake = "";
   let report;
   let pauses = 0;
@@ -1346,24 +1354,19 @@ test("the orchestrate fixture supports checked handoffs, fresh-process continuat
       pause: async (_delay, event) => {
         pauses++;
         if (pauses === 1) {
-          const output = execFileSync(
-            process.execPath,
-            [
-              linkedScript,
-              "brief",
-              "Specification",
-              ...args.slice(1),
-              "--model",
-              "simulated@high",
-              "--reason",
-              "Controlled wait exercise.",
-            ],
-            {
-              encoding: "utf8",
-              input: "Simulate this local handoff only.\n",
-              env: { ...process.env, WORKBENCH_WAIT_TOKEN: waitToken },
-            },
+          const handoff = await launch(script, args);
+          assert.equal(
+            JSON.parse(/^Admission: (.+)$/m.exec(handoff)[1]).allowed,
+            true,
           );
+          assert.equal(
+            readFileSync(join(bench, "next/plan.md"), "utf8"),
+            approval,
+          );
+          const output = await launch(linkedScript, [
+            "Specification",
+            ...args.slice(1),
+          ]);
           report = /^Launch report: (.+)$/m.exec(output)?.[1];
           assert.ok(report);
         } else {
