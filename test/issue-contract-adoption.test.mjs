@@ -273,19 +273,78 @@ test("adoption inventories factory issues from the destination selection after m
   assert.match(result.message, /without a Canon writer line: #40\./);
 });
 
-test("adoption reports unreadable writer inventory and still requests evaluation", (t) => {
-  const scenario = adoption(t, {
-    files: {
-      ...files,
+test("Standard adoption reports writer inventory as inapplicable without a serving factory", (t) => {
+  const standardFiles = { ...installedValidator, [checks]: files[checks] };
+  for (const destinationFiles of [
+    standardFiles,
+    {
+      ...standardFiles,
       ".repo-standards/selection.yaml":
-        "accounts:\n  factory: factory[bot]\n  factory: other[bot]\n",
+        'platform: github\naccounts:\n  runner: "runner[bot]"\n',
     },
-    issues: [issue(40, { author: factory })],
-  });
-  const result = run(scenario);
-  assert.match(result.message, /Requested evaluations for #40\./);
-  assert.match(result.message, /Factory writer inventory unavailable for #40/);
-  assert.doesNotMatch(result.message, /without a Canon writer line: none/);
+  ]) {
+    const scenario = adoption(t, {
+      files: destinationFiles,
+      issues: [issue(40), issue(41)],
+    });
+    const result = run(scenario);
+    assert.match(
+      result.message,
+      /Factory writer inventory is not applicable\./,
+    );
+    assert.doesNotMatch(
+      result.message,
+      /inventory unavailable|Restore the account facts/,
+    );
+    assert.match(result.message, /Readiness that does not carry over: none\./);
+    assert.deepEqual(scenario.readState().dispatches, [40, 41]);
+  }
+});
+
+test("adoption reports incomplete factory writer inventory and still requests evaluation", (t) => {
+  for (const [factoryFiles, reason] of [
+    [
+      {
+        ...files,
+        ".repo-standards/selection.yaml":
+          "accounts:\n  factory: factory[bot]\n  factory: other[bot]\n",
+      },
+      "Invalid accounts map",
+    ],
+    [
+      { ...files, ".repo-standards/selection.yaml": null },
+      "Could not read complete .repo-standards/selection.yaml.",
+    ],
+    [
+      { ...files, ".scriptorium/config.json": null },
+      "Could not read complete .scriptorium/config.json.",
+    ],
+    [
+      { ...files, ".scriptorium/config.json": "{}" },
+      "The destination does not declare a factory account.",
+    ],
+  ]) {
+    const scenario = adoption(t, {
+      files: factoryFiles,
+      issues: [issue(40, { author: factory })],
+    });
+    const result = run(scenario);
+    assert.match(result.message, /Requested evaluations for #40\./);
+    assert.match(
+      result.message,
+      /Factory writer inventory unavailable for #40\./,
+    );
+    assert.ok(result.message.includes(reason), result.message);
+    assert.match(
+      result.message,
+      /Restore the account facts and run local adopt again/,
+    );
+    assert.doesNotMatch(
+      result.message,
+      /not applicable|without a Canon writer line: none/,
+    );
+    assert.deepEqual(scenario.readState().dispatches, [40]);
+  }
 });
 
 test("runner inventory uses the current runner account variable", (t) => {

@@ -3180,25 +3180,31 @@ function selectionAccounts(source) {
 // Writer inventory can also identify the factory from a newer selection.
 export async function readIssueContractAccounts(
   connection,
-  { selection, readPinnedFile, location },
+  { readPinnedFile, location },
 ) {
+  let legacySource = null;
   let triageResult = null;
   let grantInspectionError;
   try {
-    const source = await readPinnedFile(legacyFactoryConfiguration);
-    if (source !== null) triageResult = parseFactoryTriageResult(source);
+    legacySource = await readPinnedFile(legacyFactoryConfiguration);
+    if (legacySource !== null)
+      triageResult = parseFactoryTriageResult(legacySource);
   } catch (error) {
     grantInspectionError = error.message;
   }
   let factoryAuthor;
   let factoryError;
   try {
-    const accounts = selectionAccounts(selection);
+    const accounts = selectionAccounts(
+      await readPinnedFile(issueContractAccountSelection),
+    );
     factoryAuthor = accounts ? accounts.get("factory") : triageResult?.author;
     if (!factoryAuthor)
       factoryError =
         grantInspectionError ??
-        "The destination does not declare a factory account.";
+        (legacySource !== null
+          ? "The destination does not declare a factory account."
+          : undefined);
   } catch (error) {
     factoryError = error.message;
   }
