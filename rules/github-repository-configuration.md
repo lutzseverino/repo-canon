@@ -399,7 +399,7 @@ applicable drain inventories and approved exact-revision re-grants. Resolve
 incomplete entries and confirm verdicts before acting on them. Later revisions
 of legacy factory-opened issues without Canon writer provenance require a
 person's grant. Preserve historical notice and writer evidence as published.
-Follow [Drain grants after evaluation](../docs/usage/adopt-repo-canon.md#drain-grants-after-evaluation).
+Follow “Drain grants after evaluation” in Repo Canon's adoption guide.
 
 The seven-day observation applies only to the coordinated Canon/Scriptorium
 rollout. Its orchestrator records start and completion on the rollout's
@@ -407,9 +407,9 @@ tracking issue. Start only after evaluation results, both applicable drain
 inventories and logged re-grants are complete for every participating
 repository; complete observation after seven days without a rollout-caused
 readiness refusal or factory owner-stop. Ordinary adoptions follow only the
-general evaluation and re-grant steps. See
-[Coordinated rollout observation](../docs/usage/adopt-repo-canon.md#coordinated-rollout-observation)
-for the recorded decision and tracking instructions.
+general evaluation and re-grant steps. See “Coordinated rollout observation”
+in Repo Canon's adoption guide for the recorded decision and tracking
+instructions.
 
 ## Trusted review configuration
 
