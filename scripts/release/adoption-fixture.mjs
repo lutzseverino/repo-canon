@@ -49,6 +49,7 @@ operations/lib/canonical-labels.mjs linguist-vendored
 .agents/skills/code-review/** linguist-vendored
 .agents/skills/review/** linguist-vendored
 .agents/skills/triage/** linguist-vendored
+.agents/skills/writing-for-agents/** linguist-vendored
 .agents/skills/diagnosing-bugs/** linguist-vendored
 # END Repo Canon linguist-vendored
 `,
