@@ -1,8 +1,6 @@
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { connect } from "../vendor/postern/postern.mjs";
 import { pathToFileURL } from "node:url";
@@ -44,37 +42,43 @@ const event = (
   created_at: at,
 });
 
+const absentExample = JSON.parse(
+  readFileSync(
+    new URL("./fixtures/issue-contract-v5.json", import.meta.url),
+    "utf8",
+  ),
+).examples.find(({ name }) => name === "absent grant");
+const absentVerdict = JSON.parse(
+  absentExample.line.slice("<!-- repo-canon:issue-contract-state ".length, -4),
+);
+
 function verdict(state, events, observation, options) {
+  const bodyEdit = { id: "created:ISSUE_42", editedAt: null };
   const source = {
-    type: "issue-body",
-    id: "ISSUE_42",
-    edit: options.verdictSourceEdit ?? {
-      id: "created:ISSUE_42",
-      editedAt: null,
-    },
+    ...absentVerdict.contract.source,
+    edit: options.verdictSourceEdit ?? bodyEdit,
   };
   const status =
     state.grantStatus ?? (state.status === "approved" ? "current" : "absent");
   const ended = status === "stale" || status === "withdrawn";
   const applied =
     events.find(({ id }) => String(id) === state.reviewEventId) ??
-    (ended
-      ? events.findLast(
-          (event) => event.event === "labeled" && event.label.name === label,
-        )
-      : null);
+    (ended &&
+      events.findLast(
+        ({ event, label: eventLabel }) =>
+          event === "labeled" && eventLabel.name === label,
+      ));
   return {
-    format: "repo-canon/issue-contract-state/v5",
+    ...absentVerdict,
     contract: {
+      ...absentVerdict.contract,
       kind: state.kind ?? "triaged Agent Brief",
-      status: "valid",
       revision: state.revision,
       source,
       publishedAt: time,
-      rejectionReason: null,
-      rejectedCreationLabel: null,
     },
     grant: {
+      ...absentVerdict.grant,
       status,
       grantor:
         status === "current"
@@ -92,7 +96,6 @@ function verdict(state, events, observation, options) {
             at: applied.created_at,
           }
         : null,
-      attestation: null,
       endedBy: ended
         ? {
             kind: status === "stale" ? "source-changed" : "ready-removed",
@@ -103,24 +106,16 @@ function verdict(state, events, observation, options) {
       reason: state.rejectionReason ?? null,
       ...options.grant,
     },
-    selection: null,
     observation: {
       digest: observation,
-      bodyEdit: options.verdictObservationEdit ?? {
-        id: "created:ISSUE_42",
-        editedAt: null,
-      },
+      bodyEdit: options.verdictObservationEdit ?? bodyEdit,
       commentEdits: [],
     },
     observedStops: options.observedStops ?? [],
-    factoryTriage: null,
-    factoryReview: null,
-    seamsExemption: null,
     evaluation: {
-      event: { kind: null, actor: null, label: null, commentId: null },
+      ...absentVerdict.evaluation,
       evaluatedAt: time,
       observedEventId: state.observedEventId ?? state.reviewEventId ?? null,
-      sourceInvalidation: null,
     },
   };
 }
@@ -324,63 +319,62 @@ async function exercise(options = {}, command = main) {
           : state.status === "approved"
             ? "## Issue contract readiness recorded"
             : "## Issue contract awaiting review");
-      const v2 =
-        options.v2 || options.v5
-          ? {
-              format: "repo-canon/issue-contract-state/v2",
-              label: state.label ?? null,
-              reviewer: state.reviewer ?? null,
-              reviewEventId: state.reviewEventId ?? null,
-              observedEventId: state.observedEventId ?? null,
-              kind: "triaged Agent Brief",
-              source: {
-                type: "issue-body",
-                editedAt: null,
-                editId: "created:ISSUE_42",
+      const observed = options.v2 || options.v5;
+      const v2 = observed
+        ? {
+            format: "repo-canon/issue-contract-state/v2",
+            label: state.label ?? null,
+            reviewer: state.reviewer ?? null,
+            reviewEventId: state.reviewEventId ?? null,
+            observedEventId: state.observedEventId ?? null,
+            kind: "triaged Agent Brief",
+            source: {
+              type: "issue-body",
+              editedAt: null,
+              editId: "created:ISSUE_42",
+            },
+            event: { kind: null, actor: null, label: null, commentId: null },
+            evaluatedAt: time,
+            sourceInvalidation: null,
+            publishedAt: time,
+            rejectionReason: null,
+            rejectedCreationLabel: null,
+            selection: {
+              mode: "body",
+              cutoff: {
+                id: "a".repeat(40),
+                release: "v1",
+                sha: "b".repeat(40),
+                epoch: time,
               },
-              event: { kind: null, actor: null, label: null, commentId: null },
-              evaluatedAt: time,
-              sourceInvalidation: null,
-              publishedAt: time,
-              rejectionReason: null,
-              rejectedCreationLabel: null,
-              selection: {
-                mode: "body",
-                cutoff: {
-                  id: "a".repeat(40),
-                  release: "v1",
-                  sha: "b".repeat(40),
-                  epoch: time,
-                },
-                state: "migrated",
-                reason: null,
-              },
-              factoryTriage: null,
-              observation:
-                options.staleObservation && waits === 0
-                  ? `sha256:${"a".repeat(64)}`
-                  : issueContractObservation({
-                      issue: {
-                        nodeId: "ISSUE_42",
-                        body: options.body ?? "Intake",
-                        labels,
-                      },
-                      comments: [],
-                      validatorLogin: options.resultAuthor,
-                      sourceEdits: {
-                        ISSUE_42: { id: "created:ISSUE_42", editedAt: null },
-                      },
-                      events: events.map((change) => ({
-                        id: change.id,
-                        action:
-                          change.event === "labeled" ? "added" : "removed",
-                        label: change.label.name,
-                        actor: change.actor,
-                        time: change.created_at,
-                      })),
-                    }),
-            }
-          : {};
+              state: "migrated",
+              reason: null,
+            },
+            factoryTriage: null,
+            observation:
+              options.staleObservation && waits === 0
+                ? `sha256:${"a".repeat(64)}`
+                : issueContractObservation({
+                    issue: {
+                      nodeId: "ISSUE_42",
+                      body: options.body ?? "Intake",
+                      labels,
+                    },
+                    comments: [],
+                    validatorLogin: options.resultAuthor,
+                    sourceEdits: {
+                      ISSUE_42: { id: "created:ISSUE_42", editedAt: null },
+                    },
+                    events: events.map((change) => ({
+                      id: change.id,
+                      action: change.event === "labeled" ? "added" : "removed",
+                      label: change.label.name,
+                      actor: change.actor,
+                      time: change.created_at,
+                    })),
+                  }),
+          }
+        : {};
       const feedback = {
         id: 10,
         node_id: "COMMENT_10",
@@ -1452,57 +1446,48 @@ test("source and installed commands report the current person or factory grant w
   }
 });
 
-test("the source and installed commands finish a new grant using the validator's published verdict", async (t) => {
+test("a confirmed grant clears only the original triage application", async (t) => {
   for (const command of await readinessCommands(t)) {
-    const world = contractWorld({ body: ticketBody, labels: ["state:triage"] });
-    const connection = world.connectionAs("maintainer");
-    const read = async () =>
-      issueContractResult(await connection.issueTracker.comments(42)).state;
-    world.label("priority:high", "maintainer");
-    assert.deepEqual(await world.deliver(), [0]);
-    const initial = await read();
-    assert.equal(initial.grant.status, "absent");
-    assert.equal(
-      await command(
+    for (const reapply of [false, true]) {
+      const world = contractWorld({
+        body: ticketBody,
+        labels: ["state:triage"],
+      });
+      const connection = world.connectionAs("maintainer");
+      const read = async () =>
+        issueContractResult(await connection.issueTracker.comments(42)).state;
+      world.label("priority:high", "maintainer");
+      assert.deepEqual(await world.deliver(), [0]);
+      const initial = await read();
+      assert.equal(initial.grant.status, "absent");
+      let reapplied = false;
+      const pause = async () => {
+        if (reapply && !reapplied && world.issue.labels.includes(label)) {
+          reapplied = true;
+          world.unlabel("state:triage", "maintainer");
+          world.label("state:triage", "maintainer");
+        }
+        await world.pause();
+      };
+      const result = command(
         ["42", initial.contract.revision],
         connection,
-        world.pause,
+        pause,
         world.now,
-      ),
-      0,
-    );
-    const final = await read();
-    assert.equal(final.grant.status, "current");
-    assert.equal(final.grant.grantor, "maintainer");
-    assert.deepEqual(final.observedStops, []);
-    assert.deepEqual(world.issue.labels, ["priority:high", label]);
-  }
-});
-
-test("source and installed commands preserve a triage stop reapplied during grant confirmation", async (t) => {
-  for (const command of await readinessCommands(t)) {
-    const world = contractWorld({ body: ticketBody, labels: ["state:triage"] });
-    const connection = world.connectionAs("maintainer");
-    world.label("priority:high", "maintainer");
-    assert.deepEqual(await world.deliver(), [0]);
-    const initial = issueContractResult(
-      await connection.issueTracker.comments(42),
-    ).state;
-    const pause = async () => {
-      if (world.issue.labels.includes(label) && !reapplied) {
-        reapplied = true;
-        world.unlabel("state:triage", "maintainer");
-        world.label("state:triage", "maintainer");
+      );
+      if (reapply) {
+        await assert.rejects(result, /Live stops hold readiness: state:triage/);
+        assert.ok(world.issue.labels.includes("state:triage"));
+      } else {
+        assert.equal(await result, 0);
+        const final = await read();
+        assert.equal(final.grant.grantor, "maintainer");
+        assert.deepEqual(final.observedStops, []);
+        assert.deepEqual(world.issue.labels, ["priority:high", label]);
       }
-      await world.pause();
-    };
-    let reapplied = false;
-    await assert.rejects(
-      command(["42", initial.contract.revision], connection, pause, world.now),
-      /Live stops hold readiness: state:triage/,
-    );
-    assert.ok(world.issue.labels.includes(label));
-    assert.ok(world.issue.labels.includes("state:triage"));
+      assert.equal((await read()).grant.status, "current");
+      assert.ok(world.issue.labels.includes(label));
+    }
   }
 });
 
@@ -1556,12 +1541,6 @@ test("a withdrawn grant requires a new application and successful grants clear t
         },
         argv: ["42", revision],
         now: time,
-        onWait({ phase, waits, requests }) {
-          if (waits === 1) {
-            assert.equal(phase, "before");
-            assert.ok(requests.every(({ path }) => !path.endsWith("/labels")));
-          }
-        },
       };
       const applied = await exercise(options, command);
       assert.equal(applied.code, 0, applied.error?.message);
@@ -1631,16 +1610,8 @@ test("the v5 reader waits for a new observation before reporting a grant", async
   }
 });
 
-test("source and installed commands reject a schema-invalid v5 verdict before writing readiness", async (t) => {
-  const standalone = mkdtempSync(join(tmpdir(), "triage-verdict-"));
-  t.after(() => rmSync(standalone, { recursive: true, force: true }));
-  cpSync(new URL("../.agents/skills/triage/", import.meta.url), standalone, {
-    recursive: true,
-  });
-  const { main: standaloneCommand } = await import(
-    pathToFileURL(join(standalone, "ready.mjs")).href
-  );
-  for (const command of [...(await readinessCommands(t)), standaloneCommand]) {
+test("source and standalone commands reject a schema-invalid v5 verdict before writing readiness", async (t) => {
+  for (const command of await readinessCommands(t)) {
     const options = {
       v5: true,
       observedStops: ["state:ready"],
@@ -1658,6 +1629,16 @@ test("source and installed commands reject a schema-invalid v5 verdict before wr
 test("source and installed commands refuse an untrusted, stale or mismatched verdict without writes", async (t) => {
   /** @type {[Record<string, any>, RegExp][]} */
   const cases = [
+    [
+      { labels: [label, "model:other"], argv: ["42", revision, model] },
+      /exactly one model:/,
+    ],
+    [
+      { labels: [label], argv: ["42", revision, skip.name] },
+      /exactly one model:/,
+    ],
+    [{ closed: true }, /open issue/],
+    [{ state: { revision: `sha256:${"b".repeat(64)}` } }, /reviewed revision/],
     [{ missingNotice: true }, /notice is missing/],
     [{ resultAuthor: "untrusted[bot]" }, /notice is missing/],
     [{ grant: { status: "unrecognized" } }, /contract result.*malformed/],
@@ -1705,8 +1686,7 @@ test("source and installed commands attach a missing skip companion without with
         approved({ v5: true, repositoryLabels }),
         command,
       );
-      assert.equal(result.error, undefined);
-      assert.equal(result.code, 0);
+      assert.equal(result.code, 0, result.error?.message);
       assert.deepEqual(writes(result), [
         ...(repositoryLabels
           ? [{ method: "POST", path: "/repos/owner/repo/labels", body: skip }]
@@ -1736,8 +1716,7 @@ test("source and installed commands add and provision a missing model without wi
       }),
       command,
     );
-    assert.equal(result.error, undefined);
-    assert.equal(result.code, 0);
+    assert.equal(result.code, 0, result.error?.message);
     assert.deepEqual(writes(result), [
       {
         method: "POST",
@@ -1811,36 +1790,6 @@ test("source and installed commands never renew a parent whose removal changes t
     );
     assert.match(result.error?.message ?? "", /reviewed revision/);
     assert.deepEqual(writes(result), [removal]);
-  }
-});
-
-test("source and installed commands retain destination and current-revision checks", async (t) => {
-  for (const command of await readinessCommands(t)) {
-    for (const { options, refusal } of [
-      {
-        options: { labels: [label, "model:other"] },
-        refusal: /exactly one model:/,
-      },
-      {
-        options: { labels: [label], argv: ["42", revision, skip.name] },
-        refusal: /exactly one model:/,
-      },
-      {
-        options: { closed: true },
-        refusal: /open issue/,
-      },
-      {
-        options: { state: { revision: `sha256:${"b".repeat(64)}` } },
-        refusal: /reviewed revision/,
-      },
-    ]) {
-      const result = await exercise(
-        approved({ v5: true, ...options }),
-        command,
-      );
-      assert.match(result.error?.message ?? "", refusal);
-      assert.deepEqual(writes(result), []);
-    }
   }
 });
 

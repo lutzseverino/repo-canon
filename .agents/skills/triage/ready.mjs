@@ -2,13 +2,8 @@
 
 import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
-import { runtimeModule } from "./runtime/runtime-module.mjs";
-
-const { factorySkipLabel } =
-  /** @type {typeof import("../../../operations/lib/factory-labels.mjs")} */ (
-    await import(runtimeModule("operations/lib/factory-labels.mjs"))
-  );
-const {
+import { factorySkipLabel } from "../../../operations/lib/factory-labels.mjs";
+import {
   readTrustedResultAccount,
   contractFootprint,
   footprintRefusal,
@@ -25,14 +20,13 @@ const {
   stopLabels,
   supersessionRefusal,
   verdictFormat,
-} =
-  /** @type {typeof import("../../../vendor/repo-canon/validate-issue-contract.mjs")} */ (
-    await import(runtimeModule("vendor/repo-canon/validate-issue-contract.mjs"))
-  );
-const { connectionFor, executedAsScript, pinnedFiles, requestTimeoutMs } =
-  /** @type {typeof import("../babysit/platform.mjs")} */ (
-    await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
-  );
+} from "../../../vendor/repo-canon/validate-issue-contract.mjs";
+import {
+  connectionFor,
+  executedAsScript,
+  pinnedFiles,
+  requestTimeoutMs,
+} from "../babysit/platform.mjs";
 
 // The validator binds one ready label; a companion carries no other state.
 const [readyLabel] = readyLabels;
@@ -113,11 +107,8 @@ async function snapshot(connection, number, validatorLogin) {
 
 // Preflight for a new grant: a malformed footprint or a superseded issue
 // without a fate. The validator still judges the grant.
-async function grantRefusal(
-  repository,
-  { issue, state, verdict },
-  sourceConnectionFor,
-) {
+async function grantRefusal(repository, current, sourceConnectionFor) {
+  const { issue, state, verdict } = current;
   const footprint = footprintRefusal(
     (verdict?.contract ?? state).kind,
     issue.body,
@@ -171,8 +162,6 @@ async function provisionLabels(connection, prefix, companions) {
   }
 }
 
-const revisionPattern = /^sha256:[a-f0-9]{64}$/;
-
 function checkContract(current, revision) {
   if (!current.state)
     throw new Error(
@@ -192,40 +181,37 @@ function checkContract(current, revision) {
     throw new Error(
       "The reviewed revision differs from the current revision; review the current notice again.",
     );
+  if (current.issue.state !== "open")
+    throw new Error("Readiness requires an open issue.");
 }
 
 function currentGrant({ issue, events, verdict, state }) {
   if (!issue.labels.includes(readyLabel)) return null;
   const application = latestReadinessApplication(issue, events);
-  if (verdict?.grant.status === "current") {
-    if (
-      !application ||
-      !isDeepStrictEqual(verdict.grant.application, application)
-    )
+  if (verdict) {
+    const { grant } = verdict;
+    if (grant.status !== "current") return null;
+    if (!isDeepStrictEqual(grant.application, application))
       throw new Error(
         "The verdict's grant does not match the latest readiness application.",
       );
-    return verdict.grant.grantor;
+    return grant.grantor;
   }
-  if (!verdict && state.status === "approved" && state.label === readyLabel) {
-    if (
-      state.reviewEventId !== application?.id ||
-      state.reviewer !== application?.actor
-    )
-      throw new Error(
-        "The validator's approval does not match the latest readiness application.",
-      );
-    return state.reviewer;
-  }
-  return null;
+  if (state.status !== "approved" || state.label !== readyLabel) return null;
+  if (
+    state.reviewEventId !== application?.id ||
+    state.reviewer !== application?.actor
+  )
+    throw new Error(
+      "The validator's approval does not match the latest readiness application.",
+    );
+  return state.reviewer;
 }
 
 function reportGrant({ issue, verdict }, revision, grantor) {
   const report = `Issue #${issue.number}: ${readyLabel} approved at ${revision} by @${grantor}.`;
-  const stops = verdict
-    ? stopLabels.filter((label) => issue.labels.includes(label))
-    : [];
-  if (stops.length)
+  const stops = verdict && stopLabels.filter((label) => issue.labels.includes(label));
+  if (stops?.length)
     throw new Error(
       `${report} Live stops hold readiness: ${stops.join(", ")}.`,
     );
@@ -246,7 +232,7 @@ function argumentsFor(argv) {
   if (
     !/^[1-9]\d*$/.test(issue ?? "") ||
     !Number.isSafeInteger(number) ||
-    !revisionPattern.test(revision ?? "") ||
+    !/^sha256:[a-f0-9]{64}$/.test(revision ?? "") ||
     companions.some(
       (name) =>
         !name.trim() ||
@@ -329,8 +315,6 @@ async function applyReadiness(
   for (;;) {
     before = await snapshot(connection, number, validatorLogin);
     checkContract(before, revision);
-    if (before.issue.state !== "open")
-      throw new Error("Readiness requires an open issue.");
     if (
       !before.processed ||
       (before.issue.subIssues.length && !before.issue.linkTime)
@@ -409,8 +393,6 @@ async function applyReadiness(
   for (;;) {
     const current = await snapshot(connection, number, validatorLogin);
     checkContract(current, revision);
-    if (current.issue.state !== "open")
-      throw new Error("Readiness requires an open issue.");
     if (!current.processed || current.observed === before.observed) {
       await pause(2000);
       continue;

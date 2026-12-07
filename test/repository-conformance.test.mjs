@@ -169,10 +169,7 @@ test("no source input names a label that ADR 0031 renamed or removed", () => {
     if (
       path.startsWith("vendor/") ||
       path.endsWith("/CREDITS.md") ||
-      path === "operations/lib/canonical-labels.mjs" ||
-      /^\.agents\/skills\/(?:babysit|triage)\/runtime\/operations\/lib\/canonical-labels\.mjs$/.test(
-        path,
-      )
+      path === "operations/lib/canonical-labels.mjs"
     )
       continue;
     let text = readFileSync(join(root, path), "utf8");

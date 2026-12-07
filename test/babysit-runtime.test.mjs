@@ -32,10 +32,19 @@ function copiedInstallation(t, name = "babysit") {
   const directory = mkdtempSync(join(tmpdir(), `${name}-standalone-`));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", directory], { timeout: 15000 });
+  const checkout = join(directory, "release");
   const path = `.agents/skills/${name}`;
-  const skill = join(directory, path);
+  const skill = join(checkout, path);
   cpSync(new URL(path, root), skill, { recursive: true });
-  return { directory, skill };
+  if (name === "babysit" || name === "triage") {
+    cpSync(
+      new URL(".agents/skills/babysit", root),
+      join(checkout, ".agents/skills/babysit"),
+      { recursive: true },
+    );
+    copyCanonicalFiles(checkout, runtimeModules);
+  }
+  return { directory, checkout, skill };
 }
 
 function copyCanonicalFiles(directory, files) {
@@ -66,7 +75,7 @@ function assertCommandUsage(directory, skill) {
   }
 }
 
-test("a standalone babysit copy starts every command without adoption or npm", (t) => {
+test("a standalone babysit release starts every command without adoption or npm", (t) => {
   const { directory, skill } = copiedInstallation(t);
   assertCommandUsage(directory, skill);
   const land = runNode(directory, [join(skill, "land.mjs")]);
@@ -93,7 +102,12 @@ for (const [name, command] of [
 
 function runCopiedCommand(directory, skill, command, script) {
   const entry = pathToFileURL(join(skill, `${command}.mjs`));
-  const bundle = new URL("runtime/vendor/postern/postern.mjs", entry);
+  const bundle = new URL(
+    command === "ready"
+      ? "../../../vendor/postern/postern.mjs"
+      : "runtime/vendor/postern/postern.mjs",
+    entry,
+  );
   return runNode(directory, [
     "--input-type=module",
     "-e",
@@ -221,7 +235,7 @@ test("copied workbench status reads local records in an unadopted repository", (
   assert.match(result.stdout, /^My move$/m);
 });
 
-test("a standalone babysit copy starts every command beside a partial adoption", (t) => {
+test("a standalone babysit release starts every command beside a partial adoption", (t) => {
   const { directory, skill } = copiedInstallation(t);
   copyCanonicalFiles(directory, ["vendor/postern/postern.mjs"]);
   assertCommandUsage(directory, skill);
@@ -229,7 +243,7 @@ test("a standalone babysit copy starts every command beside a partial adoption",
 
 function runWithShippedAdapter(directory, skill, command, args, state) {
   const script = pathToFileURL(join(skill, `${command}.mjs`));
-  const bundle = new URL("runtime/vendor/postern/postern.mjs", script);
+  const bundle = new URL("../../../vendor/postern/postern.mjs", script);
   const fixture = new URL("./fixtures/postern-babysit.mjs", import.meta.url);
   return runNode(
     directory,
@@ -308,28 +322,23 @@ function assertPlatformErrorIdentity(directory, skill, bundle) {
   assert.equal(result.status, 0, result.stderr);
 }
 
-test("the copied skill shares Postern with a complete same-release adoption", (t) => {
-  const { directory, skill } = copiedInstallation(t);
-  copyCanonicalFiles(directory, runtimeModules);
+test("the standalone release uses its own shared Postern", (t) => {
+  const { directory, checkout, skill } = copiedInstallation(t);
   assertPlatformErrorIdentity(
     directory,
     skill,
-    join(directory, "vendor/postern/postern.mjs"),
+    join(checkout, "vendor/postern/postern.mjs"),
   );
 });
 
-test("a changed canonical dependency outside vendor selects the shipped Postern copy", (t) => {
-  const { directory, skill } = copiedInstallation(t);
-  copyCanonicalFiles(directory, runtimeModules);
-  const changedModule = join(directory, "operations/lib/canonical-labels.mjs");
-  writeFileSync(
-    changedModule,
-    `${readFileSync(changedModule, "utf8")}\n// Different revision.\n`,
-  );
-  assertPlatformErrorIdentity(
-    directory,
-    skill,
-    join(skill, "runtime/vendor/postern/postern.mjs"),
+test("a changed file in the release requires repair before commands can start", (t) => {
+  const { directory, checkout, skill } = copiedInstallation(t);
+  rmSync(join(checkout, "test/fixtures/issue-contract-v5.schema.json"));
+  const result = runNode(directory, [join(skill, "merge.mjs")]);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(
+    result.stderr,
+    /Install the complete, matching Repo Canon runtime/,
   );
 });
 
@@ -362,7 +371,7 @@ for (const [name, sources] of Object.entries(skillRuntimeFiles)) {
     for (const path of sources) {
       assert.equal(
         readFileSync(new URL(runtimePath(path), directory), "utf8"),
-        runtimeContents(fileURLToPath(root), path, name),
+        runtimeContents(fileURLToPath(root), path),
         path,
       );
     }
@@ -372,7 +381,7 @@ for (const [name, sources] of Object.entries(skillRuntimeFiles)) {
 test("an edited runtime copy still undergoes standalone path checking", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "babysit-runtime-scan-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  cpSync(new URL(".agents/skills/babysit/", root), directory, {
+  cpSync(new URL(".agents/skills/review/", root), directory, {
     recursive: true,
   });
   const path = join(directory, "runtime/vendor/postern/postern.mjs");
@@ -381,7 +390,7 @@ test("an edited runtime copy still undergoes standalone path checking", (t) => {
     readFileSync(path, "utf8") + "\n// Read secret/location.json\n",
   );
   assert.ok(
-    skillProblems(directory, "babysit").some((problem) =>
+    skillProblems(directory, "review").some((problem) =>
       problem.includes("secret/location.json"),
     ),
   );

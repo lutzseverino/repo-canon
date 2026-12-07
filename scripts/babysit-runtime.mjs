@@ -17,34 +17,30 @@ const marked = [
   "vendor/marked/marked.esm.js",
   "vendor/marked/LICENSE",
 ];
-export const runtimeFiles = [
-  "LICENSE",
-  ...postern,
-  ...marked,
-  "vendor/parse5/README.md",
+const babysit = ".agents/skills/babysit";
+const resolver = `${babysit}/runtime-module.mjs`;
+const platform = `${babysit}/platform.mjs`;
+export const runtimeModules = [
+  "vendor/postern/postern.mjs",
+  "vendor/marked/marked.esm.js",
   "vendor/parse5/parse5.esm.js",
-  "vendor/parse5/LICENSE.parse5",
-  "vendor/parse5/LICENSE.entities",
   "vendor/repo-canon/validate-issue-contract.mjs",
   "test/fixtures/issue-contract-v5.schema.json",
   "operations/lib/canonical-labels.mjs",
+  "operations/lib/factory-labels.mjs",
   "operations/lib/rendered-markdown.mjs",
   "scripts/issue-contract-sources.mjs",
   "scripts/issue-contract-store.mjs",
 ];
-const metadataValidator = ".github/scripts/validate-pr-metadata.mjs";
-const babysit = ".agents/skills/babysit";
-const resolver = `${babysit}/runtime-module.mjs`;
-const platform = `${babysit}/platform.mjs`;
 export const skillRuntimeFiles = {
-  babysit: [...runtimeFiles, metadataValidator],
-  triage: [
-    ...runtimeFiles,
-    "operations/lib/factory-labels.mjs",
-    platform,
-    `${babysit}/required-checks.mjs`,
-    `${babysit}/trusted-result-account.mjs`,
-    resolver,
+  babysit: [
+    ".github/scripts/validate-pr-metadata.mjs",
+    "operations/lib/rendered-markdown.mjs",
+    ...marked,
+    "vendor/parse5/README.md",
+    "vendor/parse5/parse5.esm.js",
+    "vendor/parse5/LICENSE.parse5",
+    "vendor/parse5/LICENSE.entities",
   ],
   review: [
     "LICENSE",
@@ -57,16 +53,11 @@ export const skillRuntimeFiles = {
   ],
   orchestrate: ["LICENSE", ...postern, platform, resolver],
 };
-export const runtimeDirectory = ".agents/skills/babysit/runtime";
+const runtimeDirectory = `${babysit}/runtime`;
 export const moduleDigestsFile = "module-digests.json";
-export const runtimeModules = skillRuntimeFiles.babysit.filter((path) =>
-  /\.(?:m?js|json)$/.test(path),
-);
 
 export function canonicalModules(skill) {
   if (skill === "babysit") return runtimeModules;
-  // The canonical platform also selects a matched set. Check its complete
-  // set before choosing it, so validator and transport share class identity.
   return [
     ...new Set([
       ...runtimeModules,
@@ -93,22 +84,8 @@ export function runtimePath(path) {
   return path.replace(/\.js$/, ".mjs");
 }
 
-export function runtimeContents(root, path, skill = "babysit") {
+export function runtimeContents(root, path) {
   let contents = readFileSync(join(root, path), "utf8");
-  if (path === "scripts/issue-contract-store.mjs" && skill === "babysit") {
-    // Reuse the installed skill's connection and check interpretation in cycles.
-    contents = contents.replaceAll("../.agents/skills/babysit/", "../../");
-  }
-  if (
-    path === "vendor/repo-canon/validate-issue-contract.mjs" &&
-    skill === "babysit"
-  ) {
-    // Share the installed skill's result-account matching with its own checks.
-    contents = contents.replace(
-      "../../.agents/skills/babysit/trusted-result-account.mjs",
-      "../../../trusted-result-account.mjs",
-    );
-  }
   if (path === resolver) {
     // The resolver lives in runtime/ for a consumer of a copied helper set.
     contents = contents
@@ -117,7 +94,10 @@ export function runtimeContents(root, path, skill = "babysit") {
         'import.meta.dirname, "..", "..", ".."',
         'import.meta.dirname, "..", "..", "..", ".."',
       )
-      .replace("./runtime/${path", "./${path");
+      .replace(
+        'throw new Error("Install the complete, matching Repo Canon runtime.");',
+        'return new URL(`./${path.replace(/(?<=\\.)js$/, "mjs")}`, import.meta.url).href;',
+      );
   } else if (path.startsWith(`${babysit}/`)) {
     contents = contents.replace(
       '"./runtime-module.mjs"',
@@ -142,10 +122,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [skill, sources] of Object.entries(skillRuntimeFiles)) {
     const directory = join(root, ".agents/skills", skill, "runtime");
     rmSync(directory, { recursive: true, force: true });
+    mkdirSync(directory, { recursive: true });
     for (const path of sources) {
       const destination = join(directory, runtimePath(path));
       mkdirSync(dirname(destination), { recursive: true });
-      writeFileSync(destination, runtimeContents(root, path, skill));
+      writeFileSync(destination, runtimeContents(root, path));
     }
     writeFileSync(
       join(directory, moduleDigestsFile),

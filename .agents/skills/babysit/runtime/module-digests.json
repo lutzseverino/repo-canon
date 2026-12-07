@@ -5,8 +5,8 @@
   "vendor/repo-canon/validate-issue-contract.mjs": "8e6ed8ad7d6663b1b4501c1729553a6218fdd6a861c6ad1165b002b8302e5cce",
   "test/fixtures/issue-contract-v5.schema.json": "19b1047bca968aa2c289949fca98f83da8d92749e4b97bd7e8981748b77dd5e6",
   "operations/lib/canonical-labels.mjs": "5cbff3cc62b3276823d787d269a4eaf5e9649920f54bb6d73dfffcc713b5147d",
+  "operations/lib/factory-labels.mjs": "5205c0558cab9568a910ad34621eae4d80871a4c2cd994134364b88d56924cec",
   "operations/lib/rendered-markdown.mjs": "e2293bc0757571ce74767abff2d2274fac67beac199ff32bef0842e58b8ffbd3",
   "scripts/issue-contract-sources.mjs": "cd451e73d560e0abee73c67fb11b017a1adeb2543889f138a4a3c77eb082c2dd",
-  "scripts/issue-contract-store.mjs": "8d1209cf7942a3a81d48f95c55054f15100af1c9271248bc730167c9b05251a6",
-  ".github/scripts/validate-pr-metadata.mjs": "4a8da846f6d6bbcfc4990e618ae1f3e628998b967f1fc4b3737fc84a95b3e3e8"
+  "scripts/issue-contract-store.mjs": "8d1209cf7942a3a81d48f95c55054f15100af1c9271248bc730167c9b05251a6"
 }

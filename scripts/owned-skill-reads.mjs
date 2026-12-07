@@ -179,10 +179,7 @@ export function skillProblems(directory, name) {
           (path) => runtimePath(path) === file.slice("runtime/".length),
         )
       : undefined;
-    if (
-      runtimeSource &&
-      text === runtimeContents(canonicalRoot, runtimeSource, name)
-    )
+    if (runtimeSource && text === runtimeContents(canonicalRoot, runtimeSource))
       continue;
     if (
       runtime.length &&
