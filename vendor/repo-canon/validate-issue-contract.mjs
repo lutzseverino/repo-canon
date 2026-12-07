@@ -916,11 +916,15 @@ function decideCurrentContract(snapshot) {
   let result = assessStructure(snapshot);
   const previousFeedback = findFeedback(comments, snapshot.validatorLogin);
   const recorded = previousState(previousFeedback?.body);
-  const deletions = recordedBriefDeletions(previousFeedback, recorded);
-  const deletedBrief = briefDeletion(snapshot.event);
+  const deletedBrief = result.usesWorkflowState
+    ? briefDeletion(snapshot.event)
+    : null;
   const newDeletion =
-    deletedBrief && !deletions.has(deletedBrief) ? deletedBrief : null;
-  if (newDeletion) deletions.add(newDeletion);
+    deletedBrief &&
+    !snapshot.replayedBriefDeletion &&
+    !recordsBriefDeletion(recorded, snapshot.event.comment, deletedBrief)
+      ? deletedBrief
+      : null;
   const timeline = snapshot.issueEvents ? issueTimeline(snapshot) : null;
   let retainedEvidence = recorded?.seamsExemption ?? null;
   // Planning can retain past proof without selecting or authorizing a Brief.
@@ -1015,7 +1019,6 @@ function decideCurrentContract(snapshot) {
       feedback: feedbackChange(
         snapshot,
         invalidFeedback(result.errors, published),
-        deletions,
       ),
     });
   }
@@ -1035,11 +1038,7 @@ function decideCurrentContract(snapshot) {
   return issueDecision({
     exitCode: readiness.grant.status === "refused" ? 1 : 0,
     message: readiness.grant.reason ?? `Valid ${result.kind}.`,
-    feedback: feedbackChange(
-      snapshot,
-      grantFeedback(published, status),
-      deletions,
-    ),
+    feedback: feedbackChange(snapshot, grantFeedback(published, status)),
   });
 }
 
@@ -2756,7 +2755,6 @@ function issueTimeline({
 // a result older than the issue's latest activity shows the validator has not
 // run since.
 const sourceEvidenceMarker = "repo-canon:selected-source";
-const briefDeletionsMarker = "repo-canon:brief-deletions";
 
 // The v1 revision retains its original bytes. Authenticated edit evidence is
 // private validator metadata beside that protocol, not another consumer-facing
@@ -2793,15 +2791,36 @@ function briefDeletion(event) {
     : null;
 }
 
-// Retain evaluated deletions in the trusted feedback across source changes.
-// Seed the history with the deletion an earlier validator could remember.
-function recordedBriefDeletions(feedback, recorded) {
-  const evidence = attestationPayload(feedback?.body, briefDeletionsMarker);
-  const deletions = new Set(Array.isArray(evidence?.ids) ? evidence.ids : []);
-  const last = recorded?.sourceInvalidation;
-  if (typeof last === "string" && last.startsWith("deleted-comment:"))
-    deletions.add(last);
-  return deletions;
+function recordsBriefDeletion(recorded, comment, deletion) {
+  return (
+    recorded?.sourceInvalidation === deletion ||
+    (recorded?.event?.kind === "commentDeleted" &&
+      recorded.event.commentId === String(comment.id))
+  );
+}
+
+// Each verdict names the event it evaluated. Older deletion events remain
+// in the trusted feedback's authenticated edit history.
+async function replayedBriefDeletion(connection, snapshot) {
+  const { event } = snapshot;
+  const deletion = briefDeletion(event);
+  if (!deletion) return false;
+  const feedback = findFeedback(snapshot.comments, snapshot.validatorLogin);
+  if (
+    !feedback ||
+    recordsBriefDeletion(previousState(feedback.body), event.comment, deletion)
+  )
+    return false;
+  const { complete, edits } = (
+    await sourceContentHistories(connection, [feedback.node_id])
+  )[feedback.node_id];
+  if (!complete || (edits.length && edits[0].diff !== feedback.body))
+    throw new Error(
+      "Trusted issue-contract feedback history is incomplete or changed during the read; cannot distinguish a new Brief deletion from a replay.",
+    );
+  return edits.some(({ diff }) =>
+    recordsBriefDeletion(previousState(diff), event.comment, deletion),
+  );
 }
 
 // Only a newly evaluated deletion of a newer Brief can supersede the selected
@@ -2888,7 +2907,7 @@ function selectedSourceTransition(
   return change;
 }
 
-function feedbackChange(snapshot, body, deletions) {
+function feedbackChange(snapshot, body) {
   const { comments, validatorLogin } = snapshot;
   const existing = findFeedback(comments, validatorLogin);
   const assessed = assessStructure(snapshot);
@@ -2897,11 +2916,6 @@ function feedbackChange(snapshot, body, deletions) {
     body = body.replace(
       "\n</details>",
       `\n<!-- ${sourceEvidenceMarker} ${JSON.stringify(evidence)} -->\n\n</details>`,
-    );
-  if (deletions.size)
-    body = body.replace(
-      "\n</details>",
-      `\n<!-- ${briefDeletionsMarker} ${JSON.stringify({ ids: [...deletions] })} -->\n\n</details>`,
     );
   const classification = classificationDiscrepancy(snapshot, assessed);
   if (classification)
@@ -3627,6 +3641,11 @@ async function readIssueContractDecision(
     }
   }
   const structure = assessStructure(snapshot);
+  if (structure.usesWorkflowState)
+    snapshot.replayedBriefDeletion = await replayedBriefDeletion(
+      connection,
+      snapshot,
+    );
   if (structure.valid && structure.kind === "specification") {
     const repository = snapshot.repository;
     // An unreadable ticket's footprint is unknown, never empty.

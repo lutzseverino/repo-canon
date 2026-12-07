@@ -42,10 +42,12 @@ export function contractWorld({
   runnerAccount = null,
   variableFailure = 404,
   sourceConfiguration = { mode: "prepared" },
+  sourceHistoryPageSize = 100,
   validateIssue = runIssueContractValidation,
 } = {}) {
   const requests = [];
   const files = new Map();
+  const feedbackCreations = new Map();
   if (sourceConfiguration.mode === "body")
     files.set("cutoff.json", {
       sha: "receipt",
@@ -150,6 +152,14 @@ export function contractWorld({
       edits: [],
     };
     comments.push(created);
+    if (login === resultLogin) {
+      feedbackCreations.set(created.id, {
+        id: `INITIAL_COMMENT_${created.id}`,
+        editedAt: time,
+        deletedAt: null,
+        diff: text,
+      });
+    }
     if (queue)
       pending.push(
         neutral("commentCreated", login, {
@@ -270,18 +280,33 @@ export function contractWorld({
             },
           });
         if (query.includes("ContractSourceHistory")) {
-          const id = request.variables.id;
+          const { id, after } = request.variables;
           const target =
             id === "ISSUE_42"
               ? issue
               : comments.find((entry) => `COMMENT_${entry.id}` === id);
+          const edits = target?.edits ?? [];
+          const initial = feedbackCreations.get(target?.id);
+          // GitHub retains the original feedback text as the oldest version
+          // once the comment has been edited.
+          const history = initial && edits.length ? [...edits, initial] : edits;
+          const start = after === null ? 0 : Number(after);
+          const end = start + sourceHistoryPageSize;
+          const hasNextPage = end < history.length;
           return json({
             data: {
               node: target
                 ? {
                     id,
                     lastEditedAt: target.lastEditedAt ?? null,
-                    userContentEdits: page(target.edits ?? []),
+                    userContentEdits: {
+                      nodes: history.slice(start, end),
+                      totalCount: history.length,
+                      pageInfo: {
+                        hasNextPage,
+                        endCursor: hasNextPage ? String(end) : null,
+                      },
+                    },
                   }
                 : null,
             },

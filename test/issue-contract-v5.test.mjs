@@ -554,6 +554,42 @@ test("older Brief deletions preserve later grants across intervening invalidatio
   assert.deepEqual(labelWrites(world), []);
 });
 
+test("the live feedback stays the same size while earlier Brief deletions stay replay-safe", async () => {
+  const world = contractWorld({
+    body: featureBody,
+    labels: [],
+    sourceHistoryPageSize: 3,
+  });
+  const fallback = world.comment("Initial discussion.", "maintainer");
+  assert.deepEqual(await world.deliver(), [0]);
+  let feedbackSize;
+  let firstDeletion;
+  for (let index = 0; index < 8; index += 1) {
+    const brief = world.comment(completeAgentBrief, "reporter");
+    // Deliver just the deletion, including when it creates the first notice.
+    world.pending.shift();
+    world.deleteComment(brief, "reporter");
+    firstDeletion ??= world.pending.at(-1);
+    await evaluateWorld(world);
+    assert.equal(world.comments.length, 2);
+    const size = world.comments.at(-1).body.length;
+    feedbackSize ??= size;
+    assert.equal(size, feedbackSize);
+  }
+  world.editComment(fallback, completeAgentBrief, "maintainer");
+  await evaluateWorld(world);
+  world.label("state:ready", "maintainer");
+  const granted = await evaluateWorld(world);
+  world.pending.push(firstDeletion);
+  const replayed = await evaluateWorld(world);
+  assert.deepEqual(replayed.grant, granted.grant);
+  assert.equal(
+    replayed.evaluation.sourceInvalidation,
+    granted.evaluation.sourceInvalidation,
+  );
+  assert.deepEqual(labelWrites(world), []);
+});
+
 test("deleting discussion beside a Brief preserves its current grant", async () => {
   const world = contractWorld({ body: featureBody, labels: [] });
   world.comment(completeAgentBrief, "maintainer");
@@ -588,6 +624,19 @@ test("a Brief deletion evaluated before any contract notice cannot end a later g
     replayed.evaluation.sourceInvalidation,
     granted.evaluation.sourceInvalidation,
   );
+  assert.deepEqual(labelWrites(world), []);
+});
+
+test("deleting a Brief-shaped comment on a Wayfinder map leaves it without feedback", async () => {
+  const world = contractWorld({
+    body: "## Destination\n\nChoose a cache.\n\n## Notes\n\nUse the domain model.\n\n## Decisions so far\n\n<!-- none yet -->\n\n## Not yet specified\n\nEviction policy.\n\n## Out of scope\n\nNone.",
+    labels: ["wayfinder:map"],
+  });
+  const brief = world.comment(completeAgentBrief, "reporter");
+  assert.deepEqual(await world.deliver(), [0]);
+  world.deleteComment(brief, "reporter");
+  assert.deepEqual(await world.deliver(), [0]);
+  assert.deepEqual(world.comments, []);
   assert.deepEqual(labelWrites(world), []);
 });
 
