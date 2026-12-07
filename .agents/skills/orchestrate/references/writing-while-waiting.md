@@ -4,8 +4,9 @@ Before launching each background [`wait`](launches.md#the-workbench-script),
 run `node <skill>/workbench.mjs wait-token <workbench>`. Pass its output as
 `WORKBENCH_WAIT_TOKEN` to the wait and keep the token in the owning session.
 Arm the wait before invoking foreground `write` or `brief` with that token.
-If a command refuses because its wait is unarmed, arm a wait and retry with
-the token for that wait.
+A wait arms once its first poll finds nothing to report. If a command refuses
+while its wait still runs, retry with the same token; after that wait ends,
+arm a new wait and retry with its token.
 
 Send the complete updated inbox, index, plan or launch brief on standard input.
 
