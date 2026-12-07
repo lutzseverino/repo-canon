@@ -548,7 +548,7 @@ From round 2 on, both axes check exactly three things on the new head:
 
 File every other observation as a follow-up under planning's Findings section,
 and list it as a Filed row in that round's review. It neither holds the PR nor
-makes the round hand back or fail. This scope also applies to reassessment.
+makes the round hand back or fail. Reassessing a later round keeps this scope.
 
 Each finding names its acceptance criterion, or states `Criterion: none`.
 Before sorting by size, compare it with the immediately preceding round's

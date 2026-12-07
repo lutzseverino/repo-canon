@@ -30,9 +30,19 @@ standing reviews. `held` means the latest one holds on the current head.
    and grill decision, including required acceptance of revised contracts.
    Without a settled contract, retain the contract-finding stop. A PR without an
    issue uses its decision-bearing body. Done with head, round, contract and issue.
-2. **Review.** Follow [Reviewing](references/reviewing.md) for both axes' inputs,
-   the later-round scope and criterion comparison before sorting findings.
-   Done when every finding is dropped, filed or sorted.
+2. **Review.** Check out the head in your own checkout. In round 2 or later,
+   first read [Later rounds](references/later-rounds.md). Run `code-review` with
+   the PR base branch's merge-base as fixed point and the contract as spec. Apply
+   `codebase-design`'s [Ownership check](../codebase-design/OWNERSHIP.md)
+   through Standards against that contract.
+   Give Spec the additional task of checking the contract against its issue
+   and recorded decisions for contradictions, omissions, inventions or ambiguity;
+   without an issue, omit that check. Verify every finding against source,
+   dropping invalid ones with reasons, and name its acceptance criterion or
+   `Criterion: none`. Route defects outside the change's
+   responsibility through planning's Findings; an issue it opens is a Filed
+   row. Sort remaining findings as **contract**, **larger** or **small** under
+   review policy. Done when every finding is dropped, filed or sorted.
 3. **Fix small findings** only without contract/larger findings; otherwise
    carry all findings unchanged. Without fixes retain the head. Commit fixes
    on the PR branch, run required development checks and push. Rerun
@@ -42,8 +52,7 @@ standing reviews. `held` means the latest one holds on the current head.
    to that head holds only the fixes and checks pass.
 4. **Post the review.** Read `.repo-standards/rules/comments.md#reviews`.
    Record actual Standards/Spec outcomes, a row per open/fixed/filed finding and the
-   printed round/head, naming each row's criterion or none; a holding round's
-   lead line records the merge. For a new
+   printed round/head; a holding round's lead line records the merge. For a new
    head, post with `round.mjs <number> --post <file>`; for same-head reassessment,
    use [Resumption](references/resumption.md)'s recording method. Handle exits above.
    - **Holds:** step 5.
@@ -52,8 +61,7 @@ standing reviews. `held` means the latest one holds on the current head.
    - **Larger, later round:** leave draft; end failed, explaining nonconvergence.
    - **Contract:** read `.repo-standards/rules/comments.md#owner-questions`,
      post the grill question, move the issue to `state:grill`, leave draft
-     and stop under planning's owner-question handoff. For a consecutive
-     criterion repeat, ask what gives way under that criterion.
+     and stop under planning's owner-question handoff.
 5. **Deliver.** Run `round.mjs <number> --ready`, then `babysit`. Post its
    internal rounds through `round.mjs --post` as in step 4. At `self-reported`,
    run [Self-reported reruns](references/self-reported-reruns.md) on each head

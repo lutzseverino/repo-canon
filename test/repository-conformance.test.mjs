@@ -1906,13 +1906,16 @@ test("the comment rules' review template is the review merge accepts", () => {
   const filled = unfilled
     .replace("<note>", "a gap")
     .replaceAll("`<path>:<line>`", "`rules/comments.md:1`")
-    .replaceAll("<the finding>", "a finding")
+    .replaceAll("<criterion, then the finding>", "Criterion: none. A finding.")
     .replace("<commit>", "1a2b3c4")
-    .replaceAll("<issue>", "#1")
-    .replace("<number>", "1")
-    .replace("<clause>", "accepts host formats");
+    .replace("<issue>", "#1");
   assert.equal(completeReview(filled, head), true);
   assert.equal(holdingReview(filled, head), false);
+  const unfilledFinding = filled.replace(
+    "Criterion: none. A finding.",
+    "<criterion, then the finding>",
+  );
+  assert.equal(completeReview(unfilledFinding, head), false);
 });
 
 test("the comment rules' status-marker table is the validator's marker set", () => {
