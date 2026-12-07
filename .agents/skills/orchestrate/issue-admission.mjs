@@ -143,7 +143,7 @@ async function parentLinkHold(connection, parent, appliedAt) {
   return null;
 }
 
-// Seam (deferred): readiness-grant interpretation, also in triage/ready.mjs; consumers: 2; extract at 3.
+// Seam (deferred): readiness-grant interpretation, also in the triage skill's readiness grant; consumers: 2; extract at 3.
 async function parentHold(reference, connectionOf) {
   const connection = connectionOf(reference.repository);
   const parent = await connection.issueTracker.issue(reference.number);
