@@ -958,7 +958,9 @@ test("installed simplify rehearsal measures merge-bases and holds only the simpl
     join(directory, "ledger.mjs"),
     source + "// second repaired finding\n",
   );
-  const before = commit("repair second finding");
+  // Moving unchanged base content must not inflate growth.
+  git("mv", "README.md", "renamed-readme.md");
+  const before = commit("repair second finding and rename unchanged file");
   // The PR base advanced independently. Base-only additions must not count
   // toward the issue branch's additions.
   git("checkout", "main");
@@ -1047,7 +1049,9 @@ test("added-line statistics handle binary entries and filenames containing tabs 
       git: (...args) =>
         args[0] === "merge-base"
           ? "d".repeat(40)
-          : "-\t-\timage.bin\0" + "3\t1\ta\tb\nc.mjs\0",
+          : "-\t-\timage.bin\0" +
+            "0\t0\t\0old\tname\0new\nname\0" +
+            "3\t1\ta\tb\nc.mjs\0",
     },
   );
   const result = await run(t, ["12"], state);

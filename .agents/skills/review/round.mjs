@@ -126,14 +126,30 @@ const gitRead = (...args) =>
 function additions(git, base, head) {
   const ancestor = git("merge-base", base, head).trim();
   if (!fullHead.test(ancestor)) throw new Error("Unreadable PR merge-base.");
-  return git("diff", "--numstat", "-z", "--no-renames", ancestor, head, "--")
-    .split("\0")
-    .filter(Boolean)
-    .reduce((sum, entry) => {
-      const match = /^(\d+|-)\t(\d+|-)\t/.exec(entry);
-      if (!match) throw new Error("Unreadable PR added-line statistics.");
-      return sum + (match[1] === "-" ? 0 : Number(match[1]));
-    }, 0);
+  const entries = git(
+    "diff",
+    "--numstat",
+    "-z",
+    "--find-renames",
+    ancestor,
+    head,
+    "--",
+  ).split("\0");
+  if (entries.at(-1) !== "")
+    throw new Error("Unreadable PR added-line statistics.");
+  let total = 0;
+  for (let index = 0; index < entries.length - 1; index++) {
+    const match = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(entries[index]);
+    if (!match) throw new Error("Unreadable PR added-line statistics.");
+    // With -z a rename has an empty path followed by two NUL-delimited paths.
+    if (match[3] === "") {
+      if (!entries[index + 1] || !entries[index + 2])
+        throw new Error("Unreadable PR rename statistics.");
+      index += 2;
+    }
+    total += match[1] === "-" ? 0 : Number(match[1]);
+  }
+  return total;
 }
 
 function simplifyFacts(pull, assessments, git) {

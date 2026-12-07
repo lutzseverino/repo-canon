@@ -592,8 +592,9 @@ three implementation rounds or its added lines have grown strictly more than
 plus distinct earlier reviewed heads whose latest complete standing assessment
 did not hold, across accounts; reassessments and holding heads add no round.
 Review posting and holding authority remain account-scoped. Measure each
-head's text additions against its merge-base with the same current PR base
-commit. Without a reviewed head, use the current head as the first baseline;
+head's text additions, with Git rename detection, against its merge-base
+with the same current PR base commit. Without a reviewed head, use the current
+head as the first baseline;
 zero-to-positive growth is unbounded, and zero-to-zero is zero.
 
 Run the provider-independent simplify method in `review` only without a
