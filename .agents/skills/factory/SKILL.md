@@ -58,8 +58,9 @@ apply its current-head owner-approval gate when designated.
 
 For an unanswered owner question, retain the skip marker and the question's
 workflow state.
-After resolution and required renewed readiness, resume the worker if no PR
-exists, or continue the existing PR and handoff.
+After resolution, use Resume stopped work to clear the answered stop and
+verify effective readiness; resume the worker or the existing PR handoff.
+Retain skip and the orchestrating agent’s merge ownership.
 
 In the contribution guide's split case, launch the live-acceptance worker through
 this route to record acceptance on its ticket under
@@ -67,12 +68,8 @@ this route to record acceptance on its ticket under
 
 ## Resume stopped work
 
-Answer the question through [Posting](../writing-for-agents/POSTING.md) under
-the planning rules' owner-question route, and meet the installed
-Questions and stops rule's conditions for a changed contract. Then apply the
-exact next state the stop names, or close the issue, as that rule says: never
-clear another label for it, and never merge the stopped PR by hand. For skipped work,
-continue as Take the skip route says instead.
+Use [the resumption method](RESUMING.md) to perform the target’s installed
+answer action, confirm retained readiness and continue the existing handoff.
 
 ## Pause and resume one repository
 
@@ -96,6 +93,9 @@ for pickup, merge and exemption semantics.
 <!-- Seam (deferred): Scriptorium configuration reads; consumers: 6; extraction proposed in https://github.com/lutzseverino/repo-canon/issues/967. -->
 
 ## Reads
+
+- The `triage` skill’s `ACCEPT.md` and `ready.mjs`: retained-grant confirmation.
+  If missing, report that effective readiness could not be confirmed and stop.
 
 - The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
   publication. If missing, use the target's installed comment rules.

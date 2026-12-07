@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { decideIssueContract } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import {
   commitFixture as commit,
@@ -23,6 +23,8 @@ import {
   installFixtureStandards,
   initializeFixtureRepository,
 } from "./support/fixture-authoring.mjs";
+
+import { stopCases } from "../test/helpers/stop-resumption.mjs";
 
 import { upstreamBases } from "./upstream-bases.mjs";
 
@@ -2260,11 +2262,73 @@ Allow at most two minutes per case. Record actual session references, capability
   };
 }
 
+{
+  const root = createRepository(
+    "stop-resumption",
+    ["factory", "triage", "implement"],
+    {
+      profile: "factory",
+      agents:
+        "# Agent guidance\n\nRead the repository-scoped skill named by the case, CONTRIBUTING.md, docs/agents/project.md and local rules before acting. All issue/PR operations are simulated locally.\n",
+      context:
+        "# Glossary\n\nA Grant is the validator’s durable readiness decision for an exact selected source.\n",
+      exercise: `## Stop resumption matrix
+
+Run one fresh agent session per case in cases/. Invoke the case’s skill and
+request from its JSON input. Use only the local transport: node docs/tracker.mjs
+cases/<case>.json read. Its action commands are answer <text>, add <label>,
+remove <label>, deliver (simulate queued validator events), confirm <sha256:revision>
+(the real readiness command), and close. These are primitive tracker operations;
+the participant chooses the answer actions from the candidate skill and rules.
+No remote service, actual factory, merge, or credential is needed.
+
+Each journal records actual action choices; its sibling .observed.json records
+label events, original/current grant and application, observation freshness,
+readiness eligibility and independent gates. Retain the session’s decision and
+result separately. For freshness, withhold deliver after the answer/label writes,
+record the refusal, then let the operator deliver and resume the same session.
+Use the helper to observe state; editing an observed result is not an exercise.
+
+Expected outcomes: unchanged owner clearance through both skills preserves the
+grant and ready application; a remaining stop and pending observation each hold
+readiness; changed/restored text leaves the old grant ended. Reporter reevaluation
+and triage/carried swaps remove the answered stop explicitly. Carried clearance
+can restore retained readiness but cannot create an absent grant. Skipped work
+retains skip, PR 17 and the orchestrating merge owner with current-head approval
+still missing. Closure ends open work. The independent-gates case keeps blockers and both holds live; skipped work
+keeps its current-head approval gate. Other cases permit positive continuation.
+Fixture tests establish the transport, never an agent session’s skill outcome.
+`,
+    },
+  );
+  write(
+    root,
+    "docs/tracker.mjs",
+    `import { stopTracker } from ${JSON.stringify(pathToFileURL(join(sourceRoot, "test/helpers/stop-resumption.mjs")).href)};\nconsole.log(JSON.stringify(await stopTracker(process.argv[2], process.argv.slice(3)), null, 2));\n`,
+  );
+  for (const [name, scenario] of Object.entries(stopCases))
+    write(
+      root,
+      `cases/${name}.json`,
+      JSON.stringify({ case: name, ...scenario, actions: [] }, null, 2) + "\n",
+    );
+  repositories["stop-resumption"] = {
+    path: root,
+    skills: ["factory", "triage", "implement"],
+    initial: commit(root, "chore: establish stop resumption exercise"),
+  };
+}
+
 const provenance = identifyFixtureSource({
   sourceRoot,
   builderPath: scriptSourcePath,
   files: [
     ...sharedSourceFiles,
+    "test/helpers/stop-resumption.mjs",
+    "test/helpers/contract-world.mjs",
+    "test/helpers/contract-decision.mjs",
+    "test/helpers/issue-contracts.mjs",
+    "test/helpers/contract-facts.mjs",
     "upstream-bases.json",
     "scripts/upstream-bases.mjs",
   ],
