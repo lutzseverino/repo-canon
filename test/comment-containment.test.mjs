@@ -2,14 +2,16 @@ import { contractFacts } from "./helpers/contract-facts.mjs";
 // Exercise the published contract seams; this suite deliberately knows no host
 // frame/state format. Inert host-marker examples are opaque payloads only.
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { after } from "node:test";
+import { pathToFileURL } from "node:url";
+import { installedValidator } from "./helpers/installed-validator.mjs";
 import * as current from "../vendor/repo-canon/validate-issue-contract.mjs";
-// Load the standalone bundle as a consumer would. Its third-party modules keep
-// upstream bytes and are not source inputs to the repository's type checker.
 const installed = await import(
-  new URL(
-    "../.agents/skills/babysit/runtime/vendor/repo-canon/validate-issue-contract.mjs",
-    import.meta.url,
+  pathToFileURL(
+    installedValidator(
+      { after },
+      "vendor/repo-canon/validate-issue-contract.mjs",
+    ),
   ).href
 );
 import {

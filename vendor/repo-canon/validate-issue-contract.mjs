@@ -3,6 +3,8 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import verdictSchema from "../../test/fixtures/issue-contract-v5.schema.json" with { type: "json" };
 import { connect, PlatformError } from "../postern/postern.mjs";
 import { lexer } from "../marked/marked.esm.js";
 import {
@@ -743,10 +745,10 @@ export const resultFormat = "repo-canon/issue-contract-state/v1";
 // still read from those notices.
 const needsAttentionHeading = "## Issue contract needs attention";
 const structureCorrectedHeading = "## Issue contract structure corrected";
-const verdictFormat = "repo-canon/issue-contract-state/v5";
+export const verdictFormat = "repo-canon/issue-contract-state/v5";
 export const readyLabels = new Set(["state:ready"]);
 const [readyLabel] = readyLabels;
-const stopLabels = [
+export const stopLabels = [
   "state:triage",
   "state:owner",
   "state:grill",
@@ -1176,7 +1178,8 @@ function firstPublication(recorded, previousFeedback) {
 // reads: the notice was first published in a strictly earlier second. The
 // `triage` readiness command waits for the same barrier.
 export function noticePrecedes({ comment, state }, time) {
-  const publishedAt = state ? firstPublication(state, comment) : null;
+  const notice = state?.format === verdictFormat ? state.contract : state;
+  const publishedAt = notice ? firstPublication(notice, comment) : null;
   return Boolean(publishedAt && time && publishedAt < time);
 }
 
@@ -2397,7 +2400,110 @@ export function issueContractResult(
   validatorLogin = actionsValidatorLogin,
 ) {
   const comment = findFeedback(comments ?? [], validatorLogin) ?? null;
-  return { comment, state: feedbackState(comment?.body) };
+  const state = feedbackState(comment?.body);
+  return {
+    comment,
+    state:
+      state?.format === verdictFormat && !validVerdict(state) ? null : state,
+  };
+}
+
+// The published schema uses this subset of JSON Schema. Keep the schema as
+// the source of the rules and let the standalone reader run without npm.
+const verdictSchemaKeywords = new Set([
+  "$schema",
+  "$id",
+  "$defs",
+  "title",
+  "$ref",
+  "type",
+  "const",
+  "enum",
+  "properties",
+  "required",
+  "additionalProperties",
+  "items",
+  "uniqueItems",
+  "minLength",
+  "pattern",
+  "allOf",
+  "oneOf",
+  "not",
+  "if",
+  "then",
+]);
+
+function matchesVerdictSchema(value, rule) {
+  if (Object.keys(rule).some((keyword) => !verdictSchemaKeywords.has(keyword)))
+    throw new Error("The verdict schema uses an unsupported keyword.");
+  if (rule.$ref) {
+    const definition =
+      verdictSchema.$defs[rule.$ref.replace(/^#\/\$defs\//, "")];
+    if (!definition || !matchesVerdictSchema(value, definition)) return false;
+  }
+  const type =
+    value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+  if (rule.type && ![rule.type].flat().includes(type)) return false;
+  if (Object.hasOwn(rule, "const") && !isDeepStrictEqual(value, rule.const))
+    return false;
+  if (rule.enum && !rule.enum.some((item) => isDeepStrictEqual(item, value)))
+    return false;
+  if (typeof value === "string") {
+    if (rule.minLength && [...value].length < rule.minLength) return false;
+    if (rule.pattern && !new RegExp(rule.pattern, "u").test(value))
+      return false;
+  }
+  if (Array.isArray(value)) {
+    if (
+      rule.items &&
+      !value.every((item) => matchesVerdictSchema(item, rule.items))
+    )
+      return false;
+    if (
+      rule.uniqueItems &&
+      value.some((item, index) =>
+        value
+          .slice(0, index)
+          .some((previous) => isDeepStrictEqual(item, previous)),
+      )
+    )
+      return false;
+  }
+  if (type === "object") {
+    if (rule.required?.some((key) => !Object.hasOwn(value, key))) return false;
+    const properties = rule.properties ?? {};
+    for (const [key, field] of Object.entries(value)) {
+      if (Object.hasOwn(properties, key)) {
+        if (!matchesVerdictSchema(field, properties[key])) return false;
+      } else if (rule.additionalProperties === false) return false;
+    }
+  }
+  if (rule.allOf?.some((part) => !matchesVerdictSchema(value, part)))
+    return false;
+  if (
+    rule.oneOf &&
+    rule.oneOf.filter((part) => matchesVerdictSchema(value, part)).length !== 1
+  )
+    return false;
+  if (rule.not && matchesVerdictSchema(value, rule.not)) return false;
+  if (
+    rule.if &&
+    matchesVerdictSchema(value, rule.if) &&
+    !matchesVerdictSchema(value, rule.then)
+  )
+    return false;
+  return true;
+}
+
+function validVerdict(state) {
+  if (!matchesVerdictSchema(state, verdictSchema)) return false;
+  const { grant, contract } = state;
+  return (
+    grant.status !== "current" ||
+    (grant.grantor === grant.application.actor &&
+      grant.revision === contract.revision &&
+      isDeepStrictEqual(grant.source, contract.source))
+  );
 }
 
 // A result's state. A line without `format` is the earlier unversioned record,
@@ -3109,6 +3215,23 @@ export function observedChangeId(
   );
 }
 
+// Match the application's platform facts, including the authenticated opening
+// representation until GitHub exposes its first label transition.
+export function latestReadinessApplication(issue, changes) {
+  const latest = changes.map(timelineEvent).findLast(isReadinessTransition);
+  return readinessApplication(
+    latest ?? {
+      id: openingReviewId({
+        node_id: issue.nodeId,
+        created_at: issue.createdAt,
+      }),
+      event: "labeled",
+      actor: issue.author,
+      created_at: issue.createdAt,
+    },
+  );
+}
+
 export async function runIssueContractValidation(
   event,
   connection,
@@ -3610,13 +3733,30 @@ export async function readIssueContractObservation(
   events,
   validatorLogin = actionsValidatorLogin,
 ) {
+  const observation = await readIssueContractVerdictObservation(
+    connection,
+    issue,
+    comments,
+    events,
+    validatorLogin,
+  );
+  return observation.digest;
+}
+
+export async function readIssueContractVerdictObservation(
+  connection,
+  issue,
+  comments,
+  events,
+  validatorLogin = actionsValidatorLogin,
+) {
   const sourceEdits = await sourceEditIdentities(connection, [
     issue.nodeId,
     ...observationComments(comments, validatorLogin).map(
       (comment) => comment.nodeId,
     ),
   ]);
-  return issueContractObservation({
+  return verdictObservation({
     issue,
     comments,
     events,

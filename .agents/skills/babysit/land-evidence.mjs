@@ -21,14 +21,11 @@ const { interpretMarkdown, markdownTokenSpans } =
     await import(runtimeModule("operations/lib/rendered-markdown.mjs"))
   );
 
-const {
+import {
   evaluatePullRequestMetadata,
   metadataEditAnnotation,
   metadataEditDigest,
-} =
-  /** @type {typeof import("../../../.github/scripts/validate-pr-metadata.mjs")} */ (
-    await import(runtimeModule(".github/scripts/validate-pr-metadata.mjs"))
-  );
+} from "./runtime/.github/scripts/validate-pr-metadata.mjs";
 
 export function validateDeliveryBody(pull) {
   const { errors } = evaluatePullRequestMetadata(pull);

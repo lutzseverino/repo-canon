@@ -10,7 +10,7 @@ Standards installs for Repo Canon's own adoption; it is not a Repo Canon skill.
 
 ## Install from a release
 
-Use the [skills CLI](https://github.com/vercel-labs/skills/tree/v1.5.25), the
+For skills other than `babysit` and `triage`, use the [skills CLI](https://github.com/vercel-labs/skills/tree/v1.5.25), the
 route that Repository Standards documents for its own skills and through which
 the [skills.sh directory](https://skills.sh/docs/faq) counts installations.
 Name a release tag and the bundle path, and select each skill with `--skill`:
@@ -44,16 +44,18 @@ does when the file is missing, so the skill works in a repository that lacks
 it. A skill that invokes another names it, as `grill-with-docs` does
 `grilling` and `domain-modeling`; install the skills it names with it.
 
-`babysit`, `triage`, `review` and `orchestrate` ship their command runtimes
-and license notices in their own directories. Copy the complete skill directory,
-including `runtime/` and its notices. The commands use Node.js 24 or 26 and
-Git 2.38 or newer. Supply an authenticated GitHub CLI for hosted operations.
-The bundled runtime requires neither adoption nor an npm install. Follow each
+For `babysit` and `triage`, keep a complete checkout of the release tag so both
+commands use its shared validator and schema. Link the skill directories from
+the checkout into your agent's skills directory. Run the linked scripts from
+the destination repository. `review` and `orchestrate` still carry their runtime
+and notices in each skill directory. These commands use Node.js 24 or 26 and
+Git 2.38 or newer and require neither adoption nor npm. For hosted operations,
+supply an authenticated GitHub CLI. Follow each
 skill's Reads section for the policy and authority its commands require.
 
 If a command cannot start, stop and report the startup error, the untouched PR
 and head when applicable, and the remedy to repair the runtime and rerun. In a
-Repo Canon source checkout, regenerate all four runtimes with
+Repo Canon source checkout, regenerate the runtime manifests and copies with
 `node scripts/babysit-runtime.mjs write` and check the copies with
 `node --test test/babysit-runtime.test.mjs`.
 

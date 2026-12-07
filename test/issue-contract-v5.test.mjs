@@ -26,19 +26,28 @@ const read = (file) =>
 const schema = read("issue-contract-v5.schema.json");
 const fixtures = read("issue-contract-v5.json");
 const validate = new Ajv2020({ strict: true, allErrors: true }).compile(schema);
+const readVerdict = (state) =>
+  issueContractResult([
+    {
+      body: `<!-- repo-canon:issue-contract-feedback -->\n<!-- repo-canon:issue-contract-state ${JSON.stringify(state)} -->`,
+      user: { login: "github-actions[bot]" },
+    },
+  ]).state;
 const stateOf = (line) => {
   const match = /^<!-- repo-canon:issue-contract-state (.+) -->$/.exec(line);
   assert.ok(match, "one complete state line");
   return JSON.parse(match[1]);
 };
 
-test("the standalone v5 schema accepts each literal published example", () => {
+test("the v5 schema and Canon reader accept each literal published example", () => {
   for (const example of fixtures.examples) {
+    const state = stateOf(example.line);
     assert.equal(
-      validate(stateOf(example.line)),
+      validate(state),
       true,
       `${example.name}: ${JSON.stringify(validate.errors)}`,
     );
+    assert.deepEqual(readVerdict(state), state, example.name);
   }
 });
 
@@ -224,6 +233,7 @@ test("schema rejects malformed and incomplete grants, proofs and protocol varian
     const state = structuredClone(example);
     mutate(state);
     assert.equal(validate(state), false, JSON.stringify(state));
+    assert.equal(readVerdict(state), null, JSON.stringify(state));
   }
   const refused = stateOf(
     fixtures.examples.find((example) => example.name === "refused grant").line,

@@ -73,7 +73,7 @@ with all four discovery entry points and both web check entry points.
 
 The exact validators install under `vendor/repo-canon/`: `validate.mjs` and
 `validate-issue-contract.mjs`. Canon authors them at those same paths and
-includes them in its source checks. The
+includes them in its source checks. The v5 schema also installs at its source path. The
 [validator migration](adoption-compatibility.md#validator-executable-migration)
 describes direct callers and retirement of the former `scripts/` targets.
 
@@ -90,7 +90,7 @@ declarations, which standard and factory exclude. It retains skill directories a
 files without rules, guidance, checks, fixes or discovery. The files are the two skill license notices, the three Postern
 files that `babysit`, the `orchestrate` wait and the issue-contract validator
 import, and that validator, which the `triage` readiness command imports, with its
-body-source/ledger modules, the canonical label metadata, and the rendered-Markdown runtime and the Marked and parse5 files it imports. The
+body-source/ledger modules, v5 schema, canonical label metadata, and rendered-Markdown runtime with its Marked and parse5 bundles. The
 excluded declarations include all three default workflows,
 `issue-contract-workflow`, `pr-metadata-workflow` and
 `standards-update-workflow`, so the profile installs nothing under `.github/`.

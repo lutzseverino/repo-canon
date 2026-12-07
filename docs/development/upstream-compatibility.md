@@ -45,7 +45,7 @@ reconciliation. Run `node scripts/owned-skill-reads.mjs check` for the skills'
 declared external reads and `node --test test/owned-skill-reads.test.mjs` to
 exercise the checker. For a changed command dependency, follow the
 [standalone installation and runtime repair procedure](../usage/install-skills.md#what-a-skill-needs-on-its-own)
-to regenerate and test the four shipped runtimes. Hosted commands and workbench
+to regenerate and test the shipped runtimes. Hosted commands and workbench
 tracker reads require an authenticated GitHub CLI.
 
 The checker counts paths in Markdown outside fenced code blocks and

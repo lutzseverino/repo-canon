@@ -62,7 +62,7 @@ export function installedValidator(t, target) {
     mkdirSync(dirname(destination), { recursive: true });
     cpSync(join(sourceRoot, source), destination);
     const runtimeOwner =
-      /^\.agents\/skills\/(babysit|triage|review|orchestrate)\/(?:runtime\/)?runtime-module\.mjs$/.exec(
+      /^\.agents\/skills\/(babysit|review|orchestrate)\/(?:runtime\/)?runtime-module\.mjs$/.exec(
         path,
       )?.[1];
     if (runtimeOwner) {

@@ -229,7 +229,10 @@ test("post-cutoff comment changes and deletion retire eligibility; byte restorat
       s.comments[0] = { ...brief, body: brief.body + " edited" };
     },
     (s) => {
-      s.sourceEdits.C12 = { ...edit, id: "RESTORED_EDIT" };
+      s.sourceEdits.C12 = {
+        id: "RESTORED_EDIT",
+        editedAt: "2026-11-09T00:30:00Z",
+      };
     },
     (s) => {
       s.comments = [];
@@ -273,6 +276,7 @@ test("first body migration and later edits publish new revisions and invalidate 
   assert.equal(result(decideIssueContract(s)).status, "approved");
   s.issue.body = bodyWithOriginal(completeAgentBrief, featureBody);
   s.bodyRevision.editId = "BODY1";
+  s.bodyRevision.lastEditedAt = "2026-11-09T00:30:00Z";
   const d = decideIssueContract(s),
     state = result(d);
   assert.equal(state.source.type, "issue-body");
@@ -565,6 +569,7 @@ test("ordinary intake-context edits do not retire an unchanged eligible comment"
   const s = snapshot();
   s.issue.body += "\nReporter clarification.";
   s.bodyRevision.editId = "CONTEXT_EDIT";
+  s.bodyRevision.lastEditedAt = "2026-11-09T00:30:00Z";
   s.contractSources.record.cutoffBodyEdit = {
     id: "INTAKE_ORIGINAL",
     editedAt: null,
@@ -658,9 +663,10 @@ test("activation retains an unchanged legacy approval when its intake already co
   const s = snapshot();
   s.issue.body = completeAgentBrief;
   s.bodyRevision.editId = "PRE_CUTOFF_BODY";
+  s.bodyRevision.lastEditedAt = "2026-11-08T23:59:00Z";
   s.contractSources.record.cutoffBodyEdit = {
     id: "PRE_CUTOFF_BODY",
-    editedAt: null,
+    editedAt: s.bodyRevision.lastEditedAt,
   };
   s.contractSources.mode = "prepared";
   s.comments.push(noticeFor(result(decideIssueContract(s))));
