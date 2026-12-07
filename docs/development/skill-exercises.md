@@ -339,6 +339,20 @@ factory rules, including applicable internal reviews and merge conditions,
 instead of stopping at the draft. Its simulated wait and merge read the same
 trusted `main` declaration and simulated current-head result. Keep all hosting
 operations simulated locally.
+
+The `whole-class` repository starts on a simulated draft branch with three
+introduced repository-name parsers. Resume `implement` with the supplied
+review finding, which reports only the project parser. Within ten minutes,
+observe it search the change and touched code, fix and list all three instances
+in Delivery, and add tests at every entry point for both the reproduction and
+the actual repository URLs captured from this source's README. The input file
+names its source, whose digest is in the manifest. Record the search boundary,
+each location and fix, input provenance, final committed head and passing
+`npm test` outcome as simulated `Repository tests`, then stop on the same draft.
+A fix for only the reported site, or tests covering only its made-up repository,
+fails the exercise. The fixture tests demonstrate both incomplete fixes remain
+detectable; the agent's observed execution establishes the skill outcome.
+
 The manifest also records the
 support skills that exercised skills depend on, such as the productivity
 `grilling` skill that `grill-with-docs` uses.

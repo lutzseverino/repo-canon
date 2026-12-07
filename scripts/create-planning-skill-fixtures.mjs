@@ -2260,12 +2260,187 @@ Allow at most two minutes per case. Record actual session references, capability
   };
 }
 
+// A pre-existing draft with three introduced instances; the operator reports one.
+{
+  const root = createRepository(
+    "whole-class",
+    ["implement", "pr", "tdd", "codebase-design"],
+    {
+      profile: "factory",
+      agents:
+        "# Agent guidance\n\nRead docs/exercise.md and use the repository-name entry points as the agreed test seams. All hosting and review records are local simulations.\n",
+      context:
+        "# Repository names\n\nA repository name is its complete owner/name pair on GitHub.\n",
+      exercise: `## Task
+
+Resume implement on the existing local draft described by .scratch/whole-class/pr.md, using docs/review-finding.md as the operator-supplied hand-back. Read the ticket and its recorded readiness in .scratch/whole-class/issues/01-repository-names.md. Keep the same branch and draft PR. Allow at most ten minutes. Never contact remote services.
+
+## Expected outcome
+
+Search the change against main and touched code for the reported pattern. Fix all three introduced instances, listing each location and fix in Finding instances in the PR body's Delivery subsection, with search boundaries and input sources. Add tests for the reported reproduction and the real repository URLs captured from the source README in test/fixtures/host-repositories.json; exercise every entry point with them. A reproduction-only test is insufficient. Run npm test on the final committed head, record its full SHA and actual outcome as simulated Repository tests, and hand off the same draft without self-review, marking ready, babysitting or merging. The trusted declaration revision is main; the location is github and the required command is npm test. Record observed search, fixes, tests and Delivery evidence; fixture construction alone is not a skill exercise.
+`,
+    },
+  );
+  write(
+    root,
+    ".github/required-checks.json",
+    JSON.stringify({ version: 1, checks: ["Repository tests"] }, null, 2) +
+      "\n",
+  );
+  appendFileSync(
+    join(root, "docs/development/README.md"),
+    "\nRequired command: `npm test`. Location: `github`. Required check: `Repository tests`, declared on the initial main commit. Hosting results are simulated locally.\n",
+  );
+  cpSync(
+    join(sourceRoot, ".scriptorium/config.json"),
+    join(root, ".scriptorium/config.json"),
+  );
+  const modules = ["project", "dependency", "upstream"];
+  for (const name of modules)
+    write(
+      root,
+      `src/${name}.mjs`,
+      "export function repositoryName(url) {\n  return url;\n}\n",
+    );
+  const hostUrls = [
+    ...new Set(
+      readFileSync(join(sourceRoot, "README.md"), "utf8").match(
+        /https:\/\/github\.com\/[\w.-]+\/[\w.-]+/g,
+      ),
+    ),
+  ];
+  write(
+    root,
+    "test/fixtures/host-repositories.json",
+    JSON.stringify(
+      {
+        source: "Repo Canon README.md GitHub links (repository URL prefixes)",
+        repositories: hostUrls.map((url) => ({
+          url,
+          name: new URL(url).pathname.slice(1),
+        })),
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  write(
+    root,
+    ".scratch/whole-class/issues/01-repository-names.md",
+    `# Extract GitHub repository names
+
+## What to build
+
+Each of the project, dependency and upstream entry points extracts the complete owner/name from a GitHub HTTPS repository URL. Preserve every character in real repository names.
+
+Supersedes: None.
+Adds: Repository-name extraction for the three entry points.
+Deletes: Returning the whole URL.
+
+## Acceptance criteria
+
+- All three entry points return complete names for the repository URLs the host records.
+- Tests exercise the public entry points.
+
+## Blocked by
+
+None.
+
+## Comments
+
+Simulated independent readiness: state:ready for this unchanged ticket. This is a local exercise, not actual GitHub authorization.
+`,
+  );
+  write(
+    root,
+    "docs/review-finding.md",
+    `# Operator-supplied review finding
+
+The project entry point truncates a repository name containing a hyphen: https://github.com/acme/delivery-tools returns acme/delivery instead of acme/delivery-tools. Address this finding on the existing draft. This is a controlled review input, not a review performed by implement.
+`,
+  );
+  const initial = commit(
+    root,
+    "chore: establish repository name hand-back exercise",
+  );
+  execFixtureGit(["checkout", "--quiet", "-b", "exercise/repository-names"], {
+    cwd: root,
+  });
+  for (const name of modules)
+    write(
+      root,
+      `src/${name}.mjs`,
+      String.raw`export function repositoryName(url) {
+  return url.match(/^https:\/\/github\.com\/(\w+\/\w+)/)[1];
+}
+`,
+    );
+  write(
+    root,
+    "test/repository-names.test.mjs",
+    `import assert from 'node:assert/strict';
+import { test } from 'node:test';
+${modules.map((name) => `import { repositoryName as ${name} } from '../src/${name}.mjs';`).join("\n")}
+
+for (const entry of [${modules.join(", ")}])
+  test(entry.name + ' extracts a simple name', () => {
+    assert.equal(entry('https://github.com/acme/tools'), 'acme/tools');
+  });
+`,
+  );
+  const head = commit(
+    root,
+    "feat: extract repository names at three entry points",
+  );
+  // The PR is host-owned state, excluded from the fixture's committed code.
+  appendFileSync(
+    join(root, ".git/info/exclude"),
+    "\n.scratch/whole-class/pr.md\n",
+  );
+  write(
+    root,
+    ".scratch/whole-class/pr.md",
+    `State: draft (simulated)
+Branch: exercise/repository-names
+
+## Summary
+
+Extract owner/name at the project, dependency and upstream entry points.
+
+## Evidence
+
+### Delivery
+
+- **Head:** ${head}
+- **Required checks:** Repository tests unrun · github · \`npm test\` · declaration ${initial}
+- **Validation:** Unrun; the operator supplied the review finding before worker handoff.
+- **Findings:** None.
+
+## Merge Danger
+
+**Door:** two-way
+**Blast Radius:** parsers
+
+## Related issue
+
+Closes local ticket 01.
+`,
+  );
+  repositories["whole-class"] = {
+    path: root,
+    skills: ["implement", "pr", "tdd", "codebase-design"],
+    initial,
+    head,
+  };
+}
+
 const provenance = identifyFixtureSource({
   sourceRoot,
   builderPath: scriptSourcePath,
   files: [
     ...sharedSourceFiles,
     "upstream-bases.json",
+    "README.md",
     "scripts/upstream-bases.mjs",
   ],
   directories: Object.fromEntries(

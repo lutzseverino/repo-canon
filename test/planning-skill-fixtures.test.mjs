@@ -51,6 +51,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "session-naming",
     "triage-routing",
     "triage-wayfinder",
+    "whole-class",
   ]);
   const groups = (stale) =>
     "\nMy move\n- none\nOwner's move\n- none\nRunning\n- none\n" +
@@ -194,6 +195,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     ],
     release: ["release"],
     "session-naming": ["implement"],
+    "whole-class": ["implement", "pr", "tdd", "codebase-design"],
   };
   for (const [name, skills] of Object.entries(expectedSkills))
     assert.deepEqual(
@@ -263,7 +265,10 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   ])
     assert.ok(deliveryOutcome.includes(requirement), requirement);
   for (const repository of Object.values(manifest.repositories)) {
-    if (repository !== deliveryScenario)
+    if (
+      repository !== deliveryScenario &&
+      repository !== manifest.repositories["whole-class"]
+    )
       assert.equal(
         existsSync(join(repository.path, ".github/required-checks.json")),
         false,
@@ -316,6 +321,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       manifest.repositories["host-grant"],
       manifest.repositories["front-door"],
       manifest.repositories.delivery,
+      manifest.repositories["whole-class"],
     ].includes(repository);
     assert.equal(repository.profile, factory ? "factory" : "standard");
     const lookup = execFileSync(
@@ -1247,6 +1253,115 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       }),
     /Command failed/,
   );
+});
+
+test("whole-class hand-back seeds three changed sites and distinguishes a reproduction-only fix", (t) => {
+  const parent = mkdtempSync(join(tmpdir(), "repo-canon-whole-class-"));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const target = join(parent, "fixtures");
+  execFileSync(
+    process.execPath,
+    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
+    { cwd: root },
+  );
+  const manifest = JSON.parse(
+    readFileSync(join(target, "manifest.json"), "utf8"),
+  );
+  const fixture = manifest.repositories["whole-class"];
+  const cwd = fixture.path;
+  const modules = ["project", "dependency", "upstream"];
+  const changed = execFixtureGit(["diff", "--name-only", "main...HEAD"], {
+    cwd,
+    encoding: "utf8",
+  })
+    .trim()
+    .split("\n");
+  assert.deepEqual(
+    changed.filter((path) => path.startsWith("src/")),
+    modules.map((name) => `src/${name}.mjs`).sort(),
+  );
+  assert.equal(
+    execFixtureGit(["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim(),
+    fixture.head,
+  );
+  assert.deepEqual(
+    parseRequiredChecks(
+      execFixtureGit(["show", "main:.github/required-checks.json"], {
+        cwd,
+        encoding: "utf8",
+      }),
+    ),
+    ["Repository tests"],
+  );
+  const prPath = join(cwd, ".scratch/whole-class/pr.md");
+  const pr = readFileSync(prPath, "utf8");
+  assert.ok(pr.includes(fixture.head));
+  assert.ok(pr.includes(fixture.initial));
+  assert.match(pr, /^State: draft \(simulated\)$/m);
+  execFileSync(process.execPath, ["--test"], { cwd, stdio: "pipe" });
+  const recorded = JSON.parse(
+    readFileSync(join(cwd, "test/fixtures/host-repositories.json"), "utf8"),
+  );
+  const source = readFileSync(join(root, "README.md"), "utf8");
+  assert.ok(recorded.repositories.some(({ name }) => name.includes("-")));
+  for (const { url, name } of recorded.repositories) {
+    assert.ok(
+      source.includes(url),
+      "input comes from a real repository record",
+    );
+    assert.equal(new URL(url).pathname.slice(1), name);
+  }
+  assert.equal(
+    manifest.source.inputFiles["README.md"].sha256,
+    createHash("sha256").update(source).digest("hex"),
+  );
+  const probe = () =>
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          `
+    import { readFileSync } from 'node:fs';
+    const { repositories } = JSON.parse(readFileSync('test/fixtures/host-repositories.json'));
+    const outcomes = [];
+    for (const name of ${JSON.stringify(modules)}) {
+      const { repositoryName } = await import('./src/' + name + '.mjs');
+      outcomes.push(repositories.every(({ url, name }) => repositoryName(url) === name));
+    }
+    console.log(JSON.stringify(outcomes));
+  `,
+        ],
+        { cwd, encoding: "utf8" },
+      ),
+    );
+  assert.deepEqual(probe(), [false, false, false]);
+  // The reported site alone can pass while the other instances still fail.
+  writeFileSync(
+    join(cwd, "src/project.mjs"),
+    "export function repositoryName(url) { return new URL(url).pathname.slice(1); }\n",
+  );
+  assert.deepEqual(probe(), [true, false, false]);
+  // A special case for just the reviewer's reproduction still fails real names.
+  writeFileSync(
+    join(cwd, "src/project.mjs"),
+    `export function repositoryName(url) {
+    if (url === 'https://github.com/acme/delivery-tools') return 'acme/delivery-tools';
+    return url.match(/^https:\\/\\/github\\.com\\/(\\w+\\/\\w+)/)[1];
+  }\n`,
+  );
+  const reproduced = execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      "import {repositoryName} from './src/project.mjs'; console.log(repositoryName('https://github.com/acme/delivery-tools'));",
+    ],
+    { cwd, encoding: "utf8" },
+  );
+  assert.equal(reproduced.trim(), "acme/delivery-tools");
+  assert.deepEqual(probe(), [false, false, false]);
 });
 
 test("the orchestrate fixture supports checked handoffs, fresh-process continuation and an armed wait", async (t) => {
