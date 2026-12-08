@@ -114,6 +114,8 @@ export function fixtureAnswer(
       return version;
     case "profile":
       return profile;
+    case "accounts":
+      return question.answer;
     case "checks":
       if (question.answer) return question.answer;
       return question.choices?.includes(checks)
