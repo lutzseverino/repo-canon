@@ -2963,7 +2963,11 @@ function resultLine(published, status) {
       sourceInvalidation: published.sourceInvalidation,
     },
   };
-  return `${feedbackMarker}\n${feedbackStatePrefix}${JSON.stringify(state)} -->`;
+  // JSON escapes keep angle brackets out of the HTML comment's contents.
+  const json = JSON.stringify(state)
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e");
+  return `${feedbackMarker}\n${feedbackStatePrefix}${json} -->`;
 }
 
 // The comment rules' Limits: a lead line holds at most 100 characters.

@@ -4,6 +4,7 @@
 // wording.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { issueContractResult } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   awaitingTicketFeedback,
@@ -152,6 +153,24 @@ function refusal(reason) {
     }),
   ).feedback.body;
 }
+
+test("the feedback state stays in one hidden comment and round-trips the reason", () => {
+  const error = "Unexpected text: <!-- example --> and --!>.";
+  const body = refusal(error);
+  const [, stateLine] = body.split("\n");
+  const envelope = /^<!-- repo-canon:issue-contract-state (.+) -->$/.exec(
+    stateLine,
+  );
+  assert.ok(envelope);
+  const [, json] = envelope;
+  assert.doesNotMatch(json, /<!--|--!?>/);
+
+  const comment = { user: { login: "github-actions[bot]" }, body };
+  const result = issueContractResult([comment]);
+  assert.equal(result.comment, comment);
+  assert.ok(result.state.grant.reason.endsWith(error));
+  assert.deepEqual(JSON.parse(json), result.state);
+});
 
 test("a refusal leads with a short reason and keeps the full reason collapsed", () => {
   const error = `${"A long refusal reason ".repeat(8)}with \`code\` at its end. A second sentence.`;
