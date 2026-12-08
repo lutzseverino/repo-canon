@@ -167,12 +167,12 @@ test("copied review reports the current head and a closing issue's owner gate", 
     skill,
     "round",
     `
-    import { roundConnection } from ${JSON.stringify(fixture.href)};
+    import { roundConnection, roundGit } from ${JSON.stringify(fixture.href)};
     const state = {
       pull: { number: 12, head: ${JSON.stringify(head)}, draft: true, closes: [5] },
       issues: { 5: ["gate:owner-review"] },
     };
-    process.exitCode = await main(["12"], roundConnection(state, connect));
+    process.exitCode = await main(["12"], roundConnection(state, connect), roundGit(state));
   `,
   );
   assert.equal(result.status, 0, result.stderr);

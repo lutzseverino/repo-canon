@@ -586,6 +586,26 @@ This reassessment keeps the round number and convergence bound. Unresolved
 findings retain their existing routes; a changed head follows the ordinary
 new-head review and validation path.
 
+Before a review would hold, simplify the current head when it has reached
+three implementation rounds or its added lines have grown strictly more than
+30 percent over the first reviewed head. Count the initial implementation
+plus distinct earlier reviewed heads whose latest complete standing assessment
+did not hold, across accounts; reassessments and holding heads add no round.
+Review posting and holding authority remain account-scoped. Measure each
+head's text additions, with Git rename detection, against its merge-base
+with the same current PR base commit. Without a reviewed head, use the current
+head as the first baseline;
+zero-to-positive growth is unbounded, and zero-to-zero is zero.
+
+Run the provider-independent simplify method in `review` only without a
+contract or larger finding. Preserve behavior and acceptance-criterion test
+coverage; every previously passing test must still pass or its removal must
+be justified in the review. Push actual simplifications, rerun required checks
+and review the resulting head before holding. Record added lines before and
+after, or explain a no-change pass. Below both triggers, retain the ordinary
+review path. Simplification grants no extra implementation attempt and never
+bypasses the existing nonconvergence or delivery gates.
+
 A round with no open finding holds: mark the PR ready and deliver under the
 guide's Merging section. The round's review lists its open, fixed and filed
 findings, and declines are answered in their threads. Only the reviewing

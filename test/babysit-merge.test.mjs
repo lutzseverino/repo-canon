@@ -18,7 +18,7 @@ import { main as wait } from "../.agents/skills/babysit/wait.mjs";
 import { connect } from "../vendor/postern/postern.mjs";
 import { fixtureFetch } from "./fixtures/postern-babysit.mjs";
 import { main as reviewRound } from "../.agents/skills/review/round.mjs";
-import { roundConnection } from "./fixtures/postern-review-round.mjs";
+import { roundConnection, roundGit } from "./fixtures/postern-review-round.mjs";
 
 const head = "a".repeat(40);
 const policy = { version: 1, author: "app/factory-app" };
@@ -1013,7 +1013,11 @@ test("the review skill's posted round review is the app-author internal review r
   const round = { pull: { number: 12, head, draft: true, closes: [] } };
   t.mock.method(process.stdout, "write", () => true);
   assert.equal(
-    await reviewRound(["12", "--post", path], roundConnection(round)),
+    await reviewRound(
+      ["12", "--post", path],
+      roundConnection(round),
+      roundGit(round),
+    ),
     0,
   );
   t.mock.restoreAll();
@@ -1036,7 +1040,11 @@ test("a reassessed round is accepted by merge while required checks and threads 
   writeFileSync(path, outcome);
   t.mock.method(process.stdout, "write", () => true);
   assert.equal(
-    await reviewRound(["12", "--post", path], roundConnection(round)),
+    await reviewRound(
+      ["12", "--post", path],
+      roundConnection(round),
+      roundGit(round),
+    ),
     0,
   );
   writeFileSync(
@@ -1049,7 +1057,11 @@ test("a reassessed round is accepted by merge while required checks and threads 
       ),
   );
   assert.equal(
-    await reviewRound(["12", "--reassess", path], roundConnection(round)),
+    await reviewRound(
+      ["12", "--reassess", path],
+      roundConnection(round),
+      roundGit(round),
+    ),
     0,
   );
   t.mock.restoreAll();

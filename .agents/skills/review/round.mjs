@@ -12,6 +12,9 @@
 // account's review, whether the latest complete review of this account holds
 // on the current head, whether the PR is a draft, the issues it closes (plus
 // each --issue) and every owner gate (`gate:` label) on the PR or those issues.
+// Also reports implementation rounds across accounts and added-line growth,
+// measured from each head's merge-base with the current PR base commit.
+// Run in the target checkout with those immutable commits fetched first.
 // --post posts the file as this round's review of the current head, once it is
 // a complete review of that head and the head has none of this account's yet.
 // --reassess updates this account's latest complete, non-holding review of
@@ -23,6 +26,7 @@
 // 3: the current head already has this account's review (--post), or there is
 // no latest non-holding complete review of this head to update (--reassess).
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { runtimeModule } from "./runtime/runtime-module.mjs";
 
 const { connectionFor, executedAsScript, requestData } =
@@ -109,7 +113,77 @@ async function viewerLogin(connection) {
     : viewer.login;
 }
 
-async function round(connection, { number, issues: extra }) {
+const gitRead = (...args) =>
+  execFileSync("git", args, {
+    encoding: "utf8",
+    timeout: 15_000,
+    maxBuffer: 16 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+// Read immutable objects from the target checkout; never substitute working-tree
+// stats or GitHub's file-limited comparison. Missing history stops the reader.
+function additions(git, base, head) {
+  const ancestor = git("merge-base", base, head).trim();
+  if (!fullHead.test(ancestor)) throw new Error("Unreadable PR merge-base.");
+  const entries = git(
+    "diff",
+    "--numstat",
+    "-z",
+    "--find-renames",
+    ancestor,
+    head,
+    "--",
+  ).split("\0");
+  if (entries.at(-1) !== "")
+    throw new Error("Unreadable PR added-line statistics.");
+  let total = 0;
+  for (let index = 0; index < entries.length - 1; index++) {
+    const match = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(entries[index]);
+    if (!match) throw new Error("Unreadable PR added-line statistics.");
+    // With -z a rename has an empty path followed by two NUL-delimited paths.
+    if (match[3] === "") {
+      if (!entries[index + 1] || !entries[index + 2])
+        throw new Error("Unreadable PR rename statistics.");
+      index += 2;
+    }
+    total += match[1] === "-" ? 0 : Number(match[1]);
+  }
+  return total;
+}
+
+function simplifyFacts(pull, assessments, git) {
+  const base = pull.base?.sha;
+  if (!fullHead.test(base ?? "")) throw new Error("Unreadable PR base.");
+  const head = pull.head.sha;
+  const first = assessments[0]?.head ?? head;
+  const latestByHead = new Map(assessments.map((entry) => [entry.head, entry]));
+  // Initial implementation plus completed non-holding heads followed by another
+  // implementation. Reassessment and reviewer-only holding heads add no attempt.
+  const implementRounds =
+    1 +
+    [...latestByHead.values()].filter(
+      (entry) => !entry.holds && entry.head !== head,
+    ).length;
+  const firstAdded = additions(git, base, first);
+  const currentAdded = first === head ? firstAdded : additions(git, base, head);
+  const growth =
+    firstAdded === 0
+      ? currentAdded === 0
+        ? "0%"
+        : "unbounded"
+      : `${((currentAdded - firstAdded) * 100) / firstAdded}%`;
+  return {
+    implementRounds,
+    first,
+    firstAdded,
+    currentAdded,
+    growth,
+    simplify: implementRounds >= 3 || currentAdded * 100 > firstAdded * 130,
+  };
+}
+
+async function round(connection, { number, issues: extra }, git) {
   const repository = connection.repository.path;
   const pull = await requestData(connection, {
     method: "GET",
@@ -127,11 +201,12 @@ async function round(connection, { number, issues: extra }) {
   // review of the current head.
   const viewer = (await viewerLogin(connection)).toLowerCase();
   const standing = (await connection.pullRequests.reviews(number)).filter(
-    (review) =>
-      !["PENDING", "DISMISSED"].includes(review.state) &&
-      review.author?.login?.toLowerCase() === viewer,
+    (review) => !["PENDING", "DISMISSED"].includes(review.state),
   );
-  const assessments = completedAssessments(standing);
+  const allAssessments = completedAssessments(standing);
+  const assessments = allAssessments.filter(
+    (entry) => entry.review.author?.login?.toLowerCase() === viewer,
+  );
   const heads = new Set(assessments.map((entry) => entry.head));
   const latest = assessments.at(-1);
   return {
@@ -143,25 +218,37 @@ async function round(connection, { number, issues: extra }) {
     latest,
     issues,
     gates,
+    ...simplifyFacts(pull, allAssessments, git),
   };
 }
 
 const report = (facts) =>
   [
     `head ${facts.head}`,
+    `base ${facts.pull.base.sha}`,
     `round ${facts.round}`,
     `reviewed ${facts.reviewed ? "yes" : "no"}`,
     `held ${facts.held ? "yes" : "no"}`,
     `draft ${facts.pull.draft ? "yes" : "no"}`,
+    `implement-rounds ${facts.implementRounds}`,
+    `first-reviewed-head ${facts.first}`,
+    `first-added-lines ${facts.firstAdded}`,
+    `added-lines ${facts.currentAdded}`,
+    `growth ${facts.growth}`,
+    `simplify ${facts.simplify ? "yes" : "no"}`,
     `issues ${facts.issues.map(({ number }) => `#${number}`).join(" ") || "none"}`,
     `gates ${facts.gates.join(", ") || "none"}`,
   ].join("\n") + "\n";
 
-export const main = async (argv = process.argv.slice(2), connection) => {
+export const main = async (
+  argv = process.argv.slice(2),
+  connection,
+  git = gitRead,
+) => {
   try {
     const parsed = options(argv);
     connection ??= connectionFor(parsed.repository);
-    const facts = await round(connection, parsed);
+    const facts = await round(connection, parsed, git);
     const { number, action } = parsed;
     if (action === null) {
       process.stdout.write(report(facts));

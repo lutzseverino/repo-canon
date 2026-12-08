@@ -12,10 +12,11 @@ rules' Review of an implemented pull request section owns review policy;
 
 From the repository root, run
 `node <this skill's directory>/round.mjs <number>` with Node.js 24 or 26 and
-the supplied GitHub CLI credential. Add `--issue <n>` for a non-closing linked
-issue. It prints `head`, `round`, `reviewed`, `held`, `draft`, closing `issues`
-and owner `gates`. `round`, `reviewed` and `held` use this account's complete
-standing reviews. `held` means the latest one holds on the current head.
+the supplied credential. Add `--issue <n>` for a linked issue. Fetch the PR
+base, head and earlier reviewed commits first. Output includes
+`head`, `base`, `round`, `reviewed`, `held`, `draft`, closing `issues`, owner
+`gates`, `implement-rounds`, `first-reviewed-head`, `first-added-lines`,
+`added-lines`, `growth` and `simplify`.
 
 | Exit | Recovery                                                                                                                                              |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,8 +29,8 @@ standing reviews. `held` means the latest one holds on the current head.
    authoritative contract under `CONTRIBUTING.md`'s Implementation contracts,
    the whole issue/discussion, the PR's Delivery handoff, every earlier review
    and grill decision, including required acceptance of revised contracts.
-   Without a settled contract, retain the contract-finding stop. A PR without an
-   issue uses its decision-bearing body. Done with head, round, contract and issue.
+   Retain unsettled contract stops. Without an issue, use the PR body.
+   Done with head, round, contract and issue.
 2. **Review.** Check out the head in your own checkout. In round 2 or later,
    first read [Later rounds](references/later-rounds.md). Run `code-review` with
    the PR base branch's merge-base as fixed point and the contract as spec. Apply
@@ -44,15 +45,17 @@ standing reviews. `held` means the latest one holds on the current head.
    row. Sort remaining findings as **contract**, **larger** or **small** under
    review policy. Done when every finding is dropped, filed or sorted.
 3. **Fix small findings** only without contract/larger findings; otherwise
-   carry all findings unchanged. Without fixes retain the head. Commit fixes
-   on the PR branch, run required development checks and push. Rerun
-   `round.mjs` for the review's head. At `self-reported`, without contract/larger
-   findings, run [Self-reported reruns](references/self-reported-reruns.md);
-   failure becomes a larger finding. Done when the diff from the reviewed head
-   to that head holds only the fixes and checks pass.
+   carry all findings unchanged. With `simplify yes` and no contract/larger
+   findings, run [Simplify](references/simplify.md) before holding.
+   Keep the head unless changed. Commit changes on the PR branch, run
+   required checks and push. Rerun `round.mjs`.
+   At `self-reported`, without contract/larger findings, run [Self-reported reruns](references/self-reported-reruns.md);
+   failure becomes a larger finding. Done when checks pass and the diff from
+   the reviewed head contains only fixes or simplification.
 4. **Post the review.** Read `.repo-standards/rules/comments.md#reviews`.
    Record actual Standards/Spec outcomes, a row per open/fixed/filed finding and the
-   printed round/head; a holding round's lead line records the merge. For a new
+   printed round/head; include simplify's addition counts and test outcomes
+   before and after. A holding round's lead line records the merge. For a new
    head, post with `round.mjs <number> --post <file>`; for same-head reassessment,
    use [Resumption](references/resumption.md)'s recording method. Handle exits above.
    - **Holds:** step 5.

@@ -1,12 +1,13 @@
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { main } from "../.agents/skills/review/round.mjs";
-import { roundConnection } from "./fixtures/postern-review-round.mjs";
+import { roundConnection, roundGit } from "./fixtures/postern-review-round.mjs";
 import { installedValidator } from "./helpers/installed-validator.mjs";
 
 const head = "a".repeat(40);
@@ -52,7 +53,8 @@ async function run(t, argv, state, entry = main) {
     stderr += text;
     return true;
   });
-  const status = await entry(argv, roundConnection(state));
+  const git = state.git ?? roundGit(state);
+  const status = await entry(argv, roundConnection(state), git);
   t.mock.restoreAll();
   return { status, stdout, stderr };
 }
@@ -81,10 +83,17 @@ test("a fresh draft is round 1, unreviewed, with its closing issue and no gate",
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(facts(result.stdout), {
     head,
+    base: "d".repeat(40),
     round: "1",
     reviewed: "no",
     held: "no",
     draft: "yes",
+    "implement-rounds": "1",
+    "first-reviewed-head": head,
+    "first-added-lines": "100",
+    "added-lines": "100",
+    growth: "0%",
+    simplify: "no",
     issues: "#5",
     gates: "none",
   });
@@ -109,10 +118,17 @@ test("owner gates on the PR, its closing issues and named issues are reported", 
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(facts(result.stdout), {
     head,
+    base: "d".repeat(40),
     round: "1",
     reviewed: "no",
     held: "no",
     draft: "yes",
+    "implement-rounds": "1",
+    "first-reviewed-head": head,
+    "first-added-lines": "100",
+    "added-lines": "100",
+    growth: "0%",
+    simplify: "no",
     issues: "#5 #7 #8",
     gates:
       "gate:major-release on the PR, gate:owner-review on #5, gate:owner-review on #7",
@@ -778,4 +794,267 @@ test("source and installed rounds count both review shapes and hold a lead-line 
     result = await run(t, ["12", "--ready"], state, entry);
     assert.equal(result.status, 0, result.stderr);
   }
+});
+
+test("simplify uses strict growth and implementation-round boundaries in source and installed readers", async (t) => {
+  const installed = await import(
+    pathToFileURL(installedValidator(t, ".agents/skills/review/round.mjs")).href
+  );
+  const oldest = "c".repeat(40);
+  for (const entry of [main, installed.main]) {
+    /** @type {[string[], number, string][]} */
+    const cases = [
+      [[earlier], 130, "no"],
+      [[earlier], 131, "yes"],
+      [[oldest, earlier], 100, "yes"],
+    ];
+    for (const [priorHeads, added, expected] of cases) {
+      const state = pullState(
+        {},
+        {
+          reviews: priorHeads.map((sha, index) =>
+            restReview(handBack(sha), {
+              id: index + 1,
+              commit_id: sha,
+              user: {
+                login: index ? "hand-reviewer" : "factory[bot]",
+                type: index ? "User" : "Bot",
+              },
+            }),
+          ),
+          additions: { [head]: added },
+        },
+      );
+      const result = await run(t, ["12"], state, entry);
+      assert.equal(result.status, 0, result.stderr);
+      const actual = facts(result.stdout);
+      assert.equal(actual["implement-rounds"], String(priorHeads.length + 1));
+      assert.equal(actual["first-reviewed-head"], priorHeads[0]);
+      assert.equal(actual["first-added-lines"], "100");
+      assert.equal(actual["added-lines"], String(added));
+      assert.equal(actual.growth, `${added - 100}%`);
+      assert.equal(actual.simplify, expected);
+      assert.equal(actual.reviewed, "no");
+      assert.equal(actual.held, "no");
+    }
+  }
+});
+
+test("reassessments, duplicate, non-standing and holding heads do not inflate implementation rounds", async (t) => {
+  const third = "c".repeat(40);
+  const state = pullState(
+    {},
+    {
+      reviews: [
+        restReview(handBack(third), { commit_id: third }),
+        restReview(reviewBody(third), { commit_id: third }),
+        restReview(handBack(earlier), { commit_id: earlier }),
+        restReview(handBack(earlier), { commit_id: earlier }),
+        restReview(handBack(third), { commit_id: third, state: "DISMISSED" }),
+        restReview(handBack(third), { commit_id: third, state: "PENDING" }),
+        restReview(handBack(head)),
+        restReview(handBack(third), { commit_id: head }),
+      ],
+    },
+  );
+  let result = await run(t, ["12"], state);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(facts(result.stdout)["implement-rounds"], "2");
+  // Posting the current head's non-holding review never creates a third attempt.
+  state.reviews.push(restReview(handBack(head)));
+  result = await run(t, ["12"], state);
+  assert.equal(facts(result.stdout)["implement-rounds"], "2");
+});
+
+test("growth handles zero baselines, shrinkage and the first unreviewed head", async (t) => {
+  for (const [first, current, growth, simplify] of [
+    [0, 0, "0%", "no"],
+    [0, 1, "unbounded", "yes"],
+    [100, 50, "-50%", "no"],
+  ]) {
+    const state = pullState(
+      {},
+      {
+        reviews: [restReview(handBack(earlier), { commit_id: earlier })],
+        additions: { [earlier]: first, [head]: current },
+      },
+    );
+    const result = await run(t, ["12"], state);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(facts(result.stdout).growth, growth);
+    assert.equal(facts(result.stdout).simplify, simplify);
+  }
+  const result = await run(
+    t,
+    ["12"],
+    pullState({}, { additions: { [head]: 1000 } }),
+  );
+  assert.equal(facts(result.stdout)["first-added-lines"], "1000");
+  assert.equal(facts(result.stdout).simplify, "no");
+});
+
+test("missing base, Git history or malformed statistics stop before review writes", async (t) => {
+  for (const extra of [
+    { pull: { number: 12, head, base: "missing" } },
+    {
+      git: () => {
+        throw new Error("Missing commit; fetch PR history first");
+      },
+    },
+    { git: () => "unreadable" },
+    {
+      git: (...args) =>
+        args[0] === "merge-base" ? "d".repeat(40) : "broken\0",
+    },
+  ]) {
+    const state = { ...pullState(), ...extra };
+    for (const action of [["--post", file(t, reviewBody(head))], ["--ready"]]) {
+      const result = await run(t, ["12", ...action], state);
+      assert.equal(result.status, 1, result.stderr);
+      assert.equal(state.posted, undefined);
+      assert.equal(state.readied, undefined);
+    }
+  }
+});
+
+test("installed simplify rehearsal measures merge-bases and holds only the simplified tested head", async (t) => {
+  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const installed = await import(pathToFileURL(target).href);
+  const directory = mkdtempSync(join(tmpdir(), "review-simplify-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const git = (...args) =>
+    execFileSync("git", args, {
+      cwd: directory,
+      encoding: "utf8",
+      timeout: 15_000,
+    }).trimEnd();
+  git("init", "-b", "main");
+  git("config", "user.name", "Fixture");
+  git("config", "user.email", "fixture@example.invalid");
+  const commit = (message) => {
+    git("add", ".");
+    git("commit", "-m", message);
+    return git("rev-parse", "HEAD");
+  };
+  writeFileSync(join(directory, "README.md"), "Fixture\n");
+  const base = commit("base");
+  git("checkout", "-b", "issue");
+  const source = [
+    "export function total(kind, values) {",
+    '  if (kind === "credit") return values.reduce((a, b) => a + b, 0);',
+    '  if (kind === "debit") return -values.reduce((a, b) => a + b, 0);',
+    '  throw new Error("unknown kind");',
+    "}",
+    "",
+  ].join("\n");
+  writeFileSync(join(directory, "ledger.mjs"), source);
+  const first = commit("initial implementation");
+  writeFileSync(
+    join(directory, "ledger.mjs"),
+    source + "// first repaired finding\n",
+  );
+  const second = commit("repair first finding");
+  writeFileSync(
+    join(directory, "ledger.mjs"),
+    source + "// second repaired finding\n",
+  );
+  // Moving unchanged base content must not inflate growth.
+  git("mv", "README.md", "renamed-readme.md");
+  const before = commit("repair second finding and rename unchanged file");
+  // The PR base advanced independently. Base-only additions must not count
+  // toward the issue branch's additions.
+  git("checkout", "main");
+  writeFileSync(join(directory, "base-only.txt"), "base\n".repeat(50));
+  const advancedBase = commit("unrelated base change");
+  git("checkout", "issue");
+  const state = pullState(
+    { head: before, base: advancedBase },
+    {
+      git,
+      reviews: [first, second].map((sha) =>
+        restReview(handBack(sha), { commit_id: sha }),
+      ),
+    },
+  );
+  let result = await run(t, ["12"], state, installed.main);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(facts(result.stdout)["implement-rounds"], "3");
+  assert.equal(facts(result.stdout)["first-added-lines"], "5");
+  assert.equal(facts(result.stdout)["added-lines"], "6");
+  assert.equal(facts(result.stdout).simplify, "yes");
+  assert.equal(git("merge-base", advancedBase, before), base);
+  // Required behavior checks live outside the changed source; the same test
+  // inventory runs before and after the provider-independent simplify edit.
+  const checks = `import assert from 'node:assert/strict';
+import { total } from './ledger.mjs';
+assert.equal(total('credit', [2, 3]), 5);
+assert.equal(total('debit', [2, 3]), -5);
+assert.equal(total('credit', []), 0);
+assert.throws(() => total('other', [1]), /unknown kind/);
+`;
+  const check = () =>
+    execFileSync(process.execPath, ["--input-type=module", "-e", checks], {
+      cwd: directory,
+      encoding: "utf8",
+      timeout: 15_000,
+    });
+  check();
+  writeFileSync(
+    join(directory, "ledger.mjs"),
+    [
+      "export function total(kind, values) {",
+      '  if (!["credit", "debit"].includes(kind)) throw new Error("unknown kind");',
+      '  return values.reduce((a, b) => a + b, 0) * (kind === "debit" ? -1 : 1);',
+      "}",
+      "",
+    ].join("\n"),
+  );
+  check();
+  const simplified = commit("simplify shared total calculation");
+  state.pull.head = simplified;
+  result = await run(t, ["12"], state, installed.main);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(facts(result.stdout)["added-lines"], "4");
+  assert.equal(facts(result.stdout).held, "no");
+  result = await run(
+    t,
+    [
+      "12",
+      "--post",
+      file(
+        t,
+        reviewBody(simplified).replace(
+          "Fixed: Nothing",
+          "Fixed: Simplify preserved all four checks; additions 6 before, 4 after.",
+        ),
+      ),
+    ],
+    state,
+    installed.main,
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(state.posted[0].commit_id, simplified);
+  assert.match(state.posted[0].body, /additions 6 before, 4 after/);
+  assert.equal(
+    (await run(t, ["12", "--ready"], state, installed.main)).status,
+    0,
+  );
+  assert.equal(state.pull.draft, false);
+});
+
+test("added-line statistics handle binary entries and filenames containing tabs or newlines", async (t) => {
+  const state = pullState(
+    {},
+    {
+      git: (...args) =>
+        args[0] === "merge-base"
+          ? "d".repeat(40)
+          : "-\t-\timage.bin\0" +
+            "0\t0\t\0old\tname\0new\nname\0" +
+            "3\t1\ta\tb\nc.mjs\0",
+    },
+  );
+  const result = await run(t, ["12"], state);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(facts(result.stdout)["added-lines"], "3");
 });
