@@ -155,7 +155,7 @@ const rateLimitLine = (item, cooldown, now) => {
 
 const usage = `usage: workbench.mjs status <workbench> --stale-after <seconds> --stages <rules file>
        workbench.mjs brief <stage> <target> --plan <plan directory> --row <row> --stages <rules file> --invocation <format> [--skill <name>] --model <model>@<effort> --reason <one line> < <context>
-       workbench.mjs launch <stage> <target> --plan <plan directory> --row <row> --stages <rules file> --invocation <format> [--skill <name>] --launcher <executable> < <prompt>
+       workbench.mjs launch <stage> <target> --plan <plan directory> --row <row> --stages <rules file> --invocation <format> [--skill <name>] (--launcher <executable> | --check-only) < <prompt>
        workbench.mjs admission <stage> <target> --plan <plan directory> --row <row> --stages <rules file>
        workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
        workbench.mjs wait-token <workbench>
@@ -173,8 +173,9 @@ const commands = {
   },
   launch: {
     positional: ["stage", "target"],
-    options: [...handoffOptions, "launcher"],
-    optional: ["skill"],
+    options: handoffOptions,
+    optional: ["skill", "launcher"],
+    switches: ["check-only"],
   },
   wait: { positional: ["workbench"], options: ["interval", "max-duration"] },
   "wait-token": { positional: ["workbench"], options: [] },
@@ -198,7 +199,7 @@ const optionValue = (command, argument, value) => {
 const parseArguments = (argv) => {
   const [command, ...rest] = argv;
   if (!Object.hasOwn(commands, command)) throw new UsageError(usage);
-  const { positional, options: names, optional = [] } = commands[command];
+  const { positional, options: names, optional = [], switches = [] } = commands[command];
   const options = { command };
   const given = [];
   for (let index = 0; index < rest.length; index += 1) {
@@ -210,15 +211,25 @@ const parseArguments = (argv) => {
       given.push(argument);
       continue;
     }
-    if (!names.includes(flag) && !optional.includes(flag))
+    const isSwitch = switches.includes(flag);
+    if (!names.includes(flag) && !optional.includes(flag) && !isSwitch)
       throw new UsageError(`unrecognized option ${argument}; ${usage}`);
     if (Object.hasOwn(options, flag))
       throw new UsageError(`${argument} is given more than once`);
+    if (isSwitch) {
+      options[flag] = true;
+      continue;
+    }
     const value = rest[(index += 1)];
     if (value === undefined) throw new UsageError(`${argument} needs a value`);
     options[flag] = optionValue(command, argument, value);
   }
-  const missing = names
+  if (options["check-only"] && options.launcher)
+    throw new UsageError("--check-only cannot be combined with --launcher");
+  const required = command === "launch" && !options["check-only"]
+    ? [...names, "launcher"]
+    : names;
+  const missing = required
     .filter((flag) => !Object.hasOwn(options, flag))
     .map((flag) => `--${flag} is required`);
   for (const name of positional.slice(given.length).reverse())
@@ -1322,7 +1333,7 @@ const brief = async (options, { connect, input, now, stdout, waitToken }) => {
   return 0;
 };
 
-const launch = async (options, { connect, input }) => {
+const launch = async (options, { connect, input, stdout }) => {
   const { stage, target, row } = options;
   const { directory, invocation } = handoff(options);
   const prompt = await input();
@@ -1346,6 +1357,11 @@ const launch = async (options, { connect, input }) => {
     );
   requireAdmission(options);
   await checkLaunchTarget(options, connect);
+  // Seam (deferred): hand launch delivery; consumers: 2; extract at 3.
+  if (options["check-only"]) {
+    stdout.write(prompt);
+    return 0;
+  }
   const result = spawnSync(options.launcher, [], {
     input: prompt,
     stdio: ["pipe", "inherit", "inherit"],
@@ -1625,7 +1641,7 @@ export const main = async (
     if (options.command === "brief")
       return await brief(options, { connect, input, now, stdout, waitToken });
     if (options.command === "launch")
-      return await launch(options, { connect, input });
+      return await launch(options, { connect, input, stdout });
     return options.command === "status"
       ? await status(options, { readTrackers, now, stdout })
       : await wait(options, { readTrackers, pause: pauseFor, now, stdout, waitToken });

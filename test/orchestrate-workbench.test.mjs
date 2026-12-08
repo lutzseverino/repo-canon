@@ -3962,6 +3962,7 @@ const launchArgs = (
     target = "routing",
     row = "routing",
     invocation = "slash",
+    checkOnly = false,
   } = {},
 ) => [
   "launch",
@@ -3972,8 +3973,10 @@ const launchArgs = (
     "--row": row,
     "--stages": installedStages,
     "--invocation": invocation,
-    "--launcher": bench.path("host-launcher"),
   }).flat(),
+  ...(checkOnly
+    ? ["--check-only"]
+    : ["--launcher", bench.path("host-launcher")]),
 ];
 
 const dispatch = (bench, prompt, options) =>
@@ -3981,6 +3984,47 @@ const dispatch = (bench, prompt, options) =>
     input: prompt,
     encoding: "utf8",
   });
+
+test("check-only launch prints the exact prompt executable dispatch receives", async (t) => {
+  const bench = workbench(t);
+  const generated = await runBrief(
+    briefArgs(bench.path("review"), "Intake", "routing"),
+    "Review the café plan.\n\nKeep this indentation:\n  decision.\n",
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+
+  writeLauncher(bench, '>"$0.prompt"');
+  const promptFile = bench.path("host-launcher.prompt");
+  const checked = dispatch(bench, generated.stdout, { checkOnly: true });
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.equal(checked.stdout, generated.stdout);
+  assert.ok(!existsSync(promptFile));
+
+  const launched = dispatch(bench, generated.stdout);
+  assert.equal(launched.status, 0, launched.stderr);
+  assert.equal(readFileSync(promptFile, "utf8"), checked.stdout);
+});
+
+test("launch refuses conflicting delivery options without starting the launcher", async (t) => {
+  const bench = workbench(t);
+  const generated = await runBrief(
+    briefArgs(bench.path("review"), "Intake", "routing"),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  writeLauncher(bench, '>"$0.prompt"');
+
+  const result = await runBrief(
+    [...launchArgs(bench), "--check-only"],
+    generated.stdout,
+  );
+  assert.equal(result.code, 1);
+  assert.match(
+    result.stderr,
+    /--check-only cannot be combined with --launcher/,
+  );
+  assert.equal(result.stdout, "");
+  assert.ok(!existsSync(bench.path("host-launcher.prompt")));
+});
 
 test("dispatch requires triage accept with the contract issue for Brief review and readiness", async (t) => {
   const bench = workbench(t);
@@ -4011,30 +4055,35 @@ test("dispatch requires triage accept with the contract issue for Brief review a
   assert.equal(readFileSync(promptFile, "utf8"), generated.stdout);
 });
 
-test("dispatch refuses missing, wrong and inexact invocation lines before starting the child", async (t) => {
+test("both launch modes refuse missing, wrong and inexact invocation lines", async (t) => {
   const bench = workbench(t);
   const generated = await runBrief(
     briefArgs(bench.path("review"), "Intake", "routing"),
   );
   assert.equal(generated.code, 0, generated.stderr);
-  const body = generated.stdout.slice(generated.stdout.indexOf("\n") + 1);
+  const body = generated.stdout.slice(generated.stdout.indexOf("\n\n"));
   writeLauncher(bench);
-  for (const [label, firstLine] of [
-    ["missing", ""],
-    ["wrong skill", "/implement routing\n"],
-    ["wrong format", "$triage routing\n"],
-    ["wrong target", "/triage other\n"],
-    ["extra text", "/triage routing or /implement\n"],
-    ["later line", "\n/triage routing\n"],
+  for (const [label, prompt] of [
+    ["pre-upgrade", body.slice(2)],
+    ["wrong skill", `/implement routing${body}`],
+    ["wrong format", `$triage routing${body}`],
+    ["wrong target", `/triage other${body}`],
+    ["extra text", `/triage routing or /implement${body}`],
+    ["later line", `\n/triage routing${body}`],
   ]) {
-    const result = dispatch(bench, firstLine + body);
-    assert.equal(result.status, 1, label);
+    const dispatched = dispatch(bench, prompt);
+    assert.equal(dispatched.status, 1, label);
     assert.match(
-      result.stderr,
+      dispatched.stderr,
       /put \/triage routing alone on the first line/,
       label,
     );
-    assert.equal(result.stdout, "", label);
+    assert.equal(dispatched.stdout, "", label);
+
+    const checked = dispatch(bench, prompt, { checkOnly: true });
+    assert.equal(checked.status, 1, label);
+    assert.equal(checked.stderr, dispatched.stderr, label);
+    assert.equal(checked.stdout, "", label);
   }
 });
 
@@ -4085,6 +4134,13 @@ test("dispatch rechecks admission and binds a scoped exception to its brief", as
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /admission refused: queued/);
   assert.equal(refused.stdout, "");
+  const checkedQueued = dispatch(bench, generated.stdout, {
+    stage: "Implement",
+    checkOnly: true,
+  });
+  assert.equal(checkedQueued.status, 1);
+  assert.equal(checkedQueued.stderr, refused.stderr);
+  assert.equal(checkedQueued.stdout, "");
 
   queued.exceptions.push({
     plan: "review",
@@ -4096,17 +4152,24 @@ test("dispatch rechecks admission and binds a scoped exception to its brief", as
   });
   writeExecution(bench, queued);
   const args = { stage: "Implement", row: "expedited", target: "expedited" };
-  const mismatched = dispatch(
-    bench,
-    generated.stdout.replace("/implement routing", "/implement expedited"),
-    args,
+  const wrongBrief = generated.stdout.replace(
+    "/implement routing",
+    "/implement expedited",
   );
+  const mismatched = dispatch(bench, wrongBrief, args);
   assert.equal(mismatched.status, 1, mismatched.stderr);
   assert.match(
     mismatched.stderr,
     /use the brief generated for this stage, target, plan and row/,
   );
   assert.equal(mismatched.stdout, "");
+  const checkedMismatch = dispatch(bench, wrongBrief, {
+    ...args,
+    checkOnly: true,
+  });
+  assert.equal(checkedMismatch.status, 1);
+  assert.equal(checkedMismatch.stderr, mismatched.stderr);
+  assert.equal(checkedMismatch.stdout, "");
 
   const expedited = await runBrief(
     briefArgs(plan, args.stage, args.target, {
@@ -4117,6 +4180,35 @@ test("dispatch rechecks admission and binds a scoped exception to its brief", as
   const allowed = dispatch(bench, expedited.stdout, args);
   assert.equal(allowed.status, 0, allowed.stderr);
   assert.equal(allowed.stdout, expedited.stdout);
+});
+
+test("both launch modes recheck the tracker target before delivering a prompt", async (t) => {
+  const bench = workbench(t);
+  writeExecution(bench, executionPolicy());
+  const stage = "Implement";
+  const target = "example/tracker#7";
+  const generated = await runBrief(
+    briefArgs(bench.path("review"), stage, target),
+    undefined,
+    tracker({ [target]: {} }),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+  writeLauncher(bench, '>"$0.prompt"');
+
+  for (const checkOnly of [false, true]) {
+    const closed = await runBrief(
+      launchArgs(bench, { stage, target, checkOnly }),
+      generated.stdout,
+      tracker({ [target]: { state: "closed" } }),
+    );
+    assert.equal(closed.code, 1);
+    assert.match(
+      closed.stderr,
+      /stage Implement is refused for target example\/tracker#7: closed/,
+    );
+    assert.equal(closed.stdout, "");
+    assert.ok(!existsSync(bench.path("host-launcher.prompt")));
+  }
 });
 
 test("brief writes and prints each hand-skill stage's brief, copying its skill cell and deriving the report", async (t) => {

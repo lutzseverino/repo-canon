@@ -17,7 +17,7 @@ work by hand under the gap line and note the missing skill once under Findings.
 Pass Context on stdin: issue links, evidence including status JSON, dated and
 quoted decisions, scope, deliverables and external destinations.
 
-Dispatch with `workbench launch`. The brief and its report are the launch's wait; on
+Dispatch with [`workbench launch`](#the-workbench-script). The brief and its report are the launch's wait; on
 resumption generate a fresh brief. On every hand launch, append a dated, free-form
 announcement to the plan's `log.md`, naming the brief and its pending report. The
 announcement is never parsed and cannot consume the report. The report's final line
@@ -91,19 +91,25 @@ or redirect a late notice after ownership passes.
 
 ## The workbench script
 
-Use Node.js 24 or 26, current GitHub CLI credentials and recorded inputs:
+Use Node.js 24 or 26 and GitHub CLI credentials.
 
 ```sh
 node <skill>/workbench.mjs --help
 ```
 
-Match stage, target, plan, row, `--invocation` (`slash` or `dollar`) and
-`--skill` (required with multiple choices). Pass the printed brief on stdin.
-`launch` checks invocation, brief identity, admission and target. `--launcher`
-receives the brief unchanged on stdin with zero arguments. `launch` waits for
-it. Exit 0 means launcher success. Exit 1 means refusal or error. If format or
-launcher is unavailable, hand the stage, target and skill to an operator with
-a supported launcher.
+Set `launch_args` from `--help`, matching the brief's stage, target, plan, row,
+invocation and skill. For tool dispatch:
+
+```sh
+node "$skill_dir/workbench.mjs" launch "${launch_args[@]}" --check-only \
+  < "$brief_file" > "$validated_prompt_file"
+```
+
+On exit 0 pass the file unchanged to the agent tool. With `--launcher`,
+the executable receives the prompt unchanged on stdin with zero arguments,
+and `launch` waits. Both check invocation, brief identity, admission and
+target. Exit 1 means refusal or error. Unsupported formats require operator
+handoff.
 
 Durations are caller-chosen, with no defaults. Status prints the orchestrator, each
 active plan's Done means (●/○) and every watched item by who moves next, with its link
