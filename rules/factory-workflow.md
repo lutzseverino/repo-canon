@@ -89,6 +89,11 @@ access is unchanged.
 ## Contract publication mode
 
 Before publishing triage, the host verifies the repository's mode and cutoff.
+Read `.github/issue-contracts.json` at the destination repository's current
+default-branch head, the source used by `readContractSourceConfiguration`.
+Confirmed file absence means `prepared`; a failed or refused read, or an
+unknown mode, holds publication. Establish the mode from that file; no
+repository-variable read or other speculative source is required.
 Preparation retains legacy comment publication and v1 authorization. Follow
 the GitHub rules' Agent Brief section for content-selected precedence and their
 Labels and Readiness roles sections for classification-only categories and
