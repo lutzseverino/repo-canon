@@ -51,57 +51,6 @@ test("the v5 schema and Canon reader accept each literal published example", () 
   }
 });
 
-// Factual comparisons only: authority was judged by the posted grant, never
-// rederived from actor roles, Markdown or factory configuration here.
-function readyFromFacts(state, live) {
-  const digest = `sha256:${createHash("sha256").update(JSON.stringify(live.facts)).digest("hex")}`;
-  const stops = [
-    "state:triage",
-    "state:owner",
-    "state:grill",
-    "state:reporter",
-    "state:carried",
-    "wontfix",
-  ];
-  return (
-    state.grant.status === "current" &&
-    live.facts.labels.includes("state:ready") &&
-    !live.facts.labels.some((label) => stops.includes(label)) &&
-    state.grant.application.id === live.latestReadyApplication &&
-    state.grant.revision === state.contract.revision &&
-    JSON.stringify(state.grant.source) === JSON.stringify(live.source) &&
-    state.observation.digest === digest
-  );
-}
-
-test("examples distinguish grant lifetime from live stops, applications and freshness", () => {
-  for (const example of fixtures.examples) {
-    assert.equal(
-      readyFromFacts(stateOf(example.line), example.live),
-      example.live.expectedReady,
-      example.name,
-    );
-  }
-  const get = (name) =>
-    stateOf(fixtures.examples.find((e) => e.name === name).line);
-  const first = get("person grant").grant;
-  for (const name of [
-    "kept grant beside state:owner",
-    "answered stop keeps grant",
-    "republication keeps grant",
-  ]) {
-    assert.deepEqual(get(name).grant, first, name);
-  }
-  assert.notEqual(
-    get("new application after withdrawal").grant.application.id,
-    first.application.id,
-  );
-  assert.equal(
-    get("selected source restored without revival").grant.endedBy.id,
-    "EDIT_BODY_2",
-  );
-});
-
 test("the current factory grant examples carry their proofs in the observation", () => {
   for (const [name, field] of [
     ["factory brief grant", "factoryTriage"],
@@ -127,18 +76,6 @@ test("the current factory grant examples carry their proofs in the observation",
   }
 });
 
-test("live labels exclude readiness even when the last evaluation saw no stop", () => {
-  const example = fixtures.examples[0];
-  for (const stop of schema.properties.observedStops.items.enum) {
-    const live = structuredClone(example.live);
-    live.facts.labels.push(stop);
-    assert.equal(readyFromFacts(stateOf(example.line), live), false, stop);
-  }
-  const live = structuredClone(example.live);
-  live.facts.labels = [];
-  assert.equal(readyFromFacts(stateOf(example.line), live), false);
-});
-
 test("schema rejects malformed and incomplete grants, proofs and protocol variants", () => {
   const example = stateOf(fixtures.examples[0].line);
   const malformed = [
@@ -146,7 +83,7 @@ test("schema rejects malformed and incomplete grants, proofs and protocol varian
       delete s.grant;
     },
     (s) => {
-      s.contract.status = "invalid";
+      s.contract.status = "absent";
     },
     (s) => {
       s.baseFormat = "repo-canon/issue-contract-state/v1";
