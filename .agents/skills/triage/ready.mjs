@@ -174,7 +174,7 @@ function checkContract(current, revision) {
   if (status === "invalid" || status === "needs-attention") {
     const retained =
       current.verdict?.grant.status === "current"
-        ? " The recorded readiness grant remains current pending a valid contract."
+        ? " The last validator verdict records a current readiness grant."
         : "";
     throw new Error(`Incomplete contract.${retained}\n${current.comment.body}`);
   }

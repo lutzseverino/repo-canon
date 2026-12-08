@@ -1731,11 +1731,11 @@ test("source and installed readiness commands hold invalid grants until a valid 
     ["person grant", null],
     [
       "relationship-only invalid keeps grant",
-      /Incomplete contract.*grant remains current/,
+      /Incomplete contract.*last validator verdict records a current readiness grant/,
     ],
     [
       "repeated invalid evaluation keeps grant",
-      /Incomplete contract.*grant remains current/,
+      /Incomplete contract.*last validator verdict records a current readiness grant/,
     ],
     ["restored valid contract keeps grant", null],
     ["edit during structural invalidity", /^Incomplete contract\.\n/],
