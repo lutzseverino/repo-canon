@@ -12,6 +12,7 @@ import {
   seamsReleaseTag,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import { ticketBody } from "./helpers/issue-contracts.mjs";
+import verdictFixtures from "./fixtures/issue-contract-v5.json" with { type: "json" };
 
 function runnerInventoryConnection(author) {
   const repository = "owner/repo";
@@ -377,6 +378,52 @@ test("inventory compares the complete production decisions without skipping held
   assert.equal(result.issues[0].before.kind, "implementation ticket");
   assert.match(result.issues[0].before.revision, /^sha256:/);
   assert.equal(result.issues[0].before.source.type, "issue-body");
+});
+
+test("inventory records approval only for a valid contract with a current grant", () => {
+  const decision = (name) => {
+    const example = verdictFixtures.examples.find(
+      (example) => example.name === name,
+    );
+    assert.ok(example, name);
+    return () => ({
+      exitCode: 0,
+      message: "Published verdict",
+      addLabels: [],
+      removeLabels: [],
+      feedback: {
+        body: `<!-- repo-canon:issue-contract-feedback -->\n${example.line}`,
+      },
+    });
+  };
+  const original = decision("person grant");
+  /** @type {[string, string, boolean][]} */
+  const cases = [
+    ["relationship-only invalid keeps grant", "needs-attention", false],
+    ["repeated invalid evaluation keeps grant", "needs-attention", false],
+    ["restored valid contract keeps grant", "approved", false],
+    ["edit during structural invalidity", "needs-attention", true],
+    [
+      "valid restoration after invalid edit never revives grant",
+      "awaiting-review",
+      true,
+    ],
+    ["deletion during structural invalidity", "no-contract", true],
+    ["withdrawal during structural invalidity", "needs-attention", false],
+    [
+      "valid restoration after invalid withdrawal never revives grant",
+      "awaiting-review",
+      false,
+    ],
+  ];
+  for (const [name, status, switched] of cases) {
+    const {
+      issues: [issue],
+    } = compareSourceInventory(capture(), original, decision(name));
+    assert.equal(issue.before.status, "approved", name);
+    assert.equal(issue.after.status, status, name);
+    assert.equal(issue.freshReviewRequired, switched, name);
+  }
 });
 
 test("inventory refuses a modified or partial capture", () => {

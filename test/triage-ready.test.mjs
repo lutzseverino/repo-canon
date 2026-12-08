@@ -42,12 +42,13 @@ const event = (
   created_at: at,
 });
 
-const absentExample = JSON.parse(
+const { examples } = JSON.parse(
   readFileSync(
     new URL("./fixtures/issue-contract-v5.json", import.meta.url),
     "utf8",
   ),
-).examples.find(({ name }) => name === "absent grant");
+);
+const absentExample = examples.find(({ name }) => name === "absent grant");
 const absentVerdict = JSON.parse(
   absentExample.line.slice("<!-- repo-canon:issue-contract-state ".length, -4),
 );
@@ -266,8 +267,12 @@ async function exercise(options = {}, command = main) {
         data: {
           nodes: body.variables.ids.map((id) => ({
             id,
-            lastEditedAt: null,
-            userContentEdits: { nodes: [] },
+            lastEditedAt: options.bodyEdit?.editedAt ?? null,
+            userContentEdits: {
+              nodes: options.bodyEdit?.editedAt
+                ? [{ ...options.bodyEdit, deletedAt: null }]
+                : [],
+            },
           })),
         },
       });
@@ -284,7 +289,7 @@ async function exercise(options = {}, command = main) {
               title: "Fixture request",
               body: options.body ?? "Intake",
               createdAt: time,
-              lastEditedAt: null,
+              lastEditedAt: options.bodyEdit?.editedAt ?? null,
               author: { __typename: "User", login: "reporter" },
               labels: page(labels.map((name) => ({ name }))),
               parent: null,
@@ -375,13 +380,16 @@ async function exercise(options = {}, command = main) {
                   }),
           }
         : {};
+      const stateLine =
+        options.stateLine ??
+        `<!-- repo-canon:issue-contract-state ${JSON.stringify(options.v5 ? verdict(state, events, v2.observation, options) : options.legacy ? state : { format: options.format ?? resultFormat, ...state, ...v2 })} -->`;
       const feedback = {
         id: 10,
         node_id: "COMMENT_10",
         html_url: "https://github.com/owner/repo/issues/42#issuecomment-10",
         // The current result format unless the fixture asks for another,
         // or for the earlier unversioned line.
-        body: `<!-- repo-canon:issue-contract-feedback -->\n<!-- repo-canon:issue-contract-state ${JSON.stringify(options.v5 ? verdict(state, events, v2.observation, options) : options.legacy ? state : { format: options.format ?? resultFormat, ...state, ...v2 })} -->\n${heading}`,
+        body: `<!-- repo-canon:issue-contract-feedback -->\n${stateLine}\n${heading}`,
         user: {
           login: options.resultAuthor ?? "github-actions[bot]",
           type: "Bot",
@@ -1714,6 +1722,71 @@ test("the v5 reader waits for a new observation before reporting a grant", async
     assert.equal(result.code, 0, result.error?.message);
     assert.equal(result.waits, 2);
     assert.deepEqual(writes(result), []);
+  }
+});
+
+test("source and installed readiness commands hold invalid grants until a valid reevaluation", async (t) => {
+  /** @type {[string, RegExp | null][]} */
+  const cases = [
+    ["person grant", null],
+    [
+      "relationship-only invalid keeps grant",
+      /Incomplete contract.*last validator verdict records a current readiness grant/,
+    ],
+    [
+      "repeated invalid evaluation keeps grant",
+      /Incomplete contract.*last validator verdict records a current readiness grant/,
+    ],
+    ["restored valid contract keeps grant", null],
+    ["edit during structural invalidity", /^Incomplete contract\.\n/],
+    [
+      "valid restoration after invalid edit never revives grant",
+      /The selected source changed/,
+    ],
+    [
+      "deletion during structural invalidity",
+      /does not report a complete contract/,
+    ],
+    ["withdrawal during structural invalidity", /^Incomplete contract\.\n/],
+  ];
+  for (const command of await readinessCommands(t)) {
+    for (const [name, expected] of cases) {
+      const example = examples.find((example) => example.name === name);
+      const { contract, grant } = JSON.parse(
+        example.line.slice("<!-- repo-canon:issue-contract-state ".length, -4),
+      );
+      const { facts } = example.live;
+      const applied = grant.application;
+      const events = [
+        event(Number(applied.id), label, applied.actor, "labeled", applied.at),
+      ];
+      if (grant.status === "withdrawn")
+        events.push(
+          event(
+            Number(grant.endedBy.id),
+            label,
+            applied.actor,
+            "unlabeled",
+            grant.endedBy.at,
+          ),
+        );
+      const result = await exercise(
+        {
+          factory: false,
+          body: facts.body,
+          bodyEdit: facts.bodyEdit,
+          labels: facts.labels,
+          events,
+          stateLine: example.line,
+          argv: ["42", contract.revision ?? grant.revision],
+        },
+        command,
+      );
+      if (expected) assert.match(result.error?.message ?? "", expected, name);
+      else assert.equal(result.code, 0, result.error?.message);
+      assert.deepEqual(writes(result), [], name);
+      assert.equal(result.waits, 0, name);
+    }
   }
 });
 

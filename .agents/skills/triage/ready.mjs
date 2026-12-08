@@ -171,8 +171,13 @@ function checkContract(current, revision) {
     );
   const { status, revision: published } =
     current.verdict?.contract ?? current.state;
-  if (status === "invalid" || status === "needs-attention")
-    throw new Error(`Incomplete contract.\n${current.comment.body}`);
+  if (status === "invalid" || status === "needs-attention") {
+    const retained =
+      current.verdict?.grant.status === "current"
+        ? " The last validator verdict records a current readiness grant."
+        : "";
+    throw new Error(`Incomplete contract.${retained}\n${current.comment.body}`);
+  }
   if (!["valid", "awaiting-review", "approved"].includes(status))
     throw new Error(
       "The feedback does not report a complete contract awaiting review.",
@@ -189,8 +194,8 @@ function currentGrant({ issue, events, verdict, state }) {
   if (!issue.labels.includes(readyLabel)) return null;
   const application = latestReadinessApplication(issue, events);
   if (verdict) {
-    const { grant } = verdict;
-    if (grant.status !== "current") return null;
+    const { contract, grant } = verdict;
+    if (contract.status !== "valid" || grant.status !== "current") return null;
     if (!isDeepStrictEqual(grant.application, application))
       throw new Error(
         "The verdict's grant does not match the latest readiness application.",

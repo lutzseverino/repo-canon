@@ -250,6 +250,23 @@ emit invalid/current. This publication leaves the producer's pre-switch
 structural-invalidity behavior in place. It changes neither wire version nor
 existing grant states and adds no reader authority policy.
 
+### Canon consumers
+
+- `issueContractResult` reads trusted verdicts, including invalid/current.
+- The `triage/ready.mjs` command requires a valid contract to apply readiness or
+  report an existing grant as approved. Its current-grant path also requires
+  the latest ready application, selected source edit, fresh observation and
+  clearance of live stops. Parent renewal depends on the latest sub-issue link.
+- `issue-contract-source-inventory.mjs` projects approval in its comparison
+  only from a valid/current verdict. It uses that projection to detect inherited
+  approval after a source switch. `issue-contract-cutoff.mjs inspect` reports
+  the verdict and its observation freshness. Adoption's grant inventory reports
+  whether grants survive the update.
+- `orchestrate/workbench.mjs` tracks pickup and native blockers. Scriptorium
+  owns factory admission and its v5 eligibility checks, including parent
+  readiness. Canon's `babysit/merge.mjs` and `babysit/land.mjs` use pull request
+  checks, review evidence and owner gates for merge eligibility.
+
 ## Validation and ownership
 
 Run `node --test test/issue-contract-v5-protocol.test.mjs` for standalone strict
