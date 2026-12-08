@@ -7,11 +7,11 @@ import { parseStandards } from "../../scripts/standards-declarations.mjs";
 // the start, and the contextual assessments. `FAKE_ADOPT` selects a scenario:
 // `complete` (the default), `blocked` (an inspection blocker), `undeferred`
 // (a remote setup that is ready, so not offered for deferral),
-// `confirmation` (a confirmation-required change), or `failed-checks`. The
-// workbench profile has no discovery, remote setup or contextual work, so its
-// run starts on the inspection and completes. As CLI 11 does, a fresh adoption
-// of a project profile asks for its `checks` location once the profile is
-// chosen. Each call's answers are appended to `FAKE_ADOPT_LOG` when it is set.
+// `confirmation` (a confirmation-required change), `unknown-question`, or
+// `failed-checks`. The workbench profile starts on the inspection and completes
+// without discovery, remote setup or contextual work. From CLI 11, a fresh
+// adoption of a project profile asks for its `checks` location once the profile
+// is chosen. Each call's answers are appended to `FAKE_ADOPT_LOG` when it is set.
 import {
   appendFileSync,
   existsSync,
@@ -23,12 +23,13 @@ import { dirname, join } from "node:path";
 
 const scenario = process.env.FAKE_ADOPT ?? "complete";
 const updateScenario = process.env.FAKE_UPDATE ?? "complete";
-const cli11 = process.env.STUB_CLI_VERSION === "11.0.0";
+const cliMajor = Number(process.env.STUB_CLI_VERSION?.split(".")[0]);
+const supportsChecks = cliMajor >= 11;
 const cli13 = process.env.STUB_CLI_VERSION === "13.0.0";
-const updateCli = cli13 || cli11 || process.env.STUB_CLI_VERSION === "10.0.0";
-const answersFormat = `repo-standards/answers/v${cli13 ? 3 : cli11 ? 2 : 1}`;
-const statusFormat = `repo-standards/status/v${cli13 ? 11 : cli11 ? 10 : 9}`;
-const checkSelection = cli11 || cli13 ? { checks: "github" } : {};
+const updateCli = cliMajor >= 10;
+const answersFormat = `repo-standards/answers/v${cli13 ? 3 : supportsChecks ? 2 : 1}`;
+const statusFormat = `repo-standards/status/v${cli13 ? 11 : supportsChecks ? 10 : 9}`;
+const checkSelection = supportsChecks ? { checks: "github" } : {};
 const accounts = {
   id: "accounts",
   question: "Which platform accounts should the project record?",
@@ -223,7 +224,7 @@ const report = (outcome, asked, rest = {}) => ({
   format:
     process.env.STUB_CLI_VERSION === "6.0.0"
       ? "repo-standards/adopt/v1"
-      : `repo-standards/adopt/v${cli13 ? 4 : cli11 ? 3 : 2}`,
+      : `repo-standards/adopt/v${cli13 ? 4 : supportsChecks ? 3 : 2}`,
   outcome,
   selection: {
     cli: process.env.STUB_CLI_VERSION,
@@ -517,7 +518,9 @@ if (state === null) {
       answer: given.get("profile") ?? null,
     },
   ];
-  if (cli11 && profile !== null && !workbench) {
+  if (scenario === "unknown-question")
+    asked.push({ id: "surprise", question: "Unknown?", answer: null });
+  if (supportsChecks && profile !== null && !workbench) {
     const checks = given.get("checks") ?? null;
     if (checks !== null && checks !== "github")
       reject(`The fixture must select github, not ${checks}.`);
@@ -617,6 +620,7 @@ function contextual(advance) {
 const renewed = contextual(true);
 if (renewed.missing.length > 0) print(renewed);
 for (const { id, answer } of renewed.answers.questions) {
+  if (id === "accounts") continue;
   const name = id.slice("assessment:".length);
   if (answer.status !== "satisfied" || !answer.evidence?.length)
     reject(`The ${name} assessment is not a satisfied judgment with evidence.`);

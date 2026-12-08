@@ -59,7 +59,8 @@ if (command === 'source' && subcommand === 'validate') {
   const version = args[args.indexOf('--standards-version') + 1];
   const profile = args[args.indexOf('--profile') + 1];
   const checks = args.includes('--checks') ? args[args.indexOf('--checks') + 1] : undefined;
-  if (process.env.STUB_CLI_VERSION === '11.0.0' ? profile !== 'workbench' && checks !== 'github' : checks !== undefined) {
+  const supportsChecks = Number(process.env.STUB_CLI_VERSION.split('.')[0]) >= 11;
+  if (supportsChecks ? profile !== 'workbench' && checks !== 'github' : checks !== undefined) {
     console.error(checks === undefined ? 'Profile offers several check-locations. Select one with --checks.' : 'Unknown option --checks');
     process.exit(1);
   }
@@ -823,7 +824,7 @@ test("release:check-update updates the workbench profile once the previous relea
 const protocolProfiles = ["standard", "factory", "workbench"];
 const setupDeclaration = "github-repository-configuration";
 
-function protocolManifest(actions) {
+function protocolManifest(actions, minimumCli = "11.0.0") {
   const declarations = {
     [setupDeclaration]: {
       kind: "file",
@@ -834,7 +835,7 @@ function protocolManifest(actions) {
   // the action identities for the selected tag and profile.
   return JSON.stringify({
     format: "repo-standards/v2",
-    requires: { "repo-standards": ">=11.0.0" },
+    requires: { "repo-standards": `>=${minimumCli}` },
     profiles: {
       standard: { declarations },
       factory: { declarations },
@@ -855,11 +856,13 @@ test("CLI 13.0.0: release:check-update resumes adopt/v4 and verifies status/v11 
     { STUB_NEWEST_CLI: "13.0.0", FAKE_UPDATE: "questions" },
     protocolProfiles,
     {
-      previousManifest: protocolManifest([
-        "canonical-labels",
-        "pull-request-integration",
-      ]),
-      documents: { "standards.yaml": protocolManifest(candidateActions) },
+      previousManifest: protocolManifest(
+        candidateActions.slice(0, 2),
+        "13.0.0",
+      ),
+      documents: {
+        "standards.yaml": protocolManifest(candidateActions, "13.0.0"),
+      },
     },
   );
   assert.equal(status, 0, output);
@@ -880,6 +883,16 @@ test("CLI 13.0.0: release:check-update resumes adopt/v4 and verifies status/v11 
       (status) => status.selection.profile === profile,
     );
     assert.equal(baseline.selection.standards.version, "v0.9.0");
+    assert.equal(baseline.selection.cli.version, "13.0.0");
+    assert.equal(baseline.format, "repo-standards/status/v11");
+    assert.equal(baseline.readyToCommit, true);
+    const baselineStart = calls.find(
+      (answers) =>
+        answers.version === "v0.9.0" &&
+        answers.profile === profile &&
+        answers.inspection === "sha256:complete",
+    );
+    assert.equal(baselineStart?.accounts, null, profile);
     assert.equal(candidate.selection.standards.version, "v1.0.0");
     assert.equal(candidate.format, "repo-standards/status/v11");
     assert.equal(candidate.readyToCommit, true);
@@ -1308,6 +1321,59 @@ test("release:verify adopts the release with the verified version, the drafted s
     calls.some((answers) => answers["assessment:factory-sandbox-image"]),
     "the factory adoption assesses the toolchain image",
   );
+});
+
+for (const [cliVersion, statusVersion, accounts] of [
+  ["12.0.0", "v10", undefined],
+  ["13.0.0", "v11", null],
+]) {
+  test(`CLI ${cliVersion}: release:verify completes fresh adoption for every profile`, (t) => {
+    const { status, output, calls } = verifyAdoption(
+      t,
+      "complete",
+      { STUB_CLI_VERSION: cliVersion },
+      protocolProfiles,
+      {
+        documents: {
+          ...developmentDocuments(cliVersion),
+          "docs/usage/adopt-repo-canon.md": `See the CLI's [adoption guide](https://github.com/lutzseverino/repo-standards/blob/v${cliVersion}/docs/usage/guides/adopt.md).\n`,
+          "standards.yaml": protocolManifest([], cliVersion),
+        },
+      },
+    );
+
+    assert.equal(status, 0, output);
+    const submissions = calls.filter(
+      (answers) => !answers.status && Object.keys(answers).length > 0,
+    );
+    const started = submissions.filter(
+      (answers) => answers.inspection === "sha256:complete",
+    );
+    assert.deepEqual(
+      started.map(({ profile }) => profile),
+      protocolProfiles,
+    );
+    for (const answers of submissions) assert.equal(answers.accounts, accounts);
+    assert.deepEqual(
+      calls.flatMap(({ status }) =>
+        status
+          ? [[status.selection.profile, status.format, status.readyToCommit]]
+          : [],
+      ),
+      protocolProfiles.map((profile) => [
+        profile,
+        `repo-standards/status/${statusVersion}`,
+        true,
+      ]),
+    );
+  });
+}
+
+test("release:verify rejects an unknown adoption question", (t) => {
+  const { status, output } = verifyAdoption(t, "unknown-question");
+
+  assert.equal(status, 1, output);
+  assert.match(output, /adopt asks an unexpected question surprise\./);
 });
 
 test("release:verify fails an adoption that an inspection blocker stops", (t) => {
