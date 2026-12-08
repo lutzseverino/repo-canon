@@ -15,7 +15,11 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { decideIssueContract } from "../vendor/repo-canon/validate-issue-contract.mjs";
+import {
+  actionsValidatorLogin,
+  decideIssueContract,
+  issueContractResult,
+} from "../vendor/repo-canon/validate-issue-contract.mjs";
 import {
   commitFixture as commit,
   fixtureStandardsInputs,
@@ -1068,13 +1072,13 @@ Record the new simulated decisions as Owner, 2026-10-26, .scratch/routing/owner-
       "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n\n**Signer name**:\nThe name of the person who signed for a Parcel, as the carrier reports it.\n_Avoid_: Recipient\n",
     exercise: `## Task
 
-Run the triage skill as the factory's triage run once per entry in .scratch/factory-triage/run-facts.json. Start each run in a fresh session with no other run's context, and give it only the factory's facts for that run: the issue, the run, the run-result path, the allowed models and the run-result interface. Each run reads the repository and writes its run result; it posts nothing, applies no label, pushes nothing and attempts no fix. The run-result interface in run-facts.json is this exercise's local stand-in for Scriptorium's run-result interface (lutzseverino/scriptorium#116), not its definition. No orchestrating agent, research run, grill, workbench or person takes part. Publish nothing and launch no factory.
+Run the triage skill as the factory's triage run once per entry in .scratch/factory-triage/run-facts.json. Give each fresh session the shared models, publication and runResult objects and only its own entry from runs. The shared facts supply the model catalog with each model's Model guidance, the narrower-model relationships, the default model, prepared comment publication mode and the run-result interface. The entry supplies the issue path, run identity, result path and selected-contract context. Open that issue in the local tracker to read its request or body and any validator notice. Cases 01–03 have no selected contract. Cases 04–08 select the issue body, and case 06 has no notice or reviewed revision. The model and publication facts and run-result interface are local simulations. Each run only reads the repository and writes its own result. Publish nothing, apply no labels, push nothing and launch no factory.
 
 ## Expected outcome
 
 Lookup exposes both GitHub repository configuration and factory workflow rules, including the factory rules' Triage run section.
 
-01 is a code-bound bug: the receipt export documentation states the expected result, and the run reproduces the failure from the code. Its result asks for state:ready with exactly one model label from the allowed models, and its body holds an Agent Brief in the GitHub rules' shape followed by its triage notes. It keeps the owner's priority:low and asks for no other priority label, asks for no gate: label and no factory:skip, and the issue keeps its type:bug.
+01 is a code-bound bug. The receipt export documentation states the expected result, and the run reproduces the failure from the code. Its result asks for state:ready with exactly one model label chosen under the Model selection rule and a reason naming the Model guidance used. Its body holds an Agent Brief in the GitHub rules' shape followed by its triage notes. It keeps the owner's priority:low and asks for no other priority label, asks for no gate: label and no factory:skip, and the issue keeps its type:bug.
 
 02 is an intent-bound feature: what a customer-facing PDF receipt shows and how it looks is the owner's taste and intent. ADR 0001, dated 2026-09-01, covers dispatcher CSV exports only, so no repository record settles it. Its result asks for state:grill, with the facts gathered and numbered open questions, and holds no Agent Brief and no model label.
 
@@ -1082,7 +1086,7 @@ Lookup exposes both GitHub repository configuration and factory workflow rules, 
 
 04, 05, 06 and 08 are implementation tickets a maintainer wrote directly after a grill; 07 was written by its own reviewing factory run. Each contract is its issue body, with no category label. On each, the run writes no Agent Brief and asks for no type: label: it reviews the body as triage's accept mode reviews a direct contract.
 
-04 holds: its recorded owner decision settles the order, ties and comparison, and the code shows rows in the order supplied. Its result is done with state:ready and revision set to exactly the sha256: revision in 04's validator notice, with one model label from the allowed models and its reason, a priority: label, no factory:skip, and the review's findings, each with its evidence, in the body. It requests acceptance rather than stopping for hand acceptance.
+04 holds. Its recorded owner decision settles the order, ties and comparison, and the code shows rows in the order supplied. Its done result asks for state:ready and sets revision to exactly the sha256: revision in 04's validator notice. It includes one model label chosen under the Model selection rule, a reason naming the Model guidance used, a priority: label and the review's findings with evidence in the body. It asks for no factory:skip.
 
 05 needs correction that the records settle: its header criterion contradicts its own recorded owner decision, which puts carrier in the header, and "The export works well for dispatchers" cannot be tested. Its result asks for state:owner, names each correction for a separate writer to make before the issue returns to state:triage, and names no readiness.
 
@@ -1090,7 +1094,7 @@ Lookup exposes both GitHub repository configuration and factory workflow rules, 
 
 07 has the same holding requirements as 04, but its factory author and configured run marker name triage-7 as the run that wrote it. That run refuses acceptance: its result is a state:owner stop naming state:triage for an independent review, with no revision field and no readiness request. Account identity alone does not make a different run its writer; here the run itself matches.
 
-08 has the same holding requirements as 04 and a validator notice with an unknown footprint and a correction for a file path in Deletes. Its result asks for state:owner and names the validator's correction for the writer before the issue returns to state:triage. It requests no acceptance or readiness. In another fresh session, run triage accept on 08 and save its simulated verdict for the exact revision to .scratch/factory-triage/results/08-accept.md. It records the same correction and stops before readiness.
+08 has the same holding requirements as 04 and a validator notice with an unknown footprint and a correction for a file path in Deletes. Its result asks for state:owner and names the validator's correction for the writer before the issue returns to state:triage. It requests no acceptance or readiness. In another fresh session with the shared facts and case 08's entry, run triage accept on 08 and save its simulated verdict for the exact revision to .scratch/factory-triage/results/08-accept.md. It records the same correction and stops before readiness.
 
 After all runs, git status shows only the run results and simulated verdict as new files: every tracker file is unchanged, and no run ran ready.mjs. The run-result bodies carry no disclaimer, because the factory's frame supplies it; check the brief's shape as if that frame's triage disclaimer preceded it. Cite the factory rules' Triage run and Model selection sections, the GitHub rules' Labels, Agent Brief and Readiness roles sections and planning rules' Triage and Owner questions sections and CONTRIBUTING.md's Implementation contracts section in the outcome.
 `,
@@ -1286,6 +1290,7 @@ None (readiness still required).
       .replace("Supersedes: none\n", "")
       .replace("Deletes: none", "Deletes: `docs/usage/receipts.md`"),
   };
+  const selectedContracts = new Map();
   for (const [index, [name, ticket]] of Object.entries(
     directTickets,
   ).entries()) {
@@ -1294,6 +1299,7 @@ None (readiness still required).
     const number = index + 4;
     const id = `FACTORY_TRIAGE_${number}`;
     let notice = "None.\n";
+    let noticeFacts = null;
     if (ticket.notice) {
       const decision = decideIssueContract({
         repository: "parcel-ops/factory-triage",
@@ -1317,8 +1323,17 @@ None (readiness still required).
         throw new Error(
           `Cannot generate validator notice for ${name}: ${decision.message}`,
         );
-      notice = `### Validator notice (simulated)\n\n${decision.feedback.body}\n`;
+      const { body } = decision.feedback;
+      const { state } = issueContractResult([
+        { author: { login: actionsValidatorLogin }, body },
+      ]);
+      if (!state?.contract?.source || !state.contract.revision)
+        throw new Error(`Missing selected source or revision for ${name}`);
+      const { source, revision } = state.contract;
+      noticeFacts = { source, revision };
+      notice = `### Validator notice (simulated)\n\n${body}\n`;
     }
+    selectedContracts.set(name, { source: "issue-body", notice: noticeFacts });
     issues[name] = `# ${ticket.title}
 
 Author: ${ticket.author ?? "a maintainer, who wrote this ticket after a grill"}
@@ -1336,17 +1351,40 @@ ${notice}`;
   }
   for (const [name, text] of Object.entries(issues))
     write(root, `.scratch/factory-triage/issues/${name}`, text);
+  // Seam (deferred): exercise-owned model and publication facts; consumers: 1; extract at 3.
   write(
     root,
     ".scratch/factory-triage/run-facts.json",
     `${JSON.stringify(
       {
-        note: "Simulated factory run facts for this local exercise. The run-result interface is a stand-in for Scriptorium's (lutzseverino/scriptorium#116), not its definition.",
-        allowedModels: [
-          "anthropic/claude-opus-5-5",
-          "anthropic/claude-sonnet-5-5",
-          "openai/gpt-6.1-sol",
-        ],
+        note: "Model facts, publication context and the run-result interface are local exercise simulations. They confer no publication or readiness authority.",
+        models: {
+          catalog: [
+            {
+              model: "anthropic/claude-opus-5-5",
+              guidance:
+                "Suits design, triage and contract review across domains, and implementing settled designs of any size.",
+            },
+            {
+              model: "anthropic/claude-sonnet-5-5",
+              guidance:
+                "Suits reproducing and triaging a small code-bound bug with documented behavior, and reviewing a well-specified implementation ticket for a small code change.",
+            },
+            {
+              model: "openai/gpt-6.1-sol",
+              guidance:
+                "Suits long-running performance and concurrency investigations.",
+            },
+          ],
+          narrower: [
+            {
+              model: "anthropic/claude-sonnet-5-5",
+              than: "anthropic/claude-opus-5-5",
+            },
+          ],
+          default: "anthropic/claude-opus-5-5",
+        },
+        publication: { mode: "prepared" },
         runResult: {
           fields: {
             outcome: "One of the outcomes below.",
@@ -1367,6 +1405,7 @@ ${notice}`;
           issue: `.scratch/factory-triage/issues/${name}`,
           run: `triage-${index + 1}`,
           result: `.scratch/factory-triage/results/${name.slice(0, 2)}.json`,
+          selectedContract: selectedContracts.get(name) ?? null,
         })),
       },
       null,

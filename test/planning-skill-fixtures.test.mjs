@@ -20,7 +20,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
-import { repository as contractRepository } from "./helpers/issue-contracts.mjs";
+import {
+  publishedState,
+  repository as contractRepository,
+} from "./helpers/issue-contracts.mjs";
 import { parseRequiredChecks } from "../.agents/skills/babysit/required-checks.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -917,11 +920,25 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "utf8",
     ),
   );
-  assert.ok(runFacts.allowedModels.length > 0);
-  assert.equal(
-    new Set(runFacts.allowedModels).size,
-    runFacts.allowedModels.length,
-  );
+  assert.ok(runFacts.models, "each run needs the simulated host's model facts");
+  const { catalog, narrower, default: defaultModel } = runFacts.models;
+  assert.ok(catalog.length > 0);
+  const identities = new Set(catalog.map(({ model }) => model));
+  assert.equal(identities.size, catalog.length);
+  for (const { model, guidance } of catalog) {
+    assert.match(model, /^\S+$/u);
+    assert.equal(typeof guidance, "string", model);
+    assert.ok(guidance.trim(), model);
+    assert.doesNotMatch(guidance, /[\r\n\u2028\u2029]/u, model);
+  }
+  assert.ok(identities.has(defaultModel));
+  assert.ok(narrower.length > 0);
+  for (const { model, than } of narrower) {
+    assert.ok(identities.has(model), model);
+    assert.ok(identities.has(than), than);
+    assert.notEqual(model, than);
+  }
+  assert.deepEqual(runFacts.publication, { mode: "prepared" });
   assert.deepEqual(Object.keys(runFacts.runResult).sort(), [
     "fields",
     "outcomes",
@@ -929,53 +946,56 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   assert.equal(runFacts.runs.length, 8);
   assert.ok(runFacts.runResult.fields.revision);
   assert.equal(
-    new Set(runFacts.runs.map(({ result }) => result)).size,
-    runFacts.runs.length,
-  );
-  assert.equal(
     readdirSync(join(factoryTriage.path, ".scratch/factory-triage")).includes(
       "results",
     ),
     false,
     "each run writes its own result",
   );
-  const intakes = runFacts.runs.map(({ issue, run }) => {
-    assert.ok(run);
-    const text = readFileSync(join(factoryTriage.path, issue), "utf8");
-    assert.match(text, /^Status: state:triage$/m);
-    assert.doesNotMatch(
-      text.split("\n## Comments\n")[0],
-      /state:ready|model:|gate:/,
-    );
-    return text;
-  });
+  const runIssues = runFacts.runs.map(
+    ({ issue, run, result, selectedContract }, index) => {
+      const number = index + 1;
+      const caseId = String(number).padStart(2, "0");
+      assert.equal(run, `triage-${number}`);
+      assert.equal(result, `.scratch/factory-triage/results/${caseId}.json`);
+      assert.ok(issue.split("/").pop().startsWith(`${caseId}-`));
+      const text = readFileSync(join(factoryTriage.path, issue), "utf8");
+      assert.match(text, /^Status: state:triage$/m);
+      assert.doesNotMatch(
+        text.split("\n## Comments\n")[0],
+        /state:ready|model:|gate:/,
+      );
+      if (number <= 3) assert.equal(selectedContract, null, issue);
+      return { issue, selectedContract, text };
+    },
+  );
   // One issue carries a person's priority, and one comes from an outside
   // reporter without a category.
   assert.equal(
-    intakes.filter((text) => /^Labels: .*priority:/m.test(text)).length,
+    runIssues.filter(({ text }) => /^Labels: .*priority:/m.test(text)).length,
     1,
   );
-  const outside = intakes.filter((text) =>
+  const outside = runIssues.filter(({ text }) =>
     /^Author: .*outside reporter/m.test(text),
   );
   assert.equal(outside.length, 1);
-  assert.doesNotMatch(outside[0], /^Labels: .*type:/m);
+  assert.doesNotMatch(outside[0].text, /^Labels: .*type:/m);
   // Direct tickets carry the contract in their body and have no category
   // label. Notices identify the exact body revision, including the case where
   // the notice reports a malformed partial footprint.
   assert.equal(
-    intakes.filter((text) => /^## Agent Brief$/m.test(text)).length,
+    runIssues.filter(({ text }) => /^## Agent Brief$/m.test(text)).length,
     0,
   );
-  const direct = runFacts.runs
-    .map(({ issue }, index) => ({ issue, text: intakes[index] }))
-    .filter(({ text }) => /^Contract: issue body$/m.test(text));
+  const direct = runIssues.filter(({ text }) =>
+    /^Contract: issue body$/m.test(text),
+  );
   assert.deepEqual(
     direct.map(({ issue }) => issue.split("/").pop().slice(0, 2)),
     ["04", "05", "06", "07", "08"],
   );
   const noticed = [];
-  for (const [index, { issue, text }] of direct.entries()) {
+  for (const [index, { issue, selectedContract, text }] of direct.entries()) {
     assert.match(text, /^Labels: none$/m);
     const number = index + 4;
     const id = `FACTORY_TRIAGE_${number}`;
@@ -1013,13 +1033,27 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     });
     assert.equal(decision.exitCode, 0, decision.message);
     assert.match(decision.message, /valid implementation ticket/i);
-    const exact = /sha256:[0-9a-f]{64}/.exec(decision.feedback.body)?.[0];
-    assert.ok(exact);
-    const notices = [
-      ...text.matchAll(/"revision":"(sha256:[0-9a-f]{64})"/g),
-    ].map((match) => match[1]);
-    if (notices.length) assert.deepEqual(notices, [exact], issue);
-    noticed.push(notices.length > 0);
+    const exact = publishedState(decision.feedback.body)?.contract.revision;
+    assert.match(exact, /^sha256:[0-9a-f]{64}$/);
+    const notice = publishedState(text.split("\n## Comments\n")[1]);
+    if (notice) {
+      assert.equal(notice.selection, null, issue);
+      assert.equal(notice.contract.source.type, "issue-body", issue);
+      assert.equal(notice.contract.source.id, id, issue);
+      assert.equal(notice.contract.revision, exact, issue);
+    }
+    assert.deepEqual(
+      selectedContract,
+      {
+        source: "issue-body",
+        notice: notice && {
+          source: notice.contract.source,
+          revision: notice.contract.revision,
+        },
+      },
+      issue,
+    );
+    noticed.push(Boolean(notice));
     if (number === 8)
       assert.match(
         text,
@@ -1040,7 +1074,9 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   const writerMarker = `<!-- ${config.triageResult.marker} ${JSON.stringify({ run: writerRun.run })} -->`;
   assert.ok(writerBody.includes(writerMarker));
-  assert.ok(intakes[6].includes(`Author: ${config.triageResult.author}`));
+  assert.ok(
+    runIssues[6].text.includes(`Author: ${config.triageResult.author}`),
+  );
   for (const record of ["CHANGELOG.md", "docs/adr/README.md"])
     assert.ok(statSync(join(factoryTriage.path, record)).isFile(), record);
 
