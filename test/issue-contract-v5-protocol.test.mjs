@@ -196,8 +196,8 @@ test("relationship invalidity and valid restoration retain one exact grant", () 
 test("source changes or ready removal during invalidity permanently end the grant", () => {
   for (const [kind, status, id] of [
     ["edit", "stale", "EDIT_BODY_2"],
-    ["replacement", "stale", "REPLACE_1"],
-    ["deletion", "stale", "DELETE_1"],
+    ["replacement", "stale", "created:COMMENT_300"],
+    ["deletion", "stale", "deleted-comment:COMMENT_13"],
     ["withdrawal", "withdrawn", "102"],
   ]) {
     const ended = fixtures.examples.find(
@@ -218,30 +218,44 @@ test("source changes or ready removal during invalidity permanently end the gran
       ).line,
     ).grant;
     const state = stateOf(ended.line);
+    const restoredState = stateOf(restored.line);
     assert.equal(
       state.contract.status,
       kind === "deletion" ? "absent" : "invalid",
     );
     assert.equal(state.grant.status, status);
     assert.equal(state.grant.endedBy.id, id);
-    if (kind === "edit")
+    if (kind === "edit") {
       assert.equal(state.grant.endedBy.at, state.contract.source.edit.editedAt);
+      assert.equal(
+        restored.live.facts.body,
+        fixtures.examples[0].live.facts.body,
+      );
+      assert.notEqual(restoredState.contract.revision, original.revision);
+      assert.notEqual(restoredState.contract.revision, state.contract.revision);
+      assert.equal(restoredState.contract.publishedAt, null);
+    }
     if (kind === "replacement")
       assert.equal(
         state.grant.endedBy.at,
         ended.live.facts.comments[0].editedAt,
       );
+    if (status === "stale") {
+      assert.notDeepEqual(state.contract.source, original.source);
+      assert.notEqual(state.contract.revision, original.revision);
+      assert.equal(state.contract.publishedAt, null);
+    }
     assert.deepEqual(state.grant.source, original.source);
     assert.equal(state.grant.revision, original.revision);
     assert.deepEqual(state.grant.application, original.application);
-    assert.deepEqual(stateOf(restored.line).grant, state.grant);
+    assert.deepEqual(restoredState.grant, state.grant);
     assert.equal(
-      stateOf(restored.line).evaluation.sourceInvalidation,
+      restoredState.evaluation.sourceInvalidation,
       state.evaluation.sourceInvalidation,
     );
-    assert.equal(stateOf(restored.line).contract.status, "valid");
+    assert.equal(restoredState.contract.status, "valid");
     assert.equal(readyFromFacts(state, ended.live), false);
-    assert.equal(readyFromFacts(stateOf(restored.line), restored.live), false);
+    assert.equal(readyFromFacts(restoredState, restored.live), false);
   }
 });
 
