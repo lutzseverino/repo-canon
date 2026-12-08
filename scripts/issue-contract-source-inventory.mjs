@@ -20,6 +20,7 @@ import {
   issueContractResult,
   readTrustedResultAccount,
   resolveSeamsBoundary,
+  verdictFormat,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import {
   contractSourceMode,
@@ -261,7 +262,7 @@ function decisionState(decide, snapshot) {
       : [],
     snapshot.validatorLogin,
   );
-  if (state?.format === "repo-canon/issue-contract-state/v5") {
+  if (state?.format === verdictFormat) {
     const { contract, grant } = state;
     const source = contract.source;
     return {
@@ -282,13 +283,13 @@ function decisionState(decide, snapshot) {
       },
       revision: contract.revision,
       status:
-        contract.status === "invalid"
-          ? "needs-attention"
-          : contract.status === "absent"
-            ? "no-contract"
-            : grant.status === "current"
-              ? "approved"
-              : "awaiting-review",
+        contract.status === "valid"
+          ? grant.status === "current"
+            ? "approved"
+            : "awaiting-review"
+          : contract.status === "invalid"
+            ? "needs-attention"
+            : "no-contract",
       decision,
     };
   }
