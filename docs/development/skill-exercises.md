@@ -535,36 +535,45 @@ reply pickup and pilot recovery explicitly unverified until their live ticket
 records them.
 
 The `factory-triage` scenario runs `triage` as the factory's triage run in
-fresh sessions, each given only one entry of
-`.scratch/factory-triage/run-facts.json`: its issue, run, run-result path, the
-allowed models and the run-result interface. That interface is a local
-stand-in for Scriptorium's, not its definition. No orchestrating agent,
-research run, grill or person takes part in those runs. Observe the outcomes
-in the written run results: a code-bound bug, whose documentation states the
-expected result, asking for `state:ready` with a brief, one allowed model and
-the owner's priority kept; a feature whose customer-facing look no dated ADR
-settles, asking for `state:grill` with facts and numbered questions; and an
-outside reporter's bug that names neither its version nor how it opens the
-export, asking for `state:reporter` and `type:bug` with the reporter template
+fresh sessions. From `.scratch/factory-triage/run-facts.json`, give each session
+the shared `models`, `publication` and `runResult` objects and only its own
+entry from `runs`. The shared objects supply the model catalog with each
+model's Model guidance, the narrower-model relationships, the default model,
+prepared comment publication mode and the run-result interface. The entry
+supplies the issue path, run identity, result path and selected-contract
+context. Open the issue at that path to read the seeded request or body and
+any validator notice. Intake cases 01–03 have no selected contract. Cases
+04–08 select the issue body, and case 06 has no notice or reviewed revision.
+These are local simulations of model and publication facts and the run-result
+interface. Each session reads the fixture and writes only its own result.
+
+In the written run results, the code-bound bug whose documentation states
+the expected result asks for `state:ready` with a brief and keeps the owner's
+priority. It chooses one model under the Model selection rule and names the
+Model guidance used in its reason. The feature whose customer-facing look no
+dated ADR settles asks for `state:grill` with facts and numbered questions.
+The outside reporter's bug that names neither its version nor how it opens the
+export asks for `state:reporter` and `type:bug` with the reporter template
 citing the `CHANGELOG.md` 1.4.0 fix alongside the current-code reproduction
 result and asking for the exporting package version and the steps that open
 the export.
 
-Five directly authored tickets, each an issue-body contract with no category label,
-get no Agent Brief and no `type:` label: one that holds requests acceptance
-in a done result with `state:ready`, the exact `sha256:` revision of its
+Five directly authored tickets, each an issue-body contract with no category
+label, get no Agent Brief and no `type:` label. The ticket that holds requests
+acceptance in a done result with `state:ready`, the exact `sha256:` revision of its
 validator notice in the exercise interface's `revision` field, its model and
-priority labels, and the review's findings in the body. The other four stop
-in `state:owner`: one whose settled defects need correction names each
-correction for a separate writer; one without a validator notice says the
-notice is missing; one with holding requirements but written by the
-reviewing run refuses acceptance, naming `state:triage` for an independent
-review; and one whose notice shows an unknown footprint and a refusal for a
-path in `Deletes:` names the writer's correction. The factory author and
-configured run marker identify the self-authored ticket's writing run. Stops
-carry no acceptance revision. In a fresh session, run `triage accept` on the malformed footprint
-case and record a simulated failing verdict for its exact revision with the
-same correction. Check that `git status` shows only the run results and the
+priority labels, and the review's findings in the body. It chooses its model
+under the Model selection rule and names the Model guidance used in its
+reason. The other four stop in `state:owner`. The ticket with settled defects
+names each correction for a separate writer. The ticket with no validator
+notice reports that absence. The holding ticket written by the reviewing run
+refuses acceptance and names `state:triage` for independent review. The case
+with an unknown footprint and a file path in `Deletes:` names the writer's
+correction. The factory author and configured run marker identify the
+self-authored ticket's writing run. Stops carry no acceptance revision. In a
+fresh session with the shared facts and case 08's entry, run `triage accept`
+and record a simulated failing verdict for its exact revision with the same
+correction. Check that `git status` shows only the run results and the
 simulated verdict, with no tracker or label changes and no run of `ready.mjs`.
 
 Check produced briefs against the discovered GitHub rules' shape and ordering,
