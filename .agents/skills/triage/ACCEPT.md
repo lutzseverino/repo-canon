@@ -38,3 +38,15 @@
 6. **Tell the owner** what you accepted, with links to each brief, the labels you applied, the blockers you added, and every answer you inferred, so they can veto it.
 
 When your credentials cannot apply readiness, or the destination's factory workflow rules say its factory starts no work on your account's readiness, stop at acceptance: tell the owner or another authorized person, with links, which revision holds, the readiness, model and skip labels you chose, and the blockers to record, and report that factory work has not started.
+
+## Confirm retained readiness
+
+1. Read the live labels and validator verdict first. Invoke the readiness
+   command only when `state:ready` is live and the verdict reports a current
+   grant. Otherwise report that there is no retained grant to confirm and
+   follow the installed readiness rules for any new acceptance.
+2. Record the grant and application identity, then run the command in
+   [Apply and confirm readiness](ACCEPT.md#accept-a-brief-that-holds) at the
+   current noticed revision. Compare its result with that identity and check
+   it against the installed Questions and stops rule’s resumption conditions.
+   Report a held result when those conditions fail.

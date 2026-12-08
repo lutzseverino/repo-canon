@@ -358,7 +358,9 @@ owner has. Gate-only waits use Gates instead.
 the factory leaves it; it mentions nobody. The orchestrating agent closes a
 carried request whose carrier is done, as an issue verified as done. A request
 carried by open work stays carried until that work's pull request closes it.
-Removing `state:carried` starts nothing.
+Without a usable grant, removing `state:carried` alone cannot make work runnable.
+For unchanged work with a retained current grant, clearance can restore
+eligibility after fresh matching observation, subject to all other gates.
 
 ## Skipped work
 
@@ -399,9 +401,11 @@ or question route on the new head.
 
 An owner question on skipped work keeps `factory:skip` and the question's
 workflow state while unanswered, and the worker or merging agent stops under
-the planning rules' owner-question handoff. Once the issue is back in
-`state:ready`, as Questions and stops says, the orchestrating agent resumes or
-relaunches the worker, or continues the same open PR from its handoff. This is
+the planning rules' owner-question handoff. Once the answered stop is cleared and effective readiness is verified under
+Questions and stops, the orchestrating agent resumes or relaunches the worker,
+or continues the same open PR from its handoff. Unchanged work retains its
+current grant without removing or reapplying ready. Preserve the skip marker,
+merge ownership and any required current-head approval. This is
 not a factory retry and needs no factory pickup.
 
 ## Repository and release holds
@@ -466,19 +470,28 @@ A person answers a stop by removing its label, swapping it for
 `state:triage` or `state:carried`, or closing the issue. Each stop names the
 applicable action:
 
-- Removing the stop at the unchanged contract lets a still-current grant
-  resume the same work and pull request. The factory uses live labels and
-  waits for a current source observation. If the answer changes the selected
-  source, the new revision needs its validator notice, independent review and
-  a new grant. Skipped work resumes as Skipped work says.
+- Removing only the answered stop at the unchanged contract lets the same
+  still-current grant resume the same work and pull request, without removing
+  or reapplying ready. Resumption requires live ready, no remaining workflow
+  stop, the matching current grant/application and selected source/edit, and a
+  fresh matching validator observation. Missing, mismatched or stale observation
+  holds work even with a current grant. An answer comment also changes the
+  observed facts. If the selected contract changes, including restoration of
+  identical text, its ended grant never revives: a separate writer corrects it,
+  then its new revision needs its validator notice, independent review and
+  renewed readiness. Skipped work resumes as Skipped work says.
 - Swapping to `state:triage` starts triage again, including beside a kept grant.
 - Swapping to `state:carried` holds the request under State labels.
 - Closing ends open-issue work. The validator leaves workflow and factory labels
   with their writers.
 
 An authorized person removes or swaps `state:grill` after the grill settles
-the decision. The reporter provides their fact on the issue and the responder
-clears or swaps `state:reporter` through the same actions.
+the decision. A reporter’s reply supplies evidence, rather than starting triage;
+an authorized responder clears or swaps `state:reporter`, explicitly requesting
+triage when reevaluation is needed. A swap removes the answered stop as well
+as applying triage or carried. A comment alone clears no stop. All actions
+preserve unrelated stops, gates, factory-owned labels, blockers, current-head
+approval requirements and repository or release holds.
 
 An agent that stops without a pull request and without a `state:` stop posts a
 stop note on the issue under the `comments` rules.

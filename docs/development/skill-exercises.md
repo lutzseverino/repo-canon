@@ -497,6 +497,32 @@ documentation. Fixture regression checks verify these inputs and their
 revision associations; they do not establish that an agent performed the
 exercise.
 
+### Focused retained-grant stop resumption
+
+Use the planning builder’s `stop-resumption` repository for changed Factory or
+Triage stop-answer methods. Its 13 cases cover both skills’ owner-stop
+clearance, remaining stops, changed/restored contracts, reporter reevaluation,
+carried with and without a grant, skipped PR continuation, triage/carried swaps,
+closure and withheld observation. Run one fresh isolated agent session per case,
+invoking the skill and request in its case file; allow at most five minutes per
+session. For freshness, record the held decision before the operator delivers
+queued validator events, then resume the same session and observe confirmation.
+
+The local tracker replays the participant’s primitive actions through the real
+validator and, after checking for a retained grant and live ready label, the
+readiness command. Inspect each journal and `.observed.json` for
+actual stop/ready writes, full original/current grant and application identity,
+source/edit freshness, remaining stops and readiness eligibility. Record the
+agent’s continuation or refusal, preserved skip and mutable blocker/hold state.
+The simulated hold-bearing items use label actions; blocker actions are `block`
+and `unblock`. Observe preservation of PR identity, merge ownership and
+current-head approval requirements from the participant’s handling of the supplied
+handoff, separately from tracker output, which does not measure those facts.
+Readiness eligibility alone permits no merge. Retain the
+manifest, per-session timing and observed outcomes with the PR, separately from
+`node --test test/stop-resumption-fixtures.test.mjs` and planning-builder success.
+No fixture assertion or prose comparison substitutes for those skill sessions.
+
 ### Focused hand posting flow
 
 Use the planning builder's `triage-routing` repository for a changed comment

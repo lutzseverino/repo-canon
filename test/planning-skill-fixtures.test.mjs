@@ -49,6 +49,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "project-agent-guidance",
     "release",
     "session-naming",
+    "stop-resumption",
     "triage-routing",
     "triage-wayfinder",
   ]);
@@ -172,6 +173,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "domain-modeling",
     ],
     "factory-triage": ["triage", "implement"],
+    "stop-resumption": ["factory", "triage", "implement"],
     delivery: [
       "implement",
       "pr",
@@ -311,6 +313,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     const factory = [
       manifest.repositories["factory-planning"],
       manifest.repositories["factory-triage"],
+      manifest.repositories["stop-resumption"],
       manifest.repositories["triage-routing"],
       manifest.repositories.orchestrate,
       manifest.repositories["host-grant"],
