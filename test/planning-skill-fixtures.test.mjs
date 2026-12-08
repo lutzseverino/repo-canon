@@ -952,7 +952,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     false,
     "each run writes its own result",
   );
-  const intakes = runFacts.runs.map(
+  const runIssues = runFacts.runs.map(
     ({ issue, run, result, selectedContract }, index) => {
       const number = index + 1;
       const caseId = String(number).padStart(2, "0");
@@ -966,34 +966,30 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
         /state:ready|model:|gate:/,
       );
       if (number <= 3) assert.equal(selectedContract, null, issue);
-      return text;
+      return { issue, selectedContract, text };
     },
   );
   // One issue carries a person's priority, and one comes from an outside
   // reporter without a category.
   assert.equal(
-    intakes.filter((text) => /^Labels: .*priority:/m.test(text)).length,
+    runIssues.filter(({ text }) => /^Labels: .*priority:/m.test(text)).length,
     1,
   );
-  const outside = intakes.filter((text) =>
+  const outside = runIssues.filter(({ text }) =>
     /^Author: .*outside reporter/m.test(text),
   );
   assert.equal(outside.length, 1);
-  assert.doesNotMatch(outside[0], /^Labels: .*type:/m);
+  assert.doesNotMatch(outside[0].text, /^Labels: .*type:/m);
   // Direct tickets carry the contract in their body and have no category
   // label. Notices identify the exact body revision, including the case where
   // the notice reports a malformed partial footprint.
   assert.equal(
-    intakes.filter((text) => /^## Agent Brief$/m.test(text)).length,
+    runIssues.filter(({ text }) => /^## Agent Brief$/m.test(text)).length,
     0,
   );
-  const direct = runFacts.runs
-    .map(({ issue, selectedContract }, index) => ({
-      issue,
-      selectedContract,
-      text: intakes[index],
-    }))
-    .filter(({ text }) => /^Contract: issue body$/m.test(text));
+  const direct = runIssues.filter(({ text }) =>
+    /^Contract: issue body$/m.test(text),
+  );
   assert.deepEqual(
     direct.map(({ issue }) => issue.split("/").pop().slice(0, 2)),
     ["04", "05", "06", "07", "08"],
@@ -1078,7 +1074,9 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   const writerMarker = `<!-- ${config.triageResult.marker} ${JSON.stringify({ run: writerRun.run })} -->`;
   assert.ok(writerBody.includes(writerMarker));
-  assert.ok(intakes[6].includes(`Author: ${config.triageResult.author}`));
+  assert.ok(
+    runIssues[6].text.includes(`Author: ${config.triageResult.author}`),
+  );
   for (const record of ["CHANGELOG.md", "docs/adr/README.md"])
     assert.ok(statSync(join(factoryTriage.path, record)).isFile(), record);
 
