@@ -549,7 +549,8 @@ implementation contract against its issue on the Spec axis, and leaves exactly
 one review of that head under the `comments` rules' Reviews section. Without
 an issue, review against the PR's decision-bearing body.
 
-From round 2 on, both axes check exactly three things on the new head:
+From round 2 on, or when the PR already has a counted non-holding head, both
+axes check exactly three things on the new head:
 
 1. Each open finding from earlier rounds is fixed.
 2. Nothing regressed in the diff since the last reviewed head.
@@ -561,19 +562,44 @@ and list it as a Filed row in that round's review. It neither holds the PR nor
 makes the round hand back or fail. Reassessing a later round keeps this scope.
 
 Each finding names its acceptance criterion, or states `Criterion: none`.
-Before sorting by size, compare it with the immediately preceding round's
-findings. A finding against the same acceptance criterion is a **contract**
+Before sorting by size, compare it with the findings in the latest complete
+assessment of the preceding reviewed head, regardless of reviewer account.
+A finding against the same acceptance criterion is a **contract**
 finding: ask what gives way under that criterion and take the contract-question
 route, leaving the PR draft and the issue in `state:grill`. A missing criterion
 is not a match; non-consecutive repeats keep their ordinary sort.
 
 Fix small findings and revalidate. Larger findings (wrong approach, missing
-acceptance criterion or large rework) return to implementation on the same PR
-with that round's review as input; whoever ran the review relaunches it. A later
-round still carrying a larger finding other than a repeated-criterion contract
-finding stops without converging, reports why
-and leaves the PR draft. Wrong or ambiguous contracts move the issue to
-`state:grill` under the planning rules' Owner questions section.
+acceptance criterion or large rework) may return once to implementation on the
+same draft PR, with its first round review as input. A later round with a
+larger finding stops without converging and leaves the PR draft. Whoever ran
+the review relaunches a permitted hand-back within the PR's hard limit of two
+implementation attempts. The opening implementation and its one hand-back
+share the allowance across hand and factory runs.
+
+Count distinct reviewed heads whose latest complete submitted review did not
+hold, using the current or accepted former Reviews record, in submission order
+and across accounts. A holding review or a record without a readable head adds
+nothing. Same-head reassessment adds no head. A retry or rebase before another
+complete review adds no attempt. Before every implementation continuation or
+launch on an existing PR, reread that PR's reviews. Unreadable reviews stop
+continuation. At two non-holding heads, retain the reviews, leave the PR draft
+and end implementation on it. If the second non-holding review has a
+repeated-criterion contract finding, put the stop card in its contract question
+and route it to `state:grill`. In other cases use the nonconvergence stop.
+Both routes name the counted heads and recommend a **simplify pass**.
+Readiness, contract revision, account changes and resumed sessions grant no
+further attempt on that PR.
+
+Before the allowance is exhausted, wrong or ambiguous contracts take the
+planning rules' Owner questions route in `state:grill`. Every review or
+implementation stop card reports why work stopped, the allowance and counted
+heads when readable, and what grew.
+Compare authored-code additions at the first reviewed and stopped heads against
+each head's merge-base with the PR base. Include the difference and contributing
+paths. Exclude fixture, vendored and generated files and report unavailable
+measurements explicitly. Recommend a **simplify pass** as the default owner
+disposition. It grants no automatic code work or further attempt.
 
 After a recorded grill resolution requires no code change, an independent
 reviewer may reassess the unchanged head against the settled authoritative
@@ -582,7 +608,7 @@ findings. Recheck both Standards and Spec, including the contract against its
 issue. Resolution alone grants no holding result. Update the existing round's
 review under the `comments` rules, retaining the resolved finding and its
 decision source; create neither a duplicate review nor a cosmetic commit.
-This reassessment keeps the round number and convergence bound. Unresolved
+This reassessment keeps the review head and round number. Unresolved
 findings retain their existing routes; a changed head follows the ordinary
 new-head review and validation path.
 
@@ -609,10 +635,10 @@ bypasses the existing nonconvergence or delivery gates.
 A round with no open finding holds: mark the PR ready and deliver under the
 guide's Merging section. The round's review lists its open, fixed and filed
 findings, and declines are answered in their threads. Only the reviewing
-account's complete standing reviews submitted on the head they name count as
-rounds. Resume delivery, including after interruption, only while its latest
-complete review holds on the current head. Installed factory workflow rules
-govern owner-gate stops.
+account's complete standing reviews submitted on the head they name authorize
+review reassessment or readiness. Resume delivery, including after interruption,
+only while that account's latest complete review holds on the current head.
+Installed factory workflow rules govern owner-gate stops.
 
 ## Factory app-author review policy
 

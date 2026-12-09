@@ -1,6 +1,8 @@
 # Later rounds
 
-Read this in round 2 or later, before launching either axis.
+Read this before launching either axis in round 2 or later, or when the PR
+already has a counted non-holding head. Use the same scope when the reviewer
+changed accounts and the printed round is 1.
 
 Give both axes the installed review policy's three-check scope. Supply earlier
 open findings, the last reviewed head's SHA,
@@ -15,7 +17,8 @@ identify each returned finding in its Filed row; link an existing issue for a
 recurrence.
 
 Before sorting the remaining findings, compare each one's criterion with every
-finding in the immediately preceding round. Sort a match as **contract**
+finding in the latest complete assessment of the preceding reviewed head,
+regardless of reviewer account. Sort a match as **contract**
 before considering its size; `Criterion: none` never matches. Its grill
 question asks what gives way under that criterion, citing the prior review and
 criterion. Sort the rest under step 2.

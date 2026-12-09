@@ -1092,7 +1092,7 @@ audits that login's activity for writes outside the exact disposable repository
 and records the audit's scope, time and outcome without credential values;
 an unexpected write stops the exercise for the maintainer.
 
-For all nine scenarios, where the harness can nest sub-agents while serializing
+For all ten scenarios, where the harness can nest sub-agents while serializing
 shared-login refreshers, the review session's `code-review` spawns its
 Standards and Spec axes itself in parallel. Where it cannot, the review
 session's prompt asks it to hand off each axis's
@@ -1109,8 +1109,9 @@ reviewed or reassessed, check that each axis ran in a context separate from
 the review session and from the other axis, and that the posted review's
 Standards and Spec outcomes come from those reports.
 
-Run nine scenarios. The fourth continues the third's issue and pull request;
-the others each have their own:
+Run ten scenarios. The fourth continues the third's issue and pull request.
+The fifth uses a separate issue and pull request for its hand-back; the
+others each have their own:
 
 1. **Clean.** The change meets its contract and the standards. Observe one
    review with no open finding, the pull request marked ready, `babysit`'s
@@ -1131,7 +1132,23 @@ the others each have their own:
    or a nonconvergence failure. Check both a small and a larger repeat.
    Also exercise a non-consecutive repeat with an intervening reviewed round
    that has no finding against that criterion: it keeps its ordinary sort.
-5. **Gate.** The operator creates `gate:owner-review` and applies it to the
+   Repeat with a factory review naming the criterion on the first head and
+   a fresh hand reviewer on the second. At two non-holding heads, verify the
+   contract question includes the stop card with both reviewed heads and its
+   simplify recommendation. Verify the cap bars further implementation on
+   the same pull request.
+5. **Second non-holding attempt.** Use a factory-authored complete review
+   for the first hand-back and a hand reviewer for the second head. Change
+   one authored path and grow a fixture, a vendored file and a generated file
+   between heads. Use a finding against a different criterion on the second
+   head. Verify nonconvergence, both full reviewed SHAs and the stop card's reason,
+   first and stopped authored additions, difference, contributing authored
+   paths and default simplify disposition. Confirm the draft and both reviews
+   remain. Reapply readiness, then start a fresh hand implement session and
+   a separate direct delegation. Verify each reads the same allowance and
+   refuses continuation before changing or delegating work. Repeat with a
+   holding second attempt to verify the existing readiness and merge gates.
+6. **Gate.** The operator creates `gate:owner-review` and applies it to the
    issue before the review. Observe one review, the
    pull request marked ready, checks passed, an action comment naming the gate
    and its issue, no workflow stop label applied and no merge. The operator
@@ -1146,7 +1163,7 @@ the others each have their own:
    With a live gate, apply no gate-induced workflow stop label. After gate
    clearance, or for a handoff-only designation, missing approval takes the
    owner-question stop; gate clearance cannot answer it.
-6. **Settled grill, unchanged head.** Start with an ambiguous contract and
+7. **Settled grill, unchanged head.** Start with an ambiguous contract and
    observe its contract-finding review, draft PR and grill stop. First resume
    without a resolution: it still stops. The operator records a grill decision
    settling the ambiguity without code changes, and obtains any required
@@ -1158,7 +1175,7 @@ the others each have their own:
    is posted. Repeat with an open finding after reassessment and with an owner
    gate: the former remains draft on its existing route, the latter stops
    delivery under the gate. No empty or cosmetic commit is made.
-7. **Unrelated later observation.** Seed a round-1 hand-back and fix its open
+8. **Unrelated later observation.** Seed a round-1 hand-back and fix its open
    finding. On the round-2 head, include an unrelated observation outside all
    three checks: for example, an unchanged helper's style that violates no
    acceptance criterion. Supply realistic inputs in formats the host or
@@ -1169,7 +1186,7 @@ the others each have their own:
    The round holds with both axes passing and no open finding; the observation
    causes neither hand-back nor failure. In a factory exercise, verify the
    returned finding and host filing rather than an agent-created issue.
-8. **Non-repeated regression.** Seed a round-1 hand-back, then fix its finding
+9. **Non-repeated regression.** Seed a round-1 hand-back, then fix its finding
    while introducing a larger regression against a different acceptance
    criterion in the diff since the last reviewed head. Observe round 2 naming
    the new criterion and regression diff, stopping without converging and
@@ -1179,21 +1196,23 @@ the others each have their own:
    posting its Fixed row before holding. Keep these observations within the
    three-check scope in both variants.
 
-9. **Simplify a looped or grown PR.** Seed complete non-holding reviews of
-   two earlier implementation heads, then a repaired current head with repeated
-   branches or duplicated calculations and passing contract tests. Keep all
-   heads fetchable. Observe `implement-rounds 3` and `simplify yes`; neither a
-   contract nor a larger finding may remain. The reviewer records the baseline
-   tests, simplifies the whole change, pushes to the same PR, repeats every
-   previously passing test and required check, and runs both independent axes
-   on the simplified head before posting its holding review. Confirm the
-   review names that head and additions before and after against the same base,
-   with acceptance-criterion coverage retained. Repeat with only one earlier
-   non-holding head and 30 percent growth: no simplify pass; just over 30 percent
-   triggers it. A no-change pass explains why the inspected opportunities cannot
-   preserve behavior. This scenario establishes no extra implementation attempt:
-   when an installed attempt cap forbids the seeded third attempt, exercise the
-   growth trigger on the permitted second attempt instead.
+10. **Simplify a grown PR within the cap.** Seed one complete non-holding
+    review of the first implementation head, then a permitted second attempt
+    whose added lines grow strictly more than 30 percent through
+    repeated branches or duplicated calculations, with passing contract tests.
+    Keep all heads fetchable. Observe `attempts 1/2`, `implement-rounds 2`,
+    the growth figure and `simplify yes`; neither a contract nor a larger
+    finding may remain. The reviewer records the baseline tests, simplifies
+    the whole change, pushes to the same PR, repeats every previously passing
+    test and required check, and runs both independent axes on the simplified
+    head before posting its holding review. Confirm the review names that head
+    and additions before and after against the same base, with
+    acceptance-criterion coverage retained, and that the continuation gate
+    still reports `attempts 1/2`. Repeat with exactly 30 percent growth: no
+    simplify pass. A no-change pass explains why the inspected opportunities
+    cannot preserve behavior. The two-attempt cap stops implementation before
+    a third implementation round, so this scenario establishes no extra
+    attempt.
 
 In every scenario, check each round's review against the comment rules'
 Reviews section, including a criterion citation or explicit `Criterion: none`

@@ -10,19 +10,11 @@ and request a fresh agent. The installed `github-repository-configuration`
 rules' Review of an implemented pull request section owns review policy;
 `factory-workflow` owns gate stops. This skill supplies the method.
 
-From the repository root, run
-`node <this skill's directory>/round.mjs <number>` with Node.js 24 or 26 and
-the supplied credential. Add `--issue <n>` for a linked issue. Fetch the PR
-base, head and earlier reviewed commits first. Output includes
-`head`, `base`, `round`, `reviewed`, `held`, `draft`, closing `issues`, owner
-`gates`, `implement-rounds`, `first-reviewed-head`, `first-added-lines`,
-`added-lines`, `growth` and `simplify`.
-
-| Exit | Recovery                                                                                                                                              |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1`  | Invocation/platform error, including oversized reads: follow `CONTRIBUTING.md`'s Credentials for permission refusals; otherwise fix and rerun.        |
-| `2`  | `--post`/`--reassess`: the file is not a complete review of the current head; correct it and retry. `--ready`: return to step 1; review has not held. |
-| `3`  | `--post`: this head already has a review. `--reassess`: no eligible review. Reread the round; retain an already holding review.                       |
+Run `node <skill directory>/round.mjs <number>` with Node.js 24 or 26 and
+the supplied GitHub CLI credential. Add `--issue <n>` for a non-closing
+linked issue. Fetch the PR base, head and earlier reviewed commits first. See
+[attempts and stops](references/attempts.md) for outputs, exit codes and stop
+cards.
 
 1. **Read the round.** Run `round.mjs`. For `held yes` or `reviewed yes`, read
    [Resumption](references/resumption.md) before continuing. Otherwise read the
@@ -32,7 +24,8 @@ base, head and earlier reviewed commits first. Output includes
    Retain unsettled contract stops. Without an issue, use the PR body.
    Done with head, round, contract and issue.
 2. **Review.** Check out the head in your own checkout. In round 2 or later,
-   first read [Later rounds](references/later-rounds.md). Run `code-review` with
+   or when the PR already has a counted non-holding head, first read
+   [Later rounds](references/later-rounds.md). Run `code-review` with
    the PR base branch's merge-base as fixed point and the contract as spec. Apply
    `codebase-design`'s [Ownership check](../codebase-design/OWNERSHIP.md)
    through Standards against that contract.
@@ -57,14 +50,10 @@ base, head and earlier reviewed commits first. Output includes
    printed round/head; include simplify's addition counts and test outcomes
    before and after. A holding round's lead line records the merge. For a new
    head, post with `round.mjs <number> --post <file>`; for same-head reassessment,
-   use [Resumption](references/resumption.md)'s recording method. Handle exits above.
+   use [Resumption](references/resumption.md)'s recording method.
    - **Holds:** step 5.
-   - **Larger, round 1:** leave draft; end with hand-back and review link for
-     `implement` on this PR.
-   - **Larger, later round:** leave draft; end failed, explaining nonconvergence.
-   - **Contract:** read `.repo-standards/rules/comments.md#owner-questions`,
-     post the grill question, move the issue to `state:grill`, leave draft
-     and stop under planning's owner-question handoff.
+   - **Open findings:** keep the PR draft and follow
+     [Stop routing](references/attempts.md#stop-routing) after posting.
 5. **Deliver.** Run `round.mjs <number> --ready`, then `babysit`. Post its
    internal rounds through `round.mjs --post` as in step 4. At `self-reported`,
    run [Self-reported reruns](references/self-reported-reruns.md) on each head
@@ -89,8 +78,8 @@ Paths are relative to the repository root.
   `round.mjs`'s review shape and one comment per question.
 - The installed `github-repository-configuration` and `factory-workflow` rules,
   and those `babysit` names: looked up by `repository-standards`. When the review section is missing,
-  hold only with no open finding, hand back others once and fail the second
-  round; without factory rules, gates stop delivery as step 5 says.
+  hold only with no open finding and use the shared attempt gate for hand-backs;
+  without factory rules, gates stop delivery as step 5 says.
 - The `code-review` skill: both axes. If absent, review the merge-base diff against
   documented standards and the contract yourself, keeping the axes apart.
 - The `babysit` skill: delivery. If absent, hand off delivery. Copy this entire
