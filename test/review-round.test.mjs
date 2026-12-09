@@ -1,7 +1,13 @@
 import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -85,6 +91,8 @@ test("a fresh draft is round 1, unreviewed, with its closing issue and no gate",
     head,
     base: "d".repeat(40),
     round: "1",
+    attempts: "0/2",
+    "attempt-heads": "none",
     reviewed: "no",
     held: "no",
     draft: "yes",
@@ -120,6 +128,8 @@ test("owner gates on the PR, its closing issues and named issues are reported", 
     head,
     base: "d".repeat(40),
     round: "1",
+    attempts: "0/2",
+    "attempt-heads": "none",
     reviewed: "no",
     held: "no",
     draft: "yes",
@@ -1057,4 +1067,234 @@ test("added-line statistics handle binary entries and filenames containing tabs 
   const result = await run(t, ["12"], state);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(facts(result.stdout)["added-lines"], "3");
+});
+
+test("the continuation gate shares the PR allowance across accounts and readiness changes", async (t) => {
+  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const { main: installed } = await import(pathToFileURL(target).href);
+  const factory = { login: "factory-app[bot]", type: "Bot" };
+  const rebased = "c".repeat(40);
+  for (const entry of [main, installed]) {
+    const state = pullState(
+      {},
+      {
+        reviews: [
+          restReview(handBack(earlier), { commit_id: earlier, user: factory }),
+        ],
+      },
+    );
+    let result = await run(t, ["12", "--continue"], state, entry);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(facts(result.stdout)["attempt-heads"], earlier);
+
+    // Retrying implementation, even after a rebase, adds no reviewed head.
+    state.pull.head = rebased;
+    result = await run(t, ["12", "--continue"], state, entry);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(facts(result.stdout)["attempt-heads"], earlier);
+
+    // A holding second attempt follows the acting account's delivery gate.
+    state.reviews.push(
+      restReview(leadLineReview(rebased, { round: 2, open: false }), {
+        id: 2,
+        commit_id: rebased,
+      }),
+    );
+    result = await run(t, ["12"], state, entry);
+    assert.equal(facts(result.stdout)["attempt-heads"], earlier);
+    assert.equal(facts(result.stdout).held, "yes");
+    state.viewer = { __typename: "User", login: "fresh-reviewer" };
+    assert.equal((await run(t, ["12", "--ready"], state, entry)).status, 2);
+
+    // A later complete assessment of that head is decisive, regardless of author.
+    state.reviews.push(
+      restReview(leadLineReview(rebased, { round: 2 }), {
+        id: 3,
+        commit_id: rebased,
+        user: factory,
+      }),
+    );
+    state.issues[5] = ["state:ready"];
+    result = await run(t, ["12", "--continue"], state, entry);
+    assert.equal(result.status, 4, result.stderr);
+    assert.match(result.stderr, /two implementation attempts/i);
+    assert.ok(result.stderr.includes(earlier));
+    assert.ok(result.stderr.includes(rebased));
+    assert.match(result.stderr, /simplify pass/i);
+    assert.match(result.stderr, /unavailable/i);
+    assert.equal(state.pull.draft, true);
+    assert.equal(state.posted, undefined);
+    assert.equal(state.readied, undefined);
+
+    state.reviews.push(
+      restReview(leadLineReview(rebased, { open: false }), {
+        id: 4,
+        commit_id: null,
+      }),
+    );
+    assert.equal((await run(t, ["12", "--continue"], state, entry)).status, 4);
+    state.reviews[2].body = leadLineReview(rebased, { round: 2, open: false });
+    result = await run(t, ["12", "--continue"], state, entry);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(facts(result.stdout)["attempt-heads"], earlier);
+  }
+});
+
+test("a closed unmerged PR keeps its attempt history without permitting review writes", async (t) => {
+  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const { main: installed } = await import(pathToFileURL(target).href);
+  for (const entry of [main, installed]) {
+    const state = pullState(
+      { state: "closed" },
+      { reviews: [restReview(handBack(earlier), { commit_id: earlier })] },
+    );
+    let result = await run(t, ["12", "--continue"], state, entry);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(facts(result.stdout)["attempt-heads"], earlier);
+
+    state.reviews.push(restReview(handBack(head), { id: 2 }));
+    result = await run(t, ["12", "--continue"], state, entry);
+    assert.equal(result.status, 4, result.stderr);
+    assert.match(result.stderr, new RegExp(`2/2 · ${earlier}, ${head}`));
+    result = await run(t, ["12", "--stop", "Needs a decision."], state, entry);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, new RegExp(`2/2 · ${earlier}, ${head}`));
+
+    state.requests = [];
+    for (const args of [
+      ["--post", file(t, reviewBody(head))],
+      ["--reassess", file(t, reviewBody(head))],
+      ["--ready"],
+    ]) {
+      result = await run(t, ["12", ...args], state, entry);
+      assert.equal(result.status, 1, result.stderr);
+    }
+    assert.ok(state.requests.every((request) => request.startsWith("GET ")));
+    state.pull.merged = true;
+    result = await run(t, ["12", "--continue"], state, entry);
+    assert.equal(result.status, 1, result.stderr);
+  }
+});
+
+test("unreadable PR reviews stop continuation and produce a stop card", async (t) => {
+  const state = pullState({}, { unreadableReviews: true });
+  const result = await run(t, ["12", "--continue"], state);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /reviews/i);
+  assert.match(result.stderr, /simplify pass/i);
+  assert.match(result.stderr, /unavailable/i);
+  assert.equal(state.posted, undefined);
+  assert.equal(state.readied, undefined);
+});
+
+test("the stop card compares authored additions across each head's base merge-base", async (t) => {
+  const repository = mkdtempSync(join(tmpdir(), "review-growth-"));
+  const cwd = process.cwd();
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(repository, { recursive: true, force: true });
+  });
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
+  const commit = (message) => {
+    git("add", ".");
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.org",
+      "commit",
+      "-qm",
+      message,
+    );
+    return git("rev-parse", "HEAD");
+  };
+  const write = (path, lines) => writeFileSync(join(repository, path), lines);
+  git("init", "--quiet", "-b", "base");
+  for (const dir of [
+    "src",
+    "test/fixtures",
+    "vendor",
+    "generated",
+    "bin",
+    ".agents/skills/review/runtime/.agents/skills/babysit",
+  ])
+    mkdirSync(join(repository, dir), { recursive: true });
+  write(
+    ".gitattributes",
+    "src/bundle.js linguist-generated\nsrc/copied.js linguist-vendored\n",
+  );
+  write("src/base.js", "export const first = 1;\n");
+  commit("base");
+  git("switch", "--quiet", "-c", "work");
+  write("src/worker.js", "export const id = 1;\n");
+  const first = commit("first attempt");
+  git("switch", "--quiet", "base");
+  write("src/base.js", "export const first = 1;\nexport const second = 2;\n");
+  const base = commit("base advances");
+  git("switch", "--quiet", "-c", "retry", base);
+  write("src/worker.js", "export const id = 1;\n");
+  for (const path of [
+    "test/fixtures/mock.js",
+    "vendor/vendor.js",
+    "generated/runtime.js",
+    ".agents/skills/review/runtime/.agents/skills/babysit/platform.mjs",
+    "src/bundle.js",
+    "src/copied.js",
+    "README.md",
+  ])
+    write(path, "fixture and supporting text\n".repeat(12));
+  write("bin/draft", "#!/bin/sh\necho draft\n");
+  const excludedOnly = commit("only excluded additions");
+  write(
+    "src/worker.js",
+    "export const id = 1;\nexport const kind = 'worker';\n",
+  );
+  write("src/extra.js", "export const enabled = true;\n");
+  write("bin/tool", "#!/bin/sh\necho ready\n");
+  chmodSync(join(repository, "bin/tool"), 0o755);
+  const grown = commit("authored additions");
+  process.chdir(repository);
+
+  const state = pullState(
+    { head: excludedOnly, base },
+    {
+      reviews: [restReview(handBack(first), { commit_id: first })],
+    },
+  );
+  let card = await run(
+    t,
+    ["12", "--stop", "The contract needs a decision."],
+    state,
+  );
+  assert.equal(card.status, 0, card.stderr);
+  assert.match(card.stdout, /First reviewed head.*1 addition/);
+  assert.match(card.stdout, /Stopped head.*1 addition/);
+  assert.match(card.stdout, /Difference: 0/);
+  assert.doesNotMatch(
+    card.stdout,
+    /fixtures|vendor\.js|runtime\.js|platform\.mjs|bundle\.js|copied\.js|README\.md|bin\/draft/,
+  );
+
+  state.pull.head = grown;
+  state.reviews.push(
+    restReview(leadLineReview(grown, { round: 2 }), {
+      id: 2,
+      commit_id: grown,
+    }),
+  );
+  card = await run(t, ["12", "--continue"], state);
+  assert.equal(card.status, 4);
+  assert.match(card.stderr, /Stopped head.*5 additions/);
+  assert.match(card.stderr, /Difference: \+4/);
+  assert.match(card.stderr, /bin\/tool.*\+2/);
+  assert.match(card.stderr, /src\/extra\.js.*\+1/);
+  assert.match(card.stderr, /src\/worker\.js.*\+1/);
+
+  state.reviews.shift();
+  state.reviews.unshift(restReview(handBack(earlier), { commit_id: earlier }));
+  card = await run(t, ["12", "--continue"], state);
+  assert.match(card.stderr, /First reviewed head.*unavailable/);
+  assert.match(card.stderr, /Stopped head.*5 additions/);
+  assert.match(card.stderr, /Difference: unavailable/);
 });

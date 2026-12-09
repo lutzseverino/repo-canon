@@ -23,13 +23,17 @@ export function roundConnection(state, connectTo = connect) {
         number: pull.number,
         node_id: "PR_node",
         state: pull.state ?? "open",
+        merged: pull.merged ?? false,
         draft: pull.draft,
         head: { sha: pull.head },
         base: { sha: pull.base ?? "d".repeat(40) },
         labels: (pull.labels ?? []).map((name) => ({ name })),
       });
     if (url.pathname === `${repository}/pulls/${pull.number}/reviews`) {
-      if (method === "GET") return json(state.reviews ?? []);
+      if (method === "GET")
+        return state.unreadableReviews
+          ? json({ message: "Could not read reviews" }, 502)
+          : json(state.reviews ?? []);
       const review = {
         id: (state.reviews ?? []).length + 1,
         user: { login: "reviewer", type: "User" },
