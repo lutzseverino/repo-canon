@@ -3155,6 +3155,7 @@ function selectionAccounts(source) {
   );
   if (!starts.length) return null;
   const [start] = starts;
+  // An indented accounts key is a misplaced declaration, never an absent one.
   if (
     starts.length !== 1 ||
     !accountsKey.test(lines[start]) ||
@@ -3182,7 +3183,10 @@ function selectionAccounts(source) {
 }
 
 // Match the installed validator's authority until the account-reader switch.
-// Writer inventory can also identify the factory from a newer selection.
+// Writer inventory can also identify the factory from a newer selection. It
+// is applicable with `factoryAuthor`, incomplete with `factoryError`, and
+// inapplicable with neither, once no evidence names or may name a factory.
+// Seam (deferred): writer-inventory applicability; consumers: 1 (adoption evaluation report); extract at 3.
 export async function readIssueContractAccounts(
   connection,
   { readPinnedFile, location },
