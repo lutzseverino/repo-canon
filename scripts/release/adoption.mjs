@@ -9,6 +9,7 @@
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { resolveDeclarations } from "../standards-declarations.mjs";
 import {
   assessments,
   files,
@@ -39,27 +40,32 @@ export const checkLocationArgs = (cliVersion) =>
   Number(cliVersion.split(".")[0]) >= 11
     ? ["--checks", fixtureCheckLocation]
     : [];
-// The fixture each profile is adopted into, with the remote setup it cannot
-// apply without a GitHub remote; the workbench profile selects none.
-const projectFixture = {
-  files,
-  remoteSetup: [
-    "github-repository-configuration/canonical-labels",
-    "github-repository-configuration/pull-request-integration",
-  ],
-};
-const fixtures = {
-  standard: projectFixture,
-  factory: projectFixture,
-  workbench: { files: workbenchFiles, remoteSetup: [] },
-};
-const remoteSetup = (profile) => fixtures[profile].remoteSetup;
+const fixtures = { standard: files, factory: files, workbench: workbenchFiles };
+
+// The fixture has no GitHub remote, so every applicable remote setup fix in
+// the selected source must be offered for deferral and remain deferred.
+export function remoteSetupFor(manifest, profile) {
+  const declarations = resolveDeclarations(manifest)[profile];
+  if (!declarations) fail(`the source declares no ${profile} profile.`);
+  return declarations
+    .filter(
+      (entry) =>
+        (!entry.platform || entry.platform === "github") &&
+        (!entry["check-locations"] ||
+          entry["check-locations"].includes(fixtureCheckLocation)),
+    )
+    .flatMap(({ id, fixes = [] }) =>
+      fixes
+        .filter((fix) => fix["remote-setup"])
+        .map((fix) => `${id}/${fix.id}`),
+    );
+}
 // More rounds than a run needs: the template, the scopes, the start, and the
 // assessments.
 const maximumRounds = 10;
 
 function createFixture(project, profile) {
-  for (const [path, content] of Object.entries(fixtures[profile].files)) {
+  for (const [path, content] of Object.entries(fixtures[profile])) {
     mkdirSync(dirname(join(project, path)), { recursive: true });
     writeFileSync(join(project, path), content);
   }
@@ -94,12 +100,30 @@ function adopt(cli, args, formats = adoptFormats) {
 
 const fixId = (entry) => `${entry.declaration}/${entry.id}`;
 
+export function checkOfferedDeferrals(question, requiredRemoteSetup) {
+  const offered = question?.choices?.includes("defer")
+    ? (question.details ?? []).map(fixId)
+    : [];
+  const missing = requiredRemoteSetup.filter((fix) => !offered.includes(fix));
+  if (missing.length > 0)
+    fail(
+      `the inspection offers no deferral of remote setup ${missing.join(", ")}; starting would apply it.`,
+    );
+}
+
+export function deferredSetupSummary(status) {
+  const deferred = (status.deferred ?? []).map(fixId);
+  return deferred.length > 0
+    ? `remote setup ${deferred.join(" and ")} deferred`
+    : "no remote setup";
+}
+
 // The answer the fixture gives a question, keeping one `adopt` proposed, such
 // as a discovery script's draft. A run starts only on the `inspection` answer,
 // so it names the inspection only once every other answer is in and the
-// inspection offers to defer all the remote setup. A `checks` question keeps
-// the location `adopt` proposes, from `--checks`, and otherwise selects
-// `checks`, which must be one of the profile's offered locations.
+// inspection is ready. A `checks` question keeps the location `adopt`
+// proposes, from `--checks`, and otherwise selects `checks`, which must be one
+// of the profile's offered locations.
 export function fixtureAnswer(
   question,
   report,
@@ -142,17 +166,6 @@ export function fixtureAnswer(
         )
       )
         return null;
-      const offered = (
-        report.answers.questions.find((entry) => entry.id === "remote-setup")
-          ?.details ?? []
-      ).map(fixId);
-      const undeferred = remoteSetup(profile).filter(
-        (fix) => !offered.includes(fix),
-      );
-      if (undeferred.length > 0)
-        fail(
-          `the inspection offers no deferral of remote setup ${undeferred.join(", ")}; starting would apply it.`,
-        );
       return question.answer;
     }
     case "assessment":
@@ -172,7 +185,7 @@ export function fixtureAnswer(
 // The deferred remote setup that `status` reports for the completed run, and
 // for the workbench profile, that the run deferred nothing and installed no
 // rules or `.github` file.
-export function checkStatus(cli, project, profile) {
+export function checkStatus(cli, project, profile, requiredRemoteSetup) {
   const child = run(cli, ["status", "--project", project, "--json"]);
   const status = parseJson(child.stdout || child.stderr, "the status output");
   if (child.status !== 0)
@@ -184,7 +197,7 @@ export function checkStatus(cli, project, profile) {
       `status does not report the run ready to commit: ${(status.readinessReasons ?? []).join(" ")}`,
     );
   const deferred = (status.deferred ?? []).map(fixId);
-  const missing = remoteSetup(profile).filter((fix) => !deferred.includes(fix));
+  const missing = requiredRemoteSetup.filter((fix) => !deferred.includes(fix));
   if (missing.length > 0)
     fail(
       `status does not list remote setup ${missing.join(", ")} as deferred.`,
@@ -210,10 +223,11 @@ export function adoptFixture(
   floor,
   directory,
   {
+    requiredRemoteSetup,
     initialArgs = [],
     formats = adoptFormats,
     checks = fixtureCheckLocation,
-  } = {},
+  },
 ) {
   const project = join(directory, "project");
   const answersPath = join(directory, "answers.json");
@@ -231,7 +245,7 @@ export function adoptFixture(
   for (let round = 1; round <= maximumRounds; round += 1) {
     switch (report.outcome) {
       case "complete": {
-        const status = checkStatus(cli, project, profile);
+        const status = checkStatus(cli, project, profile, requiredRemoteSetup);
         return { project, cliVersion, status };
       }
       case "answers-required":
@@ -244,10 +258,23 @@ export function adoptFixture(
               )
               .join(" ")}`,
           );
-        const questions = report.answers.questions.map((question) => ({
-          ...question,
-          answer: fixtureAnswer(question, report, version, profile, checks),
-        }));
+        const questions = report.answers.questions.map((question) => {
+          const answer = fixtureAnswer(
+            question,
+            report,
+            version,
+            profile,
+            checks,
+          );
+          if (question.id === "inspection" && answer != null)
+            checkOfferedDeferrals(
+              report.answers.questions.find(
+                (entry) => entry.id === "remote-setup",
+              ),
+              requiredRemoteSetup,
+            );
+          return { ...question, answer };
+        });
         writeFileSync(
           answersPath,
           `${JSON.stringify({ ...report.answers, questions }, null, 2)}\n`,
@@ -276,7 +303,14 @@ export function adoptFixture(
 
 // Adopts `version` with `profile` into a fresh fixture repository, through the
 // CLI at `cli`, which must be at `floor`.
-export function checkAdoption(cli, source, version, profile, floor) {
+export function checkAdoption(
+  cli,
+  source,
+  version,
+  profile,
+  floor,
+  requiredRemoteSetup,
+) {
   try {
     return withTemporaryDirectory("repo-canon-adopt-", (directory) => {
       const { cliVersion, status } = adoptFixture(
@@ -286,15 +320,14 @@ export function checkAdoption(cli, source, version, profile, floor) {
         profile,
         floor,
         directory,
+        { requiredRemoteSetup },
       );
-      const deferred = status.deferred.map(fixId);
+      const setup = deferredSetupSummary(status);
       return {
         pass:
           `CLI ${cliVersion} adopted ${version} with the ${profile} profile into a fixture repository ` +
           `through adopt with an answers file; status reports the run ready to commit, ` +
-          (deferred.length > 0
-            ? `with remote setup ${deferred.join(" and ")} deferred.`
-            : "with no remote setup, rules or .github file."),
+          `with ${setup}${profile === "workbench" ? ", rules or .github file" : ""}.`,
       };
     });
   } catch (error) {

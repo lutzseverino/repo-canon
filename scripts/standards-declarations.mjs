@@ -10,10 +10,13 @@ export const parseStandards = (...args) => require("yaml").parse(...args);
 
 // Resolve defaults, replacements and exclusions without changing other fields.
 export function declarations(root) {
-  const { defaults = {}, profiles } = parseStandards(
-    readFileSync(join(root, "standards.yaml"), "utf8"),
+  return resolveDeclarations(
+    parseStandards(readFileSync(join(root, "standards.yaml"), "utf8")),
   );
-  const inherited = defaults.declarations ?? {};
+}
+
+export function resolveDeclarations({ defaults, profiles }) {
+  const inherited = defaults?.declarations ?? {};
   return Object.fromEntries(
     Object.entries(profiles).map(([name, profile]) => [
       name,

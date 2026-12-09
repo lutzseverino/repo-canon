@@ -17,6 +17,7 @@ import { adoptFixture } from "../scripts/release/adoption.mjs";
 import {
   assertHostedRunners,
   checkLocationSource,
+  fixtureDeferrals,
   installedWorkflows,
   invoke,
   locations,
@@ -188,18 +189,21 @@ test("public CLI 12.0.0 resolves and adopts the standard and factory profiles at
         profile,
         "12.0.0",
         fixture,
-        checks === "runner"
-          ? {
-              initialArgs: [
-                "--standards-version",
-                version,
-                "--profile",
-                profile,
-                "--checks",
-                checks,
-              ],
-            }
-          : { checks },
+        {
+          checks,
+          requiredRemoteSetup: fixtureDeferrals(checks),
+          initialArgs:
+            checks === "runner"
+              ? [
+                  "--standards-version",
+                  version,
+                  "--profile",
+                  profile,
+                  "--checks",
+                  checks,
+                ]
+              : [],
+        },
       );
       assert.equal(status.selection.checks, checks, `${profile} at ${checks}`);
       const workflows = installedWorkflows(project);

@@ -24,6 +24,7 @@ import {
   assertHostedRunners,
   checkLocationSource,
   commitAll,
+  fixtureDeferrals,
   installCli,
   installedWorkflows,
   invoke,
@@ -60,7 +61,10 @@ function adopt(cli, directory, label, profile, options) {
     profile,
     "12.0.0",
     fixture,
-    options,
+    {
+      ...options,
+      requiredRemoteSetup: fixtureDeferrals(options?.checks),
+    },
   );
   return project;
 }
@@ -163,6 +167,7 @@ test("a legacy CLI 10 selection continues at github through CLI 11 and CLI 12", 
     "10.0.0",
     fixture,
     {
+      requiredRemoteSetup: fixtureDeferrals(),
       initialArgs: [
         "--standards-version",
         legacyVersion,

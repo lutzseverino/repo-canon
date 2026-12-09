@@ -465,6 +465,36 @@ function developmentDocuments(cliVersion) {
   };
 }
 
+function releaseManifest(cliVersion, profiles, evaluation = false) {
+  const actions = [
+    "canonical-labels",
+    "pull-request-integration",
+    ...(evaluation ? ["issue-contract-evaluation"] : []),
+  ];
+  return (
+    `format: repo-standards/v2\nrequires:\n  repo-standards: ">=${cliVersion}"\n` +
+    "defaults:\n  declarations:\n    github-repository-configuration:\n      fixes:\n" +
+    actions
+      .map((id) => `        - id: ${id}\n          remote-setup: {}\n`)
+      .join("") +
+    "profiles:\n" +
+    profiles
+      .map((profile) =>
+        profile === "workbench"
+          ? "  workbench:\n    declarations:\n      github-repository-configuration: { exclude: true }\n"
+          : `  ${profile}:\n    declarations: {}\n`,
+      )
+      .join("")
+  );
+}
+
+const releaseProfiles = ["standard", "factory", "workbench"];
+const evaluationRelease = {
+  documents: {
+    "standards.yaml": releaseManifest("7.0.0", releaseProfiles, true),
+  },
+};
+
 // A published v1.0.0 release; `documents` replaces files of its commit, and
 // the previous release v0.9.0 declares `previousProfiles`.
 function publishedRelease(
@@ -478,11 +508,7 @@ function publishedRelease(
   const previousCommit = repository.commit(
     {
       "standards.yaml":
-        previousManifest ??
-        `format: repo-standards/v2\nrequires:\n  repo-standards: ">=${previousFloor}"\n\nprofiles:\n` +
-          previousProfiles
-            .map((name) => `  ${name}:\n    declarations: {}\n`)
-            .join("\n"),
+        previousManifest ?? releaseManifest(previousFloor, previousProfiles),
     },
     "previous",
   );
@@ -494,8 +520,7 @@ function publishedRelease(
         "Run `npx @lutzseverino/repo-standards adopt https://github.com/lutzseverino/repo-canon`.\n",
       "docs/usage/adopt-repo-canon.md":
         "See the CLI's [adoption guide](https://github.com/lutzseverino/repo-standards/blob/v7.0.0/docs/usage/adoption.md).\n",
-      "standards.yaml":
-        'format: repo-standards/v2\nrequires:\n  repo-standards: ">=7.0.0"\n',
+      "standards.yaml": releaseManifest("7.0.0", releaseProfiles),
       ...developmentDocuments("7.0.0"),
       ...documents,
     },
@@ -518,7 +543,7 @@ function publishedRelease(
   repository.git("tag", "v1.0.2");
   repository.git("push", "--quiet", "origin", "v1.0.0", "v1.0.1", "v1.0.2");
   const environment = {
-    ...(previousManifest ? { FAKE_ADOPT_SOURCE: repository.path } : {}),
+    FAKE_ADOPT_SOURCE: repository.path,
     STUB_RELEASE: JSON.stringify({ isDraft: false, isPrerelease: false }),
     STUB_RESOLVED_COMMIT: releaseCommit,
     STUB_RELEASES: JSON.stringify([
@@ -699,8 +724,7 @@ test("release:verify and release:check-update inspect, adopt and update at githu
     documents: {
       "docs/usage/adopt-repo-canon.md":
         "See the CLI's [adoption guide](https://github.com/lutzseverino/repo-standards/blob/v11.0.0/docs/usage/guides/adopt.md).\n",
-      "standards.yaml":
-        'format: repo-standards/v2\nrequires:\n  repo-standards: ">=11.0.0"\n',
+      "standards.yaml": releaseManifest("11.0.0", releaseProfiles),
       ...developmentDocuments("11.0.0"),
     },
   };
@@ -1402,6 +1426,132 @@ test("release:verify fails, without starting, an adoption that would apply remot
     calls
       .filter(({ profile }) => profile !== "workbench")
       .every((answers) => answers.inspection !== "sha256:complete"),
+  );
+});
+
+test("release:verify rejects a missing evaluation deferral before starting either project profile", (t) => {
+  const { status, output, calls } = verifyAdoption(
+    t,
+    "complete",
+    { FAKE_EVALUATION: "missing-question" },
+    undefined,
+    evaluationRelease,
+  );
+
+  assert.notEqual(status, 0, output);
+  for (const profile of ["standard", "factory"]) {
+    assert.match(
+      output,
+      new RegExp(
+        `the ${profile} adoption of v1\\.0\\.0 failed: the inspection offers no deferral of remote setup github-repository-configuration/issue-contract-evaluation`,
+      ),
+    );
+    assert.ok(
+      !calls.some(
+        (entry) =>
+          entry.profile === profile && entry.inspection === "sha256:complete",
+      ),
+    );
+  }
+});
+
+for (const [command, run] of Object.entries({
+  "release:verify": verifyAdoption,
+  "release:check-update": checkUpdate,
+})) {
+  test(`${command} reports all three candidate deferrals for Standard and Factory`, (t) => {
+    const { status, output } = run(
+      t,
+      "complete",
+      run === checkUpdate ? { FAKE_UPDATE: "questions" } : {},
+      releaseProfiles,
+      evaluationRelease,
+    );
+
+    assert.equal(status, 0, output);
+    for (const profile of ["standard", "factory"])
+      assert.match(
+        output,
+        new RegExp(
+          `with the ${profile} profile.*remote setup github-repository-configuration/canonical-labels and ` +
+            "github-repository-configuration/pull-request-integration and " +
+            "github-repository-configuration/issue-contract-evaluation deferred",
+        ),
+      );
+    assert.match(output, /with the workbench profile.*with no remote setup/);
+  });
+
+  test(`${command} rejects completed status missing the candidate's evaluation deferral`, (t) => {
+    const { status, output } = run(
+      t,
+      "complete",
+      {
+        FAKE_EVALUATION: "missing-status",
+      },
+      undefined,
+      evaluationRelease,
+    );
+
+    assert.notEqual(status, 0, output);
+    for (const profile of ["standard", "factory"])
+      assert.match(
+        output,
+        new RegExp(
+          `the ${profile} .* failed: status does not list remote setup github-repository-configuration/issue-contract-evaluation as deferred`,
+        ),
+      );
+  });
+}
+
+test("release:check-update rejects a missing evaluation deferral in the candidate question", (t) => {
+  const { status, output, calls } = checkUpdate(
+    t,
+    "complete",
+    {
+      FAKE_EVALUATION: "missing-question",
+      FAKE_UPDATE: "questions",
+    },
+    undefined,
+    evaluationRelease,
+  );
+
+  assert.notEqual(status, 0, output);
+  for (const profile of ["standard", "factory"])
+    assert.match(
+      output,
+      new RegExp(
+        `the ${profile} update .* failed: the inspection offers no deferral of remote setup github-repository-configuration/issue-contract-evaluation`,
+      ),
+    );
+  assert.ok(!calls.some((entry) => entry.inspection === "sha256:update"));
+});
+
+test("release:check-update requires a deferral question when the candidate adds evaluation", (t) => {
+  const { status, output } = checkUpdate(
+    t,
+    "complete",
+    { FAKE_EVALUATION: "complete", FAKE_UPDATE: "complete" },
+    undefined,
+    evaluationRelease,
+  );
+
+  assert.notEqual(status, 0, output);
+  for (const profile of ["standard", "factory"])
+    assert.match(
+      output,
+      new RegExp(
+        `the ${profile} update .* failed: the update offered no deferral question for new remote setup github-repository-configuration/issue-contract-evaluation`,
+      ),
+    );
+});
+
+test("release:verify rejects any deferred status for Workbench", (t) => {
+  const { status, output } = verifyAdoption(t, "workbench-deferred");
+
+  assert.notEqual(status, 0, output);
+  assert.match(
+    output,
+    /the workbench adoption .* status lists remote setup .* but the workbench profile has none/,
   );
 });
 
