@@ -70,7 +70,7 @@ export function specificationSourceConnections(
   };
 }
 
-// Seam (deferred): trusted result-account resolution; consumers: 3 (readiness, cutoff, babysit wait and merge); extraction proposed for the owner.
+// Seam (deferred): trusted result-account resolution; consumers: 4 (readiness, cutoff, babysit wait and merge, orchestrate status); extraction proposed for the owner.
 // The repository owns the runner login. Readers share this resolution; the
 // validator never uses it to identify its own results. Its trimming and login
 // matching live in babysit's trusted-result-account.mjs, which the installed

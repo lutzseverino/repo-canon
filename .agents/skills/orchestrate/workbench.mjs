@@ -1122,6 +1122,8 @@ const verifyPickup = async (connection, number, facts, accounts) => {
     throw new Error("The trusted verdict is malformed or is not v5.");
   if (verdict.grant.status !== "current")
     throw new Error(`The readiness grant is ${verdict.grant.status}.`);
+  if (verdict.contract.status !== "valid")
+    throw new Error(`The selected contract is ${verdict.contract.status}; its current grant waits for valid reevaluation.`);
 
   const [issue, events] = await together([
     tracker.issue(number),

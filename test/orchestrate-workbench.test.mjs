@@ -1113,6 +1113,12 @@ for (const standalone of [false, true]) {
     );
     await statusOf(fixture("refused grant"), 0, /grant is refused/);
     await statusOf(
+      fixture("relationship-only invalid keeps grant"),
+      0,
+      /selected contract is invalid/,
+    );
+    await statusOf(fixture("restored valid contract keeps grant"), 1);
+    await statusOf(
       fixture("freshness mismatch before reevaluation"),
       0,
       /selected source edit changed/,
