@@ -119,15 +119,15 @@ Paths are relative to each repository or the workbench.
   `wishes.md`, `inbox-archive.md`, `incoming/`, `<plan>/plan.md`, `<plan>/log.md`,
   launch briefs and reports (`<plan>/*.md`), and the script's `workbench-observation.json` in its
   Git directory. Create missing files as [templates](references/templates.md) says.
-- A tracked repository's Repository Standards adoption record: the Repo Canon
-  source its Selection names, for the `workbench` profile offer.
-  When it is missing, use the example source.
+- For the `workbench` offer, use the adoption record's Repo Canon source.
+  If missing, use the example.
 - `.repo-standards/rules/factory-workflow.md` and `.scriptorium/config.json`: stages,
   coverage and Model selection. When configuration is missing, do uncovered work by hand;
   when rules are missing, consult source `rules/factory-workflow.md` for the stages.
 - Scriptorium status JSON: budget/model observations. When absent or unavailable,
   report missing facts and establish them before launching.
 - The `retro` skill: method and lesson routes. When missing, obtain it before closing the plan.
-- The `babysit` skill: merge continuation. If missing, hand off. On
-  `workbench.mjs` startup failure, stop, report the error and untouched PR/head,
-  repair runtime, rerun.
+- The `babysit` skill resumes merging. If missing, hand off.
+- `vendor/repo-canon/validate-issue-contract.mjs` supplies status verdicts. If
+  missing, use the bundled runtime. On `workbench.mjs` startup failure, stop,
+  report the error and untouched PR/head, repair runtime, rerun.

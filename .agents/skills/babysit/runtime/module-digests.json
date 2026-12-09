@@ -2,7 +2,7 @@
   "vendor/postern/postern.mjs": "5203c7e825a065c33aaa02ea4b6dbe776704ccd55b220aee75eb82427a8b83d5",
   "vendor/marked/marked.esm.js": "2e70fea3ee49f98ab67ee395e5af51cc6bee4fafed15910da9ccb7f650df8014",
   "vendor/parse5/parse5.esm.js": "bdf861eb0bce411afe5fcc312c770c3fe18dac9b5296771d40217d52a6ae7a93",
-  "vendor/repo-canon/validate-issue-contract.mjs": "2ee10849d95da81a10833e6605e51cafb4774e716776184fee4b0bbe14797b30",
+  "vendor/repo-canon/validate-issue-contract.mjs": "faf91783da6766e50315dcde4581f53a1722d7698035574e4061750c8b9ad657",
   "test/fixtures/issue-contract-v5.schema.json": "59429d15ad9204559f4962631824c4dcb64414e791dd308ac2a64ef212769971",
   "operations/lib/canonical-labels.mjs": "5cbff3cc62b3276823d787d269a4eaf5e9649920f54bb6d73dfffcc713b5147d",
   "operations/lib/factory-labels.mjs": "5205c0558cab9568a910ad34621eae4d80871a4c2cd994134364b88d56924cec",
