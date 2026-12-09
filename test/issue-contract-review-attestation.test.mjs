@@ -327,6 +327,47 @@ test("approves the factory's readiness of a direct specification the same way", 
 test("the factory's readiness waits for a notice that named its attestation", async (t) => {
   const waiting =
     /Wait for the validator's notice naming the factory review attestation/;
+  for (const body of [ticketBody, specificationBody]) {
+    const kind = kindOf(body);
+    await t.test(`opening a direct ${kind} with no notice`, () => {
+      const issue = directIssue({
+        body: `${body}\n\n${runLine("writer-6")}`,
+        user: { login: factory },
+      });
+      const revision = bodyRevision(issue, null, kind);
+      const attested = attestation({
+        line: reviewAttestationLine(facts(issue, { revision })),
+      });
+      const decision = decideIssueContract(
+        snapshot({
+          issue,
+          attested,
+          comments: [attested],
+          issueEvents: [readiness(factory, issue.created_at)],
+        }),
+      );
+      assertRefused(decision, waiting);
+      const { state } = issueContractResult([
+        { body: decision.feedback.body, user: bot },
+      ]);
+      assert.equal(state.format, "repo-canon/issue-contract-state/v5");
+      assert.equal(state.contract.kind, kind);
+      assert.equal(state.grant.status, "refused");
+      assert.equal(state.grant.grantor, null);
+      assert.match(state.grant.reason, waiting);
+      assert.equal(state.factoryReview.run, "triage-7");
+      assert.equal(state.factoryReview.revision, revision);
+      assert.equal(state.factoryReview.attestation.id, String(attested.id));
+      assert.equal(state.factoryReview.refusal, null);
+    });
+  }
+  await t.test("applying readiness later with no notice", () => {
+    const state = assertRefused(
+      decideIssueContract(snapshot({ comments: [attestation()] })),
+      /Wait for the validator to publish the exact contract revision/,
+    );
+    assert.equal(state.grant.status, "refused");
+  });
   await t.test("only the revision notice preceded readiness", () =>
     assertRefused(decideIssueContract(snapshot()), waiting),
   );
