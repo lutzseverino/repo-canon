@@ -7,11 +7,15 @@ import { parseStandards } from "../../scripts/standards-declarations.mjs";
 // the start, and the contextual assessments. `FAKE_ADOPT` selects a scenario:
 // `complete` (the default), `blocked` (an inspection blocker), `undeferred`
 // (a remote setup that is ready, so not offered for deferral),
-// `confirmation` (a confirmation-required change), `unknown-question`, or
-// `failed-checks`. The workbench profile starts on the inspection and completes
-// without discovery, remote setup or contextual work. From CLI 11, a fresh
-// adoption of a project profile asks for its `checks` location once the profile
-// is chosen. Each call's answers are appended to `FAKE_ADOPT_LOG` when it is set.
+// `confirmation` (a confirmation-required change), `unknown-question`,
+// `failed-checks`, or `workbench-deferred` (a workbench status listing remote
+// setup). The workbench profile starts on the inspection and completes
+// without discovery, remote setup or contextual work. With
+// `FAKE_ADOPT_SOURCE`, remote setup comes from the selected tag's manifest.
+// `FAKE_EVALUATION` drops v1.0.0's `issue-contract-evaluation` action from the
+// deferral question (`missing-question`) or the completed status
+// (`missing-status`). From CLI 11, a fresh adoption of a project profile asks
+// for its `checks` location once the profile is chosen. Each call's answers are appended to `FAKE_ADOPT_LOG` when it is set.
 import {
   appendFileSync,
   existsSync,

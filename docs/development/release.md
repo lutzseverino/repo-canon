@@ -372,9 +372,9 @@ answers and assessments. The run must reach `complete` with exit 0, and
 profile. Each stage checks its selected source version and profile for the
 required remote setup. An update that adds remote setup must produce a
 deferral question. Any deferral question must offer the actions applicable to
-its stage, and the completed status must list them as deferred. The `workbench`
-profile must report no deferred setup. A blocker, confirmation-required change, failed check,
-question of any other kind, rejected scope answer, or further stop after
+its stage, and the completed status must list them as deferred. The
+`workbench` profile must report no deferred remote setup. A blocker,
+confirmation-required change, failed check, question of any other kind, rejected scope answer, or further stop after
 submitting an answer fails. The check prints both CLI versions, every question
 asked (kind and declaration), the outcome, and the derived adopter-action
 line. With no previous published stable release, it fails rather than claiming
@@ -414,8 +414,7 @@ pnpm run release:verify "$version" "$release_commit" &&
    commit and list every remote setup action declared for the selected release
    and profile as deferred. The check names the actions it observed for each
    profile. A blocker, a remote setup action missing from the deferral
-   question, a failed check, or a run that does not
-   complete fails the check. The check never confirms a confirmation-required
+   question, a failed check, or a run that does not complete fails the check. The check never confirms a confirmation-required
    change, so one appearing fails it too. The `workbench` profile is adopted
    instead into a disposable workbench with one commit, holding the files the
    `orchestrate` skill seeds. Its run asks for no scope, remote setup or

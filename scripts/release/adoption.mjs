@@ -121,9 +121,9 @@ export function deferredSetupSummary(status) {
 // The answer the fixture gives a question, keeping one `adopt` proposed, such
 // as a discovery script's draft. A run starts only on the `inspection` answer,
 // so it names the inspection only once every other answer is in and the
-// inspection is ready. A `checks` question keeps
-// the location `adopt` proposes, from `--checks`, and otherwise selects
-// `checks`, which must be one of the profile's offered locations.
+// inspection is ready. A `checks` question keeps the location `adopt`
+// proposes, from `--checks`, and otherwise selects `checks`, which must be one
+// of the profile's offered locations.
 export function fixtureAnswer(
   question,
   report,
