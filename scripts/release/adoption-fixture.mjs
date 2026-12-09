@@ -49,6 +49,7 @@ operations/lib/canonical-labels.mjs linguist-vendored
 .agents/skills/code-review/** linguist-vendored
 .agents/skills/review/** linguist-vendored
 .agents/skills/triage/** linguist-vendored
+.agents/skills/writing-for-agents/** linguist-vendored
 .agents/skills/diagnosing-bugs/** linguist-vendored
 # END Repo Canon linguist-vendored
 `,
@@ -221,7 +222,7 @@ export const assessments = {
     explanation:
       "The root .gitattributes marks the installed counted files linguist-vendored with exact paths and individual installed skill directories, preserving the repository's text and line-ending setting.",
     evidence: [
-      ".gitattributes covers scripts/issue-contract-sources.mjs, scripts/issue-contract-store.mjs, scripts/issue-contract-cutoff.mjs, operations/lib/rendered-markdown.mjs, operations/lib/factory-labels.mjs, operations/lib/canonical-labels.mjs, and the babysit, code-review, review, triage and diagnosing-bugs skill directories.",
+      ".gitattributes covers scripts/issue-contract-sources.mjs, scripts/issue-contract-store.mjs, scripts/issue-contract-cutoff.mjs, operations/lib/rendered-markdown.mjs, operations/lib/factory-labels.mjs, operations/lib/canonical-labels.mjs, and the babysit, code-review, review, triage, writing-for-agents and diagnosing-bugs skill directories.",
       "The block matches no Wordtally source or .repo-standards path; vendor/ and .github/ already have Linguist's default exclusion.",
     ],
   },

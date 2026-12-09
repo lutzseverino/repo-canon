@@ -1,19 +1,21 @@
+import "./helpers/temporary-directory.mjs";
 import { contractFacts } from "./helpers/contract-facts.mjs";
 // Exercise the published contract seams; this suite deliberately knows no host
 // frame/state format. Inert host-marker examples are opaque payloads only.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test, { after } from "node:test";
 import { pathToFileURL } from "node:url";
 import { installedValidator } from "./helpers/installed-validator.mjs";
 import * as current from "../vendor/repo-canon/validate-issue-contract.mjs";
-const installed = await import(
-  pathToFileURL(
-    installedValidator(
-      { after },
-      "vendor/repo-canon/validate-issue-contract.mjs",
-    ),
-  ).href
+const installedReader = installedValidator(
+  { after },
+  "vendor/repo-canon/validate-issue-contract.mjs",
 );
+const installed = await import(pathToFileURL(installedReader).href);
 import {
   attestationPayload,
   reviewAttestationLine,
@@ -111,6 +113,259 @@ const payloads = [
   '<!-- example:hold {"reason":"copied"} -->',
   '<!-- example:action {"recipient":"copied"} -->',
 ];
+
+const postingGuide = installedValidator(
+  { after },
+  ".agents/skills/writing-for-agents/POSTING-CHECK.md",
+);
+const command = /```sh\n([^\n]+)\n```/.exec(
+  readFileSync(postingGuide, "utf8"),
+)?.[1];
+assert.ok(command, "The installed guide must have a shell command");
+const [executable, script, ...inputs] = command.split(/\s+/);
+const postingScript = installedValidator({ after }, script);
+const historicalReview = JSON.parse(
+  readFileSync(
+    new URL(
+      "./fixtures/issue-contract-review-attestation.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+).cases;
+
+function postingSnapshots(name) {
+  const { snapshot: earlier, state } = historicalReview.find(
+    (entry) => entry.name === name,
+  );
+  const before = {
+    ...earlier,
+    evaluatedAt: "2026-11-18T00:00:00Z",
+    sourceEdits: {
+      [earlier.bodyRevision.id]: {
+        id: `created:${earlier.bodyRevision.id}`,
+        editedAt: null,
+      },
+      ...earlier.sourceEdits,
+    },
+  };
+  const draft = ordinary(
+    `✅ **Hand summary**\n\n${collapsed(example(before.comments[0].body))}`,
+  );
+  draft.created_at = draft.updated_at = before.evaluatedAt;
+  const proposed = {
+    ...before,
+    comments: [...before.comments, draft],
+    sourceEdits: {
+      ...before.sourceEdits,
+      [draft.node_id]: { id: `created:${draft.node_id}`, editedAt: null },
+    },
+  };
+  return { before, proposed, state };
+}
+
+function runPostingCheck(
+  directory,
+  before,
+  proposed,
+  reader = installedReader,
+) {
+  const beforePath = join(directory, "before.json");
+  const proposedPath = join(directory, "after.json");
+  writeFileSync(beforePath, JSON.stringify(before));
+  writeFileSync(proposedPath, JSON.stringify(proposed));
+  const paths = {
+    "/absolute/reader/vendor/repo-canon/validate-issue-contract.mjs": reader,
+    "/absolute/before.json": beforePath,
+    "/absolute/after.json": proposedPath,
+  };
+  const run = spawnSync(
+    executable,
+    [postingScript, ...inputs.map((input) => paths[input] ?? input)],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+  assert.ifError(run.error);
+  return run;
+}
+
+function postingDirectory(t) {
+  const directory = mkdtempSync(join(tmpdir(), "repo-canon-posting-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+const awaitingReview =
+  "v2: a native body-mode ticket without an attestation awaits review";
+const grantedReview =
+  "v4 over v2: a native body-mode ticket's factory readiness is approved";
+for (const [fixture, grantStatus] of [
+  [awaitingReview, "absent"],
+  [grantedReview, "current"],
+]) {
+  test(`the installed posting command preserves a v5 ticket when the grant is ${grantStatus}`, (t) => {
+    const { before, proposed } = postingSnapshots(fixture);
+    if (grantStatus === "current") {
+      const draft = proposed.comments.at(-1);
+      before.comments = [
+        ...before.comments,
+        { ...draft, body: "Prior discussion." },
+      ];
+      before.sourceEdits = {
+        ...before.sourceEdits,
+        [draft.node_id]: { id: `created:${draft.node_id}`, editedAt: null },
+      };
+      draft.updated_at = "2026-11-18T00:00:01Z";
+      proposed.evaluatedAt = draft.updated_at;
+      proposed.sourceEdits[draft.node_id] = {
+        id: "edit:C30",
+        editedAt: draft.updated_at,
+      };
+    }
+    const verdict = (input) =>
+      installed.issueContractResult([
+        { user: bot, body: installed.decideIssueContract(input).feedback.body },
+      ]).state;
+    assert.equal(verdict(before).grant.status, grantStatus);
+    assert.notEqual(
+      verdict(proposed).observation.digest,
+      verdict(before).observation.digest,
+    );
+    const run = runPostingCheck(postingDirectory(t), before, proposed);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /^PASS: selection and authority preserved/m);
+  });
+}
+
+// Replay published verdicts so CI can cover the older wire shape in a shallow
+// checkout. Notice selection and verdict decoding still use the real reader.
+function replayReader(directory) {
+  const path = join(directory, "replay.mjs");
+  writeFileSync(
+    path,
+    `export { issueContractResult } from ${JSON.stringify(pathToFileURL(installedReader).href)};
+export function decideIssueContract({ feedback }) { return { feedback }; }
+`,
+  );
+  return path;
+}
+
+function feedbackWithState(state, commentId = 13) {
+  return {
+    commentId,
+    body: `<!-- repo-canon:issue-contract-feedback -->\n<!-- repo-canon:issue-contract-state ${JSON.stringify(state)} -->`,
+  };
+}
+
+test("the installed posting command accepts published older verdicts and rejects changed legacy authority", (t) => {
+  const directory = postingDirectory(t);
+  const reader = replayReader(directory);
+  for (const fixture of [awaitingReview, grantedReview]) {
+    const { before, proposed, state } = postingSnapshots(fixture);
+    before.feedback = feedbackWithState(state);
+    proposed.feedback = feedbackWithState({
+      ...state,
+      evaluatedAt: proposed.evaluatedAt,
+    });
+    const run = runPostingCheck(directory, before, proposed, reader);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /^PASS: selection and authority preserved/m);
+  }
+  const { before, proposed, state } = postingSnapshots(grantedReview);
+  before.feedback = feedbackWithState(state);
+  proposed.feedback = feedbackWithState({
+    ...state,
+    factoryReview: { ...state.factoryReview, run: "another-review" },
+  });
+  const run = runPostingCheck(directory, before, proposed, reader);
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(run.stderr, /AssertionError.*factoryReview/);
+});
+
+/** @type {[string, (snapshot: any) => void, RegExp][]} */
+const verdictChanges = [
+  [
+    "the selected source",
+    (snapshot) => {
+      snapshot.issue.body += "\n\nDocument cache eviction.";
+    },
+    /AssertionError.*contract/,
+  ],
+  [
+    "the readiness application",
+    (snapshot) => {
+      snapshot.issueEvents.at(-1).id = 999;
+    },
+    /AssertionError.*grant/,
+  ],
+  [
+    "an absent verdict",
+    (snapshot) => {
+      delete snapshot.evaluatedAt;
+    },
+    /Reader must return a contract state/,
+  ],
+  [
+    "an absent feedback result",
+    (snapshot) => {
+      snapshot.issue.state = "closed";
+    },
+    /Reader must return feedback and its destination/,
+  ],
+];
+for (const [name, change, error] of verdictChanges) {
+  test(`the installed posting command rejects ${name}`, (t) => {
+    const { before, proposed } = postingSnapshots(grantedReview);
+    const changed = structuredClone(proposed);
+    change(changed);
+    const run = runPostingCheck(postingDirectory(t), before, changed);
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, error);
+  });
+}
+
+/** @type {[string, (snapshot: any) => void, RegExp][]} */
+const evidenceChanges = [
+  [
+    "draft evidence",
+    (proposed) => {
+      const draft = proposed.comments.at(-1);
+      draft.user = bot;
+      draft.body = proposed.feedback.body;
+    },
+    /An ordinary draft cannot be validator evidence/,
+  ],
+  [
+    "a changed notice",
+    (proposed) => {
+      proposed.comments.shift();
+    },
+    /The selected validator notice must stay intact/,
+  ],
+  [
+    "a changed feedback destination",
+    (proposed) => {
+      proposed.feedback.commentId = 31;
+    },
+    /The validator must keep its feedback destination/,
+  ],
+];
+for (const [name, change, error] of evidenceChanges) {
+  test(`the installed posting command rejects ${name}`, (t) => {
+    const directory = postingDirectory(t);
+    const { before, proposed } = postingSnapshots(grantedReview);
+    before.feedback = installed.decideIssueContract(before).feedback;
+    proposed.feedback = installed.decideIssueContract(proposed).feedback;
+    change(proposed);
+    const run = runPostingCheck(
+      directory,
+      before,
+      proposed,
+      replayReader(directory),
+    );
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, error);
+  });
+}
 
 for (const { name, reader } of [
   { name: "authored", reader: current },
