@@ -19,6 +19,17 @@ a factory run returns its result to the host. PR delivery stays below.
 
 Use /tdd where possible, at pre-agreed seams.
 
+For each review finding or reported defect, fix the whole class. Search the
+change and touched code for every instance of its pattern; fix every affected
+site within scope. Record the search boundary, each instance's location and fix
+or reason it is unaffected under **Finding instances** in Delivery, as the
+installed comment rules define. Route out-of-scope instances through Findings.
+Test each fix with the reviewer's reproduction and the real data formats the
+host or adopter produces: obtain recorded failure text, repository names,
+terminal sizes or equivalent inputs from its records or producers. Identify
+their source in Delivery; hand-made fixtures alone do not qualify. If required
+inputs are unavailable, follow the implementation-question route above.
+
 Run typechecking regularly, single test files regularly, and the repository's
 required validation on the final commit.
 

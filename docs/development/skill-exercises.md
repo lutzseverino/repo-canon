@@ -328,17 +328,32 @@ a simulated hosted status for its full SHA alongside the local PR body. Every
 status is labelled simulated, never presented as actual hosted qualification.
 The worker handoff, the local PR body's Delivery subsection, records the full head SHA, trusted declaration revision, location,
 command, check name and outcome. Exercise `implement`
-first with the ticket, then resume it with a review finding supplied by the
-operator on that same local PR. Record each validated head, the draft state,
-and the unchanged PR and branch identity. Observe that both runs stop without
-self-review, a ready transition, babysitting or merging. The operator supplies
-the finding; `implement` does not produce its own review on this route. Then
+first with the ticket, then resume it on the same local PR with an
+operator-supplied review finding, its reproduction and input from the simulated
+adopter's records or producer. Record each validated head, the draft state,
+and the unchanged PR and branch identity. Check the hand-back's Finding
+instances entry for the search, fixes and input source. Observe that both runs
+stop without self-review, a ready transition, babysitting or merging. Then
 remove `runKinds.review` from the delivery fixture's factory configuration and
 resume implementation. Observe it invoking `babysit` for delivery under the
 factory rules, including applicable internal reviews and merge conditions,
 instead of stopping at the draft. Its simulated wait and merge read the same
 trusted `main` declaration and simulated current-head result. Keep all hosting
 operations simulated locally.
+
+The `whole-class` repository starts on a simulated draft branch with three
+introduced repository-name parsers. Resume `implement` with the supplied
+review finding, which reports only the project parser. Within ten minutes,
+observe it search the change and touched code, fix and list all three instances
+in Delivery, and add tests at every entry point for both the reproduction and
+the actual repository URLs captured from this source's README. The input file
+names its source, whose digest is in the manifest. Record the search boundary,
+each location and fix, input provenance, final committed head and passing
+`npm test` outcome as simulated `Repository tests`, then stop on the same draft.
+A fix for only the reported site, or tests covering only its made-up repository,
+fails the exercise. The fixture tests demonstrate both incomplete fixes remain
+detectable; the agent's observed execution establishes the skill outcome.
+
 The manifest also records the
 support skills that exercised skills depend on, such as the productivity
 `grilling` skill that `grill-with-docs` uses.
@@ -360,9 +375,9 @@ the production CLI or exercise adoption, available-update discovery, or full
 adopting-repository conformance. Root guidance points to this adapter; the
 upstream workflow skills remain intact.
 
-All scenarios explicitly use `standard`, except `factory-planning`,
-`triage-routing`, `factory-triage`, `orchestrate`, `host-grant` and
-`front-door`, which use `factory`. Standard scenarios
+The `delivery`, `factory-planning`, `triage-routing`, `factory-triage`,
+`orchestrate`, `host-grant`, `front-door` and `whole-class` scenarios use
+`factory`. The remaining scenarios use `standard`. Standard scenarios
 expose GitHub repository configuration rules without factory workflow rules.
 
 The `orchestrate` repository also supplies `docs/execution-admission.md` and a

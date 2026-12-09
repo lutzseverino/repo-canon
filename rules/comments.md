@@ -261,7 +261,13 @@ current head, and posts no delivery-record comment:
 - **Required checks:** <names and outcomes> · <location> · `<required command>` · declaration <trusted revision>
 - **Validation:** <commands run and their outcomes>
 - **Findings:** <None, or each out-of-scope note and issue opened for one>
+- **Finding instances:** <For each addressed finding or reported defect, its search boundary and every instance's location, fix or reason unaffected, plus reproduction and real-format test evidence with input sources>
 ```
+
+A handoff addressing a finding or reported defect is incomplete without its
+**Finding instances** list. Include affected sites throughout the change and
+touched code, and link any out-of-scope instances routed through Findings.
+When no finding or defect is addressed, omit this field.
 
 Add a line for internal review outcomes, an owner-review requirement with its
 source, or a refused read the run continued past, with the record the
