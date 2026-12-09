@@ -927,7 +927,7 @@ test("missing base, Git history or malformed statistics stop before review write
   }
 });
 
-test("installed simplify rehearsal measures merge-bases and holds only the simplified tested head", async (t) => {
+test("installed simplify rehearsal measures merge-bases and holds only the simplified second attempt within the cap", async (t) => {
   const target = installedValidator(t, ".agents/skills/review/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   const directory = mkdtempSync(join(tmpdir(), "review-simplify-"));
@@ -959,18 +959,14 @@ test("installed simplify rehearsal measures merge-bases and holds only the simpl
   ].join("\n");
   writeFileSync(join(directory, "ledger.mjs"), source);
   const first = commit("initial implementation");
+  // The permitted second attempt grows 40 percent, over the growth trigger.
   writeFileSync(
     join(directory, "ledger.mjs"),
-    source + "// first repaired finding\n",
-  );
-  const second = commit("repair first finding");
-  writeFileSync(
-    join(directory, "ledger.mjs"),
-    source + "// second repaired finding\n",
+    source + "// repaired finding\n// repeated guard\n",
   );
   // Moving unchanged base content must not inflate growth.
   git("mv", "README.md", "renamed-readme.md");
-  const before = commit("repair second finding and rename unchanged file");
+  const before = commit("repair the finding and rename unchanged file");
   // The PR base advanced independently. Base-only additions must not count
   // toward the issue branch's additions.
   git("checkout", "main");
@@ -981,16 +977,16 @@ test("installed simplify rehearsal measures merge-bases and holds only the simpl
     { head: before, base: advancedBase },
     {
       git,
-      reviews: [first, second].map((sha) =>
-        restReview(handBack(sha), { commit_id: sha }),
-      ),
+      reviews: [restReview(handBack(first), { commit_id: first })],
     },
   );
   let result = await run(t, ["12"], state, installed.main);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(facts(result.stdout)["implement-rounds"], "3");
+  assert.equal(facts(result.stdout).attempts, "1/2");
+  assert.equal(facts(result.stdout)["implement-rounds"], "2");
   assert.equal(facts(result.stdout)["first-added-lines"], "5");
-  assert.equal(facts(result.stdout)["added-lines"], "6");
+  assert.equal(facts(result.stdout)["added-lines"], "7");
+  assert.equal(facts(result.stdout).growth, "40%");
   assert.equal(facts(result.stdout).simplify, "yes");
   assert.equal(git("merge-base", advancedBase, before), base);
   // Required behavior checks live outside the changed source; the same test
@@ -1035,7 +1031,7 @@ assert.throws(() => total('other', [1]), /unknown kind/);
         t,
         reviewBody(simplified).replace(
           "Fixed: Nothing",
-          "Fixed: Simplify preserved all four checks; additions 6 before, 4 after.",
+          "Fixed: Simplify preserved all four checks; additions 7 before, 4 after.",
         ),
       ),
     ],
@@ -1044,12 +1040,17 @@ assert.throws(() => total('other', [1]), /unknown kind/);
   );
   assert.equal(result.status, 0, result.stderr);
   assert.equal(state.posted[0].commit_id, simplified);
-  assert.match(state.posted[0].body, /additions 6 before, 4 after/);
+  assert.match(state.posted[0].body, /additions 7 before, 4 after/);
   assert.equal(
     (await run(t, ["12", "--ready"], state, installed.main)).status,
     0,
   );
   assert.equal(state.pull.draft, false);
+  // Simplification and its holding review grant no further attempt.
+  result = await run(t, ["12", "--continue"], state, installed.main);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(facts(result.stdout).attempts, "1/2");
+  assert.equal(facts(result.stdout)["attempt-heads"], first);
 });
 
 test("added-line statistics handle binary entries and filenames containing tabs or newlines", async (t) => {
