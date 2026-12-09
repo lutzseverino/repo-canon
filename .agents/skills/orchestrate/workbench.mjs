@@ -1115,8 +1115,9 @@ const verifyPickup = async (connection, number, facts, accounts) => {
         (pinned) => pinnedIssueContractAccounts(pinned, { allowLegacyGithub: true }).resultAccount,
       ),
     );
-  const { login, error } = await accounts.get(repository);
-  if (error) throw new Error(error);
+  // A missing trusted login refuses before this point. At `github`, a
+  // malformed selection cannot change the Actions account readiness trusts.
+  const { login } = await accounts.get(repository);
 
   const tracker = connection.issueTracker;
   const comments = await tracker.comments(number);

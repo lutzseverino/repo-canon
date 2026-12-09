@@ -168,6 +168,19 @@ function tracker(items, { resultAccounts = {} } = {}) {
           isTruncated: false,
           text,
         });
+        // An object declares `github` with the given selection text.
+        if (typeof account === "object")
+          return json({
+            data: {
+              repository: {
+                commit,
+                requiredChecks: blob(
+                  '{"version":1,"checks":["PR metadata","Test"]}',
+                ),
+                selection: blob(account.selection),
+              },
+            },
+          });
         return json({
           data: {
             repository: {
@@ -1099,7 +1112,7 @@ for (const standalone of [false, true]) {
     );
     const bench = watching(t, "example/tracker#7");
     const items = {};
-    /** @type {Record<string, string | number>} */
+    /** @type {Record<string, string | number | { selection: string }>} */
     const resultAccounts = { "example/tracker": "runner[bot]" };
     const platform = tracker(items, { resultAccounts });
     const statusOf = async (item, pickup, reason) => {
@@ -1134,6 +1147,10 @@ for (const standalone of [false, true]) {
       0,
       /Pinned selection unavailable/,
     );
+    resultAccounts["example/tracker"] = {
+      selection: "accounts:\n  runner: [one, two]\n",
+    };
+    await statusOf(grantFixture("person grant"), 1);
     resultAccounts["example/tracker"] = "runner[bot]";
     await statusOf(
       grantFixture("person grant"),

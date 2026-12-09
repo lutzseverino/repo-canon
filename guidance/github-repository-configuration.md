@@ -156,9 +156,8 @@ reports the evaluation as not applicable.
 
 The report lists ready issues whose grants do not carry over and
 factory-opened issues whose bodies lack the Canon writer line. Grant
-inspection uses the validator's current account readers, including the runner
-variable at `runner`. The writer inventory also recognizes a factory in the
-pinned destination selection. Missing evidence makes the affected inventory
+inspection and the writer inventory use the accounts declared in the pinned
+destination selection. Missing evidence makes the affected inventory
 incomplete.
 Follow [Drain grants after evaluation](../docs/usage/adopt-repo-canon.md#drain-grants-after-evaluation)
 to record hand re-grants and later person grants for revised legacy issues.

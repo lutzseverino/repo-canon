@@ -139,9 +139,10 @@ async function setup(request, phase) {
       ({ files }) => readIssueContractAccounts(files.selection, location),
       (error) => readIssueContractAccounts(null, location, error.message),
     );
+    // Seam (deferred): writer-inventory applicability; consumers: 1 (adoption evaluation report); extract at 3.
+    // Without a declared factory, a legacy configuration's presence makes the
+    // inventory incomplete during migration. It supplies no account authority.
     if (!accounts.factoryAuthor && !accounts.factoryError) {
-      // A legacy configuration can make inventory incomplete during migration.
-      // Its presence supplies no account authority.
       try {
         const { files } = await pinnedFiles(
           connection,
