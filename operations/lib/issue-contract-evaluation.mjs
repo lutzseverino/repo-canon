@@ -16,7 +16,6 @@ import {
 } from "../../scripts/issue-contract-store.mjs";
 import {
   inspectIssueContractGrant,
-  issueContractAccountSelection,
   readIssueContractAccounts,
 } from "../../vendor/repo-canon/validate-issue-contract.mjs";
 import {
@@ -49,7 +48,6 @@ const validatorFiles = {
 const policyFiles = {
   requiredChecks: requiredChecksTarget,
   mode: ".github/issue-contracts.json",
-  selection: issueContractAccountSelection,
 };
 
 async function openIssues(connection) {
@@ -144,7 +142,6 @@ async function setup(request, phase) {
     }
     const candidates = await openIssues(connection);
     const accounts = await readIssueContractAccounts(connection, {
-      selection: snapshot.files.selection,
       location,
       async readPinnedFile(path) {
         const pinned = await pinnedFiles(
@@ -175,7 +172,13 @@ async function evaluateOpenIssues(issues, connection, snapshot, options) {
   const requested = new Set();
   const failed = [];
   const unconfirmed = [];
-  const { deadline, location, factoryAuthor, grantInspectionError } = options;
+  const {
+    deadline,
+    location,
+    factoryAuthor,
+    factoryError,
+    grantInspectionError,
+  } = options;
   const missingWriter = issues
     .filter(
       (issue) =>
@@ -237,9 +240,11 @@ async function evaluateOpenIssues(issues, connection, snapshot, options) {
     `Readiness that does not carry over: ${issueList(regrants)}.`,
     incompleteGrants.length &&
       `Grant inventory incomplete for ${incompleteGrants.join(", ")}. Restore the missing facts and repeat the inventory before hand re-grants.`,
-    options.factoryError && issues.length
-      ? `Factory writer inventory unavailable for ${affected}. ${options.factoryError} Restore the account facts and run local adopt again.`
-      : `Factory-opened issues without a Canon writer line: ${issueList(missingWriter)}.`,
+    factoryError
+      ? `Factory writer inventory unavailable${issues.length ? ` for ${affected}` : ""}. ${factoryError} Restore the account facts and run local adopt again.`
+      : factoryAuthor
+        ? `Factory-opened issues without a Canon writer line: ${issueList(missingWriter)}.`
+        : "Factory writer inventory is not applicable.",
   ]
     .filter(Boolean)
     .join(" ");

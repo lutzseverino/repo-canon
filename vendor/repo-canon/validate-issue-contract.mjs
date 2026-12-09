@@ -3149,12 +3149,18 @@ function selectionAccounts(source) {
     .filter((line) => !/^\s*(?:#.*)?$/.test(line));
   if (lines.some((line) => !/^ |^[\w"'-]+ *:(?: |$)/.test(line)))
     throw invalid();
+  const accountsKey = /^(?:accounts|"accounts"|'accounts')\s*:/;
   const starts = lines.flatMap((line, index) =>
-    /^(?:accounts|"accounts"|'accounts')\s*:/.test(line) ? [index] : [],
+    accountsKey.test(line.trimStart()) ? [index] : [],
   );
   if (!starts.length) return null;
   const [start] = starts;
-  if (starts.length !== 1 || !/^[^:]+: *(?:#.*)?$/.test(lines[start]))
+  // An indented accounts key is a misplaced declaration, never an absent one.
+  if (
+    starts.length !== 1 ||
+    !accountsKey.test(lines[start]) ||
+    !/^[^:]+: *(?:#.*)?$/.test(lines[start])
+  )
     throw invalid();
   const accounts = new Map();
   const accountEntry =
@@ -3177,28 +3183,37 @@ function selectionAccounts(source) {
 }
 
 // Match the installed validator's authority until the account-reader switch.
-// Writer inventory can also identify the factory from a newer selection.
+// Writer inventory can also identify the factory from a newer selection. It
+// is applicable with `factoryAuthor`, incomplete with `factoryError`, and
+// inapplicable with neither, once no evidence names or may name a factory.
+// Seam (deferred): writer-inventory applicability; consumers: 1 (adoption evaluation report); extract at 3.
 export async function readIssueContractAccounts(
   connection,
-  { selection, readPinnedFile, location },
+  { readPinnedFile, location },
 ) {
+  let legacySource = null;
   let triageResult = null;
   let grantInspectionError;
   try {
-    const source = await readPinnedFile(legacyFactoryConfiguration);
-    if (source !== null) triageResult = parseFactoryTriageResult(source);
+    legacySource = await readPinnedFile(legacyFactoryConfiguration);
+    if (legacySource !== null)
+      triageResult = parseFactoryTriageResult(legacySource);
   } catch (error) {
     grantInspectionError = error.message;
   }
   let factoryAuthor;
   let factoryError;
   try {
-    const accounts = selectionAccounts(selection);
+    const accounts = selectionAccounts(
+      await readPinnedFile(issueContractAccountSelection),
+    );
     factoryAuthor = accounts ? accounts.get("factory") : triageResult?.author;
     if (!factoryAuthor)
       factoryError =
         grantInspectionError ??
-        "The destination does not declare a factory account.";
+        (legacySource !== null
+          ? "The destination does not declare a factory account."
+          : undefined);
   } catch (error) {
     factoryError = error.message;
   }
