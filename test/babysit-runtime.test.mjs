@@ -131,8 +131,6 @@ test("copied readiness stops before any label write when it cannot read the dest
       fetch: async (input, options) => {
         const path = new URL(input).pathname;
         calls.push(path);
-        if (path.endsWith("/variables/REPO_CANON_RUNNER_ACCOUNT"))
-          return Response.json({ message: "Not Found" }, { status: 404 });
         assert.equal(path, "/graphql");
         assert.match(JSON.parse(options.body).query, /PinnedFilesRevision/);
         return Response.json({
@@ -144,7 +142,7 @@ test("copied readiness stops before any label write when it cannot read the dest
       await main(["5", "sha256:" + "a".repeat(64)], connection);
       assert.fail("readiness did not refuse");
     } catch (error) {
-      assert.equal(calls.length, 2);
+      assert.equal(calls.length, 1);
       assert.match(error.message, /^Could not establish factory applicability/);
       console.error(error.message);
       process.exitCode = 1;
@@ -271,15 +269,12 @@ test("an older canonical set retains the runner owner handoff through the shippe
   );
   // Model a complete older adoption whose validator lacks the runner helper export.
   const currentValidator = readFileSync(validator, "utf8");
-  assert.match(
-    currentValidator,
-    /export async function readTrustedResultAccount/,
-  );
+  assert.match(currentValidator, /export function readIssueContractAccounts/);
   writeFileSync(
     validator,
     currentValidator.replace(
-      "export async function readTrustedResultAccount",
-      "async function readTrustedResultAccount",
+      "export function readIssueContractAccounts",
+      "function readIssueContractAccounts",
     ),
   );
   const head = "a".repeat(40);
@@ -304,7 +299,7 @@ test("an older canonical set retains the runner owner handoff through the shippe
   assert.equal(merge.status, 3, merge.stderr);
   for (const result of [wait, merge]) {
     assert.match(result.stderr, /Owner handoff required/);
-    assert.match(result.stderr, /REPO_CANON_RUNNER_ACCOUNT is unset/);
+    assert.match(result.stderr, /accounts\.runner/);
   }
   assert.equal(JSON.parse(readFileSync(state, "utf8")).merge, undefined);
 });

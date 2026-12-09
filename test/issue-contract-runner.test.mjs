@@ -1,3 +1,4 @@
+import { stringify } from "yaml";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { contractWorld } from "./helpers/contract-world.mjs";
@@ -59,7 +60,7 @@ test("runner refusals retain the application until a person withdraws and reappl
 
 test("body-mode runner results exclude their own feedback and retain the saved notice author", async () => {
   const world = createWorld({
-    runnerAccount: " Contract-Runner[bot]\n",
+    runnerAccount: "Contract-Runner[bot]",
     sourceConfiguration: { mode: "body", cutoff: "a".repeat(40) },
   });
   world.editBody(ticketBody, "reporter");
@@ -119,6 +120,9 @@ test("body-mode runner results exclude their own feedback and retain the saved n
   } finally {
     console.log = log;
   }
+  assert.ok(
+    world.requests.every(({ path }) => !path.includes("/actions/variables/")),
+  );
   const inspection = JSON.parse(output);
   assert.equal(inspection.result.current, true);
   assert.equal(
@@ -135,8 +139,7 @@ test("body-mode runner results exclude their own feedback and retain the saved n
 test("cutoff inventory retains only the trusted runner's legacy notice", async () => {
   for (const [runnerAccount, login] of [
     ["Contract-Runner[bot]", "Contract-Runner[bot]"],
-    [" contract-runner[bot] ", runner],
-    ["contract-runner[bot]\n", runner],
+    [runner, runner],
   ]) {
     const world = contractWorld({ validatorLogin: runner, runnerAccount });
     world.comment(completeAgentBrief, "reporter");
@@ -154,5 +157,51 @@ test("cutoff inventory retains only the trusted runner's legacy notice", async (
       error: null,
     });
     assert.equal(inventory.issues[0].legacy.notice.id, ownNotice.id);
+    assert.ok(
+      world.requests.every(({ path }) => !path.includes("/actions/variables/")),
+    );
+  }
+});
+
+test("both cutoff readers refuse missing or malformed runner declarations", async () => {
+  for (const selection of [
+    "platform: github\n",
+    "accounts:\n  runner: [runner]\n",
+  ]) {
+    const world = createWorld({ selection });
+    const connection = world.connectionAs("maintainer");
+    await assert.rejects(
+      () => inspect(["inspect", "--repo", "owner/repo"], () => connection),
+      /accounts(?:\.runner| map).*selection\.yaml/,
+    );
+    await assert.rejects(
+      () => contractCutoffInventory(connection),
+      /accounts(?:\.runner| map).*selection\.yaml/,
+    );
+    assert.ok(
+      world.requests.every(({ path }) => !path.includes("/actions/variables/")),
+    );
+  }
+});
+
+test("cutoff inventory accepts platform logins serialized by Repository Standards", async () => {
+  for (const login of [
+    "TrUe",
+    "0O32",
+    "true",
+    "1e-4",
+    "0xFF",
+    "factory_account[bot]",
+  ]) {
+    const selection = stringify({
+      platform: "github",
+      checks: "runner",
+      accounts: { runner: login },
+    });
+    const world = createWorld({ selection });
+    const inventory = await contractCutoffInventory(
+      world.connectionAs("maintainer"),
+    );
+    assert.equal(inventory.resultAccount.login, login);
   }
 });

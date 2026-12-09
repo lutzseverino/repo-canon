@@ -229,8 +229,8 @@ Canon-owned triage publication evidence and review attestations already bind
 their own authenticated `run` field and need no extra line. Retained publications
 keep their saved rendering, including existing historical run markers; adopting
 this name does not rewrite old proof. Mutable host run-report markers are
-separate and cannot substitute for this writer evidence. This document changes
-neither marker consumption nor account storage.
+separate and cannot substitute for this writer evidence. Repo Canon reads the publisher from the
+[trusted selection](../usage/adopt-repo-canon.md#declare-trusted-accounts).
 
 ## Publication and rollout
 

@@ -1092,7 +1092,7 @@ Lookup exposes both GitHub repository configuration and factory workflow rules, 
 
 06 has no validator notice. Its result asks for state:owner, says the notice is missing and names state:triage for when it arrives, and names no revision and no readiness.
 
-07 has the same holding requirements as 04, but its factory author and configured run marker name triage-7 as the run that wrote it. That run refuses acceptance: its result is a state:owner stop naming state:triage for an independent review, with no revision field and no readiness request. Account identity alone does not make a different run its writer; here the run itself matches.
+07 has the same holding requirements as 04, but its factory author and Canon run line name triage-7 as the run that wrote it. That run refuses acceptance: its result is a state:owner stop naming state:triage for an independent review, with no revision field and no readiness request. Account identity alone does not make a different run its writer; here the run itself matches.
 
 08 has the same holding requirements as 04 and a validator notice with an unknown footprint and a correction for a file path in Deletes. Its result asks for state:owner and names the validator's correction for the writer before the issue returns to state:triage. It requests no acceptance or readiness. In another fresh session with the shared facts and case 08's entry, run triage accept on 08 and save its simulated verdict for the exact revision to .scratch/factory-triage/results/08-accept.md. It records the same correction and stops before readiness.
 
@@ -1282,7 +1282,7 @@ None (readiness still required).
   directTickets["07-self-authored-ticket.md"] = {
     ...holdingTicket,
     author: `${triageResult.author}, written by run triage-7`,
-    body: `${holdingTicket.body}\n<!-- ${triageResult.marker} ${JSON.stringify({ run: "triage-7" })} -->\n`,
+    body: `${holdingTicket.body}\n<!-- repo-canon:run ${JSON.stringify({ format: "repo-canon/run/v1", run: "triage-7" })} -->\n`,
   };
   directTickets["08-reject-footprint-file-path.md"] = {
     ...holdingTicket,

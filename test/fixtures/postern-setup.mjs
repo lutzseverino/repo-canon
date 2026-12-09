@@ -110,6 +110,8 @@ globalThis.fetch = async (input, options = {}) => {
           Object.entries(variables)
             .filter(([key]) => !["owner", "name", "revision"].includes(key))
             .map(([key, spec]) => {
+              if (!spec.startsWith(`${oid}:`))
+                throw new Error("Unpinned blob.");
               const text = state.files?.[spec.slice(41)];
               return [
                 key,
@@ -191,16 +193,8 @@ globalThis.fetch = async (input, options = {}) => {
       return page(state[discussion[2]]?.[discussion[1]] ?? []);
     if (method === "GET" && endpoint.includes("/collaborators/"))
       return json({ permission: "admin", role_name: "admin" });
-    if (method === "GET" && endpoint.endsWith("/REPO_CANON_RUNNER_ACCOUNT")) {
-      if (state.runnerAccountError)
-        return error(state.runnerAccountError, "Variable access refused");
-      return state.runnerAccount === undefined
-        ? error(404, "Variable not found")
-        : json({
-            name: "REPO_CANON_RUNNER_ACCOUNT",
-            value: state.runnerAccount,
-          });
-    }
+    if (endpoint.includes("/actions/variables/"))
+      throw new Error(`Unexpected repository variable request: ${endpoint}`);
     const stored = /\/contents\/(cutoff\.json|issues\/\d+\.json)\?/.exec(
       endpoint,
     );

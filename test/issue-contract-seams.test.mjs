@@ -252,7 +252,7 @@ test("historical factory readiness cannot use repository role when its proof is 
         setPrevious(s, state);
         s.issueEvents[0].actor.login = "factory[bot]";
         s.permissions = { "factory[bot]": { role } };
-        s.triageResult = { marker: "factory:run", author };
+        s.triageResult = { author };
         const decision = decide(s);
         assert.equal(stateOf(decision).status, "needs-attention");
         assert.equal(stateOf(decision).seamsExemption, null);
@@ -644,9 +644,10 @@ test("the adapter preserves historical authority through first-cutover category 
 test("a retired legacy selector retains authenticated historical factory proof independently of categories", () => {
   const s = historical("comment");
   const brief = s.comments[0];
-  brief.body += '\n\n<!-- factory:run {"run":"triage-7"} -->';
+  brief.body +=
+    '\n\n<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"triage-7"} -->';
   brief.user = { login: "factory[bot]" };
-  s.triageResult = { author: "factory[bot]", marker: "factory:run" };
+  s.triageResult = { author: "factory[bot]" };
   brief.created_at = brief.updated_at;
   s.sourceEdits.C12 = { id: "created:C12", editedAt: null };
   s.sourceHistory.C12 = { complete: true, edits: [] };

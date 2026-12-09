@@ -102,19 +102,8 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         ? json(state.protection)
         : json({ message: "Branch not protected" }, 404);
     }
-    if (path.endsWith("/actions/variables/REPO_CANON_RUNNER_ACCOUNT")) {
-      if (state.runnerAccountStatus)
-        return json(
-          { message: "Resource not accessible by integration" },
-          state.runnerAccountStatus,
-        );
-      return state.runnerAccount === undefined
-        ? json({ message: "Not Found" }, 404)
-        : json({
-            name: "REPO_CANON_RUNNER_ACCOUNT",
-            value: state.runnerAccount,
-          });
-    }
+    if (path.includes("/actions/variables/"))
+      throw new Error(`Unexpected repository variable request: ${path}`);
     if (path.includes("/contents/.github/workflows/pr-metadata.yml")) {
       if (state.workflowStatus)
         return json(
@@ -437,6 +426,14 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
             data: {
               repository: {
                 commit: { __typename: "Commit", oid: revision },
+                selection: blob(
+                  Object.hasOwn(config, "selection")
+                    ? config.selection
+                    : (state.runnerSelection ??
+                        (state.runnerAccount === undefined
+                          ? null
+                          : `platform: github\naccounts:\n  runner: "${state.runnerAccount}"\n`)),
+                ),
                 policy: blob(config.policy),
                 reviewer: blob(config.reviewer),
                 contractSources: blob(config.contractSources),

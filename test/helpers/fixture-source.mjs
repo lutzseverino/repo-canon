@@ -11,15 +11,15 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const sourceUrl = "https://github.com/fixture/repo-canon";
 
-// The public CLI 12.0.0 under `REPO_STANDARDS_PREFIX`, or installed in
+// The public CLI 13.0.0 under `REPO_STANDARDS_PREFIX`, or installed in
 // `directory` when the variable is unset.
 export function publicCli(directory) {
   const prefix = process.env.REPO_STANDARDS_PREFIX;
-  if (!prefix) return installCli(join(directory, "cli"), "12.0.0");
+  if (!prefix) return installCli(join(directory, "cli"), "13.0.0");
   const cli = join(prefix, "node_modules/.bin/repo-standards");
   assert.equal(
     execFileSync(cli, ["--version"], { encoding: "utf8" }).trim(),
-    "12.0.0",
+    "13.0.0",
   );
   return cli;
 }
@@ -115,7 +115,7 @@ export function fixtureSource(directory, validation) {
     // Postern without one.
     const responsesByUrl = {
       "https://registry.npmjs.org/@lutzseverino%2frepo-standards": {
-        versions: { "12.0.0": {} },
+        versions: { "13.0.0": {} },
       },
       [api]: { private: false, full_name: "fixture/repo-canon" },
       [`${api}/releases?per_page=100&page=1`]: releases,

@@ -2,7 +2,7 @@ import "./helpers/temporary-directory.mjs";
 // The check-location selection: the source offers all three locations in the
 // standard and factory profiles, Repo Canon's workflows apply only at
 // `github`, and the retired runner variable has no operative use. The public
-// CLI 12.0.0 validates the source, resolves each location and adopts both
+// CLI 13.0.0 validates the source, resolves each location and adopts both
 // project profiles at each, through the flag and the answers routes.
 
 import assert from "node:assert/strict";
@@ -57,7 +57,7 @@ test("the source offers every check location in the project profiles and install
     readFileSync(join(root, "standards.yaml"), "utf8"),
   );
   assert.equal(manifest.format, "repo-standards/v2");
-  assert.equal(manifest.requires["repo-standards"], ">=12.0.0");
+  assert.equal(manifest.requires["repo-standards"], ">=13.0.0");
   for (const profile of ["standard", "factory"])
     assert.deepEqual(manifest.profiles[profile]["check-locations"], locations);
   assert.equal(manifest.profiles.workbench["check-locations"], undefined);
@@ -103,7 +103,7 @@ test("no source file uses the retired runner variable", () => {
   assert.deepEqual(mentioning.sort(), [...retirementMentions].sort());
 });
 
-test("public CLI 12.0.0 resolves and adopts the standard and factory profiles at every check location", (t) => {
+test("public CLI 13.0.0 resolves and adopts the standard and factory profiles at every check location", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "repo-canon-locations-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const { cli, validation } = checkLocationSource(t, root, directory);
@@ -187,7 +187,7 @@ test("public CLI 12.0.0 resolves and adopts the standard and factory profiles at
         sourceUrl,
         version,
         profile,
-        "12.0.0",
+        "13.0.0",
         fixture,
         {
           checks,
@@ -201,11 +201,21 @@ test("public CLI 12.0.0 resolves and adopts the standard and factory profiles at
                   profile,
                   "--checks",
                   checks,
+                  "--account",
+                  "runner=Runner[bot]",
+                  ...(profile === "factory"
+                    ? ["--account", "factory=fActory[bot]"]
+                    : []),
                 ]
               : [],
         },
       );
       assert.equal(status.selection.checks, checks, `${profile} at ${checks}`);
+      if (checks === "runner")
+        assert.deepEqual(status.selection.accounts, {
+          runner: "Runner[bot]",
+          ...(profile === "factory" ? { factory: "fActory[bot]" } : {}),
+        });
       const workflows = installedWorkflows(project);
       assert.deepEqual(
         workflows,

@@ -569,7 +569,7 @@ names each correction for a separate writer. The ticket with no validator
 notice reports that absence. The holding ticket written by the reviewing run
 refuses acceptance and names `state:triage` for independent review. The case
 with an unknown footprint and a file path in `Deletes:` names the writer's
-correction. The factory author and configured run marker identify the
+correction. The factory author and Canon run line identify the
 self-authored ticket's writing run. Stops carry no acceptance revision. In a
 fresh session with the shared facts and case 08's entry, run `triage accept`
 and record a simulated failing verdict for its exact revision with the same

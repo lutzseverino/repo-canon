@@ -78,6 +78,16 @@ function store(checks = ["Test"]) {
                     }
                   : {
                       commit: { __typename: "Commit", oid: revision },
+                      mode: null,
+                      selection:
+                        Array.isArray(checks) &&
+                        checks.includes("Runner checks")
+                          ? {
+                              __typename: "Blob",
+                              isTruncated: false,
+                              text: "accounts:\n  runner: fixture-runner[bot]\n",
+                            }
+                          : null,
                       requiredChecks:
                         checks === null
                           ? null
@@ -441,14 +451,14 @@ test("capture takes original and author/writer proof from platform before body p
   };
   const issue = {
     nodeId: "I42",
-    body: 'Reporter\n<!-- factory:run {"run":"writer-1"} -->',
+    body: 'Reporter\n<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"writer-1"} -->',
     author: { login: "factory[bot]" },
   };
   const edits = { I42: { id: "E1", editedAt: null } };
   const record = await captureContractIntake(
     connection,
     42,
-    { marker: "factory:run", author: "Factory[bot]" },
+    { author: "Factory[bot]" },
     facts,
     issue,
     edits,
@@ -468,7 +478,7 @@ test("capture takes original and author/writer proof from platform before body p
   const verified = await captureContractIntake(
     connection,
     42,
-    { marker: "factory:run", author: "Factory[bot]" },
+    { author: "Factory[bot]" },
     facts,
     issue,
     edits,
@@ -488,7 +498,7 @@ test("capture takes original and author/writer proof from platform before body p
         captureContractIntake(
           connection,
           42,
-          { marker: "factory:run", author },
+          { author },
           facts,
           issue,
           edits,
@@ -510,7 +520,7 @@ test("capture takes original and author/writer proof from platform before body p
       captureContractIntake(
         second.connection,
         42,
-        { marker: "factory:run", author: "factory[bot]" },
+        { author: "factory[bot]" },
         { ...facts, record: null, recordSha: null },
         migrated,
         edits,
@@ -520,7 +530,7 @@ test("capture takes original and author/writer proof from platform before body p
   const reused = await captureContractIntake(
     connection,
     42,
-    { marker: "factory:run", author: "factory[bot]" },
+    { author: "factory[bot]" },
     facts,
     migrated,
     edits,
@@ -1352,7 +1362,7 @@ test("runner evaluation refuses undelivered dispatch with the runnable recovery 
         /node vendor\/repo-canon\/validate\.mjs <neutral-input\.json>/,
       );
       assert.match(error.message, /POSTERN_TOKEN/);
-      assert.match(error.message, /REPO_CANON_RUNNER_ACCOUNT/);
+      assert.match(error.message, /accounts\.runner/);
       assert.match(
         error.message,
         /issue-contract-validation\.md#runner-evaluation/,

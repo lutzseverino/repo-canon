@@ -6,22 +6,22 @@ product leaves a gap.
 
 ## Supported source and discovery route
 
-Use `repo-standards/v2` and the installed public CLI 12.0.0 with Node.js 24 or 26 as
+Use `repo-standards/v2` and the installed public CLI 13.0.0 with Node.js 24 or 26 as
 the current validation and adoption baseline. Declare a minimum that was
 actually validated against the released source bytes: `requires.repo-standards`
-is the open-ended minimum `>=12.0.0`, the first public CLI that accepts the
-[`update-command` source field](#check-location-support).
+is the open-ended minimum `>=13.0.0`, the first public CLI that records the
+[platform accounts](../usage/adopt-repo-canon.md#declare-trusted-accounts).
 [ADR 0005](../adr/0005-require-an-open-ended-minimum-cli-version.md) states the
 requirement as a minimum rather than an exact version, because the requirement
 gates selection only and an exact one strands adopters. Format version and CLI
 version are distinct, and the format version carries compatibility with CLI
 releases above the floor.
 
-Repository Standards CLI 12 updates the adoption records written by CLI 11.
+Repository Standards CLI 13 reads the adoption records written by CLI 11 and 12.
 To carry a CLI 10 adoption forward, first update with CLI 11 to a Repo Canon
-release it supports, then update to this release with CLI 12. For other
+release it supports, then update to this release with CLI 13. For other
 retired record formats, see the CLI's
-[fresh-adoption procedure](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/adoption-run.md#adopt-fresh-from-a-retired-format).
+[fresh-adoption procedure](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/reference/adoption-run.md#adopt-fresh-from-a-retired-format).
 
 | Accepted requirement                                            | Supported mapping                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,9 +39,9 @@ root write scope, and subtraction of exact descendants are not discovered
 targets, and an empty scope retains its declaration and operations. Only an
 optional declaration confirmed with no scope drops its rules and operations.
 
-Use the versioned [author format](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/author-format.md),
-[inspection](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/inspection.md),
-and [operation protocol](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/script-protocol.md)
+Use the versioned [author format](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/reference/author-format.md),
+[inspection](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/reference/inspection.md),
+and [operation protocol](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/reference/script-protocol.md)
 contracts when implementing. Discovery supplies scope resolution; contextual
 project agent guidance and authored GitHub setup use the routes below.
 The [release procedure](release.md) states what each release requires.
@@ -85,7 +85,7 @@ account or process posts each result:
   `PR metadata` and the hosted checks as `github-actions[bot]`.
 - `runner`: the repository's runner posts the issue-contract results,
   `PR metadata` and `Runner checks` through the neutral entry point, as the
-  account `REPO_CANON_RUNNER_ACCOUNT` names. Readiness, wait and merge count
+  account declared as `accounts.runner`. Readiness, wait and merge count
   only that account's results.
 - `self-reported`: the worker posts `PR metadata` through the neutral entry
   point, and the separate review run posts `Review rerun` and `PR metadata`.
@@ -101,9 +101,9 @@ reports it through `outdated` at both locations. The `repository-standards`
 skill names the command when an update is available. At `github`, updates
 use the opt-in workflow and `outdated` omits the command.
 Sources:
-[author format](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/author-format.md#check-locations),
-[adoption run](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/adoption-run.md#choose-the-check-location),
-[script protocol](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/reference/script-protocol.md#json-input-on-stdin).
+[author format](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/reference/author-format.md#check-locations),
+[adoption run](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/reference/adoption-run.md#choose-the-check-location),
+[script protocol](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/reference/script-protocol.md#json-input-on-stdin).
 
 ## Required check invocation support
 
@@ -203,13 +203,12 @@ update adopters or publish a release.
 ## Factory direct-contract acceptance support
 
 Factory triage's acceptance of a reviewed direct specification or implementation
-ticket requires **Scriptorium v4.4.0** or later, the first published host release
-carrying [scriptorium #252](https://github.com/lutzseverino/scriptorium/issues/252).
-The [release and deployment record](https://github.com/lutzseverino/scriptorium/issues/271#issuecomment-6992369776)
-identifies that minimum and its deployment to the host serving Repo Canon.
-Upgrade the host to that release before adopting a Repo Canon release whose
-triage skill asks for that acceptance, and name the minimum host release in
-that release's notes.
+ticket uses Canon grant verdicts and Canon writer provenance. Install
+[Scriptorium v5.0.0](https://github.com/lutzseverino/scriptorium/releases/tag/scriptorium-v5.0.0)
+or newer on the host before adopting this version. That release ships the
+[grant verdict reader](https://github.com/lutzseverino/scriptorium/issues/308)
+and [Canon writer run-line emitter](https://github.com/lutzseverino/scriptorium/issues/318).
+Name the host minimum in the release notes.
 
 ## Validator executable migration
 

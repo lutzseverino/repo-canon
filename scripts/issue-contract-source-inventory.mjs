@@ -8,22 +8,18 @@ import {
   connectionFor,
   pinnedFiles,
 } from "../.agents/skills/babysit/platform.mjs";
-import {
-  checkLocation,
-  parseRequiredChecks,
-  requiredChecksTarget,
-} from "../.agents/skills/babysit/required-checks.mjs";
 import { matchesResultAccount } from "../.agents/skills/babysit/trusted-result-account.mjs";
 import {
-  actionsValidatorLogin,
   decideIssueContract,
   issueContractResult,
-  readTrustedResultAccount,
+  issueContractAccountFiles,
+  pinnedIssueContractAccounts,
   resolveSeamsBoundary,
   verdictFormat,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import {
-  contractSourceMode,
+  issueContractConfigurationPath,
+  readContractSourceConfiguration,
   loadContractSources,
   sourceEditIdentities,
   sourceContentHistories,
@@ -59,7 +55,6 @@ const legacyEvent = (change) => ({
 // both complete validator modules rather than copying either selector.
 export async function captureSourceInventory(
   connection,
-  resolveResultAccount = readTrustedResultAccount,
   resolveIssue = ({ repository, number }) =>
     connectionFor(
       `${connection.repository.host}/${repository}`,
@@ -67,35 +62,29 @@ export async function captureSourceInventory(
 ) {
   const tracker = connection.issueTracker;
   const paths = {
-    mode: ".github/issue-contracts.json",
+    mode: issueContractConfigurationPath,
     factory: ".scriptorium/config.json",
-    requiredChecks: requiredChecksTarget,
+    ...issueContractAccountFiles,
   };
   const pinned = await pinnedFiles(connection, paths);
-  const configuration = pinned.files.mode
-    ? contractSourceMode(JSON.parse(pinned.files.mode))
-    : { mode: "prepared" };
-  if (!configuration)
-    throw new Error("Trusted source publication mode is unavailable.");
+  const configuration = await readContractSourceConfiguration(
+    connection,
+    pinned,
+  );
+  const { location, resultAccount, triageResult } =
+    pinnedIssueContractAccounts(pinned);
+  // This operator inventory also checks that the factory can consume that verdict.
   const factory = pinned.files.factory
     ? JSON.parse(pinned.files.factory)
     : null;
-  const location = checkLocation(
-    parseRequiredChecks(pinned.files.requiredChecks),
-  );
-  const resultAccount = await resolveResultAccount(connection);
   if (
-    (location === "github" &&
-      !matchesResultAccount(resultAccount.login, actionsValidatorLogin)) ||
-    (location === "runner" && !resultAccount.configured) ||
-    (factory?.contractResult?.author &&
-      !matchesResultAccount(factory.contractResult.author, resultAccount.login))
+    factory?.contractResult?.author &&
+    !matchesResultAccount(factory.contractResult.author, resultAccount.login)
   )
     throw new Error(
-      `Result account ${resultAccount.login} disagrees with trusted configuration at ${pinned.revision}. ${resultAccount.error ?? ""}`,
+      `Result account ${resultAccount.login} disagrees with trusted configuration at ${pinned.revision}.`,
     );
   if (resultAccount.error) console.error(resultAccount.error);
-  const triageResult = factory?.triageResult ?? null;
   const seamsBoundary = await resolveSeamsBoundary(connection);
   const repositoryLabels = (await tracker.labels()).map(({ name }) => name);
   const listed = await tracker.issues({ state: "open" });

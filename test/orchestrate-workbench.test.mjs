@@ -131,15 +131,6 @@ function tracker(items, { resultAccounts = {} } = {}) {
     );
     requests.push(path);
     if (items.fail) return json({ message: "Server Error" }, 502);
-    const accountPath =
-      /^\/repos\/([^/]+\/[^/]+)\/actions\/variables\/REPO_CANON_RUNNER_ACCOUNT$/.exec(
-        path,
-      );
-    if (accountPath) {
-      const account = resultAccounts[accountPath[1]];
-      if (typeof account === "string") return json({ value: account });
-      return json({ message: "Result account unavailable" }, account ?? 404);
-    }
     if (path === "/graphql") {
       const { query, variables } = JSON.parse(options.body);
       assert.doesNotMatch(
@@ -147,6 +138,63 @@ function tracker(items, { resultAccounts = {} } = {}) {
         /^\s*mutation\b/,
         "tracker fixtures are read-only",
       );
+      if (query.includes("query PinnedFiles")) {
+        const { owner, name, revision } = variables;
+        const account = resultAccounts[`${owner}/${name}`];
+        const pin = "a".repeat(40);
+        const commit = { __typename: "Commit", oid: pin };
+        if (query.includes("query PinnedFilesRevision"))
+          return json({
+            data: {
+              repository: {
+                nameWithOwner: `${owner}/${name}`,
+                defaultBranchRef: { name: "main", target: commit },
+              },
+            },
+          });
+        assert.equal(revision, pin);
+        assert.equal(
+          variables.selection,
+          `${pin}:.repo-standards/selection.yaml`,
+        );
+        assert.equal(
+          variables.requiredChecks,
+          `${pin}:.github/required-checks.json`,
+        );
+        if (typeof account === "number")
+          return json({ message: "Pinned selection unavailable" }, account);
+        const blob = (text) => ({
+          __typename: "Blob",
+          isTruncated: false,
+          text,
+        });
+        // An object declares `github` with the given selection text.
+        if (typeof account === "object")
+          return json({
+            data: {
+              repository: {
+                commit,
+                requiredChecks: blob(
+                  '{"version":1,"checks":["PR metadata","Test"]}',
+                ),
+                selection: blob(account.selection),
+              },
+            },
+          });
+        return json({
+          data: {
+            repository: {
+              commit,
+              requiredChecks: account
+                ? blob('{"version":1,"checks":["PR metadata","Runner checks"]}')
+                : null,
+              selection: account
+                ? blob(`accounts:\n  runner: "${account}"\n`)
+                : null,
+            },
+          },
+        });
+      }
       if (query.includes("query ContractSourceEdits")) {
         const edits = Object.assign(
           {},
@@ -1064,7 +1112,7 @@ for (const standalone of [false, true]) {
     );
     const bench = watching(t, "example/tracker#7");
     const items = {};
-    /** @type {Record<string, string | number>} */
+    /** @type {Record<string, string | number | { selection: string }>} */
     const resultAccounts = { "example/tracker": "runner[bot]" };
     const platform = tracker(items, { resultAccounts });
     const statusOf = async (item, pickup, reason) => {
@@ -1097,8 +1145,12 @@ for (const standalone of [false, true]) {
     await statusOf(
       grantFixture("person grant"),
       0,
-      /Could not read REPO_CANON_RUNNER_ACCOUNT/,
+      /Pinned selection unavailable/,
     );
+    resultAccounts["example/tracker"] = {
+      selection: "accounts:\n  runner: [one, two]\n",
+    };
+    await statusOf(grantFixture("person grant"), 1);
     resultAccounts["example/tracker"] = "runner[bot]";
     await statusOf(
       grantFixture("person grant"),

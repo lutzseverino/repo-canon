@@ -41,7 +41,7 @@ import { isDeepStrictEqual, promisify } from "node:util";
 import { runtimeModule } from "./runtime/runtime-module.mjs";
 import { checkAdmission, readExecution, workbenchOf } from "./admission.mjs";
 
-const { connectionFor, executedAsScript, requestTimeoutMs } =
+const { connectionFor, executedAsScript, pinnedFiles, requestTimeoutMs } =
   /** @type {typeof import("../babysit/platform.mjs")} */ (
     await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
   );
@@ -1097,20 +1097,27 @@ const place = (facts) => {
 // the evidence out of the wait command's saved tracker observations.
 const verifyPickup = async (connection, number, facts, accounts) => {
   const {
+    issueContractAccountFiles,
     issueContractResult,
     latestReadinessApplication,
     observedChangeId,
+    pinnedIssueContractAccounts,
     readIssueContractVerdictObservation,
-    readTrustedResultAccount,
     verdictFormat,
   } = /** @type {typeof import("../../../vendor/repo-canon/validate-issue-contract.mjs")} */ (
     await import(runtimeModule("vendor/repo-canon/validate-issue-contract.mjs"))
   );
   const repository = connection.repository.path.toLowerCase();
   if (!accounts.has(repository))
-    accounts.set(repository, readTrustedResultAccount(connection));
-  const { login, error } = await accounts.get(repository);
-  if (error) throw new Error(error);
+    accounts.set(
+      repository,
+      pinnedFiles(connection, issueContractAccountFiles).then(
+        (pinned) => pinnedIssueContractAccounts(pinned, { allowLegacyGithub: true }).resultAccount,
+      ),
+    );
+  // A missing trusted login refuses before this point. At `github`, a
+  // malformed selection cannot change the Actions account readiness trusts.
+  const { login } = await accounts.get(repository);
 
   const tracker = connection.issueTracker;
   const comments = await tracker.comments(number);

@@ -161,8 +161,7 @@ const factory = { __typename: "Bot", login: "factory" };
 const files = {
   ...installedValidator,
   [checks]: '{"version":1,"checks":["Test"]}',
-  ".scriptorium/config.json":
-    '{"triageResult":{"author":"factory[bot]","marker":"scriptorium:run"}}',
+  ".repo-standards/selection.yaml": "accounts:\n  factory: factory[bot]\n",
 };
 
 test("adoption and upgrade request each open issue once and report the two drains independently", (t) => {
@@ -324,12 +323,21 @@ test("adoption reports incomplete factory writer inventory and still requests ev
       "Could not read complete .repo-standards/selection.yaml.",
     ],
     [
-      { ...files, ".scriptorium/config.json": null },
+      {
+        ...installedValidator,
+        [checks]: files[checks],
+        ".scriptorium/config.json": null,
+      },
       "Could not read complete .scriptorium/config.json.",
     ],
     [
-      { ...files, ".scriptorium/config.json": "{}" },
-      "The destination does not declare a factory account.",
+      {
+        ...installedValidator,
+        [checks]: files[checks],
+        ".scriptorium/config.json":
+          '{"triageResult":{"author":"factory[bot]","marker":"scriptorium:run"}}',
+      },
+      "The destination does not declare accounts.factory.",
     ],
   ]) {
     const scenario = adoption(t, {
@@ -349,13 +357,13 @@ test("adoption reports incomplete factory writer inventory and still requests ev
     );
     assert.doesNotMatch(
       result.message,
-      /not applicable|without a Canon writer line: none/,
+      /not applicable|without a Canon writer line/,
     );
     assert.deepEqual(scenario.readState().dispatches, [40]);
   }
 });
 
-test("runner inventory uses the current runner account variable", (t) => {
+test("runner inventory uses the destination's pinned runner account", (t) => {
   const ready = issue(40, {
     body: ticket,
     labels: page([{ name: "state:ready" }]),
@@ -373,9 +381,14 @@ test("runner inventory uses the current runner account variable", (t) => {
   const unavailable = run(scenario, "runner");
   assert.match(
     unavailable.message,
-    /Grant inventory incomplete for #40.*REPO_CANON_RUNNER_ACCOUNT/,
+    /Grant inventory incomplete for #40.*accounts\.runner/,
   );
-  scenario.updateState({ runnerAccount: " runner[bot] " });
+  scenario.updateState({
+    files: {
+      ...runnerFiles,
+      ".repo-standards/selection.yaml": "accounts:\n  runner: runner[bot]\n",
+    },
+  });
   const inspected = run(scenario, "runner");
   assert.match(inspected.message, /Readiness that does not carry over: none\./);
   assert.doesNotMatch(inspected.message, /Grant inventory incomplete/);
@@ -383,15 +396,19 @@ test("runner inventory uses the current runner account variable", (t) => {
     files: {
       ...runnerFiles,
       ".repo-standards/selection.yaml":
-        'accounts:\n  factory: "factory[bot]"\n  runner: "runner[bot]"\n',
+        'accounts:\n  factory: "factory[bot]"\n  runner: "other-runner[bot]"\n',
     },
-    runnerAccount: "other-runner[bot]",
   });
   assert.match(run(scenario, "runner").message, /does not carry over: #40\./);
-  scenario.updateState({ runnerAccountError: 403 });
+  scenario.updateState({
+    files: {
+      ...runnerFiles,
+      ".repo-standards/selection.yaml": "accounts:\n  runner: [one, two]\n",
+    },
+  });
   assert.match(
     run(scenario, "runner").message,
-    /Grant inventory incomplete for #40.*Variables: read/,
+    /Grant inventory incomplete for #40.*Invalid accounts map/,
   );
   assert.deepEqual(scenario.readState().dispatches ?? [], []);
 });

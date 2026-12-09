@@ -111,19 +111,14 @@ merge share this decision and require complete job membership evidence.
 The declaration tells the check location, without reading the selection: a
 declaration naming `Runner checks` means `runner`, one naming `Review rerun`
 means `self-reported`, and any other means `github`; the shared parser rejects
-one naming both. At `runner`, `trustedReviewConfiguration()` resolves the
-trusted result account through the issue-contract validator's
-`readTrustedResultAccount`, the reader readiness uses, from the
-`REPO_CANON_RUNNER_ACCOUNT` repository variable. The reader trims surrounding
-whitespace from the variable. Use the REST login, including `[bot]` for an App
-account. Each declared name then counts only commit statuses that account
-created, compared without regard to letter case; the rollup reads each
-status's creator and restores the `[bot]` suffix GraphQL omits for an App.
-Check runs and other creators' statuses satisfy nothing. An unset variable, a
-blank value or a failed read (which trusts no account beyond
-`github-actions[bot]` and names the missing "Variables: read" permission) is an
-invalid trusted configuration: merge returns `3` and wait `7`. At `github` and
-`self-reported`, declared names count by name.
+one naming both. At `runner`, `trustedReviewConfiguration()` reads
+`accounts.runner` from `.repo-standards/selection.yaml` at the same pinned
+default-branch commit as the check and review declarations. Use the REST
+login, including `[bot]` for an App. Each declared name counts only commit
+statuses the account created, compared without regard to case. The rollup
+restores the `[bot]` suffix GraphQL omits for an App. An absent, malformed
+or unreadable declaration refuses runner trust: merge returns `3` and
+wait `7`. At `github` and `self-reported`, declared names count by name.
 
 With a configured reviewer, merge independently paginates the complete thread
 set, including outdated threads, and requires every thread that reviewer opened

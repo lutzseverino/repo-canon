@@ -7,10 +7,13 @@ import { isDeepStrictEqual } from "node:util";
 import verdictSchema from "../../test/fixtures/issue-contract-v5.schema.json" with { type: "json" };
 import { connect, PlatformError } from "../postern/postern.mjs";
 import { lexer } from "../marked/marked.esm.js";
+import { matchesResultAccount } from "../../.agents/skills/babysit/trusted-result-account.mjs";
+import { pinnedFiles } from "../../.agents/skills/babysit/platform.mjs";
 import {
-  configuredResultLogin,
-  matchesResultAccount,
-} from "../../.agents/skills/babysit/trusted-result-account.mjs";
+  checkLocation,
+  parseRequiredChecks,
+  requiredChecksTarget,
+} from "../../.agents/skills/babysit/required-checks.mjs";
 import { canonicalLabelName } from "../../operations/lib/canonical-labels.mjs";
 import {
   interpretMarkdown,
@@ -28,7 +31,7 @@ import {
   digest,
   isFactoryTriageAuthor,
   attestationPayload,
-  markedRun,
+  canonWriterRun,
   reviewAttestationMarker,
   verifyReviewAttestation,
 } from "../../scripts/issue-contract-sources.mjs";
@@ -46,7 +49,10 @@ import {
 export const actionsValidatorLogin = "github-actions[bot]";
 export const sourceReadCredentialName = "REPO_CANON_SOURCE_READ_TOKEN";
 export const issueContractAccountSelection = ".repo-standards/selection.yaml";
-const legacyFactoryConfiguration = ".scriptorium/config.json";
+export const issueContractAccountFiles = {
+  selection: issueContractAccountSelection,
+  requiredChecks: requiredChecksTarget,
+};
 
 /**
  * @param {ReturnType<typeof connect>} connection
@@ -68,37 +74,6 @@ export function specificationSourceConnections(
       ? connection
       : actingConnectionFor?.(path);
   };
-}
-
-// Seam (deferred): trusted result-account resolution; consumers: 4 (readiness, cutoff, babysit wait and merge, orchestrate status); extraction proposed for the owner.
-// The repository owns the runner login. Readers share this resolution; the
-// validator never uses it to identify its own results. Its trimming and login
-// matching live in babysit's trusted-result-account.mjs, which the installed
-// required-checks check carries as a resource without this validator.
-export async function readTrustedResultAccount(connection) {
-  let data;
-  try {
-    ({ data } = await connection.access.request({
-      path: `/repos/${connection.repository.path}/actions/variables/REPO_CANON_RUNNER_ACCOUNT`,
-    }));
-  } catch (error) {
-    // Postern's notFound also covers 410 and 451; only 404 means unset.
-    if (error instanceof PlatformError && error.status === 404)
-      return { login: actionsValidatorLogin, configured: false, error: null };
-    return {
-      login: actionsValidatorLogin,
-      configured: false,
-      error: `Could not read REPO_CANON_RUNNER_ACCOUNT; the caller's credential needs "Variables: read" on the repository. ${error.message}`,
-    };
-  }
-  const login = configuredResultLogin(data?.value);
-  if (!login)
-    return {
-      login: actionsValidatorLogin,
-      configured: false,
-      error: "REPO_CANON_RUNNER_ACCOUNT is set but names no account login.",
-    };
-  return { login, configured: true, error: null };
 }
 
 // /user excludes App installation tokens. GraphQL's Bot login omits the
@@ -841,7 +816,7 @@ const wayfinderChildFields = new Set(["parent", "question"]);
 //   GitHub reports none, with an `error` when the lookup failed;
 // - `evaluatedAt`: the second the adapter decided in, which the result
 //   records;
-// - `triageResult`: the factory's triage result as `factoryTriageResult`
+// - `triageResult`: the factory's triage result as `readFactoryAccount`
 //   reads it, `null` when only people grant readiness.
 // The timeline is read whenever the issue uses workflow state, permissions for
 // a structurally complete contract or Seams migration evidence, and
@@ -2188,7 +2163,6 @@ function openingReviewId(issue) {
 // Refusals name `reviewer` as GitHub reports it, not the configured spelling.
 function triageAuthority(snapshot, result, reviewer) {
   const { issue, triageResult } = snapshot;
-  const { marker } = triageResult;
   if (directContractKinds.includes(result.kind)) {
     const contract = contractRevision(snapshot, result);
     const review = factoryReview(snapshot, result, contract);
@@ -2223,12 +2197,12 @@ function triageAuthority(snapshot, result, reviewer) {
       authorized: false,
       refusal: `@${reviewer}'s selected Agent Brief lacks authenticated unedited publication proof. An edited brief requires an independent person to review the current revision.${attestationNote}`,
     };
-  const runs =
-    brief &&
-    isFactoryTriageAuthor((brief.user ?? brief.author)?.login, triageResult)
-      ? markedRuns(brief.body, marker)
-      : [];
-  const run = runs.length === 1 ? runs[0] : null;
+  const run = isFactoryTriageAuthor(
+    (brief.user ?? brief.author)?.login,
+    triageResult,
+  )
+    ? canonWriterRun(brief.body)
+    : null;
   if (!run)
     return {
       authorized: false,
@@ -2236,13 +2210,13 @@ function triageAuthority(snapshot, result, reviewer) {
     };
   if (!isFactoryTriageAuthor(issue.user?.login, triageResult))
     return { authorized: true, run };
-  const writers = markedRuns(issue.body, marker);
-  if (writers.length !== 1 || !writers[0])
+  const writer = canonWriterRun(issue.body);
+  if (!writer)
     return {
       authorized: false,
       refusal: `The factory opened this issue without naming the run that wrote it, so its triage run ${run} cannot accept the brief. A person must review it.`,
     };
-  if (writers[0] === run)
+  if (writer === run)
     return {
       authorized: false,
       refusal: `The factory's triage run ${run} wrote this issue, so it cannot accept the brief. A person must review it.`,
@@ -2260,7 +2234,7 @@ function reviewAttestations(comments) {
 // The factory review attestation a direct contract's evaluation observes: the
 // latest one the configured triage author posted, with the reason it backs no
 // readiness of the current revision, or `refusal: null` when it does. It must
-// be unedited, carry one run marker naming the run it attests, name this
+// be unedited, carry the attestation's own run, name this
 // repository, issue, revision and body source, and come from a run that did not
 // write the issue, as the triage result's writer rule decides. `null` without a
 // factory triage configuration, for any other kind, or when the author posted
@@ -2280,30 +2254,28 @@ function factoryReview(snapshot, result, contract) {
     snapshot.sourceEdits?.[
       String(comment.node_id ?? comment.nodeId ?? comment.id)
     ] ?? null;
-  const run = markedRun(comment.body, triageResult.marker);
-  const writers = isFactoryTriageAuthor(issue.user?.login, triageResult)
-    ? markedRuns(issue.body, triageResult.marker)
-    : null;
+  const run =
+    typeof payload?.run === "string" && payload.run.trim() ? payload.run : null;
+  const factoryOpened = isFactoryTriageAuthor(issue.user?.login, triageResult);
+  const writer = factoryOpened ? canonWriterRun(issue.body) : null;
   const refusal = !edit
     ? "Its edit history was not read, so it cannot be shown unedited."
     : edit.editedAt !== null
       ? "It was edited after posting; post a new attestation instead."
-      : !run
-        ? `It carries no single line marked \`${triageResult.marker}\` naming its run.`
-        : (verifyReviewAttestation(comment.body, {
-            repository: snapshot.repository,
-            issue: String(issue.node_id ?? issue.nodeId),
-            run,
-            revision: contract.revision,
-            source: contract.source,
-          }) ??
-          (writers && (writers.length !== 1 || !writers[0])
-            ? `The factory opened this issue without naming the run that wrote it, so its triage run ${run} cannot accept it.`
-            : writers?.[0] === run
-              ? `The factory's triage run ${run} wrote this issue, so it cannot accept it.`
-              : null));
+      : (verifyReviewAttestation(comment.body, {
+          repository: snapshot.repository,
+          issue: String(issue.node_id ?? issue.nodeId),
+          run,
+          revision: contract.revision,
+          source: contract.source,
+        }) ??
+        (factoryOpened && !writer
+          ? `The factory opened this issue without naming the run that wrote it, so its triage run ${run} cannot accept it.`
+          : writer === run
+            ? `The factory's triage run ${run} wrote this issue, so it cannot accept it.`
+            : null));
   return {
-    run: typeof payload?.run === "string" ? payload.run : null,
+    run,
     revision: /^sha256:[a-f0-9]{64}$/.test(payload?.revision ?? "")
       ? payload.revision
       : null,
@@ -2351,24 +2323,6 @@ function publishedReview(review, recorded, previousFeedback) {
         ? firstPublication(noticed, previousFeedback)
         : null,
   };
-}
-
-// The run each line of `markdown` marked with the factory's triage-result
-// `marker` names, as `<!-- <marker> {"run":"<run>"} -->` on a line of its own,
-// or `null` for a marked line that names no run.
-function markedRuns(markdown, marker) {
-  const prefix = `<!-- ${marker} `;
-  return normalizeMarkdown(markdown ?? "")
-    .split("\n")
-    .filter((line) => line.startsWith(prefix) && line.endsWith(" -->"))
-    .map((line) => {
-      try {
-        const { run } = JSON.parse(line.slice(prefix.length, -4)) ?? {};
-        return typeof run === "string" && run.trim() ? run : null;
-      } catch {
-        return null;
-      }
-    });
 }
 
 function reviewerAuthority(permissions, login) {
@@ -3102,39 +3056,24 @@ function grantFeedback(published, contractStatus) {
 const triggerWaitInterval = 2000;
 const triggerWaitBound = 30000;
 
-// Seam (deferred): Scriptorium configuration reads; consumers: 6; extraction proposed in https://github.com/lutzseverino/repo-canon/issues/967.
-// The factory's triage result as the repository's factory configuration names
-// it under `triageResult`: the `marker` of the line naming the run and the
-// `author` account that posts the result. `null` when the repository has no
-// factory configuration or names no triage result, so only people grant
-// readiness.
-/** @param {string | URL} [path] */
-export function factoryTriageResult(
-  path = new URL(`../../${legacyFactoryConfiguration}`, import.meta.url),
-) {
-  let source;
+// The trigger runs this checkout from the trusted default branch. Resolve
+// relative to the installed validator, independently of the caller's cwd.
+export function readFactoryAccount() {
+  const path = new URL(
+    `../../${issueContractAccountSelection}`,
+    import.meta.url,
+  );
   try {
-    source = readFileSync(path, "utf8");
+    const { triageResult, resultAccount } = readIssueContractAccounts(
+      readFileSync(path, "utf8"),
+      "github",
+    );
+    if (resultAccount.error) console.warn(resultAccount.error);
+    return triageResult;
   } catch (error) {
     if (error.code === "ENOENT") return null;
     throw error;
   }
-  return parseFactoryTriageResult(source);
-}
-
-function parseFactoryTriageResult(source) {
-  const { triageResult } = JSON.parse(source) ?? {};
-  if (triageResult === undefined) return null;
-  const { marker, author } = triageResult ?? {};
-  if (
-    ![marker, author].every(
-      (value) => typeof value === "string" && value && value.trim() === value,
-    )
-  )
-    throw new Error(
-      `The factory configuration's triageResult needs a non-empty trimmed marker and author.`,
-    );
-  return { marker, author };
 }
 
 // Read the block map emitted by Repo Standards. An unsupported declaration
@@ -3165,15 +3104,19 @@ function selectionAccounts(source) {
   const accounts = new Map();
   const accountEntry =
     /^ {2}(['"]?)([a-z0-9]+(?:-[a-z0-9]+)*)\1: +(['"]?)([A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?(?:\[bot\])?)\3(?: +#.*| *)$/;
+  // Within the login alphabet, these YAML 1.2 core scalars need quotes
+  // to represent strings. The CLI quotes them when writing the selection.
+  const plainNonString =
+    /^(?:null|Null|NULL|true|True|TRUE|false|False|FALSE|\d+(?:[eE]-?\d+)?|0o[0-7]+|0x[0-9a-fA-F]+)$/;
   for (const line of lines.slice(start + 1)) {
     if (!/^\s/.test(line)) break;
     const entry = accountEntry.exec(line);
     if (!entry) throw invalid();
-    const [, , role, loginQuote, login] = entry;
+    const [, roleQuote, role, loginQuote, login] = entry;
     if (
       accounts.has(role) ||
-      (!loginQuote &&
-        /^(?:null|true|false|\d+(?:e-?\d+)?|0[ox][\da-f]+)$/i.test(login))
+      (!roleQuote && plainNonString.test(role)) ||
+      (!loginQuote && plainNonString.test(login))
     )
       throw invalid();
     accounts.set(role, login);
@@ -3182,54 +3125,55 @@ function selectionAccounts(source) {
   return accounts;
 }
 
-// Match the installed validator's authority until the account-reader switch.
-// Writer inventory can also identify the factory from a newer selection. It
-// is applicable with `factoryAuthor`, incomplete with `factoryError`, and
-// inapplicable with neither, once no evidence names or may name a factory.
-// Seam (deferred): writer-inventory applicability; consumers: 1 (adoption evaluation report); extract at 3.
-export async function readIssueContractAccounts(
-  connection,
-  { readPinnedFile, location },
+// Repo Standards owns the selection's format. Canon assigns meaning to the
+// factory and runner roles. The acting login still identifies the validator
+// when it publishes its own results.
+export function readIssueContractAccounts(
+  selection,
+  location,
+  readError = null,
 ) {
-  let legacySource = null;
-  let triageResult = null;
-  let grantInspectionError;
+  let accounts;
+  let error = readError;
   try {
-    legacySource = await readPinnedFile(legacyFactoryConfiguration);
-    if (legacySource !== null)
-      triageResult = parseFactoryTriageResult(legacySource);
-  } catch (error) {
-    grantInspectionError = error.message;
+    accounts = selectionAccounts(selection);
+  } catch (cause) {
+    error = cause.message;
   }
-  let factoryAuthor;
-  let factoryError;
-  try {
-    const accounts = selectionAccounts(
-      await readPinnedFile(issueContractAccountSelection),
-    );
-    factoryAuthor = accounts ? accounts.get("factory") : triageResult?.author;
-    if (!factoryAuthor)
-      factoryError =
-        grantInspectionError ??
-        (legacySource !== null
-          ? "The destination does not declare a factory account."
-          : undefined);
-  } catch (error) {
-    factoryError = error.message;
-  }
-  const resultAccount =
-    location === "runner" ? await readTrustedResultAccount(connection) : null;
-  if (resultAccount && !resultAccount.configured)
-    grantInspectionError ??=
-      resultAccount.error ??
-      "Configure REPO_CANON_RUNNER_ACCOUNT on the repository.";
-  return {
-    triageResult,
-    factoryAuthor,
-    factoryError,
-    validatorLogin: resultAccount?.login ?? actionsValidatorLogin,
-    grantInspectionError,
+  const factoryAuthor = accounts?.get("factory");
+  const runner = location === "runner" ? accounts?.get("runner") : undefined;
+  const resultAccount = {
+    login: location === "runner" ? (runner ?? null) : actionsValidatorLogin,
+    configured: Boolean(runner),
+    error:
+      error ??
+      (location === "runner" && !runner
+        ? `Declare accounts.runner in ${issueContractAccountSelection} at the runner check location.`
+        : null),
   };
+  return {
+    resultAccount,
+    triageResult: factoryAuthor ? { author: factoryAuthor } : null,
+    factoryAuthor,
+    factoryError: error,
+    validatorLogin: resultAccount.login,
+    grantInspectionError: location === "runner" ? resultAccount.error : null,
+  };
+}
+
+export function pinnedIssueContractAccounts(
+  { files, evidence },
+  { allowLegacyGithub = false } = {},
+) {
+  // Legacy hosted repositories can have no location declaration.
+  const location =
+    allowLegacyGithub && files.requiredChecks === null
+      ? "github"
+      : checkLocation(parseRequiredChecks(files.requiredChecks));
+  const accounts = readIssueContractAccounts(files.selection, location);
+  if (!accounts.resultAccount.login)
+    throw new Error(`${evidence}: ${accounts.resultAccount.error}`);
+  return { ...accounts, location };
 }
 
 // A tracker label change as the decision's timeline reads it.
@@ -3280,7 +3224,7 @@ export async function runIssueContractValidation(
   resolveIssue,
   pause = wait,
   now = Date.now,
-  triageResult = factoryTriageResult(),
+  triageResult = readFactoryAccount(),
   sourceConfiguration = contractSourceConfiguration(),
   resolveBoundary = resolveSeamsBoundary,
   sourceConnectionFor = specificationSourceConnections(connection),
@@ -3654,7 +3598,10 @@ async function readIssueContractDecision(
 // Repository-facing cutoff input. Uses the same selector, revision and result
 // reader as live validation; inventory inclusion never implies approval.
 export async function contractCutoffInventory(connection) {
-  const resultAccount = await readTrustedResultAccount(connection);
+  const { resultAccount } = pinnedIssueContractAccounts(
+    await pinnedFiles(connection, issueContractAccountFiles),
+    { allowLegacyGithub: true },
+  );
   const listed = await connection.issueTracker.issues({ state: "open" });
   const issues = [];
   for (const item of listed) {

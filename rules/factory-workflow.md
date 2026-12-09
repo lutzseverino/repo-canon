@@ -105,8 +105,8 @@ include held and skip-routed issues. Unknown mode or proof holds publication.
 In body mode the read-only agent still returns its brief; the host preserves
 one verbatim Original request and independently captured intake author/writer
 proof, publishes the body, and posts separate immutable exact-revision
-attestation evidence with one configured run marker. Mutable run reports never
-replace contract evidence. Wait for the validator's matching body/proof notice,
+attestation evidence bound through its own authenticated `run` field.
+Mutable run reports never replace contract evidence. Wait for the validator's matching body/proof notice,
 then request readiness and wait for approval of that current event. Consume the
 validator's verified factory-triage association; never parse a competing contract or infer
 authority from an app author. Retain the exact unchanged inventoried legacy

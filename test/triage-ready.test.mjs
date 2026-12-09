@@ -165,16 +165,10 @@ async function exercise(options = {}, command = main) {
     const method = init.method ?? "GET";
     const body = init.body ? JSON.parse(init.body) : null;
     requests.push({ method, path: url.pathname, body });
-    if (url.pathname.endsWith("/actions/variables/REPO_CANON_RUNNER_ACCOUNT"))
-      return options.runnerAccount
-        ? json({
-            name: "REPO_CANON_RUNNER_ACCOUNT",
-            value: options.runnerAccount,
-          })
-        : json(
-            { message: "Variable unavailable" },
-            options.variableFailure ?? 404,
-          );
+    assert.ok(
+      !url.pathname.includes("/actions/variables/"),
+      "Never read repository variables.",
+    );
     if (options.failure)
       return json({ message: "Fixture failure" }, options.failure);
     if (
@@ -220,6 +214,14 @@ async function exercise(options = {}, command = main) {
         body.variables.configuration,
         `${policyRevision}:.scriptorium/config.json`,
       );
+      assert.equal(
+        body.variables.selection,
+        `${policyRevision}:.repo-standards/selection.yaml`,
+      );
+      assert.equal(
+        body.variables.requiredChecks,
+        `${policyRevision}:.github/required-checks.json`,
+      );
       const selectedConfiguration =
         body.variables.configuration ===
         `${policyRevision}:.factory/config.json`
@@ -254,6 +256,8 @@ async function exercise(options = {}, command = main) {
                     ),
                     isTruncated: false,
                   },
+            selection: null,
+            requiredChecks: null,
             ...options.policyFiles,
           },
         },
@@ -1973,67 +1977,54 @@ test("source and installed commands never renew a parent whose removal changes t
   }
 });
 
-test("readiness accepts the runner's result when the repository variable names it", async () => {
-  for (const runnerAccount of [
-    "Contract-Runner[bot]",
-    " contract-runner[bot] ",
-    "contract-runner[bot]\n",
-  ]) {
-    const result = await exercise({
-      runnerAccount,
-      resultAuthor: "contract-runner[bot]",
-      v2: true,
-      events: [event(100, label, "contract-runner[bot]", "unlabeled")],
-    });
-    assert.equal(result.code, 0, result.error?.message);
-    assert.equal(result.error, undefined);
-  }
+const blob = (text) => ({ __typename: "Blob", text, isTruncated: false });
+const runnerFiles = (selection) => ({
+  selection: selection === null ? null : blob(selection),
+  requiredChecks: blob(
+    JSON.stringify({ version: 1, checks: ["Runner checks"] }),
+  ),
 });
 
-for (const variableFailure of [404, 403, 410, 500]) {
-  test(`variable response ${variableFailure} retains Actions trust and refuses runner results`, async () => {
-    const accepted = await exercise({ variableFailure, v2: true });
-    assert.equal(accepted.code, 0, accepted.error?.message);
-    const refused = await exercise({
-      variableFailure,
-      resultAuthor: "contract-runner[bot]",
-    });
+test("readiness accepts the runner named by the destination selection", async () => {
+  const result = await exercise({
+    resultAuthor: "contract-runner[bot]",
+    v2: true,
+    policyFiles: runnerFiles(
+      "platform: github\nchecks: runner\naccounts:\n  runner: Contract-Runner[bot]\n",
+    ),
+    events: [event(100, label, "contract-runner[bot]", "unlabeled")],
+  });
+  assert.equal(result.code, 0, result.error?.message);
+  assert.ok(
+    result.requests.every(({ path }) => !path.includes("/actions/variables/")),
+  );
+});
+
+for (const selection of [
+  null,
+  "platform: github\n",
+  "accounts:\n  runner: ' '\n",
+  "accounts:\n  runner: [one, two]\n",
+  "accounts:\n  runner: one\n  runner: two\n",
+]) {
+  test(`at runner, readiness refuses absent or malformed accounts (${JSON.stringify(selection)})`, async () => {
+    const refused = await exercise({ policyFiles: runnerFiles(selection) });
     assert.equal(writes(refused).length, 0);
-    assert.match(refused.error.message, /notice is missing/);
-    if (variableFailure !== 404)
-      assert.match(refused.error.message, /Variables: read/);
+    assert.match(
+      refused.error.message,
+      /accounts(?:\.runner| map).*selection\.yaml/,
+    );
   });
 }
 
-test("a blank runner variable retains Actions trust without blaming the credential", async () => {
-  const refused = await exercise({
-    runnerAccount: " ",
-    resultAuthor: "contract-runner[bot]",
-  });
+test("a malformed account declaration at github cannot override Actions trust", async () => {
+  const policyFiles = { selection: blob("accounts:\n  runner: [other]\n") };
+  const accepted = await exercise({ policyFiles, v2: true });
+  assert.equal(accepted.code, 0, accepted.error?.message);
+  const refused = await exercise({ policyFiles, resultAuthor: "other" });
   assert.equal(writes(refused).length, 0);
-  assert.match(refused.error.message, /names no account login/);
-  assert.doesNotMatch(refused.error.message, /Variables: read/);
-});
-
-test("a refusal after a parent's re-entry names the failed variable read once", async () => {
-  // The link follows this account's application, so readiness re-enters.
-  const link = "2026-10-25T12:00:04Z";
-  const options = {
-    variableFailure: 403,
-    parent: true,
-    linkTime: link,
-    after: {},
-    onWait({ phase, events }) {
-      if (phase !== "removed" || options.linkTime !== link) return;
-      // The fixture reuses its own event's ID; keep the first one distinct.
-      events.find(({ id }) => id === 300).id = 299;
-      options.linkTime = "2026-10-25T12:00:02Z";
-      options.after = { rejectionReason: "Not authorized for readiness." };
-    },
-  };
-  const result = await exercise(options);
-  assert.match(result.error?.message ?? "", /Not authorized for readiness/);
-  assert.equal(result.error.message.match(/Variables: read/g)?.length, 1);
+  assert.match(refused.error.message, /notice is missing/);
+  assert.match(refused.error.message, /Invalid accounts map/);
 });
 
 test("source and installed commands recheck a specification after a late sub-issue link", async (t) => {
@@ -2077,7 +2068,7 @@ for (const resultAuthor of [
 ]) {
   test(`configured runner trust ignores a result by ${resultAuthor}`, async () => {
     const result = await exercise({
-      runnerAccount: " Contract-Runner[bot]\n",
+      policyFiles: runnerFiles("accounts:\n  runner: Contract-Runner[bot]\n"),
       resultAuthor,
     });
     assert.match(result.error.message, /notice is missing/);

@@ -265,7 +265,10 @@ test("the adoption guide must name a CLI version", () => {
   const floor = cliFloor(files);
   const changed = new Map(files).set(
     adoptionGuide,
-    files.get(adoptionGuide).replaceAll(`v${floor}`, "main"),
+    files
+      .get(adoptionGuide)
+      .replaceAll(`v${floor}`, "main")
+      .replaceAll(floor, "the current version"),
   );
   assert.ok(
     versionDisagreements(reader(changed)).includes(

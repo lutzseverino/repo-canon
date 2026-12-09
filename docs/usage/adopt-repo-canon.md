@@ -6,7 +6,7 @@ question adoption needs; this guide covers profiles, check locations, caller com
 stacks, remote setup, opting into automated updates, orchestrating plans, and
 the personal skills adoption leaves to you. The
 CLI's
-[adoption guide](https://github.com/lutzseverino/repo-standards/blob/v12.0.0/docs/usage/guides/adopt.md)
+[adoption guide](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/guides/adopt.md)
 describes `adopt` itself, at a terminal and through an agent.
 
 ## Choose a profile
@@ -60,25 +60,10 @@ At `runner` and `self-reported`, Repo Canon installs none of its workflow
 files. At `runner`, the neutral issue-contract entry point can post contract
 results under the runner's token; see
 [off-Actions validation](../development/issue-contract-validation.md#shared-validator-and-platform-access).
-Configure the repository before using runner results:
-
-1. Set the GitHub repository variable `REPO_CANON_RUNNER_ACCOUNT` to the runner's
-   dedicated account's REST login, including `[bot]` for an App account.
-   Repo Canon trims surrounding whitespace from the variable and compares
-   logins without regard to letter case.
-2. Set Scriptorium's `contractResult.author` to that same login.
-3. Give each credential that runs readiness, wait or merge **Variables: read**
-   on the repository. The validator itself never reads the variable: it identifies
-   its acting login from the supplied token. On Actions that login is
-   `github-actions[bot]`, with no identity or variable read.
-
-A successful variable read trusts its value. Not found (HTTP 404) trusts
-`github-actions[bot]`; every other failure also trusts only that account and
-reports the read failure. A readiness refusal after a failed read names
-**Variables: read**. At `runner`, wait and merge refuse for the owner while the
-variable is unset or unreadable, naming **Variables: read** after a failed
-read. Actions results therefore need no new App permission;
-runner results cannot count without the readable override.
+Before using runner results, declare the dedicated runner's account in the
+[repository selection](#declare-trusted-accounts). For a factory-served
+repository at `runner`, set Scriptorium's `contractResult.author` to the same
+REST login.
 
 At `self-reported`, nobody posts contract results and the owner applies
 readiness; the readiness command reports a missing validator notice. The
@@ -90,7 +75,7 @@ names its results, and tells wait and merge the location:
 
 - `runner`: `PR metadata` and `Runner checks`, both posted by the runner.
   Merge counts only commit statuses that the account
-  `REPO_CANON_RUNNER_ACCOUNT` names created.
+  `accounts.runner` names created.
 - `self-reported`: `PR metadata`, posted by the worker and the review run, and
   `Review rerun`, posted only by the separate review run.
 
@@ -107,7 +92,7 @@ A fresh adoption asks for the location. An adoption recorded before Repo Canon
 offered locations carries no choice and continues at `github`; its next
 completed run records `github` explicitly. For a CLI 10 adoption, first update
 with CLI 11 to a Repo Canon release it supports to carry the adoption record
-into CLI 12. Later updates, including headless
+into the current format. Later updates, including headless
 automated updates, keep the recorded location. To change it, run `adopt` with
 `--checks <location>` or answer `checks` differently: the update reports the
 changed location and removes or adds Repo Canon's workflow files under ordinary
@@ -115,8 +100,7 @@ ownership, leaving repository-owned workflows and other files in place.
 
 ### Migrate from the runner variable
 
-Use Repository Standards CLI 12 or newer to adopt this source. The check
-location replaces the `REPO_CANON_RUNS_ON` repository variable,
+The check location replaces the `REPO_CANON_RUNS_ON` repository variable,
 which is retired: installed jobs no longer read it, and adoption never reads,
 creates, changes or deletes it. A repository whose variable selected
 self-hosted runner labels runs its installed jobs on GitHub-hosted runners
@@ -126,14 +110,50 @@ selects `runner` or `self-reported` instead, subject to the separate execution
 support above. Workflows of your own that read the variable keep their
 behavior.
 
+### Declare trusted accounts
+
+Adopt or update with **Repository Standards CLI 13.0.0 or newer**. It supports
+platform account declarations. Repeat `--account role=login` for the roles your
+repository uses. For example, from a clean checkout of a factory-served
+destination at `runner`:
+
+```sh
+repo-standards adopt --account 'factory=factory[bot]' --account 'runner=runner[bot]'
+```
+
+[Repository Standards 13.0.0](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/reference/adoption-run.md#record-platform-accounts)
+stores one login per role in `.repo-standards/selection.yaml`. Use the platform
+REST login, including `[bot]` for an App. Review and merge the adoption before
+using the accounts. Canon compares login spelling without regard to case.
+
+- `accounts.factory` names the factory account that can grant readiness with
+  [Canon writer provenance](../development/issue-contract-v5.md#canon-writer-run-line)
+  or an authenticated Canon attestation. When this declaration is absent or
+  invalid, factory self-acceptance is unavailable.
+- `accounts.runner` supplies the result author at `runner`. Readiness, cutoff
+  inspection, wait and merge require this declaration on the destination
+  default branch. At `github`, the result account is `github-actions[bot]`.
+  At `self-reported`, readiness stays with the owner.
+
+When updating a repository that used `REPO_CANON_RUNNER_ACCOUNT`, confirm the
+dedicated runner's REST login and declare it explicitly with `--account`.
+Choose the factory login explicitly as well. Adoption provisions no accounts or
+credentials and does not migrate or delete the variable. Use the
+[grant drain](#drain-grants-before-the-observation-window) to record
+readiness that needs a fresh grant and legacy factory-opened issues that require
+person review at later revisions.
+
 ## Coordinate the factory host
 
 The `factory` profile installs a configuration with a `carried` role and
 consumes v5 issue-contract verdicts. Before merging a first adoption or an
 update, coordinate with the serving host operator and move to
 [Scriptorium 5 or a compatible later release](https://github.com/lutzseverino/scriptorium/releases).
+That release reads Canon's grant verdict and emits Canon run lines for factory
+writer provenance, which trusted account declarations require.
 After merging, verify configuration acceptance, v5 verdict reads, resumed
-pickups, and the effective `state:carried` role. Follow the Factory guidance
+pickups, and the effective `state:carried` role. The `standard` and `workbench`
+profiles need no host migration. Follow the Factory guidance
 for [hand-launch model selection](../../rules/factory-workflow.md#model-selection)
 and the [standalone skill installation steps](install-skills.md#what-a-skill-needs-on-its-own)
 where those workflows apply.

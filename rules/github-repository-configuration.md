@@ -275,13 +275,12 @@ guide names, and merge itself requires positive success for every declared name
 on the exact current head.
 A completed successful check run or successful commit status qualifies, except
 at `runner`: there each declared name counts only commit statuses created by
-the account the `REPO_CANON_RUNNER_ACCOUNT` repository variable names, and
-check runs and other creators' statuses satisfy nothing. Wait and merge
-refuse for the owner while it is unset. A failed read (HTTP 403, or another
-failure other than not found) trusts no account beyond `github-actions[bot]`,
-so the runner's statuses satisfy nothing, and the refusal names the missing
-"Variables: read" permission on the caller's credential. Missing,
-pending, failed, cancelled, timed-out, skipped and neutral results do not.
+the login declared as `accounts.runner` in the destination's
+`.repo-standards/selection.yaml`. Wait and merge read it at the same pinned
+default-branch commit as the required-check declaration. They refuse for the
+owner when the account declaration is missing, invalid or unreadable. Check
+runs and statuses from other creators satisfy nothing at `runner`. Missing,
+pending, failed, cancelled, timed-out, skipped and neutral results never count.
 Older-head success and earlier attempts cannot satisfy later pending or failed
 attempts. Incomplete, unreadable or ambiguous evidence refuses merging. Wait
 uses this same authority and interpretation: absence of checks never turns
@@ -321,7 +320,7 @@ one of those locations instead. Results come from these posters:
 
 - `github`: the installed workflows, as `github-actions[bot]`.
 - `runner`: the runner, through Repo Canon's neutral entry point, as the
-  account `REPO_CANON_RUNNER_ACCOUNT` names: issue-contract results,
+  account declared as `accounts.runner`: issue-contract results,
   `PR metadata` and `Runner checks`.
 - `self-reported`: the worker posts `PR metadata` after its last body edit;
   the separate review run posts `Review rerun` and `PR metadata`. Nobody
