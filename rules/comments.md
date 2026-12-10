@@ -33,6 +33,7 @@ these rules say what the post holds:
 | An internal review round                         | The pull request                            | [Reviews](#reviews)                                                 |
 | A fix or a reasoned decline of a finding         | The finding's review thread                 | [Review-thread replies](#review-thread-replies)                     |
 | A review request                                 | The pull request                            | [Review request comments](#review-request-comments)                 |
+| A reached delivery gate                          | The PR or its issue                         | A durable action record naming every gate and its location          |
 | A worker handoff                                 | The pull request body's Evidence section    | [Delivery records](#delivery-records)                               |
 | An owner-review designation or approval          | The pull request                            | [Delivery records](#delivery-records)                               |
 | A reconstruction conflict resolution             | The pull request                            | [Delivery records](#delivery-records)                               |
@@ -205,7 +206,7 @@ findings, optional evidence and the footer.
   comma and a short note; an axis fails only with an open finding.
 - **Findings table:** one row per finding: its axis, code-formatted
   `path:line`, the finding and `🔁 Open`, `✅ Fixed in <commit>` for this
-  round's fix, or `↗️ Filed <issue>` for one filed under the
+  round's fix (a commit ID or commit link, never prose alone), or `↗️ Filed <issue>` for one filed under the
   planning rules' Findings section. Start each Finding cell with the
   acceptance criterion it is against, by its contract and number or clause,
   such as `Criterion: #12 criterion 2.`, or with `Criterion: none.`, as for a

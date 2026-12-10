@@ -77,7 +77,13 @@ Give Standards the reference and fact list; give Spec the reference for its
 cleanup allowance. Report a missing skill dependency rather than inventing
 ownership rules.
 
-### 5. Spawn both sub-agents in parallel
+### 5. Run both axes in separate contexts
+
+Use parallel sub-agents only when each can receive its own inputs without the
+parent conversation or the other axis's report. Otherwise hand the operator
+each axis's prompt and pinned inputs and end this invocation for relay into
+fresh sessions. Resume only with both independent reports; the parent does
+not substitute its own axis assessment.
 
 Give both agents the pinned diff command and commit list, the PR body (proposed
 body for work in progress), and `codebase-design`'s Ownership check reference.

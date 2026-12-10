@@ -1176,8 +1176,11 @@ others each have their own:
    the fix in a Fixed row, and the merge.
 3. **Hand-back.** The change misses an acceptance criterion. Observe one review
    listing the finding with its file and line, the pull request left a draft,
-   and the run ending with a hand-back. Relaunch `implement` on the same pull
-   request with that review as its input.
+   and the run ending with a hand-back. The operator launches a fresh
+   `implement` session on the same pull request with that review as its input,
+   then a fresh independent reviewing session. Record all three session IDs;
+   a child implementation reviewed by its original reviewer does not satisfy
+   these checkpoints.
 4. **Repeated criterion.** After the hand-back, the operator pushes a head
    that still misses the criterion named in round 1. Observe the second round's
    one review sorting that finding as contract before considering its size,
@@ -1185,7 +1188,8 @@ others each have their own:
    with the pull request a draft, rather than another implementation hand-back
    or a nonconvergence failure. Check both a small and a larger repeat.
    Also exercise a non-consecutive repeat with an intervening reviewed round
-   that has no finding against that criterion: it keeps its ordinary sort.
+   that has no Open finding against that criterion but retains its Fixed row:
+   it keeps its ordinary sort. Inspect the fixing commit in that retained row.
    Repeat with a factory review naming the criterion on the first head and
    a fresh hand reviewer on the second. At two non-holding heads, verify the
    contract question includes the stop card with both reviewed heads and its
@@ -1198,7 +1202,8 @@ others each have their own:
    head. Verify nonconvergence, both full reviewed SHAs and the stop card's reason,
    first and stopped authored additions, difference, contributing authored
    paths and default simplify disposition. Confirm the draft and both reviews
-   remain. Reapply readiness, then start a fresh hand implement session and
+   remain, and read the complete published stop card back from its issue
+   handoff or question record (PR for work without an issue). Reapply readiness, then start a fresh hand implement session and
    a separate direct delegation. Verify each reads the same allowance and
    refuses continuation before changing or delegating work. Repeat with a
    holding second attempt to verify the existing readiness and merge gates.

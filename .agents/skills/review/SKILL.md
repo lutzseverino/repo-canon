@@ -8,7 +8,7 @@ A prompt or brief naming this skill is its invocation.
 Run as an independent reviewer who wrote none of the change; otherwise stop
 and request a fresh agent. The installed `github-repository-configuration`
 rules' Review of an implemented pull request section owns review policy;
-`factory-workflow` owns gate stops. This skill supplies the method.
+its Delivery gates section owns gate stops in both profiles. This skill supplies the method.
 
 Run `node <skill directory>/round.mjs <number>` with Node.js 24 or 26 and
 the supplied GitHub CLI credential. Add `--issue <n>` for a non-closing
@@ -61,9 +61,11 @@ cards.
    waits on it; rerun its PR metadata step after each title/body edit. A
    failure is a failed check that babysit's wait reports and babysit's step
    3 handles. Before each merge attempt rerun `round.mjs`. A gate stops at
-   ready-to-merge: leave the PR open and ready, end under factory rules' Gates
-   without a workflow stop label; report each gate and its location and preserve
-   independent question stops.
+   ready-to-merge: leave the PR open and ready. Under the GitHub rules'
+   Delivery gates, publish an action record naming every gate and its location,
+   with no gate-induced workflow stop label. On clearance establish designation
+   independently from the contract and Delivery, reusing this head's holding
+   review. Preserve independent question stops.
 
 ## Reads
 

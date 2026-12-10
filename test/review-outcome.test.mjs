@@ -752,3 +752,35 @@ test("record parts supplied only inside fences, quotes or HTML comments cannot c
     assert.equal(holdingReview(body, head), true, body);
   }
 });
+
+test("Fixed rows require a fixing commit, while the former format stays supported", () => {
+  for (const reference of [
+    "the Delivery records",
+    "the follow-up",
+    "main",
+    "123456",
+    "a".repeat(41),
+  ]) {
+    const body = record({ table: [rows.fixed.replace("1a2b3c4", reference)] });
+    assert.equal(completeReview(body, head), false, reference);
+    assert.equal(holdingReview(body, head), false, reference);
+  }
+  for (const reference of [
+    "1a2b3c4",
+    "`1a2b3c4`",
+    "a".repeat(40),
+    "[1a2b3c4](/commit/1a2b3c4)",
+    "https://github.com/acme/demo/commit/" + "a".repeat(40),
+  ]) {
+    const body = record({ table: [rows.fixed.replace("1a2b3c4", reference)] });
+    assert.equal(completeReview(body, head), true, reference);
+    assert.equal(holdingReview(body, head), true, reference);
+  }
+  assert.equal(
+    completeReview(
+      review.replace("Fixed: Nothing", "Fixed: Fixed in the Delivery records"),
+      head,
+    ),
+    true,
+  );
+});

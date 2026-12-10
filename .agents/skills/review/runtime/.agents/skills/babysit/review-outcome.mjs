@@ -258,6 +258,9 @@ const outcomes = { [pass]: "Pass", "❌": "Fail" };
 const findingsHeader = ["Axis", "Where", "Finding", "State"];
 const where = /^(`?)[^\s`<>]+:\d+(?:-\d+)?\1$/;
 const state = /^(\S+?)\uFE0F?[\t ]+(Open|Fixed in|Filed)(?:[\t ]+(.*))?$/;
+// Visible commit IDs include plain/code spans, hash-labelled links and commit
+// URLs. Link metadata, examples and hidden text have already been excluded.
+const fixingCommit = /(?:^|[^a-zA-Z0-9])[0-9a-f]{7,40}(?=$|[^a-zA-Z0-9])/i;
 const states = { Open: "🔁", "Fixed in": "✅", Filed: "↗" };
 
 // A finding row's state, or null when the row is incomplete: open, or settled
@@ -270,7 +273,8 @@ function readRow([axis, location, finding, cell]) {
     !completed(finding) ||
     !match ||
     plain(match[1]) !== states[match[2]] ||
-    (match[2] === "Open" ? match[3] : !completed(match[3]))
+    (match[2] === "Open" ? match[3] : !completed(match[3])) ||
+    (match[2] === "Fixed in" && !fixingCommit.test(match[3] ?? ""))
   )
     return null;
   return { axis, state: match[2] };

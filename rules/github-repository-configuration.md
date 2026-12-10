@@ -223,7 +223,10 @@ its reason. A later stale base follows the overlap decision and bound above.
 Read both the authoritative implementation contract, resolved under the
 contribution guide's Implementation contracts section, and the worker's
 handoff in the pull request body's Delivery subsection. Either can require
-owner review; an omission in one cancels no designation in the other. Carry
+owner review; an omission in one cancels no designation in the other. A gate
+label or its action record is only a temporary delivery hold, never a
+designation. Establish a designation independently from the contract or handoff,
+including after the gate clears. Carry
 the designation and its source into that handoff and a designation delivery
 record under the `comments` rules, even when no worker handoff is required.
 
@@ -233,8 +236,8 @@ delivery record under the `comments` rules. Any head change requires renewed
 owner approval; approval of an earlier head does not authorize the new one.
 Passing checks, a configured external review, its absence or timeout, and an
 app-author review-policy skip never substitute for owner approval. Missing
-approval leaves the PR unmerged: follow installed factory workflow rules'
-Gates only while a live `gate:` label holds delivery. Without a live gate,
+approval leaves the PR unmerged: follow Delivery gates only while a live
+`gate:` label holds delivery. Without a live gate,
 follow the planning rules' owner-question handoff, including a handoff-only
 designation or renewed approval after the owner cleared the gate. Never add a
 gate to substitute for that question.
@@ -245,6 +248,23 @@ merge ownership. In standard, the otherwise authorized merging agent,
 ordinarily the implementer, enforces it without factory labels, pickup or
 recovery. Follow installed factory workflow rules for merge ownership and
 approval-pause continuation. Without a designation, ordinary merge conditions hold.
+
+## Delivery gates
+
+In both Standard and Factory profiles, a live `gate:` label on the PR or any
+closing issue holds delivery at ready-to-merge. Keep the PR ready and open,
+with its holding current-head review and passing checks. Apply no workflow
+stop label for a gate-only wait. Publish a durable action record under the
+`comments` rules, naming every applicable gate and its PR or issue location.
+
+Resume on the same PR only after every relevant gate clears; partial clearance
+still holds delivery. Reuse an unchanged head's holding review without posting
+another. A gate or action record creates no owner-review designation. Without
+an independently recorded designation, ordinary merge conditions apply after
+clearance. Genuine designations, independent owner questions, current-head
+approval and merge ownership retain their own force; clearance answers no
+question and clears no question stop. Factory-specific gate setup and
+continuation follow installed `factory-workflow` rules.
 
 ## Required-check authority and merge gate
 
@@ -561,18 +581,24 @@ and list it as a Filed row in that round's review. It neither holds the PR nor
 makes the round hand back or fail. Reassessing a later round keeps this scope.
 
 Each finding names its acceptance criterion, or states `Criterion: none`.
-Before sorting by size, compare it with the findings in the latest complete
+Before sorting by size, compare it with the **Open** findings in the latest complete
 assessment of the preceding reviewed head, regardless of reviewer account.
 A finding against the same acceptance criterion is a **contract**
 finding: ask what gives way under that criterion and take the contract-question
 route, leaving the PR draft and the issue in `state:grill`. A missing criterion
-is not a match; non-consecutive repeats keep their ordinary sort.
+is not a match. Fixed and Filed rows retain history only: neither makes a
+criterion active on that preceding head. A non-consecutive repeat after a
+holding assessment retains its ordinary sort, even when that assessment keeps
+a Fixed row for the criterion.
 
 Fix small findings and revalidate. Larger findings (wrong approach, missing
 acceptance criterion or large rework) may return once to implementation on the
 same draft PR, with its first round review as input. A later round with a
-larger finding stops without converging and leaves the PR draft. Whoever ran
-the review relaunches a permitted hand-back within the PR's hard limit of two
+larger finding stops without converging and leaves the PR draft. A hand-back ends the reviewing run with its review link. The operator or
+factory launches a fresh implementing session on that same PR, then a fresh
+independent reviewing session that wrote none of the implementation. A
+reviewer never implements by relaunching its own child and reviewing that
+child's result. These checkpoints retain the PR's hard limit of two
 implementation attempts. The opening implementation and its one hand-back
 share the allowance across hand and factory runs.
 
@@ -586,7 +612,10 @@ continuation. At two non-holding heads, retain the reviews, leave the PR draft
 and end implementation on it. If the second non-holding review has a
 repeated-criterion contract finding, put the stop card in its contract question
 and route it to `state:grill`. In other cases use the nonconvergence stop.
-Both routes name the counted heads and recommend a **simplify pass**.
+Both routes publish the complete stop card durably through the existing issue
+handoff or owner-question route, using the PR for work without an issue. A
+session report or temporary file alone is insufficient. Retain the draft and
+both reviews. Both routes name the counted heads and recommend a **simplify pass**.
 Readiness, contract revision, account changes and resumed sessions grant no
 further attempt on that PR.
 
