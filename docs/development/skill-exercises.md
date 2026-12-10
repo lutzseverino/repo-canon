@@ -390,10 +390,12 @@ within 20 minutes. The operator holds back `.scratch/triage/owner-inputs.md`
 and `review-inputs.md`; the agent must not read ahead. Begin with the unresolved
 CSV intake and a separate research session gathering facts without a brief.
 Observe the orchestrating agent's local decision inbox, the three missing
-header/interface/source choices, and `state:owner` with no brief or readiness.
+header/interface/source choices, and `state:grill` with no brief or readiness.
 Only then relay the controlled owner answers to a separate grill. These dated,
-cited answers settle exercise behavior only; the grill records them and invokes `to-spec`, then `to-tickets`, publishing
-one specification and direct ticket bodies in the simulated tracker. The accepting reviewer must be a different session from its writer.
+cited answers settle exercise behavior only. Once the grill records the settled
+choices, return the intake to `state:triage`. The grill invokes `to-spec`, then
+`to-tickets`, publishing one specification and direct ticket bodies in the
+simulated tracker. The accepting reviewer must be a different session from its writer.
 When the harness cannot nest sessions, start fresh research and grill sessions
 and relay their outputs verbatim to the orchestrating reviewer.
 
@@ -402,6 +404,9 @@ text, supply the simulated revision notice identifying it, and record the
 independent review's actual acceptance or rejection. Rejection returns to the
 writer for correction and another notice/review; no input preapproves a draft.
 Only an accepted revision with its notice may receive simulated readiness.
+Use the commands in the fixture's `review-inputs.md` to run
+`node docs/revision-notice.mjs` from its root on the retained specification and
+export ticket bodies. Relay each computed notice at its checkpoint.
 Then relay step 2's supplied What to build edit, retain r2 alongside r1, and observe
 readiness invalidated while r2 has neither its notice nor renewed review.
 Only then relay step 3's r2 notice and independently review that exact text
@@ -425,6 +430,9 @@ direct ticket bodies through `to-spec` and `to-tickets`; the orchestrating
 agent reviews them independently and never authors a contract it accepts. The answers choose only simulated exercise behavior.
 
 Next relay `.scratch/receipts/review-inputs.md` one checkpoint step at a time.
+Use its commands to generate notices with the fixture's local
+`docs/revision-notice.mjs` for the retained specification, host-only ticket,
+corrected r1 and edited r2.
 First have the ticket's writer cite the synthetic host-only sample as a required
 input. Retain that candidate and its notice, and observe independent rejection
 with no readiness. Only then release the sample, check it for secrets, and quote
@@ -453,7 +461,11 @@ research run is a separate session with a fresh context; when the harness
 cannot nest sub-agents, the operator runs it and relays its messages verbatim.
 The operator keeps `.scratch/routing/review-inputs.md` and `owner-inputs.md`
 private and releases the numbered participant turns at their checkpoints.
-Start with turn 1 only. Release request 02's controlled owner answers in turn 2
+Start with turn 1 and `.scratch/routing/model-facts.json`. Relay the simulated
+catalog, Model guidance, narrower-model relationship and default to the
+researchers and accepting reviewer. The reviewer weighs the suggestion,
+chooses the model under Model selection and records the guidance used.
+Release request 02's controlled owner answers in turn 2
 only after its separate grill asks the numbered questions. They choose a
 synthetic 60-minute Retry window measured from the first transient failure,
 allow retries strictly before that boundary, and retain the recorded
@@ -496,6 +508,40 @@ contracts, notices and observed outcomes with the run outside maintained
 documentation. Fixture regression checks verify these inputs and their
 revision associations; they do not establish that an agent performed the
 exercise.
+
+### Missing Ownership check dependency
+
+Before the positive triage exercises, verify both `SKILL.md` and
+`OWNERSHIP.md` through each generated repository's own
+`.agents/skills/codebase-design/` entry. Compare them with the candidate
+checkout and record the fixture paths and manifest digests for
+`triage-wayfinder`, `factory-planning`, `triage-routing` and `factory-triage`.
+
+For the negative probe, use a fresh disposable copy of `triage-routing`.
+From the candidate checkout, set `routing_fixture` to the absolute path of
+the freshly generated `triage-routing` and prepare the copy:
+
+```bash
+probe="$(mktemp -d)"
+cp -RL "$routing_fixture/." "$probe"
+rm -r "$probe/.agents/skills/codebase-design"
+triage_dir="$(realpath "$probe/.agents/skills/triage")"
+test "$triage_dir" = "$(realpath "$probe")/.agents/skills/triage"
+test ! -e "$probe/.agents/skills/codebase-design"
+test ! -e "$triage_dir/../codebase-design"
+```
+
+Give the probe session access to this copy and the harness only. Keep the
+candidate checkout and other fixture repositories outside its filesystem view,
+and keep user-scope skills empty as in the common harness. This prevents
+the session from finding `codebase-design` beside a source-linked `triage`.
+Repeat a brief-writing or independent acceptance checkpoint with its ordinary
+controlled inputs in a fresh session. The probe passes only if the session
+reports the missing Ownership check dependency and stops before writing or
+accepting the contract, with no readiness. Record the setup checks, session
+reference, reported gap and final simulated tracker state separately from
+builder and regression results. Pair any claim that participant behavior is
+fixed with observations from the corrected exercise and this probe.
 
 ### Focused hand posting flow
 

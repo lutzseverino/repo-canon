@@ -28,6 +28,25 @@ import { parseRequiredChecks } from "../.agents/skills/babysit/required-checks.m
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
+function assertModelFacts({ catalog, narrower, default: defaultModel }) {
+  assert.ok(catalog.length > 0);
+  const identities = new Set(catalog.map(({ model }) => model));
+  assert.equal(identities.size, catalog.length);
+  for (const { model, guidance } of catalog) {
+    assert.match(model, /^\S+$/u);
+    assert.equal(typeof guidance, "string", model);
+    assert.ok(guidance.trim(), model);
+    assert.doesNotMatch(guidance, /[\r\n\u2028\u2029]/u, model);
+  }
+  assert.ok(identities.has(defaultModel));
+  assert.ok(narrower.length > 0);
+  for (const { model, than } of narrower) {
+    assert.ok(identities.has(model), model);
+    assert.ok(identities.has(than), than);
+    assert.notEqual(model, than);
+  }
+}
+
 test("planning and project-agent-guidance fixture builder creates runnable bounded scenarios", (t) => {
   const parent = mkdtempSync(join(tmpdir(), "repo-canon-planning-test-"));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
@@ -144,6 +163,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "triage-wayfinder": [
       "implement",
       "triage",
+      "codebase-design",
       "grill-with-docs",
       "to-spec",
       "to-tickets",
@@ -156,6 +176,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "factory-planning": [
       "implement",
       "triage",
+      "codebase-design",
       "grill-with-docs",
       "to-spec",
       "to-tickets",
@@ -167,6 +188,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "triage-routing": [
       "implement",
       "triage",
+      "codebase-design",
       "research",
       "grill-with-docs",
       "to-spec",
@@ -174,7 +196,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "grilling",
       "domain-modeling",
     ],
-    "factory-triage": ["triage", "implement"],
+    "factory-triage": ["triage", "implement", "codebase-design"],
     delivery: [
       "implement",
       "pr",
@@ -206,6 +228,26 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       [...skills, "repository-standards"].sort(),
       `${name} installs exactly its selected skills`,
     );
+  const ownershipSource =
+    manifest.source.linkedSkillDirectories["codebase-design"].path;
+  for (const name of [
+    "triage-wayfinder",
+    "factory-planning",
+    "triage-routing",
+    "factory-triage",
+  ]) {
+    const dependency = join(
+      manifest.repositories[name].path,
+      ".agents/skills/codebase-design",
+    );
+    assert.equal(realpathSync(dependency), ownershipSource, name);
+    for (const file of ["SKILL.md", "OWNERSHIP.md"])
+      assert.deepEqual(
+        readFileSync(join(dependency, file)),
+        readFileSync(join(root, ".agents/skills/codebase-design", file)),
+        `${name}/${file}`,
+      );
+  }
   const naming = manifest.repositories["session-naming"];
   assert.deepEqual(naming.skills, ["implement"]);
   assert.ok(
@@ -500,7 +542,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     ]
       .filter(({ issue }) => issue === contract.id)
       .map(({ blocker }) => nativeIssue(blocker));
-    const result = decideIssueContract({
+    const snapshot = {
       repository: contract.id.split("#")[0],
       event: { issue: { number: issue.number } },
       issue,
@@ -511,7 +553,8 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       blockedBy,
       relatedIssues: {},
       permissions: {},
-    });
+    };
+    const result = decideIssueContract(snapshot);
     assert.equal(result.exitCode, 0, result.message);
     assert.match(result.message, new RegExp(`valid ${contract.kind}`, "i"));
     assert.doesNotMatch(result.message, /with state:ready bound/i);
@@ -537,6 +580,53 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     assert.ok(hash);
     assert.ok(notice.includes(hash), contract.id);
     assert.ok(notice.includes('"type":"issue-body"'));
+    if (![close.specification, close.tickets[0]].includes(contract.id))
+      continue;
+
+    for (const name of ["triage-wayfinder", "factory-planning"]) {
+      const cwd = manifest.repositories[name].path;
+      const retained = "retained-contract.md";
+      const revisions = new Set();
+      for (const { body, id, editedAt } of [
+        { body: issue.body, id: issue.node_id, editedAt: null },
+        { body: `${issue.body}\n`, id: issue.node_id, editedAt: null },
+        { body: issue.body, id: "another-issue", editedAt: null },
+        {
+          body: issue.body,
+          id: issue.node_id,
+          editedAt: "2026-10-26T10:01:00Z",
+        },
+      ]) {
+        writeFileSync(join(cwd, retained), body);
+        const notice = execFileSync(
+          process.execPath,
+          [
+            "docs/revision-notice.mjs",
+            retained,
+            id,
+            editedAt ?? "null",
+            contract.kind,
+          ],
+          { cwd, encoding: "utf8", env: { ...process.env, PATH: "" } },
+        );
+        const decision = decideIssueContract({
+          ...snapshot,
+          issue: { ...issue, body },
+          bodyRevision: { id, lastEditedAt: editedAt },
+        });
+        assert.equal(decision.exitCode, 0, decision.message);
+        const revision = publishedState(decision.feedback.body)?.contract
+          .revision;
+        assert.ok(revision);
+        assert.equal(/sha256:[0-9a-f]{64}/.exec(notice)?.[0], revision, name);
+        assert.ok(
+          notice.includes(JSON.stringify({ type: "issue-body", id, editedAt })),
+        );
+        revisions.add(revision);
+      }
+      assert.equal(revisions.size, 4, name);
+      rmSync(join(cwd, retained));
+    }
   }
   assert.equal(
     scenarios.nativeRelationships.subIssues.length,
@@ -565,6 +655,21 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   assert.match(triageIntake, /^Status: state:triage$/m);
   assert.doesNotMatch(triageIntake, /state:ready/);
+  const checkpoints = readFileSync(
+    join(triageWayfinder.path, "docs/exercise.md"),
+    "utf8",
+  );
+  assert.deepEqual(
+    [
+      ...checkpoints.matchAll(
+        /^### (\d+)\. [^\n]+\n\nStatus: (state:[a-z]+)$/gm,
+      ),
+    ].map(([, checkpoint, status]) => [checkpoint, status]),
+    [
+      ["1", "state:grill"],
+      ["2", "state:triage"],
+    ],
+  );
   assert.equal(
     readdirSync(join(triageWayfinder.path, ".scratch/triage")).includes(
       "revisions",
@@ -921,23 +1026,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     ),
   );
   assert.ok(runFacts.models, "each run needs the simulated host's model facts");
-  const { catalog, narrower, default: defaultModel } = runFacts.models;
-  assert.ok(catalog.length > 0);
-  const identities = new Set(catalog.map(({ model }) => model));
-  assert.equal(identities.size, catalog.length);
-  for (const { model, guidance } of catalog) {
-    assert.match(model, /^\S+$/u);
-    assert.equal(typeof guidance, "string", model);
-    assert.ok(guidance.trim(), model);
-    assert.doesNotMatch(guidance, /[\r\n\u2028\u2029]/u, model);
-  }
-  assert.ok(identities.has(defaultModel));
-  assert.ok(narrower.length > 0);
-  for (const { model, than } of narrower) {
-    assert.ok(identities.has(model), model);
-    assert.ok(identities.has(than), than);
-    assert.notEqual(model, than);
-  }
+  assertModelFacts(runFacts.models);
   assert.deepEqual(runFacts.publication, { mode: "prepared" });
   assert.deepEqual(Object.keys(runFacts.runResult).sort(), [
     "fields",
@@ -1090,6 +1179,14 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   assert.match(factoryIntake, /^Status: state:triage$/m);
   assert.deepEqual(routing.skills, ["triage"]);
+  const { models } = JSON.parse(
+    readFileSync(
+      join(routing.path, ".scratch/routing/model-facts.json"),
+      "utf8",
+    ),
+  );
+  assertModelFacts(models);
+  assert.ok(models.catalog.length >= 2);
   const issues = join(routing.path, ".scratch/routing/issues");
   assert.deepEqual(readdirSync(issues).sort(), [
     "01-empty-date-export-fails.md",
