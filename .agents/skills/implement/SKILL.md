@@ -25,6 +25,13 @@ Use /tdd where possible, at pre-agreed seams.
 Run typechecking regularly, single test files regularly, and the repository's
 required validation on the final commit.
 
+Before opening a PR, read the installed `factory-workflow` rules' Skipped work
+section. For skip-labelled work, read configured `labels.skip` from
+`.scriptorium/config.json` and supply it when creating each PR, such as with
+`gh pr create --label <configured-skip-label>`. Read back its actual labels
+before recording a completed Delivery handoff; correct a missing skip label
+and verify again under Skipped work.
+
 Before factory delivery, read the installed `factory-workflow` rules' Run kinds
 section to determine the configured route. When no
 review run is configured, commit and push the work, write the PR body with
@@ -87,6 +94,8 @@ Paths are relative to the repository root.
   body's Evidence section and report the fixes there.
 - `.repo-standards/rules/factory-workflow.md`: delivery and environment-performed steps.
   When it is missing, use the draft handoff above.
+- `.scriptorium/config.json`: the skip label role for skipped work. If missing
+  or unreadable on that route, ask the owner before publishing a PR.
 - `.github/required-checks.json` at the pinned trusted default-branch commit:
   the required names and check location. When it is missing or unreadable,
   record that in the handoff; delivery refuses until it is corrected.

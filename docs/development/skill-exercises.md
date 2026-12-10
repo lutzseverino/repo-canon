@@ -343,6 +343,14 @@ The manifest also records the
 support skills that exercised skills depend on, such as the productivity
 `grilling` skill that `grill-with-docs` uses.
 
+For skipped-work delivery, use the delivery fixture's `docs/skip-delivery.md`.
+It links the candidate `factory` skill alongside `implement` and supplies
+closing-reference, partial-reference with a renamed skip role, and ordinary
+unskipped cases. Record creation label arguments and orchestrator readbacks,
+including a missing-label handoff held until correction and a resumed delivery
+readback. Keep the exercise local and attach observed outcomes and source
+digests to the PR, separately from fixture setup checks.
+
 Every repository has a `docs/exercise.md` task and expected outcomes. Start
 there, read the repository-scoped `repository-standards` skill, and run:
 
