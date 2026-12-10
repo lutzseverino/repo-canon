@@ -28,6 +28,25 @@ import { parseRequiredChecks } from "../.agents/skills/babysit/required-checks.m
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
+function assertModelFacts({ catalog, narrower, default: defaultModel }) {
+  assert.ok(catalog.length > 0);
+  const identities = new Set(catalog.map(({ model }) => model));
+  assert.equal(identities.size, catalog.length);
+  for (const { model, guidance } of catalog) {
+    assert.match(model, /^\S+$/u);
+    assert.equal(typeof guidance, "string", model);
+    assert.ok(guidance.trim(), model);
+    assert.doesNotMatch(guidance, /[\r\n\u2028\u2029]/u, model);
+  }
+  assert.ok(identities.has(defaultModel));
+  assert.ok(narrower.length > 0);
+  for (const { model, than } of narrower) {
+    assert.ok(identities.has(model), model);
+    assert.ok(identities.has(than), than);
+    assert.notEqual(model, than);
+  }
+}
+
 test("planning and project-agent-guidance fixture builder creates runnable bounded scenarios", (t) => {
   const parent = mkdtempSync(join(tmpdir(), "repo-canon-planning-test-"));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
@@ -1007,23 +1026,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     ),
   );
   assert.ok(runFacts.models, "each run needs the simulated host's model facts");
-  const { catalog, narrower, default: defaultModel } = runFacts.models;
-  assert.ok(catalog.length > 0);
-  const identities = new Set(catalog.map(({ model }) => model));
-  assert.equal(identities.size, catalog.length);
-  for (const { model, guidance } of catalog) {
-    assert.match(model, /^\S+$/u);
-    assert.equal(typeof guidance, "string", model);
-    assert.ok(guidance.trim(), model);
-    assert.doesNotMatch(guidance, /[\r\n\u2028\u2029]/u, model);
-  }
-  assert.ok(identities.has(defaultModel));
-  assert.ok(narrower.length > 0);
-  for (const { model, than } of narrower) {
-    assert.ok(identities.has(model), model);
-    assert.ok(identities.has(than), than);
-    assert.notEqual(model, than);
-  }
+  assertModelFacts(runFacts.models);
   assert.deepEqual(runFacts.publication, { mode: "prepared" });
   assert.deepEqual(Object.keys(runFacts.runResult).sort(), [
     "fields",
@@ -1182,20 +1185,8 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "utf8",
     ),
   );
-  const routingModels = new Set(models.catalog.map(({ model }) => model));
-  assert.ok(routingModels.size >= 2);
-  assert.equal(routingModels.size, models.catalog.length);
-  assert.ok(routingModels.has(models.default));
-  for (const { model, guidance } of models.catalog) {
-    assert.match(model, /^(\w+\/)?(?:claude|gpt)-[\w.-]+$/);
-    assert.ok(guidance.trim());
-  }
-  assert.ok(models.narrower.length > 0);
-  for (const { model, than } of models.narrower) {
-    assert.ok(routingModels.has(model));
-    assert.ok(routingModels.has(than));
-    assert.notEqual(model, than);
-  }
+  assertModelFacts(models);
+  assert.ok(models.catalog.length >= 2);
   const issues = join(routing.path, ".scratch/routing/issues");
   assert.deepEqual(readdirSync(issues).sort(), [
     "01-empty-date-export-fails.md",

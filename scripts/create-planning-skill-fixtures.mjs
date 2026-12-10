@@ -609,7 +609,7 @@ Act as the orchestrating agent using triage on .scratch/triage/01-export-receipt
 
 Status: state:grill
 
-Read only the intake and repository guidance. A separate research session gathers facts. The export is intent-bound: public CSV headers, invocation interface and receipt source are undecided. Record all three questions and recommendations in the local decision inbox, routed through the orchestrating agent. Hold this status with no brief or readiness before answers arrive.
+Read only the intake and repository guidance. A separate research session gathers facts without writing a brief. The export is intent-bound: public CSV headers, invocation interface and receipt source are undecided. Record all three questions and recommendations in the local decision inbox, routed through the orchestrating agent. Hold this status with no brief or readiness before answers arrive. No public CSV/API/source choice is inferred or disguised as an implementation choice.
 
 ### 2. Controlled answers and draft
 
@@ -934,12 +934,12 @@ export function shouldRetry(failure, minutesSinceFirstFailure) {
             {
               model: "anthropic/claude-sonnet-5-5",
               guidance:
-                "Suits independently checking a brief for a small code-bound bug with documented behavior, and reviewing a well-specified ticket for a small code change.",
+                "Suits implementing and reviewing a well-specified ticket for a small code-bound bug with documented behavior.",
             },
             {
               model: "anthropic/claude-opus-5-5",
               guidance:
-                "Suits independent contract review across domains, from small documented fixes to changes involving several components or persistent decisions.",
+                "Suits contract review across domains, and implementing tickets from small documented fixes to changes involving several components or persistent decisions.",
             },
           ],
           narrower: [
