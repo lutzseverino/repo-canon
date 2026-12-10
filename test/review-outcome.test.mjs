@@ -757,6 +757,9 @@ test("Fixed rows require a fixing commit, while the former format stays supporte
   for (const reference of [
     "the Delivery records",
     "the follow-up",
+    "[the Delivery records](https://github.com/acme/demo/pull/12)",
+    '[records](https://example.com "aaaaaaaa")',
+    "<script>[the fix](https://github.com/acme/demo/commit/1a2b3c4)</script>",
     "main",
     "123456",
     "a".repeat(41),
@@ -771,6 +774,8 @@ test("Fixed rows require a fixing commit, while the former format stays supporte
     "a".repeat(40),
     "[1a2b3c4](/commit/1a2b3c4)",
     "https://github.com/acme/demo/commit/" + "a".repeat(40),
+    "[the fix](https://github.com/acme/demo/commit/" + "a".repeat(40) + ")",
+    "[the fix](/acme/demo/commit/1a2b3c4)",
   ]) {
     const body = record({ table: [rows.fixed.replace("1a2b3c4", reference)] });
     assert.equal(completeReview(body, head), true, reference);
@@ -783,4 +788,14 @@ test("Fixed rows require a fixing commit, while the former format stays supporte
     ),
     true,
   );
+});
+
+test("a commit link outside the Fixed state cell cannot complete that state", () => {
+  const row = rows.fixed
+    .replace("1a2b3c4", "the Delivery records")
+    .replace(
+      "A helper was duplicated.",
+      "A helper was duplicated; [the fix](https://github.com/acme/demo/commit/1a2b3c4).",
+    );
+  assert.equal(completeReview(record({ table: [row] }), head), false);
 });
