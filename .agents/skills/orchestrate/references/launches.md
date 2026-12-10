@@ -62,6 +62,9 @@ again after expiry. In factory repositories use the installed `factory` skill's 
 
 ### Replacing a worker
 
+Return retirement holds, prerequisite requests and replacement announcements
+through [plan updates](updates.md) before replying.
+
 Before transferring the same PR's write responsibility, identify the predecessor and establish whether it can
 still write. Stop/cancel an active or write-capable predecessor through the available harness and verify
 retirement first; verified finished runs need no cancellation. A provider error, including a rate limit, is no

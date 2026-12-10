@@ -17,6 +17,8 @@ Read [Successor](references/handover.md#successor) before fresh-start plan work
 or history; [templates](references/templates.md) before workbench writes;
 [launches](references/launches.md) before launches, transfers, status or waits;
 and [close](references/close.md) before plan closure.
+Return ordinary plan proposals, updates and operational handoffs through
+[plan updates](references/updates.md) before replying.
 
 ## Workbench
 
