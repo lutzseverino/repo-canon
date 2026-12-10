@@ -58,9 +58,9 @@ read back before proceeding. Continue
 Delivery handoff (`.repo-standards/rules/comments.md#delivery-records`);
 apply its current-head owner-approval gate when designated.
 
-Retain skip and the workflow state for unanswered owner questions. After
-resolution and required renewed readiness, resume the worker without a PR,
-otherwise continue its existing PR and handoff.
+For an unanswered owner question, keep its workflow state and the skip label.
+After resolution and required renewed readiness, continue an existing PR and
+handoff; otherwise resume the worker.
 
 In the guide's split case, launch the live-acceptance worker to record acceptance
 on its ticket under
@@ -94,7 +94,7 @@ for pickup, merge and exemption semantics.
    without merging, remove only the deliberate pause's hold; leave other
    owners' holds alone. Confirm no remaining open hold and report the state.
 
-<!-- Seam (deferred): Scriptorium configuration reads; consumers: 7; extraction proposed in https://github.com/lutzseverino/repo-canon/issues/967. -->
+<!-- Seam (deferred): Scriptorium configuration reads; consumers: 6; extraction proposed in https://github.com/lutzseverino/repo-canon/issues/967. -->
 
 ## Reads
 
