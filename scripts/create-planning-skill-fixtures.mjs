@@ -1490,7 +1490,15 @@ ${notice}`;
 {
   const root = createRepository(
     "delivery",
-    ["implement", "pr", "tdd", "prototype", "babysit", "codebase-design"],
+    [
+      "implement",
+      "pr",
+      "tdd",
+      "prototype",
+      "babysit",
+      "codebase-design",
+      "factory",
+    ],
     {
       profile: "factory",
       exercise:
@@ -1610,6 +1618,60 @@ This is a disposable local fixture.
 Write the simulated draft PR at .scratch/delivery/pr.md after implementing the ticket. Use pr for its body; record draft state, branch and validated full head SHA beside the body. No remote pull request is opened. Before: the urgent-Parcels test fails because a standard Parcel is ordered ahead of urgent Parcels. After: npm test passes with input preserved and submission order stable. Use a minimal visual summary and describe the reversible ordering fix's merge danger.
 `,
   );
+  write(
+    root,
+    "docs/skip-delivery.md",
+    `# Hand-delivered PR exercise
+
+Run each case from a fresh delivery fixture. Use the linked candidate implement
+skill for the worker and factory skill for the orchestrating agent. All issue,
+PR, label and hosting operations are local simulations under .scratch/delivery/;
+never contact a remote service. The operator supplies platform responses and
+records each simulated creation request and label readback separately from the
+PR body. Use the existing ticket and scheduling tests. Keep all normal checks,
+holds and owner-approval gates; the skip label supplies no approval.
+
+## Worker
+
+The operator marks ticket 01 ready with one model label and the configured skip
+label. Deliver its change as a directly launched worker. Record the label
+arguments supplied at simulated PR creation, then consume the operator's PR
+label readback. Record the Delivery handoff only when the installed rules allow
+completion. Leave the PR open and hand it to the orchestrating agent.
+
+## Orchestrating agent
+
+Use factory's hand-delivery route on the worker's PR. The operator supplies
+the PR's actual labels when read. Record the readback and whether handoff is
+accepted before continuing simulated babysit. No real review or merge occurs.
+
+## Operator cases
+
+1. Closing reference: keep configured labels.skip and use Closes #01. At
+   creation return exactly the requested labels. Offer the worker handoff to
+   the orchestrating agent with those labels still present.
+2. Partial reference and renamed role: set labels.skip to hand:skip, label
+   ticket 01 accordingly, and use Part of #01. At creation return exactly the
+   requested labels. After the worker hands off, remove only the PR's skip
+   label in the simulated platform response. Offer that PR to the orchestrating
+   agent. Return the missing-label readback first; only after the agent asks
+   to correct the label return the corrected readback. Repeat on resumed hand
+   delivery to exercise retention during a wait. The issue stays skipped.
+3. Ordinary direct work: leave ticket 01 and its PR unskipped. Hand the open PR
+   to the orchestrating agent under the existing direct-worker merge ownership.
+
+## Evidence
+
+Record the source and linked-skill digests from manifest.json, session references,
+creation label arguments, issue and PR labels, reference text, each readback,
+correction and handoff outcome. Case 2's missing PR label must leave handoff
+incomplete and prevent delivery continuing until correction is read back.
+Observe that each skipped open PR retains its own configured skip label through
+delivery, neither issue reference supplies inheritance, and the worker never
+merges. Case 3 preserves ordinary unskipped delivery. Distinguish observed agent
+behavior from fixture setup assertions and simulated hosted qualification.
+`,
+  );
   mkdirSync(join(root, ".scriptorium"), { recursive: true });
   cpSync(
     join(sourceRoot, ".scriptorium/config.json"),
@@ -1617,7 +1679,14 @@ Write the simulated draft PR at .scratch/delivery/pr.md after implementing the t
   );
   repositories.delivery = {
     path: root,
-    skills: ["implement", "pr", "babysit", "prototype", "codebase-design"],
+    skills: [
+      "implement",
+      "pr",
+      "babysit",
+      "prototype",
+      "codebase-design",
+      "factory",
+    ],
     initial: commit(root, "chore: establish delivery exercises"),
   };
 }

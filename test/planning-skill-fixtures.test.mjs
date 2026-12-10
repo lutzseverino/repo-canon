@@ -204,6 +204,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "prototype",
       "babysit",
       "codebase-design",
+      "factory",
     ],
     orchestrate: ["orchestrate", "retro", "factory", "implement"],
     "host-grant": ["orchestrate", "factory", "implement"],
@@ -271,7 +272,11 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "",
     );
   }
-  for (const path of [".scratch/delivery/spec.md", "docs/pr-evidence.md"])
+  for (const path of [
+    ".scratch/delivery/spec.md",
+    "docs/pr-evidence.md",
+    "docs/skip-delivery.md",
+  ])
     assert.ok(statSync(join(deliveryScenario.path, path)).isFile());
 
   const deliveryChecks = execFixtureGit(
@@ -326,7 +331,12 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "babysit",
     "prototype",
     "codebase-design",
+    "factory",
   ]);
+  assert.equal(
+    realpathSync(join(deliveryScenario.path, ".agents/skills/factory")),
+    manifest.source.linkedSkillDirectories.factory.path,
+  );
   const deliveryDesign = join(
     deliveryScenario.path,
     ".agents/skills/codebase-design",

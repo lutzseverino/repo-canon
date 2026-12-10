@@ -381,6 +381,16 @@ of them reports back, or at its own time bound. Whoever applies `factory:skip`
 creates it if the repository lacks it, as for `model:` labels; the factory
 never creates or removes it.
 
+The implementing worker applies configured `labels.skip` to every PR it opens
+for skip-labelled work as part of opening the PR. A PR linking or closing a
+skipped issue, whether with `Closes #N` or `Part of #N`, still needs its own
+label; issue references convey no skip inheritance. Keep that label on the
+open PR throughout hand delivery, including waits and resumed work. The worker
+verifies the PR's actual label before recording a completed handoff; the
+orchestrating agent verifies it before accepting that handoff or continuing
+hand delivery. A missing label leaves the handoff incomplete until corrected
+and verified on the PR.
+
 For every skip-labelled PR and every PR opened by a directly launched worker,
 including a PR without a skip label, the implementing worker delivers an open PR
 and hands it to the orchestrating agent without merging. Worker completion is
