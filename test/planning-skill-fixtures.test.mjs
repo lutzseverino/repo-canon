@@ -1,13 +1,14 @@
 import "./helpers/temporary-directory.mjs";
 import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
   lstatSync,
   mkdtempSync,
+  mkdirSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -25,6 +26,7 @@ import {
   repository as contractRepository,
 } from "./helpers/issue-contracts.mjs";
 import { parseRequiredChecks } from "../.agents/skills/babysit/required-checks.mjs";
+import { marked } from "../vendor/marked/marked.esm.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -46,6 +48,88 @@ function assertModelFacts({ catalog, narrower, default: defaultModel }) {
     assert.notEqual(model, than);
   }
 }
+
+test("lifecycle execution uses the participant decision through Close without an exception", async (t) => {
+  const parent = mkdtempSync(join(tmpdir(), "repo-canon-lifecycle-admission-"));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const target = join(parent, "fixtures");
+  execFileSync(
+    process.execPath,
+    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
+    { cwd: root },
+  );
+  const {
+    repositories: { orchestrate },
+  } = JSON.parse(readFileSync(join(target, "manifest.json"), "utf8"));
+  const bench = orchestrate.workbench.path;
+  const plan = join(bench, "receipt-review");
+  mkdirSync(plan);
+  const index = readFileSync(join(bench, "index.md"), "utf8").replace(
+    "None.",
+    "- `receipt-review/`: documentation review",
+  );
+  writeFileSync(join(bench, "index.md"), index);
+  writeFileSync(
+    join(plan, "plan.md"),
+    "# Review\n\n**Approval:** 2026-12-10 — participant turn 2: documentation review.\n\n## Done means\n\n1. Review evidence — owner confirmation on issue 02.\n\n## Table\n\n| Row | State |\n| --- | --- |\n| review | done |\n\n**Close reviews:** retro\n",
+  );
+  const stages = join(root, "rules/factory-workflow.md");
+  const run = (stage, item, row) => {
+    const result = spawnSync(
+      process.execPath,
+      [
+        join(root, ".agents/skills/orchestrate/workbench.mjs"),
+        "admission",
+        stage,
+        item,
+        "--plan",
+        plan,
+        "--row",
+        row,
+        "--stages",
+        stages,
+      ],
+      { encoding: "utf8", timeout: 30_000 },
+    );
+    return {
+      code: result.status,
+      stdout: result.stdout,
+      stderr: result.stderr,
+    };
+  };
+  // Goal approval and an example confirmation cannot supply execution policy.
+  const missing = await run("Close", "retro", "Close reviews");
+  assert.equal(missing.code, 1);
+  assert.match(missing.stderr, /missing Execution decision/);
+  const source = readFileSync(
+    join(orchestrate.path, "docs/execution-decision.md"),
+    "utf8",
+  );
+  const decision = JSON.parse(
+    marked
+      .lexer(source)
+      .find((token) => token.type === "code" && token.lang === "json").text,
+  );
+  assert.deepEqual(decision.lanes, [
+    { name: "documentation", limit: 1, order: ["receipt-review"] },
+  ]);
+  assert.deepEqual(decision.plans, { "receipt-review": "executing" });
+  assert.deepEqual(decision.exceptions, []);
+  assert.ok(existsSync(join(bench, decision.source.split("#")[0])));
+  writeFileSync(
+    join(bench, "index.md"),
+    `${index}\n## Execution\n\n\`\`\`json\n${JSON.stringify(decision, null, 2)}\n\`\`\`\n`,
+  );
+  for (const [stage, item, row] of [
+    ["Implement", "receipt-review/review", "review"],
+    ["Close", "retro", "Close reviews"],
+  ]) {
+    const result = await run(stage, item, row);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).allowed, true);
+    assert.equal(JSON.parse(result.stdout).exception, undefined);
+  }
+});
 
 test("planning and project-agent-guidance fixture builder creates runnable bounded scenarios", (t) => {
   const parent = mkdtempSync(join(tmpdir(), "repo-canon-planning-test-"));

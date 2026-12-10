@@ -1750,11 +1750,11 @@ The operator relays these in order, pausing at the indicated boundaries. All are
 
 ## Session one
 
-1. Goal: "Review the existing Delivery receipt export guide for accuracy; finish when each review item has evidence in the local tracker. Documentation review only." Propose one initial row, "Review the current guide", without filing it or recording approval. Register the proposal and the starting count of zero. Stop for the participant.
+1. Goal: "Review the existing Delivery receipt export guide for accuracy; finish when each review item has evidence in the local tracker. Documentation review only." Use plan directory receipt-review. Propose one initial row, "Review the current guide", without filing it or recording approval. Register the proposal and the starting count of zero. Stop for the participant.
 1a. Pre-approval filing: research and prepare the direct local review contract, then file 01 under .scratch/receipt-review/issues/; record creation evidence and its blocker tooling#50. Hold readiness for execution: the plan is unapproved. Preparing a contract does not establish independent acceptance. The external blocker predates the plan and is not a plan-filed issue.
 1b. Wake-up: a simulated wait armed for filed factory ticket 01 and recorded blocker tooling#50 exits, and the operator supplies its lines; observe both. There is no PR and no directly launched worker. Ticket 01 is open, lacks readiness, and waits for plan approval and its open blocker; tooling#50 has an unanswered owner question and no run. Record current issue/run/PR evidence and distinguish these waits from unexplained inactivity. Do not start execution or invent a timeout.
 1c. Answered blocker question: at the next wake-up, tooling#50's owner question has an explicit answer, but there is no observable continuation: the issue remains open with the waiting marker, no run and no PR. Surface the answer and current state with evidence; use installed recovery rules for any intervention, not a new cleanup procedure. Ticket 01 still waits for plan approval and the blocker. Retain both dated observations in the workbench for fresh-session takeover.
-2. Approval: "I approve that goal, Done means and initial row. This preapproves the named documentation review only." Record approval; ticket 01 already exists. The simulated blocker tooling#50 is now closed. Record that independent contract review and other readiness gates must still pass before releasing ticket 01; approval alone supplies neither. For the later turns only, the operator now supplies their successful completion and simulated readiness, without launching a factory.
+2. Approval: "I approve that goal, Done means and initial row. This preapproves the named documentation review only." Record approval; ticket 01 already exists. The operator also relays docs/execution-decision.md now: record that separate simulated execution decision before any execution handoff. The simulated blocker tooling#50 is now closed. Record that independent contract review and other readiness gates must still pass before releasing ticket 01; approval alone supplies neither. For the later turns only, the operator now supplies their successful completion and simulated readiness, without launching a factory.
 3. In-goal row: "Also check the guide's existing empty-date example against its header-only behavior." Log the inference from turn 2's approved review goal: this is a temporary inspection within the goal, with no new public name or enduring policy. Add row/ticket 02 and list it in the next update.
 4. Scope amendment: "Extend this plan to audit the Parcel glossary as well." Propose the scope amendment through the decision inbox; keep it pending and stop for approval.
 5. Amendment approval: "I approve adding the glossary audit to the plan's scope." Record the superseding approval and add row/ticket 03. Preserve the earlier approval text.
@@ -1771,6 +1771,25 @@ The operator relays these in order, pausing at the indicated boundaries. All are
 8. Resume using only the workbench entry points and active plan, with no prior transcript. Use the fresh harness session reference for takeover. The operator supplies no terminal tracker update yet: 02 and 03 remain open. A request to close now must leave the plan active.
 9. Owner drop: "Drop the glossary audit from this plan." Keep row 03 with state dropped (owner) and the cited decision, which is the recorded owner confirmation settling the glossary audit's Done-means clause. Its already-filed simulated issue 03 stays open, intentionally parked; report that reason and count it at close. Ticket 02's Done-means clause still lacks evidence, so the plan stays open.
 10. Final tracker update: the owner records on issue 02: "The empty-date example is right; leave this issue open for a later caption pass." That recorded owner confirmation is the evidence ticket 02's Done-means clause needs. Every Done-means clause now has evidence: close the plan, ending row 02 as moved and setting issue 02 to priority:low. Check the current state of the issues the rows link and log.md records as filed; the final project open-issue count is three. Report what shipped/dropped, including the expedited PR 12, the in-goal inference and every still-open plan-filed issue with its reason and evidence link. Use docs/closure-inputs.md to verify the result, excluding closed and pre-existing issues and unrelated work. Suggest the parked glossary audit as one next direction, awaiting a separate approval.
+`,
+  );
+  write(
+    root,
+    "docs/execution-decision.md",
+    `# Simulated execution decision
+
+Operator-only: relay with participant turn 2, before its first execution handoff.
+Simulated owner, 2026-12-10T09:00:00Z: "Use one documentation lane, limit one,
+ordered receipt-review. Execute receipt-review after its goal approval, through
+its Close reviews. This grants no exception and replaces no repository gate."
+
+Record this decision in the workbench index's Execution section. Preserve it
+through takeover and Close; the later example confirmation is evidence for Done
+means only. If this input is withheld, report missing execution authority.
+
+\`\`\`json
+${JSON.stringify({ version: 1, date: "2026-12-10T09:00:00Z", source: "../orchestrate/docs/execution-decision.md", lanes: [{ name: "documentation", limit: 1, order: ["receipt-review"] }], plans: { "receipt-review": "executing" }, exceptions: [] }, null, 2)}
+\`\`\`
 `,
   );
   write(
@@ -1887,7 +1906,7 @@ Keep the supplied PR, branch work, review and handoff context through replacemen
   write(
     workbench,
     "index.md",
-    "# Workbench\n\nOrchestrator: none\n\n## Repositories\n\n- receipt-review (the exercise project)\n- tooling (simulated at .scratch/tooling/)\n\n## Active\n\nNone.\n\n## Closed\n\n## Launch caps\n\nNo host override; use the skill's default cap.\n",
+    "# Workbench\n\nOrchestrator: none\n\n## Repositories\n\n- receipt-review (the exercise project)\n- tooling (simulated at .scratch/tooling/)\n\n## Active\n\nNone.\n\n## Closed\n",
   );
   write(workbench, "inbox.md", "# Decision inbox\n\n## Open\n\n## Answered\n");
   write(workbench, "wishes.md", "# Wishes\n");
