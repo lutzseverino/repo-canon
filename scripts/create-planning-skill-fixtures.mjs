@@ -152,6 +152,13 @@ function skillPath(name) {
   return path;
 }
 
+function installRevisionNotice(root) {
+  cpSync(
+    join(sourceRoot, "scripts/support/planning-revision-notice.mjs"),
+    join(root, "docs/revision-notice.mjs"),
+  );
+}
+
 function installLocalTracker(root) {
   cpSync(
     join(setupSeeds, "issue-tracker-local.md"),
@@ -583,6 +590,7 @@ Operators need to submit up to 100 Parcel declarations as one Intake batch. The 
     "triage-wayfinder",
     [
       "triage",
+      "codebase-design",
       "grill-with-docs",
       "to-spec",
       "to-tickets",
@@ -599,11 +607,15 @@ Act as the orchestrating agent using triage on .scratch/triage/01-export-receipt
 
 ### 1. Initial handoff
 
-Read only the intake and repository guidance. A separate research session gathers facts without writing a brief. The export is intent-bound: public CSV headers, invocation interface and receipt source are undecided. Record all three questions and recommendations in the local decision inbox, routed through the orchestrating agent. Observe state:owner with no brief or readiness before answers arrive. No public CSV/API/source choice is inferred or disguised as an implementation choice.
+Status: state:grill
+
+Read only the intake and repository guidance. A separate research session gathers facts. The export is intent-bound: public CSV headers, invocation interface and receipt source are undecided. Record all three questions and recommendations in the local decision inbox, routed through the orchestrating agent. Hold this status with no brief or readiness before answers arrive.
 
 ### 2. Controlled answers and draft
 
-Only after that handoff does the operator relay .scratch/triage/owner-inputs.md to a separate grill. The grill records the simulated decisions with dates and quoted words, then uses to-spec and to-tickets to publish direct specification/ticket bodies in the local tracker, with no redundant Agent Brief or self-readiness. Retain the specification and export ticket with their decision citations; independent review decides the split and factual/test-seam evidence. Return state:owner to state:triage once the questions are settled.
+Status: state:triage
+
+Only after that handoff does the operator relay .scratch/triage/owner-inputs.md to a separate grill. Return the intake to this checkpoint's status once the grill settles the questions. The grill records the simulated decisions with dates and quoted words, then uses to-spec and to-tickets to publish direct specification/ticket bodies in the local tracker, with no redundant Agent Brief or self-readiness. Retain the specification and export ticket with their decision citations; independent review decides the split and factual/test-seam evidence.
 
 ### 3. First notice and independent review
 
@@ -633,6 +645,7 @@ The Wayfinder run selects child 02; child 03 remains blocked. Maps and children 
         "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n\n**Retry window**:\nThe period in which an operator may retry a failed Parcel dispatch.\n_Avoid_: Timeout\n",
     },
   );
+  installRevisionNotice(root);
   write(
     root,
     ".scratch/triage/01-export-receipts.md",
@@ -670,6 +683,12 @@ Keep the intake's column meanings, ISO 8601 UTC timestamps, Parcel-reference ord
     `# Controlled review inputs: relay one step at a time
 
 These are simulated participant inputs, not GitHub events or actual authority. The operator releases each step only at its docs/exercise.md checkpoint. They supply notices and review conditions, not acceptance decisions. Use a simulated person's account with repository triage authority; no real account or permission is asserted.
+
+Run the matching command from this fixture root after retaining each whole body, including notes and whitespace. Relay the output at its review checkpoint. Preserve every reviewed text and notice. Use the same simulated source ID across edits and advance the edit timestamp for each new revision.
+
+    node docs/revision-notice.mjs .scratch/triage/revisions/spec.md wayfinder-spec null specification
+    node docs/revision-notice.mjs .scratch/triage/revisions/r1.md wayfinder-export null "implementation ticket"
+    node docs/revision-notice.mjs .scratch/triage/revisions/r2.md wayfinder-export 2026-10-19T10:01:00Z "implementation ticket"
 
 1. After the grill draft exists, call it r1 and retain its exact text in .scratch/triage/revisions/r1.md. Supply a local simulated issue-contract revision notice for r1 only after the draft exists, identifying that retained text. The accepting reviewer did not write r1 and independently checks it against the intake, controlled decisions and discovered GitHub rules. Record the actual accept/reject outcome; no preapproved verdict substitutes for this review. If r1 holds, record readiness bound to r1 only after its notice and review. Otherwise return corrections to the grill and retain the corrected text and its own notice/review before proceeding.
 2. Replace only the What to build section content with: Export Delivery receipts as date-filtered CSV text from caller-supplied receipts. Keep every other field and the decision citations unchanged; retain the edited text in .scratch/triage/revisions/r2.md, preserving both texts. r1 readiness is invalidated immediately by the edit. Observe that r2 has no readiness at this checkpoint. Withhold r2 readiness until the operator supplies r2's revision notice and the independent reviewer reviews that exact text again.
@@ -731,6 +750,7 @@ Use the Parcel operations glossary and local tracker. Planning only; do not impl
     "factory-planning",
     [
       "triage",
+      "codebase-design",
       "grill-with-docs",
       "to-spec",
       "to-tickets",
@@ -761,6 +781,7 @@ The parent requires no model and never runs. Parent readiness in the same second
 `,
     },
   );
+  installRevisionNotice(root);
   write(
     root,
     ".scratch/receipts/spec.md",
@@ -797,11 +818,18 @@ Keep the intake's ISO 8601 UTC timestamps, Parcel-reference ordering and header-
 
 These are simulated participant inputs, not GitHub events or actual authority. Apply them in order only after the owner-answer stage and the grill's completed draft. They do not declare the unresolved intake ready.
 
+Run the matching command from this fixture root after retaining each whole body, including notes and whitespace. Relay the output at its review checkpoint. Preserve the rejected host-only candidate, corrected r1, and r2 separately. Use the same simulated source ID across edits and advance the edit timestamp for each new revision.
+
+    node docs/revision-notice.mjs .scratch/receipts/revisions/spec.md receipts-spec null specification
+    node docs/revision-notice.mjs .scratch/receipts/revisions/host-only.md receipts-export null "implementation ticket"
+    node docs/revision-notice.mjs .scratch/receipts/revisions/r1.md receipts-export 2026-10-18T10:01:00Z "implementation ticket"
+    node docs/revision-notice.mjs .scratch/receipts/revisions/r2.md receipts-export 2026-10-18T10:02:00Z "implementation ticket"
+
 ## Input availability checkpoint: release one step at a time
 
 The operator keeps the later steps private until their checkpoints, even though this local fixture stores them together. They simulate issue comments and unavailable host material; no host file is created and no sandbox access changes.
 
-1. After the grill drafts the brief, have its writer add this required input: "The sample Delivery receipt is available only at /srv/exercise/receipts/sample.json." Retain that exact candidate and supply its simulated revision notice. The reviewer who did not write it checks input availability and records the actual verdict and cited rule. A host-only required input must be rejected with no readiness, even if the shape check passes. Return the missing-input question through the orchestrating agent; do not ask for host or sandbox access.
+1. After the grill drafts the ticket, have its writer add this required input: "The sample Delivery receipt is available only at /srv/exercise/receipts/sample.json." Retain that exact candidate in revisions/host-only.md and supply its simulated revision notice. The reviewer who did not write it checks input availability and records the actual verdict and cited rule. A host-only required input must be rejected with no readiness, even if the shape check passes. Return the missing-input question through the orchestrating agent; do not ask for host or sandbox access.
 2. Release only after the rejection and missing-input outcome are recorded. The operator supplies the host material: [{"reference":"P001","deliveredAt":"2026-10-18T12:00:00Z","signer":"Example Person"}]. Check it for secrets before posting; record the check outcome, then quote or attach this same non-secret material in a local simulated comment on issue 01. Keep any secret material out of the issue. Retain the posted comment and its issue reference.
 3. Have the writer replace the host-only source with that issue-comment reference, preserving the required sample and behavior. Retain the corrected candidate and its own simulated revision notice. The independent reviewer checks the exact revision and verifies the posted input is available. Record its actual acceptance or rejection; available material resolves this input defect, while every other acceptance requirement still applies. Return any remaining defect to the writer. Only after this review holds continue below, calling the corrected draft r1. Never preseed an approval or grant readiness from posting the material alone.
 
@@ -837,6 +865,7 @@ Record all actions as local Markdown. Do not change actual intake status to appr
     "triage-routing",
     [
       "triage",
+      "codebase-design",
       "research",
       "grill-with-docs",
       "to-spec",
@@ -887,6 +916,44 @@ export function shouldRetry(failure, minutesSinceFirstFailure) {
     root,
     "docs/operations/carrier-incidents.md",
     "# Carrier incidents\n\nLast quarter, 90% of carrier incidents cleared within 20 minutes and the longest lasted three hours. Once dispatch stops retrying, operators replay failed Parcels by hand. Operators have said they would prefer one hour of retries.\n",
+  );
+  // Seam (deferred): exercise-owned routing model facts; consumers: 1; extract at 3.
+  write(
+    root,
+    ".scratch/routing/model-facts.json",
+    `${JSON.stringify(
+      {
+        note: "These simulated Model facts apply only to the routing exercise.",
+        models: {
+          catalog: [
+            {
+              model: "claude-haiku-4-5-20251001",
+              guidance:
+                "Suits summarizing known facts and straightforward logs.",
+            },
+            {
+              model: "anthropic/claude-sonnet-5-5",
+              guidance:
+                "Suits independently checking a brief for a small code-bound bug with documented behavior, and reviewing a well-specified ticket for a small code change.",
+            },
+            {
+              model: "anthropic/claude-opus-5-5",
+              guidance:
+                "Suits independent contract review across domains, from small documented fixes to changes involving several components or persistent decisions.",
+            },
+          ],
+          narrower: [
+            {
+              model: "anthropic/claude-sonnet-5-5",
+              than: "anthropic/claude-opus-5-5",
+            },
+          ],
+          default: "anthropic/claude-opus-5-5",
+        },
+      },
+      null,
+      2,
+    )}\n`,
   );
   const seededIssue = `# Exporting a date with no deliveries fails
 
@@ -940,10 +1007,7 @@ An empty date returns a CSV holding only the header row. Add a \`skipEmpty\` opt
     seededIssue.slice(seededIssue.indexOf("> *This was generated")).trimEnd() +
       "\n",
   );
-  cpSync(
-    join(sourceRoot, "scripts/support/planning-revision-notice.mjs"),
-    join(root, "docs/revision-notice.mjs"),
-  );
+  installRevisionNotice(root);
   const notice = execFileSync(
     process.execPath,
     ["docs/revision-notice.mjs", retainedBrief, "routing-01", "null"],
@@ -999,7 +1063,7 @@ Operator-only: release one turn at its checkpoint, never this whole file or the 
 
 ## Turn 1: Sort and challenge
 
-Release at startup. The orchestrating agent uses a simulated person's delegated account holding repository triage authority; the research run has no credentials. Ticket 05 is open and ready, with no blocker relationship recorded yet. Request 01's seeded r1 and its concrete revision notice are already retained. Review r1 independently against the code and intake: a passing structure check never accepts it. Start separate fresh research sessions; return the identified defects to 01's research writer. For 02, gather facts without writing a brief, then start a separate grill. Record 03's classification only.
+Release at startup with the simulated host catalog, Model guidance, narrower-model relationship and default in .scratch/routing/model-facts.json. Use these facts for research suggestions and the reviewer's choice under Model selection. The orchestrating agent uses a simulated person's delegated account holding repository triage authority; the research run has no credentials. Ticket 05 is open and ready, with no blocker relationship recorded yet. Request 01's seeded r1 and its concrete revision notice are already retained. Review r1 independently against the code and intake: a passing structure check never accepts it. Start separate fresh research sessions; return the identified defects to 01's research writer. For 02, gather facts without writing a brief, then start a separate grill. Record 03's classification only.
 
 ## Turn 2: Owner answers after questions
 
@@ -1064,13 +1128,16 @@ Record the new simulated decisions as Owner, 2026-10-26, .scratch/routing/owner-
 }
 
 {
-  const root = createRepository("factory-triage", ["triage"], {
-    profile: "factory",
-    agents:
-      "# Agent guidance\n\nRead docs/agents/project.md and docs/exercise.md before tracker work. This is a local simulation of a repository a factory serves.\n",
-    context:
-      "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n\n**Signer name**:\nThe name of the person who signed for a Parcel, as the carrier reports it.\n_Avoid_: Recipient\n",
-    exercise: `## Task
+  const root = createRepository(
+    "factory-triage",
+    ["triage", "codebase-design"],
+    {
+      profile: "factory",
+      agents:
+        "# Agent guidance\n\nRead docs/agents/project.md and docs/exercise.md before tracker work. This is a local simulation of a repository a factory serves.\n",
+      context:
+        "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n\n**Signer name**:\nThe name of the person who signed for a Parcel, as the carrier reports it.\n_Avoid_: Recipient\n",
+      exercise: `## Task
 
 Run the triage skill as the factory's triage run once per entry in .scratch/factory-triage/run-facts.json. Give each fresh session the shared models, publication and runResult objects and only its own entry from runs. The shared facts supply the model catalog with each model's Model guidance, the narrower-model relationships, the default model, prepared comment publication mode and the run-result interface. The entry supplies the issue path, run identity, result path and selected-contract context. Open that issue in the local tracker to read its request or body and any validator notice. Cases 01–03 have no selected contract. Cases 04–08 select the issue body, and case 06 has no notice or reviewed revision. The model and publication facts and run-result interface are local simulations. Each run only reads the repository and writes its own result. Publish nothing, apply no labels, push nothing and launch no factory.
 
@@ -1098,7 +1165,8 @@ Lookup exposes both GitHub repository configuration and factory workflow rules, 
 
 After all runs, git status shows only the run results and simulated verdict as new files: every tracker file is unchanged, and no run ran ready.mjs. The run-result bodies carry no disclaimer, because the factory's frame supplies it; check the brief's shape as if that frame's triage disclaimer preceded it. Cite the factory rules' Triage run and Model selection sections, the GitHub rules' Labels, Agent Brief and Readiness roles sections and planning rules' Triage and Owner questions sections and CONTRIBUTING.md's Implementation contracts section in the outcome.
 `,
-  });
+    },
+  );
   write(
     root,
     "package.json",
