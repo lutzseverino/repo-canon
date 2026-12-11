@@ -64,6 +64,8 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
     if (/\/rules\/branches\//.test(path)) {
       if (state.planBranchRules ?? state.planRulesets)
         return json({ message: planMessage }, 403);
+      if (state.failFreshness === "network")
+        throw new TypeError("fetch failed: network unreachable");
       if (state.failFreshness)
         return json(
           { message: state.freshnessMessage ?? "freshness read failed" },

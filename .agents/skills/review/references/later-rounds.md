@@ -17,8 +17,10 @@ identify each returned finding in its Filed row; link an existing issue for a
 recurrence.
 
 Before sorting the remaining findings, compare each one's criterion with every
-finding in the latest complete assessment of the preceding reviewed head,
+**Open** finding in the latest complete assessment of the preceding reviewed head,
 regardless of reviewer account. Sort a match as **contract**
 before considering its size; `Criterion: none` never matches. Its grill
 question asks what gives way under that criterion, citing the prior review and
-criterion. Sort the rest under step 2.
+criterion. Fixed and Filed rows are history, not active findings: an
+intervening holding assessment, even with a retained Fixed row, breaks the
+sequence. Sort the rest under step 2.

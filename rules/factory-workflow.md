@@ -314,16 +314,9 @@ triage never sets one. A contract that designates owner review under the
 the owner's intent, which a grill settles before the work under the
 planning rules' Triage section, never a gate.
 
-A `gate:` label on a pull request or its issue stops its review at
-ready-to-merge: the pull request is ready for review with its current head
-reviewed and its checks passed. The existing gate label carries this wait;
-a gate-only stop applies no workflow stop label to the PR or its issue.
-The action comment names each applicable gate and the PR or issue carrying it.
-Nothing merges until the owner clears all applicable gates, including those
-on closing issues. Clearance permits automation to resume on the same PR
-without reapplying readiness or reviewing an unchanged head whose review
-already holds. Required checks, current-head owner approval and merge ownership
-still apply. No merge is manual; an agent always merges.
+A gate wait, its action comment and clearance follow the
+`github-repository-configuration` rules' Delivery gates. No merge is manual;
+an agent always merges.
 
 A genuine owner question before or during a gate wait keeps its separate
 workflow stop under Questions and stops. Gate clearance neither clears that

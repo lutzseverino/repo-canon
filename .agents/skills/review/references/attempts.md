@@ -33,11 +33,17 @@ posting, use the continuation gate to confirm the allowance before acting.
   contract question and route it to `state:grill`. Use `--stop` to name the
   repeated criterion as the reason. Both this stop and nonconvergence end
   implementation on this PR.
-- For any other exhausted count, use the nonconvergence stop card.
+- For any other exhausted count, publish the complete nonconvergence stop card
+  in the existing issue handoff or owner-question route, using the PR for work
+  without an issue. Keep the draft and both reviews. A session report or
+  temporary file alone does not publish the stop.
 - With allowance left, record the stop card for a contract finding and ask
   through the planning rules' owner-question route in `state:grill`. For a
   larger finding in a later round, use `--stop` to record nonconvergence.
-  For a first-round larger finding, hand back once with the review link.
+  For a first-round larger finding, hand back once with the review link and
+  end this reviewing run. The operator or factory launches fresh implementation,
+  then fresh independent review; this reviewer does not relaunch its own
+  implementation child and review the result.
 
 ## Stop card
 

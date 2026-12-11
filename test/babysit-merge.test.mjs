@@ -1750,15 +1750,30 @@ test("merges when the merging credential cannot bypass strict rules, regardless 
 });
 
 test("stops unattended merging when strict freshness is unconfirmed", (t) => {
-  for (const state of [
-    { strict: false },
-    { rules: [] },
-    { failFreshness: 502 },
-  ]) {
+  for (const state of [{ strict: false }, { rules: [] }]) {
     const result = run(t, state);
     assert.equal(result.status, 3, result.stderr);
     assert.equal(result.state.merge, undefined);
     assert.match(result.stderr, /freshness|GitHub/);
+  }
+});
+
+test("freshness transport and service failures are platform errors without merging", (t) => {
+  const installed = installedValidator(t, ".agents/skills/babysit/merge.mjs");
+  for (const target of [undefined, installed]) {
+    for (const failFreshness of ["network", 429, 500, 502, 503]) {
+      const result = run(
+        t,
+        { failFreshness, traceRequests: true },
+        undefined,
+        target,
+      );
+      assert.equal(result.status, 1, result.stderr);
+      assert.equal(result.state.merge, undefined);
+      assert.match(result.stderr, /freshness|network|fetch/i);
+      assert.doesNotMatch(result.stderr, /owner|fix.*enforcement/i);
+      assert.match(result.state.requests.at(-1), /\/rules\/branches\/main$/);
+    }
   }
 });
 
