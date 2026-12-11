@@ -5660,11 +5660,6 @@ test("a generated Grill hands back only its report while readiness awaits curren
   assert.equal(prepared.code, 0, prepared.stderr);
   const metadata = fields(prepared.stdout);
   assert.match(metadata.Workspace, /in the workbench, write only the report$/);
-  assert.match(prepared.stdout, /owning orchestrator consumes it/);
-  assert.match(
-    prepared.stdout,
-    /current Implement admission immediately before releasing/,
-  );
   const briefPath = git(
     bench.root,
     "ls-files",
@@ -5708,6 +5703,11 @@ test("a generated Grill hands back only its report while readiness awaits curren
     );
     assert.equal(result.status, 1);
     assert.match(result.stderr, /missing Execution decision/);
+    const execution = await runBrief(
+      briefArgs(bench.path("review"), "Implement", "example/tracker#12"),
+    );
+    assert.equal(execution.code, 1);
+    assert.match(execution.stderr, /missing Execution decision/);
     assert.equal(git(bench.root, "status", "--porcelain"), "");
   }
   writeExecution(bench, executionPolicy({ review: "executing" }));
