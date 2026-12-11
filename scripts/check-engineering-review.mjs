@@ -2,6 +2,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { readFileSync } from "node:fs";
+import { executedAsScript } from "../vendor/repo-canon/validate.mjs";
 
 /**
  * Exercise oracle, not a reviewer: the operator records source roles and
@@ -50,7 +51,7 @@ export function checkReviewEvidence({ sources, code, reports }) {
   return problems;
 }
 
-if (import.meta.main) {
+if (import.meta.main ?? executedAsScript(import.meta.url)) {
   const path = process.argv[2];
   if (!path)
     throw new Error("Usage: check-engineering-review.mjs <evidence.json>");
