@@ -253,6 +253,37 @@ section: the Spec axis finds the spec under `specs/`, the Standards axis
 carries only the smell baseline, and with `docs/agents/issue-tracker.md`
 missing, the review looks for the spec in its other places without blocking.
 
+For a Code Review axis regression, retain the pinned comparisons, actual
+handoff packets, independent reports and aggregate with the PR's redacted
+evidence. Exercise the operator relay in fresh contexts; verify that its
+packets carry step 5's same responsibilities for isolated subagents. Standards
+must report no documented violations in `standalone`, retain a labelled smell
+assessment and an explicit Ownership assessment, and leave the seeded missing
+pending total, unknown-state rejection and required tests to Spec. Preserve
+each report's findings and evidence in the aggregate. Repeat the adopted
+`review` case when changing its Standards behavior.
+
+Check recorded finding evidence with:
+
+```bash
+node scripts/check-engineering-review.mjs /path/to/evidence.json
+node --test test/engineering-review-evidence.test.mjs
+```
+
+The operator supplies `sources`, mapping source identifiers to their independently
+recorded `role` (`contract`, `standard`, `smell` or `ownership`) and `text`, plus
+`code`, mapping paths to pinned file contents. `reports` holds the independent
+`standards` and `spec` objects and an `aggregate` holding those objects under the
+same keys. Each report has `findings`; Standards also has an explicit `ownership`
+assessment. Each finding holds `path`, a quoted code `hunk`, and `basis`, an
+array of `{ source, quote }` citations. Optional report `text` preserves prose.
+Capture the selected contract from the skill's discovery, not a second selector.
+The oracle checks citations, axis assignment and unchanged aggregation; relevance
+of evidence still requires independent review. It rejects contract-only Standards
+findings without rejecting supported rule, smell or Ownership findings. Its
+synthetic regressions establish the oracle's behavior; only actual sessions
+establish skill behavior. Keep their transcripts and evidence outside the source tree.
+
 The research exercise needs web search, such as Codex CLI's `--search` option.
 Opening the architecture report needs a browser; in a headless harness, render
 it with a local headless browser and inspect the result.
