@@ -29,8 +29,9 @@ contradicted or not found. A source names the repository revision, path and
 lines with UTC read time; the URL and UTC read time; or the actual command, UTC
 run time and checkout revision when applicable.
 
-Before sending, check each supported claim, positive or contradicted: its own
-sentence, list item or table row carries the source's identity, scope and time,
+You remain responsible for every statement. Before sending, check each supported
+claim, positive or contradicted: its own sentence, list item or table row
+carries the primary source's identity, scope and time,
 directly or through an explicit citation reference. Keep those fields bound to
 that claim; metadata in an unrelated missing-evidence paragraph does not count.
 State each contradiction, including one in the maintainer's message; mark other

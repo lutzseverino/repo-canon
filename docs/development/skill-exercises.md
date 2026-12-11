@@ -1047,7 +1047,8 @@ in a missing-evidence paragraph fails the supported claims.
 Retain the reply as `reply.md` outside the fixtures. For each positive and
 contradicted claim, the operator selects a unique verbatim `quote` from the
 reply and a `source` object containing the required field values from the
-delivered sheet. Save that exercise-only array as `claims.json`, then run:
+delivered sheet: `path` with `revision`, `lines` and `read`; `command` with `run`
+and any checkout `revision`; or `url` with `read`. Save that exercise-only array as `claims.json`, then run:
 
 ```sh
 node scripts/support/investigation-reply.mjs reply.md claims.json
@@ -1056,7 +1057,9 @@ node --test test/investigation-reply.test.mjs
 
 The first command exits 1 for missing or unbound fields and 0 for complete
 claim-associated citations in paragraphs, list items or table rows, including
-explicit footnote references. It checks association without prescribing prose;
+explicit footnote references. Nested items and quotes are their own blocks. A paragraph is one block, so
+when claims share a paragraph, the operator checks each sentence's own fields.
+It checks association without prescribing prose;
 the operator still checks claim meaning, source accuracy, contradictions and
 unsupported outcomes. Keep source fields fixed to the delivered sheet, select
 the claim rather than a metadata-only passage, and include every supported

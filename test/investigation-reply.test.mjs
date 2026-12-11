@@ -58,6 +58,8 @@ test("another list item or table row cannot supply a claim's metadata", () => {
     `| Finding | Source |\n| --- | --- |\n| The carrier limit is 250 | docs/carrier.md |\n| Missing evidence | ${source} |`,
     `The carrier limit is 250.[^absent]\n\n[^other]: ${source}`,
     `The carrier limit is 250.\n\n\`\`\`\n${source}\n\`\`\``,
+    `- The carrier limit is 250.\n  - Missing evidence searched: ${source}`,
+    `> The carrier limit is 250.\n>\n> Missing evidence searched: ${source}`,
   ])
     assert.ok(checkInvestigationReply(reply, claims.slice(0, 1)).length > 0);
 });
@@ -77,5 +79,32 @@ test("requires a unique observed claim and nonempty source fields", () => {
   assert.ok(
     checkInvestigationReply("Claim", [{ quote: "Claim", source: { read: "" } }])
       .length,
+  );
+});
+
+test("nested and quoted claims bind to their own block", () => {
+  const source = `${revision}, docs/carrier.md L3-L4, ${read}`;
+  for (const reply of [
+    `- Findings\n  - The carrier limit is 250 (${source}).`,
+    `> The carrier limit is 250 (${source}).`,
+  ])
+    assert.deepEqual(checkInvestigationReply(reply, claims.slice(0, 1)), []);
+});
+
+test("requires each kind's sheet fields as whole values", () => {
+  const reply = `The carrier limit is 250 (${revision}, docs/carrier.md L3-L40, ${read}).`;
+  assert.deepEqual(checkInvestigationReply(reply, claims.slice(0, 1)), [
+    "The carrier limit is 250: unbound lines (L3-L4)",
+  ]);
+  const { read: _, ...unread } = claims[0].source;
+  assert.deepEqual(
+    checkInvestigationReply(reply.replace("L3-L40", "L3-L4"), [
+      { quote: claims[0].quote, source: unread },
+    ]),
+    ["The carrier limit is 250: missing read"],
+  );
+  assert.deepEqual(
+    checkInvestigationReply(reply, [{ quote: claims[0].quote }]),
+    ["The carrier limit is 250: name one source kind (path, command or url)"],
   );
 });
