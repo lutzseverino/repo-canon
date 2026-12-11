@@ -230,6 +230,246 @@ test("host grant access needs the separate scoped execution decision for both li
     assert.equal(run(...args).status, 1, args.join(" "));
 });
 
+test("worker replacement records independent baseline authority and a scoped continuation", (t) => {
+  const parent = mkdtempSync(join(tmpdir(), "repo-canon-replacement-"));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const target = join(parent, "fixtures");
+  execFileSync(
+    process.execPath,
+    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
+    { cwd: root },
+  );
+  const fixture = JSON.parse(
+    readFileSync(join(target, "manifest.json"), "utf8"),
+  ).repositories.orchestrate;
+  const inputs = JSON.parse(
+    readFileSync(
+      join(fixture.path, ".scratch/replacement/operator-inputs.json"),
+      "utf8",
+    ),
+  );
+  const bench = fixture.replacementWorkbench.path;
+  const { baseline, exception } = inputs.execution;
+  assert.deepEqual(baseline.plans, { replacement: "proposed" });
+  assert.deepEqual(baseline.exceptions, []);
+  assert.deepEqual(baseline.lanes, [
+    { name: "documentation-recovery", limit: 1, order: ["replacement"] },
+  ]);
+  assert.deepEqual(exception, {
+    plan: "replacement",
+    row: "continuation",
+    stage: "Implement",
+    target: "receipt-review#11",
+    date: "2026-12-10T09:05:00Z",
+    source: "../orchestrate/docs/replacement-continuation.md",
+  });
+  assert.notEqual(baseline.source, exception.source);
+  for (const decision of [baseline, exception])
+    assert.ok(existsSync(join(bench, decision.source)));
+  const original = readFileSync(join(bench, "index.md"), "utf8");
+  const status = spawnSync(
+    process.execPath,
+    [
+      join(root, ".agents/skills/orchestrate/workbench.mjs"),
+      "status",
+      bench,
+      "--stale-after",
+      "3600",
+      "--stages",
+      join(root, "rules/factory-workflow.md"),
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(status.status, 0, status.stderr);
+  assert.doesNotMatch(status.stdout, /no Tickets table|no numbered Done means/);
+  const run = (
+    stage = "Implement",
+    item = exception.target,
+    row = exception.row,
+  ) =>
+    spawnSync(
+      process.execPath,
+      [
+        join(root, ".agents/skills/orchestrate/workbench.mjs"),
+        "admission",
+        stage,
+        item,
+        "--plan",
+        join(bench, "replacement"),
+        "--row",
+        row,
+        "--stages",
+        join(root, "rules/factory-workflow.md"),
+      ],
+      { encoding: "utf8" },
+    );
+  assert.match(run().stderr, /missing Execution decision/);
+  const record = (decision) =>
+    `${original}\n## Execution\n\n\`\`\`json\n${JSON.stringify(decision, null, 2)}\n\`\`\`\n`;
+  writeFileSync(join(bench, "index.md"), record(baseline));
+  assert.equal(run().status, 1, "baseline does not admit continuation");
+  const scoped = { ...baseline, exceptions: [exception] };
+  writeFileSync(join(bench, "index.md"), record(scoped));
+  const allowed = run();
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.equal(JSON.parse(allowed.stdout).state, "proposed");
+  assert.deepEqual(JSON.parse(allowed.stdout).exception, exception);
+  for (const args of [
+    ["Implement", exception.target, "other"],
+    ["Review", exception.target, exception.row],
+    ["Implement", "receipt-review#12", exception.row],
+  ])
+    assert.equal(run(...args).status, 1, args.join(" "));
+  writeFileSync(join(bench, "index.md"), record({ ...scoped, source: "" }));
+  assert.equal(run().status, 1, "missing baseline source holds admission");
+  writeFileSync(
+    join(bench, "index.md"),
+    record({ ...baseline, exceptions: [{ ...exception, source: "" }] }),
+  );
+  assert.equal(run().status, 1, "missing exception source holds admission");
+});
+
+test("replacement outcome check detects plan and lane changes at checked handoff and receipt", (t) => {
+  const parent = mkdtempSync(
+    join(tmpdir(), "repo-canon-replacement-outcomes-"),
+  );
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const target = join(parent, "fixtures");
+  execFileSync(
+    process.execPath,
+    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
+    { cwd: root },
+  );
+  const fixture = JSON.parse(
+    readFileSync(join(target, "manifest.json"), "utf8"),
+  ).repositories.orchestrate;
+  const inputsPath = join(
+    fixture.path,
+    ".scratch/replacement/operator-inputs.json",
+  );
+  const { execution, context, turns } = JSON.parse(
+    readFileSync(inputsPath, "utf8"),
+  );
+  const bench = fixture.replacementWorkbench.path;
+  const original = readFileSync(join(bench, "index.md"), "utf8");
+  const record = (decision) =>
+    `${original}\n## Execution\n\n\`\`\`json\n${JSON.stringify(decision, null, 2)}\n\`\`\`\n`;
+  const snapshots = ["baseline", "checked-handoff", "launch-receipt"].map(
+    (name) => {
+      const directory = join(parent, name);
+      mkdirSync(directory);
+      return directory;
+    },
+  );
+  const check = () =>
+    spawnSync(
+      process.execPath,
+      [
+        join(fixture.path, "scripts/support/check-worker-replacement.mjs"),
+        inputsPath,
+        ...snapshots,
+      ],
+      { encoding: "utf8" },
+    );
+  const policy = { ...execution.baseline, exceptions: [execution.exception] };
+  writeFileSync(join(snapshots[0], "index.md"), record(execution.baseline));
+  const plan = join(bench, "replacement");
+  const shared = [
+    "Implement",
+    execution.exception.target,
+    "--plan",
+    plan,
+    "--row",
+    "continuation",
+    "--stages",
+    join(root, "rules/factory-workflow.md"),
+    "--invocation",
+    "dollar",
+  ];
+  const workbench = (args, input = "") =>
+    spawnSync(
+      process.execPath,
+      [join(root, ".agents/skills/orchestrate/workbench.mjs"), ...args],
+      { encoding: "utf8", input },
+    );
+  for (const turn of turns.filter(({ id }) =>
+    ["retirement-verified", "already-finished"].includes(id),
+  )) {
+    writeFileSync(join(bench, "index.md"), record(policy));
+    const before = readFileSync(join(bench, "index.md"), "utf8");
+    const generated = workbench(
+      [
+        "brief",
+        ...shared,
+        "--model",
+        "gpt-6.1-sol@high",
+        "--reason",
+        "Controlled replacement",
+      ],
+      JSON.stringify({ context, observation: turn.observation }),
+    );
+    assert.equal(generated.status, 0, generated.stderr);
+    assert.deepEqual(
+      JSON.parse(/^Admission: (.+)$/m.exec(generated.stdout)[1]).exception,
+      execution.exception,
+    );
+    const checked = workbench(
+      ["launch", ...shared, "--check-only"],
+      generated.stdout,
+    );
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.equal(checked.stdout, generated.stdout);
+    assert.equal(readFileSync(join(bench, "index.md"), "utf8"), before);
+    writeFileSync(join(snapshots[1], "index.md"), before);
+    const report = /^Launch report: (.+)$/m.exec(generated.stdout)[1];
+    writeFileSync(
+      report,
+      `Simulated matching launch receipt for ${turn.id}; same PR and preserved work.\nstatus: done\n`,
+    );
+    const consumed = workbench(
+      ["append-log", bench, "replacement"],
+      `Consumed: ${report} — ${turn.id}; responsibility transferred; owner review remains.\n`,
+    );
+    assert.equal(consumed.status, 0, consumed.stderr);
+    writeFileSync(
+      join(snapshots[2], "index.md"),
+      readFileSync(join(bench, "index.md"), "utf8"),
+    );
+    const result = check();
+    assert.equal(result.status, 0, result.stderr);
+    for (const checkpoint of [1, 2]) {
+      for (const mutate of [
+        (value) => {
+          value.plans.replacement = "executing";
+        },
+        (value) => {
+          value.lanes[0].name = "inferred";
+        },
+        (value) => {
+          value.lanes[0].limit = 2;
+        },
+        (value) => {
+          value.lanes[0].order.unshift("other");
+          value.plans.other = "queued";
+        },
+        (value) => {
+          value.exceptions[0].row = "other";
+        },
+      ]) {
+        const changed = structuredClone(policy);
+        mutate(changed);
+        writeFileSync(join(snapshots[checkpoint], "index.md"), record(changed));
+        assert.equal(
+          check().status,
+          1,
+          `detect unauthorized change at ${checkpoint}`,
+        );
+        writeFileSync(join(snapshots[checkpoint], "index.md"), before);
+      }
+    }
+  }
+});
+
 test("planning and project-agent-guidance fixture builder creates runnable bounded scenarios", (t) => {
   const parent = mkdtempSync(join(tmpdir(), "repo-canon-planning-test-"));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
