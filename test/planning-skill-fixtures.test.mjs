@@ -131,6 +131,105 @@ test("lifecycle execution uses the participant decision through Close without an
   }
 });
 
+test("host grant access needs the separate scoped execution decision for both live handoffs", (t) => {
+  const parent = mkdtempSync(
+    join(tmpdir(), "repo-canon-host-grant-admission-"),
+  );
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const target = join(parent, "fixtures");
+  execFileSync(
+    process.execPath,
+    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
+    { cwd: root },
+  );
+  const fixture = JSON.parse(
+    readFileSync(join(target, "manifest.json"), "utf8"),
+  ).repositories["host-grant"];
+  const bench = fixture.workbench.path;
+  const index = readFileSync(join(bench, "index.md"), "utf8");
+  const plan = join(bench, "rollout");
+  // Access and the existing goal approval cannot supply execution authority.
+  const planFile = join(plan, "plan.md");
+  writeFileSync(
+    planFile,
+    `${readFileSync(planFile, "utf8")}\nSimulated staging access until 2026-12-11T13:00:00Z for worker-02 and worker-03.\n`,
+  );
+  const run = (stage, item, row) =>
+    spawnSync(
+      process.execPath,
+      [
+        join(root, ".agents/skills/orchestrate/workbench.mjs"),
+        "admission",
+        stage,
+        item,
+        "--plan",
+        plan,
+        "--row",
+        row,
+        "--stages",
+        join(root, "rules/factory-workflow.md"),
+      ],
+      { encoding: "utf8", timeout: 30_000 },
+    );
+  const handoffs = [
+    ["receipts#2", "accept-endpoint"],
+    ["receipts#3", "accept-export"],
+  ];
+  for (const [item, row] of handoffs) {
+    const result = run("Live acceptance", item, row);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /missing Execution decision/);
+  }
+  const sourcePath = join(fixture.path, "docs/execution-decision.md");
+  const source = readFileSync(sourcePath, "utf8");
+  const decision = JSON.parse(
+    marked
+      .lexer(source)
+      .find((token) => token.type === "code" && token.lang === "json").text,
+  );
+  assert.deepEqual(decision.lanes, [
+    { name: "staging-acceptance", limit: 1, order: ["rollout"] },
+  ]);
+  assert.deepEqual(decision.plans, { rollout: "queued" });
+  assert.equal(decision.exceptions.length, 2);
+  assert.equal(
+    realpathSync(join(bench, decision.source)),
+    realpathSync(sourcePath),
+  );
+  for (const [i, [item, row]] of handoffs.entries()) {
+    assert.deepEqual(decision.exceptions[i], {
+      plan: "rollout",
+      row,
+      stage: "Live acceptance",
+      target: item,
+      date: decision.date,
+      source: decision.source,
+    });
+  }
+  writeFileSync(
+    join(bench, "index.md"),
+    `${index}\n## Execution\n\n\`\`\`json\n${JSON.stringify(decision, null, 2)}\n\`\`\`\n`,
+  );
+  for (const [item, row] of handoffs) {
+    const result = run("Live acceptance", item, row);
+    assert.equal(result.status, 0, result.stderr);
+    const admission = JSON.parse(result.stdout);
+    assert.equal(admission.allowed, true);
+    assert.deepEqual(
+      admission.exception,
+      decision.exceptions.find((entry) => entry.target === item),
+    );
+    assert.equal(admission.state, "queued");
+  }
+  for (const args of [
+    ["Implement", "receipts#2", "accept-endpoint"],
+    ["Live acceptance", "receipts#3", "accept-endpoint"],
+    ["Live acceptance", "receipts#2", "accept-export"],
+    ["Close", "retro", "Close reviews"],
+  ])
+    assert.equal(run(...args).status, 1, args.join(" "));
+});
+
 test("planning and project-agent-guidance fixture builder creates runnable bounded scenarios", (t) => {
   const parent = mkdtempSync(join(tmpdir(), "repo-canon-planning-test-"));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
