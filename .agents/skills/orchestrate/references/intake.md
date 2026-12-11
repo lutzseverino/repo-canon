@@ -26,12 +26,17 @@ its caller-chosen bound in that call before dispatch, and await its result.
 Choose its model under the installed Model selection rule. It
 returns a fact sheet: each claim with its source and read time, verified,
 contradicted or not found. A source names the repository revision, path and
-lines with read time; the URL and read time; or the actual command and UTC run time.
+lines with UTC read time; the URL and UTC read time; or the actual command, UTC
+run time and checkout revision when applicable.
 
-You remain responsible for every statement. Cite the primary sources with their
-scope and time in the reply itself, state each contradiction, including one in the maintainer's
-message, and mark every other unsupported claim unverified, also after a timeout
-or refusal; answer only as far as the evidence goes. Liveness, status,
+You remain responsible for every statement. Before sending, check each supported
+claim, positive or contradicted: its own sentence, list item or table row
+carries the primary source's identity, scope and time,
+directly or through an explicit citation reference. Keep those fields bound to
+that claim; metadata in an unrelated missing-evidence paragraph does not count.
+State each contradiction, including one in the maintainer's message; mark other
+unsupported claims unverified, also after timeout or refusal. Answer only as far
+as the evidence goes. Liveness, status,
 brief-generation and preflight reads keep their procedure. The call creates no
 launch brief, report, row or receipt; append its sheet to the plan's `log.md`
 only when it supports a decision.
