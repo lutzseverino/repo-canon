@@ -57,6 +57,12 @@ Keep one grill open with the owner; others wait on their rows, by plan order the
 Merge same-plan items. Owner-requested grills open at once, whatever is open.
 Use the [launch method](launches.md#starting-a-launch) with stage `Grill` when it can start.
 Status shows it Running until its report ends. Reuse its session across observations and takeover.
+The Grill returns dated decisions, published contract/review evidence and pending tracker
+and plan actions in its designated report. Consume that report before updating your
+records; only the orchestrator maintains the index, inbox, plan and orchestration log.
+An owner readiness decision and independent contract acceptance remain evidence until
+[admission](admission.md#handoffs) permits readiness release. Preserve a withheld
+execution decision on takeover.
 
 ## Filed requests and reports
 

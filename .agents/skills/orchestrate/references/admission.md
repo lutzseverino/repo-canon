@@ -41,7 +41,12 @@ permissions. It approves that change without requiring whole-plan approval. For 
 Run `workbench admission <stage> <target> --plan <directory> --row <row> --stages
 <rules>` immediately before releasing a ticket's readiness to the factory; use
 stage `Implement`. Hand-launch `brief` runs the same check and records its result.
-Record the command/result with the handoff. Exit `0` and JSON `allowed: true`
+Consume the Grill's report and retain its dated owner readiness decision and
+independent exact-revision review separately from execution authority. When execution
+is withheld, keep that evidence and the source ticket unreleased, including on takeover.
+After a separately sourced execution decision permits this exact handoff, record the
+current command/result immediately before the readiness action; a prior preparation
+or Grill admission is not that check. Exit `0` and JSON `allowed: true`
 permit that handoff; exit `1` refuses it. Fix invalid/missing records from their
 sources, or retain the queued work and report what holds it. Never bypass a refusal.
 An allowed result checks record structure and scope, not the meaning of cited

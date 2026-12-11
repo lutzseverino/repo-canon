@@ -38,14 +38,15 @@ retains its own sources. Its files:
 
 ## Scheduled liveness
 
-Use current wait and harness observations to verify continuous coverage and
-compare owner moves, decisions, deadlines and veto items with prior facts.
-Read the source for each unconfirmed fact. Name unavailable facts and their
-reasons immediately. If coverage is missing or anything
-changed, including a deadline now due, enter [plan updates](references/updates.md)
-immediately, opening with status, changes and required actions. With healthy
-coverage and all facts confirmed unchanged, end the turn with one line or
-host-supported silence.
+Compare current wait/harness observations with confirmed coverage, owner moves,
+decisions, deadlines and veto facts. Read only the source or changed portion of
+unconfirmed facts; quiet waits confirm only watched facts. Surface unavailable
+facts with reasons.
+
+When continuously covered and confirmed unchanged, end with one line or supported
+silence, before status, plan reconciliation or an owner recap. Changed facts,
+due deadlines or missing coverage enter [plan updates](references/updates.md)
+immediately, with its canonical status view and required actions.
 
 Use [workbench status](references/launches.md#the-workbench-script) for owner-requested status.
 
