@@ -144,7 +144,7 @@ function shown(token, context) {
       if (
         target &&
         ["https:", "http:"].includes(target.protocol) &&
-        /\/commit\/[0-9a-f]{7,40}\/?$/i.test(target.pathname)
+        /\/commits?\/[0-9a-f]{7,40}\/?$/i.test(target.pathname)
       )
         context.commitLinks.push(target.href);
     }
@@ -188,7 +188,11 @@ function visibleLines(tokens, nested = false, context = { elements: [] }) {
         row.map((cell, index) =>
           shown(
             { type: "text", raw: cell.text, tokens: cell.tokens },
-            { ...context, commitLinks: index === 3 ? commitLinks : undefined },
+            {
+              ...context,
+              commitLinks:
+                index === findingsHeader.indexOf("State") ? commitLinks : undefined,
+            },
           )
             .replace(/\s+/g, " ")
             .trim(),

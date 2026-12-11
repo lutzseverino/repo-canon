@@ -776,6 +776,7 @@ test("Fixed rows require a fixing commit, while the former format stays supporte
     "https://github.com/acme/demo/commit/" + "a".repeat(40),
     "[the fix](https://github.com/acme/demo/commit/" + "a".repeat(40) + ")",
     "[the fix](/acme/demo/commit/1a2b3c4)",
+    "[the fix](https://github.com/acme/demo/pull/12/commits/1a2b3c4)",
   ]) {
     const body = record({ table: [rows.fixed.replace("1a2b3c4", reference)] });
     assert.equal(completeReview(body, head), true, reference);

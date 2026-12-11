@@ -314,12 +314,9 @@ triage never sets one. A contract that designates owner review under the
 the owner's intent, which a grill settles before the work under the
 planning rules' Triage section, never a gate.
 
-Apply the `github-repository-configuration` rules' Delivery gates in both
-profiles. The factory's action comment names each applicable gate and the PR
-or issue carrying it. Nothing merges until the owner clears all applicable
-gates, including those on closing issues. No merge is manual; an agent always
-merges. A gate or action comment creates no owner-review designation; verify
-one independently under the GitHub rules' Designated owner review section.
+A gate wait, its action comment and clearance follow the
+`github-repository-configuration` rules' Delivery gates. No merge is manual;
+an agent always merges.
 
 A genuine owner question before or during a gate wait keeps its separate
 workflow stop under Questions and stops. Gate clearance neither clears that

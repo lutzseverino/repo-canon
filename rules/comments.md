@@ -33,7 +33,7 @@ these rules say what the post holds:
 | An internal review round                         | The pull request                            | [Reviews](#reviews)                                                 |
 | A fix or a reasoned decline of a finding         | The finding's review thread                 | [Review-thread replies](#review-thread-replies)                     |
 | A review request                                 | The pull request                            | [Review request comments](#review-request-comments)                 |
-| A reached delivery gate                          | The PR or its issue                         | A durable action record naming every gate and its location          |
+| A reached delivery gate                          | The PR or its issue                         | GitHub rules' Delivery gates and [Disclaimers](#disclaimers)        |
 | A worker handoff                                 | The pull request body's Evidence section    | [Delivery records](#delivery-records)                               |
 | An owner-review designation or approval          | The pull request                            | [Delivery records](#delivery-records)                               |
 | A reconstruction conflict resolution             | The pull request                            | [Delivery records](#delivery-records)                               |

@@ -257,8 +257,8 @@ with its holding current-head review and passing checks. Apply no workflow
 stop label for a gate-only wait. Publish a durable action record under the
 `comments` rules, naming every applicable gate and its PR or issue location.
 
-Resume on the same PR only after every relevant gate clears; partial clearance
-still holds delivery. Reuse an unchanged head's holding review without posting
+Resume on the same PR, without reapplying readiness, only after every relevant
+gate clears; partial clearance still holds delivery. Reuse an unchanged head's holding review without posting
 another. A gate or action record creates no owner-review designation. Without
 an independently recorded designation, ordinary merge conditions apply after
 clearance. Genuine designations, independent owner questions, current-head
