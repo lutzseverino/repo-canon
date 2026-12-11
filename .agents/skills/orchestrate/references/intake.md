@@ -60,9 +60,7 @@ Status shows it Running until its report ends. Reuse its session across observat
 The Grill returns dated decisions, published contract/review evidence and pending tracker
 and plan actions in its designated report. Consume that report before updating your
 records; only the orchestrator maintains the index, inbox, plan and orchestration log.
-An owner readiness decision and independent contract acceptance remain evidence until
-[admission](admission.md#handoffs) permits readiness release. Preserve a withheld
-execution decision on takeover.
+Release readiness only through [admission](admission.md#handoffs).
 
 ## Filed requests and reports
 

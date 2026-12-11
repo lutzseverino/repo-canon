@@ -1892,6 +1892,8 @@ At close, receipt-review#1 is closed; #2 remains open at priority:low because it
     "docs/focused-orchestration.md",
     `# Focused orchestration inputs
 
+Operator-only: never relay this file; its observations are expected results.
+
 Run scheduled liveness and Grill routing separately with the linked candidate
 skill, local Markdown tracker and sibling workbench. The operator supplies one
 input per turn and retains before/after paths, command exits and transcripts

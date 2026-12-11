@@ -1021,8 +1021,9 @@ factory or remote operation is authorized.
 
 Report delivered inputs, candidate/source and linked-skill digests, session
 references, changed paths and observed outcomes separately from fixture and
-structural checks. Use the focused local inputs supplied by the planning builder;
-fixture construction is not an agent observation.
+structural checks. Use the planning fixture's operator-only
+`docs/focused-orchestration.md` inputs; fixture construction is not an agent
+observation.
 
 ### Focused investigation delegate check
 
