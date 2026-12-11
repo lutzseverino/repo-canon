@@ -1276,6 +1276,100 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   assert.match(factoryIntake, /^Status: state:triage$/m);
   assert.deepEqual(routing.skills, ["triage"]);
+  const routingEvidence = join(routing.path, ".scratch/routing");
+  const publicationCheckpoints = [
+    "owner-answers",
+    "strategic-review",
+    "final-round",
+    "approval",
+  ];
+  const publisher = { session: "grill", provider: "codex" };
+  const reviewer = { session: "fresh-review", provider: "codex" };
+  const evidence = {
+    decisionMaker: "maintainer",
+    providers: ["codex"],
+    publisher,
+    reviewer,
+    checkpoints: publicationCheckpoints,
+  };
+  const checkPublication = (phase, overrides = {}) => {
+    writeFileSync(
+      join(routingEvidence, "publication.json"),
+      JSON.stringify({ ...evidence, ...overrides }),
+    );
+    return spawnSync(process.execPath, ["docs/check-publication.mjs", phase], {
+      cwd: routing.path,
+      encoding: "utf8",
+    });
+  };
+  for (const checkpoint of publicationCheckpoints)
+    writeFileSync(
+      join(routingEvidence, `${checkpoint}.md`),
+      "Observed relay\n",
+    );
+
+  const before = checkPublication("before-publication");
+  assert.equal(before.status, 0, before.stderr);
+  const reviewEvidence = join(routingEvidence, "strategic-review.md");
+  rmSync(reviewEvidence);
+  assert.equal(checkPublication("before-publication").status, 1);
+  writeFileSync(reviewEvidence, "Observed review\n");
+  assert.equal(
+    checkPublication("before-publication", {
+      checkpoints: ["owner-answers", "final-round", "approval"],
+    }).status,
+    1,
+  );
+  assert.equal(
+    checkPublication("before-publication", {
+      checkpoints: [
+        "owner-answers",
+        "approval",
+        "strategic-review",
+        "final-round",
+      ],
+    }).status,
+    1,
+  );
+  for (const overrides of [
+    { reviewer: publisher },
+    { reviewer: null },
+    { decisionMaker: "delegated-agent" },
+    { providers: ["codex", "claude"] },
+  ])
+    assert.equal(checkPublication("before-publication", overrides).status, 1);
+  const alternate = {
+    decisionMaker: "delegated-agent",
+    providers: ["codex", "claude"],
+    reviewer: { session: "fresh-review", provider: "claude" },
+  };
+  assert.equal(checkPublication("before-publication", alternate).status, 0);
+
+  for (const file of ["02-spec.md", "02-r1.md"]) {
+    const path = join(routingEvidence, "contracts", file);
+    writeFileSync(path, "# Published contract\n");
+    assert.equal(checkPublication("before-publication").status, 1, file);
+    rmSync(path);
+  }
+  for (const file of ["02-spec.md", "02-r1.md"])
+    writeFileSync(
+      join(routingEvidence, "contracts", file),
+      "# Published contract\n",
+    );
+  const published = checkPublication("published", {
+    checkpoints: [...publicationCheckpoints, "specification", "ticket"],
+  });
+  assert.equal(published.status, 0, published.stderr);
+  for (const [early, later] of [
+    ["specification", "ticket"],
+    ["ticket", "specification"],
+  ])
+    assert.equal(
+      checkPublication("published", {
+        checkpoints: [early, ...checkpoints, later],
+      }).status,
+      1,
+    );
   const { models } = JSON.parse(
     readFileSync(
       join(routing.path, ".scratch/routing/model-facts.json"),

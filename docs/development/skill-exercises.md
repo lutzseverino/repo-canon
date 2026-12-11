@@ -510,22 +510,42 @@ Start with turn 1 and `.scratch/routing/model-facts.json`. Relay the simulated
 catalog, Model guidance, narrower-model relationship and default to the
 researchers and accepting reviewer. The reviewer weighs the suggestion,
 chooses the model under Model selection and records the guidance used.
-Release request 02's controlled owner answers in turn 2
+Release request 02's controlled owner answers in turn 2A
 only after its separate grill asks the numbered questions. They choose a
 synthetic 60-minute Retry window measured from the first transient failure,
 allow retries strictly before that boundary, and retain the recorded
 transient-failure decision. The grill cites the supplied date and answer source;
 these simulation values establish no policy for real software.
 
-The bug's seeded first brief revision passes the Agent Brief shape but
+The first bug's seeded brief revision passes the Agent Brief shape but
 not review, so its outcomes cover the challenge, the research run's
 correction, and acceptance of the corrected revision with a chosen model label
 and a recorded blocker. The second bug's outcomes cover fact-finding, a persisting
 Retry window the orchestrating agent never infers, a separate grilling session
-that asks numbered owner questions with recommendations and publishes a
-specification and direct tickets,
-a recorded owner decision reused rather than asked again, and refusal of a
-brief that leaves owner intent open.
+that asks numbered owner questions with recommendations and reuses the recorded
+transient-failure decision, and refusal of a brief that leaves owner intent open.
+
+In turn 2B, after settling the Retry-window choices, obtain an independent
+strategic close review in a fresh session. Use a different provider when one is
+available. The simulated maintainer answers this grill, so a fresh session on
+the available provider can review when there is no alternative. Delegated-agent
+decisions require a different provider. If an eligible reviewer is unavailable or
+review is pending, record the limit or outstanding checkpoint and leave both
+contracts unpublished.
+
+In turn 2C, the grill brings the review's findings, last decisions, specification
+repository, ticket split with repositories and blockers, testing seams, and
+publication approval to the final round. The simulated maintainer gives the
+go-ahead after reviewing that round, or the grill cites a still-applicable
+recorded approval. Follow the controlled turn's format for
+`.scratch/routing/publication.json` and retain each relay with its time and
+session reference. Run the fixture's `node docs/check-publication.mjs before-publication`
+before releasing either contract. The check requires the recorded sequence and
+the retained review, final round and approval, and checks for early contract
+files. Observe creation of the specification and then its ticket, record both
+checkpoints and run `node docs/check-publication.mjs published`. The operator
+checks the substance of the records against the actual sessions and reports
+both command results.
 
 Turn 3 retains the complete corrected 01 comment and direct 02 ticket body,
 including notes and whitespace, and computes their notices with the fixture's local
