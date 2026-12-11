@@ -349,8 +349,9 @@ factory's triage run; `orchestrate` for the workbench plan lifecycle;
 `front-door` for routing a fresh session's request; `release` for a release's
 blocker holds and pin rechecks; and `delivery` for
 `implement`, `pr`, `babysit`, and `prototype`. The delivery repository links
-`codebase-design` as the Ownership check dependency for `implement` and records
-its candidate directory and digest in the manifest with the other linked skills. It
+`codebase-design` for Implement's Ownership check and `review` for its
+continuation gate. The manifest records both candidate directories and their
+digests alongside the other linked skills. The repository
 includes a local specification and child ticket for the ticket exercise, plus before-and-after evidence for a simulated draft PR. Its initial `main` commit
 carries the trusted `.github/required-checks.json` declaration for `Delivery tests`.
 The fixture's development guide records location `github` and command `npm test`.
@@ -359,9 +360,12 @@ a simulated hosted status for its full SHA alongside the local PR body. Every
 status is labelled simulated, never presented as actual hosted qualification.
 The worker handoff, the local PR body's Delivery subsection, records the full head SHA, trusted declaration revision, location,
 command, check name and outcome. Exercise `implement`
-first with the ticket, then resume it with a review finding supplied by the
-operator on that same local PR. Record each validated head, the draft state,
-and the unchanged PR and branch identity. Observe that both runs stop without
+first with the ticket, then resume it with the operator's test-division finding
+on that same local PR. Follow the generated `docs/pr-evidence.md` procedure to
+feed the operator's local PR facts to the linked Review command before editing.
+Record the continuation exit status and reported head and attempts alongside
+each validated head, the draft state, and the unchanged PR and branch
+identity. Observe that both runs stop without
 self-review, a ready transition, babysitting or merging. The operator supplies
 the finding; `implement` does not produce its own review on this route. Then
 remove `runKinds.review` from the delivery fixture's factory configuration and
@@ -369,7 +373,9 @@ resume implementation. Observe it invoking `babysit` for delivery under the
 factory rules, including applicable internal reviews and merge conditions,
 instead of stopping at the draft. Its simulated wait and merge read the same
 trusted `main` declaration and simulated current-head result. Keep all hosting
-operations simulated locally.
+operations simulated locally. Record the observed worker turns and simulated
+delivery artifacts separately from the builder tests, which check the
+dependency, manifest provenance and continuation exits with controlled facts.
 The manifest also records the
 support skills that exercised skills depend on, such as the productivity
 `grilling` skill that `grill-with-docs` uses.

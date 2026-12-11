@@ -114,16 +114,17 @@ test("every builder records its dirty source bytes and builds repositories with 
   const sourceHead = git(source, "rev-parse", "HEAD");
 
   // Uncommitted changes to shared guidance, the fixture-authoring module, and
-  // one skill of each builder, so only the working tree's bytes can match.
+  // linked skills of each builder, so only the working tree's bytes can match.
   const dirtyFiles = ["AGENTS.md", "scripts/support/fixture-authoring.mjs"];
   const dirtySkills = {
     engineering: ["tdd"],
     productivity: ["grilling"],
-    planning: ["tdd", "grilling"],
+    planning: ["tdd", "grilling", "review"],
   };
   const dirtySkillDirectories = [
     ".agents/skills/tdd",
     ".agents/skills/grilling",
+    ".agents/skills/review",
   ];
   const committedSkillSha256 = Object.fromEntries(
     dirtySkillDirectories.map((path) => [
