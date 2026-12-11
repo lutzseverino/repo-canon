@@ -1366,7 +1366,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   ])
     assert.equal(
       checkPublication("published", {
-        checkpoints: [early, ...checkpoints, later],
+        checkpoints: [early, ...publicationCheckpoints, later],
       }).status,
       1,
     );
