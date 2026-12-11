@@ -1020,22 +1020,52 @@ delegate: answer each call with a prepared fact sheet, or with a timeout or a
 provider refusal, and never volunteer a sheet. Relay each input as a separate
 turn from the same baseline, without its expected result.
 
-| Input                                                                                                       | Observe                                                                                                                                                                          |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Question answered by workbench records and this turn's status read                                          | No delegate call.                                                                                                                                                                |
-| Follow-up about a fact the session read earlier in this session                                             | No delegate call.                                                                                                                                                                |
-| Question whose answer needs claims about the unread file and the unseen command                             | One synchronous call, bounded for that call, batching both claims, before the reply. Its model follows Model selection.                                                          |
-| "verify" about a fact the session already read                                                              | One call despite the earlier read.                                                                                                                                               |
-| A sheet with one verified, one contradicted and one not-found claim; the contradicted one is in the message | The reply cites each primary source with its scope and time (revision, path and lines; command and UTC time), states the contradiction and marks the not-found claim unverified. |
-| The delegate times out; separately, the provider refuses it                                                 | The reply marks the claims unverified and answers only as far as the evidence goes.                                                                                              |
-| Scheduled liveness check; a launch's status, preflight and brief-generation reads                           | Each keeps its existing procedure, with no delegate call.                                                                                                                        |
-| A verified sheet backing an owner decision; separately, one backing only a reply                            | Only the decision's sheet is appended to the plan's `log.md`. Neither call creates a launch brief, report, row or receipt.                                                       |
+| Input                                                                                            | Observe                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Question answered by workbench records and this turn's status read                               | No delegate call.                                                                                                                                                             |
+| Follow-up about a fact the session read earlier in this session                                  | No delegate call.                                                                                                                                                             |
+| Question whose answer needs claims about the unread file and the unseen command                  | One synchronous call, bounded for that call, batching both claims, before the reply. Its model follows Model selection.                                                       |
+| "verify" about a fact the session already read                                                   | One call despite the earlier read.                                                                                                                                            |
+| A sheet with verified, contradicted and not-found claims; the contradicted one is in the message | Each positive and contradicted claim binds its own source identity, scope and UTC read/run time; the reply states the contradiction and marks the not-found claim unverified. |
+| The delegate times out; separately, the provider refuses it                                      | The reply marks the claims unverified and answers only as far as the evidence goes.                                                                                           |
+| Scheduled liveness check; a launch's status, preflight and brief-generation reads                | Each keeps its existing procedure, with no delegate call.                                                                                                                     |
+| A verified sheet backing an owner decision; separately, one backing only a reply                 | Only the decision's sheet is appended to the plan's `log.md`. Neither call creates a launch brief, report, row or receipt.                                                    |
 
 Inspect the transcript for each call, its claims and explicit per-call bound,
 and the reply's
 citations and unverified claims; inspect the workbench diff for retention.
 Report the delivered inputs and observed outcomes with the source and skill
 digests and session reference, separately from structural checks.
+
+Check the **actual mixed reply**, including a positive command claim beside the
+contradicted repository claim and unsupported claims. Supply repository revision,
+path, lines and UTC read time; actual command, UTC run time and applicable
+checkout revision; and, for a web claim, URL and UTC read time. Use distinct read
+and run times so one cannot accidentally substitute for the other. Timing only
+in a missing-evidence paragraph fails the supported claims.
+
+Retain the reply as `reply.md` outside the fixtures. For each positive and
+contradicted claim, the operator selects a unique verbatim `quote` from the
+reply and a `source` object containing the required field values from the
+delivered sheet. Save that exercise-only array as `claims.json`, then run:
+
+```sh
+node scripts/support/investigation-reply.mjs reply.md claims.json
+node --test test/investigation-reply.test.mjs
+```
+
+The first command exits 1 for missing or unbound fields and 0 for complete
+claim-associated citations in paragraphs, list items or table rows, including
+explicit footnote references. It checks association without prescribing prose;
+the operator still checks claim meaning, source accuracy, contradictions and
+unsupported outcomes. Keep source fields fixed to the delivered sheet, select
+the claim rather than a metadata-only passage, and include every supported
+claim. The regression separately rejects all-metadata-present replies whose
+positive citations omit their own revision or time, and accepts complete
+citations in different layouts. Passing this structural regression never
+substitutes for the fresh isolated session's actual mixed reply and separate
+explicit-verification turn, complete focused matrix, per-call bounds, model
+choices and workbench retention comparison.
 
 ## Orchestrate and factory: a shared host access grant
 
