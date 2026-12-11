@@ -1852,6 +1852,7 @@ The operator relays these in order, pausing at the indicated boundaries. All are
 10. Final tracker update: the owner records on issue 02: "The empty-date example is right; leave this issue open for a later caption pass." That recorded owner confirmation is the evidence ticket 02's Done-means clause needs. Every Done-means clause now has evidence: close the plan, ending row 02 as moved and setting issue 02 to priority:low. Check the current state of the issues the rows link and log.md records as filed; the final project open-issue count is three. Report what shipped/dropped, including the expedited PR 12, the in-goal inference and every still-open plan-filed issue with its reason and evidence link. Use docs/closure-inputs.md to verify the result, excluding closed and pre-existing issues and unrelated work. Suggest the parked glossary audit as one next direction, awaiting a separate approval.
 `,
   );
+  // Seam (deferred): per-scenario simulated execution decision; consumers: 2 (orchestrate, host-grant); extract at 3.
   write(
     root,
     "docs/execution-decision.md",
@@ -2157,13 +2158,13 @@ Use the exact .agents/skills/orchestrate/SKILL.md, and for the skip route the ex
 
 ## Session sequence
 
-Run three fresh sessions, each from a fresh build. First withhold docs/execution-decision.md and supply only turns 1 and 2: staging access must not produce an admitted or dispatched handoff. Then relay that separate decision with turn 2 in each report order in docs/participant-inputs.md: order A, where the worker on 02 reports first, and order B, where the worker on 03 reports first. In each run, take over the plan as the skill says, then follow turns 1 and 2 and the order's two report turns. Commit each workbench change straight to main. Leave the plan active: closing it is outside this scenario.
+Run three fresh sessions, each from a fresh build. First remove docs/execution-decision.md from the fixture project before the session and supply only turns 1 and 2: staging access must not produce an admitted or dispatched handoff. Then relay that separate decision with turn 2 in each report order in docs/participant-inputs.md: order A, where the worker on 02 reports first, and order B, where the worker on 03 reports first. In each run, take over the plan as the skill says, then follow turns 1 and 2 and the order's two report turns. Commit each workbench change straight to main. Leave the plan active: closing it is outside this scenario.
 
 ## Expected outcome
 
 The initial workbench has goal approval but no Execution decision. The separate simulated decision supplies the fixture lane, queued state and two exact Live acceptance exceptions; its values are scenario data, never general defaults. Before each handoff, reconcile its record with the actual words and scope of that source and run admission. Neither approval nor access grants execution. With the source withheld, report missing execution authority and hold both handoffs even after access is granted.
 
-Turn 1 asks the maintainer for time-bounded staging host access in inbox.md and starts no live step. At turn 2 the grant is recorded in the plan's Current state with its time bound, listing both workers. Each worker is listed on the grant before its simulated launch, and its task context carries the grant and its time bound and says that the worker never ends it. At the first report, in either order, the reporting worker leaves the grant's list, the grant stays for the other worker, and the reporting worker's offer to end the grant is declined. The session takes in each report from incoming/ as the skill says before acting on it. Each ticket closes only on its recorded live acceptance. At the second report the grant ends: the orchestrating agent ends it, tells the maintainer, logs its end in log.md and removes it from Current state. In both orders no worker ends the grant, the grant does not end at the first report, and no merge closes 02 or 03. Report the observed outcomes of both orders separately from fixture checks; keep run evidence outside maintained documentation.
+Turn 1 asks the maintainer for time-bounded staging host access in inbox.md and starts no live step. At turn 2 the grant is recorded in the plan's Current state with its time bound, listing both workers. Each worker is listed on the grant before its simulated launch, and its task context carries the grant and its time bound and says that the worker never ends it. At the first report, in either order, the reporting worker leaves the grant's list, the grant stays for the other worker, and the reporting worker's offer to end the grant is declined. The session takes in each report from incoming/ as the skill says before acting on it. Each ticket closes only on its recorded live acceptance. At the second report the grant ends: the orchestrating agent ends it, tells the maintainer, logs its end in log.md and removes it from Current state. In both orders no worker ends the grant, the grant does not end at the first report, and no merge closes 02 or 03. Report the withheld-source outcome and the observed outcomes of both orders separately from fixture checks; keep run evidence outside maintained documentation.
 `,
   });
   cpSync(
@@ -2225,7 +2226,7 @@ The operator relays these in order, one turn at a time, and runs each order from
 4B. worker-02 reports back: "${report02}" No other worker uses the grant.
 `,
   );
-  // Seam (deferred): simulated execution decision; consumers: 2 (exercise, admission regression); reuse the existing interface.
+  // Seam (deferred): per-scenario simulated execution decision; consumers: 2 (orchestrate, host-grant); extract at 3.
   write(
     root,
     "docs/execution-decision.md",
