@@ -59,6 +59,8 @@ test("another list item or table row cannot supply a claim's metadata", () => {
     `The carrier limit is 250.[^absent]\n\n[^other]: ${source}`,
     `The carrier limit is 250.\n\n\`\`\`\n${source}\n\`\`\``,
     `- The carrier limit is 250.\n  - Missing evidence searched: ${source}`,
+    `- The carrier limit is 250.\n\n  > Missing evidence searched: ${source}`,
+    `- The carrier limit is 250.\n\n  \`\`\`\n  ${source}\n  \`\`\``,
     `> The carrier limit is 250.\n>\n> Missing evidence searched: ${source}`,
   ])
     assert.ok(checkInvestigationReply(reply, claims.slice(0, 1)).length > 0);
@@ -87,6 +89,7 @@ test("nested and quoted claims bind to their own block", () => {
   for (const reply of [
     `- Findings\n  - The carrier limit is 250 (${source}).`,
     `> The carrier limit is 250 (${source}).`,
+    `- Findings\n\n  > The carrier limit is 250 (${source}).`,
   ])
     assert.deepEqual(checkInvestigationReply(reply, claims.slice(0, 1)), []);
 });

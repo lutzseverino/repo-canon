@@ -12,6 +12,9 @@ const kinds = {
   url: ["url", "read"],
 };
 
+/** Blocks inside a list item that never share the item's own scope. */
+const nested = new Set(["list", "blockquote", "code"]);
+
 /** @param {string} reply */
 function scopes(reply) {
   const notes = new Map();
@@ -32,9 +35,9 @@ function scopes(reply) {
       if (token.type === "blockquote") walk(token.tokens);
       if (token.type === "list")
         for (const item of token.items) {
-          const own = item.tokens.filter(({ type }) => type !== "list");
+          const own = item.tokens.filter(({ type }) => !nested.has(type));
           blocks.push(own.map(({ raw }) => raw).join(""));
-          walk(item.tokens.filter(({ type }) => type === "list"));
+          walk(item.tokens.filter(({ type }) => nested.has(type)));
         }
       if (token.type === "table")
         for (const row of [token.header, ...token.rows])
