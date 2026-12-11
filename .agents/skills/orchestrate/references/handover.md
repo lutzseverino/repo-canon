@@ -24,7 +24,9 @@ otherwise tell the owner it is ready. Stop management while awaiting takeover.
 
 ## Successor
 
-Read `index.md`, `inbox.md`, active plans and their handover exceptions. Set
+Read, in order, `index.md`, `inbox.md`, each active `plan.md`, then the
+exceptions linked by the handover. These current records establish ownership;
+defer plan-log history until takeover is committed and coverage restored. Set
 `Orchestrator:` to yourself and record the transfer from the former owner in the
 plan logs. This transfers every open launch, including completed unconsumed reports,
 without changing its designated report or adding a replacement launch. Keep active

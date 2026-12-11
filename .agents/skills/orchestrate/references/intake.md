@@ -21,14 +21,15 @@ Before a maintainer reply, repository record or brief evidence uses an ad hoc
 factual claim from outside the workbench records and this turn's status read
 that you have not read, run one investigation delegate. A message needing no
 such claim needs no call; the maintainer's explicit "verify" forces one, even for
-facts already read. Batch the reply's claims into one synchronous call, bounded
-for that call, its model chosen under the installed Model selection rule. It
+facts already read. Batch the reply's claims into one synchronous call; state
+its caller-chosen bound in that call before dispatch, and await its result.
+Choose its model under the installed Model selection rule. It
 returns a fact sheet: each claim with its source and read time, verified,
 contradicted or not found. A source names the repository revision, path and
-lines; the URL and read time; or the command and UTC time.
+lines with read time; the URL and read time; or the actual command and UTC run time.
 
 You remain responsible for every statement. Cite the primary sources with their
-scope and time, state each contradiction, including one in the maintainer's
+scope and time in the reply itself, state each contradiction, including one in the maintainer's
 message, and mark every other unsupported claim unverified, also after a timeout
 or refusal; answer only as far as the evidence goes. Liveness, status,
 brief-generation and preflight reads keep their procedure. The call creates no

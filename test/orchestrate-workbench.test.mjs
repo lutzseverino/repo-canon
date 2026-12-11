@@ -4927,6 +4927,69 @@ test("status reuses an unfinished Grill launch and restores its action when the 
   }
 });
 
+test("grill routing survives repeated incoming observations and takeover without an inbox mirror", async (t) => {
+  const action = `${issue(7)}#issuecomment-42`;
+  const bench = watching(t, `[request](${action})`);
+  const connect = tracker({
+    "example/tracker#7": { labels: ["state:grill"] },
+  }).connect;
+  bench.write(
+    "incoming/grill.md",
+    `Route [request](${action}) to its Grill.\n`,
+  );
+  const read = async () => {
+    const output = capture();
+    assert.equal(
+      await main(
+        [
+          "status",
+          bench.root,
+          "--stale-after",
+          "60",
+          "--stages",
+          installedStages,
+        ],
+        { ...output.streams, connect },
+      ),
+      0,
+      output.stderr,
+    );
+    assert.equal(readFileSync(bench.path("inbox.md"), "utf8"), emptyInbox);
+    return output.stdout;
+  };
+  // Repeated observation keeps one actionable row; host capacity is outside status.
+  for (let observation = 0; observation < 2; observation++) {
+    assert.equal(
+      (await read()).match(/start or resume its Grill session/g)?.length,
+      1,
+    );
+  }
+  bench.write(
+    "review/brief-grill.md",
+    `Operation: Grill\nTarget: ${issue(7)}\nLaunch report: report-grill.md\n`,
+  );
+  const brief = readFileSync(bench.path("review/brief-grill.md"), "utf8");
+  for (const owner of ["original", "successor"]) {
+    bench.write("index.md", indexText(["review"], owner));
+    const status = await read();
+    assert.doesNotMatch(status, /start or resume/);
+    assert.match(status, /report-grill.md report pending/);
+    assert.equal(
+      readFileSync(bench.path("review/brief-grill.md"), "utf8"),
+      brief,
+    );
+    assert.match(
+      readFileSync(bench.path("review/plan.md"), "utf8"),
+      /issuecomment-42/,
+    );
+  }
+  bench.write(
+    "review/report-grill.md",
+    `Answers for ${action}.\nstatus: done\n`,
+  );
+  assert.match(await read(), /report-grill.md finished; read the report/);
+});
+
 test("status refuses an Open inbox entry for a watched grill issue or its exact row", async (t) => {
   for (const entry of [
     "### Decide the intent\n\nQuestion: [issue](https://github.com/EXAMPLE/tracker/issues/7)\n",

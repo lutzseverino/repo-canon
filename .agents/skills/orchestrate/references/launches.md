@@ -4,38 +4,38 @@
 
 ## Starting a launch
 
-Keep application mappings outside this skill. Before any handoff, read
-`.agents/skills/implement/DELEGATION.md` for delegation and session naming.
-Name each hand launch and its thread, where supported, `<stage>: <item>` using the canonical stage in lowercase; keep naming metadata outside task context. Verify repository contracts are self-contained
-under [Workbench](../SKILL.md#workbench). For heavy reads, use a covering
-installed skill or read a bounded tail; without one, pass context only.
+Before handoff, read `.agents/skills/implement/DELEGATION.md`. Keep application
+mappings outside this skill. Name hand launches and threads, where supported,
+`<stage>: <item>` with the lowercase canonical stage; keep names outside task
+context. Verify self-contained contracts under [Workbench](../SKILL.md#workbench).
+For heavy reads, use a covering skill or bounded tail; otherwise pass context only.
 
-Generate with [`workbench brief`](#the-workbench-script): exact canonical stage,
-plan row, and issue or PR target (else row, or [Close review](close.md#run-the-close-reviews)).
-It derives the skill, workspace, report and duties. For gaps without skills,
-work by hand under the gap line and note the missing skill once under Findings.
-Pass Context on stdin: issue links, evidence including status JSON, dated and
-quoted decisions, scope, deliverables and external destinations.
-
-Dispatch with [`workbench launch`](#the-workbench-script). The brief and its report are the launch's wait; on
-resumption generate a fresh brief. On every hand launch, append a dated, free-form
-announcement to the plan's `log.md`, naming the brief and its pending report. The
-announcement is never parsed and cannot consume the report. The report's final line
-is the only completion mark; consume it by appending its
-[receipt](templates.md#planmd-and-logmd) with the row's new state.
-Immediately before **every** launch, read validated Scriptorium status **once**, from that host's
-installation:
+Immediately before **every** launch, read validated Scriptorium status **once**
+from its host installation:
 
 ```sh
 node <scriptorium>/src/main.ts status <host-configuration> --json > <budget.json>
 ```
 
-Check version 1; consume capacity, holds/provenance, unavailable observations and model
-catalog/defaults/effort/guidance. Use the installed factory-workflow **Model selection** rule, including
-for hand reviews. Pass the launch's actual model and effective effort from this read, with its reason,
-to `brief`; honor capacity and holds, inspecting unavailable facts before launching. Counts cover factory
-work only: account for your running launches too; the observation is no reservation or grant. Refresh for
-each later launch.
+Check version 1; consume capacity, holds/provenance, unavailable observations and
+model catalog/defaults/effort/guidance. Apply installed factory-workflow **Model
+selection**, including for hand reviews. Honor capacity and holds; establish
+unavailable facts before launching. Counts cover factory work only: include your
+running launches. This observation reserves no capacity and grants no authority.
+
+Generate [`workbench brief`](#the-workbench-script) with the actual model,
+effective effort and reason from that read, exact canonical stage, plan row,
+and issue/PR target (else row, or [Close review](close.md#run-the-close-reviews)).
+It derives skill, workspace, report and duties. Supply Context on stdin: issue
+links, evidence including status JSON, dated quoted decisions, scope,
+deliverables and external destinations. For gaps without skills, work by hand
+under the gap line; note the missing skill once under Findings.
+
+Append a dated, free-form announcement to the plan's `log.md`, naming brief and
+pending report, then dispatch with [`workbench launch`](#the-workbench-script).
+The brief/report provide the wait; generate a fresh brief on resumption. The
+announcement is unparsed and consumes nothing. Only the report's final line
+marks completion; append its [receipt](templates.md#planmd-and-logmd) with the row's new state.
 
 ## Owner steps
 
@@ -62,6 +62,9 @@ again after expiry. In factory repositories use the installed `factory` skill's 
 
 ### Replacing a worker
 
+Return retirement holds, prerequisite requests and replacement announcements
+through [plan updates](updates.md) before replying.
+
 Before transferring the same PR's write responsibility, identify the predecessor and establish whether it can
 still write. Stop/cancel an active or write-capable predecessor through the available harness and verify
 retirement first; verified finished runs need no cancellation. A provider error, including a rate limit, is no
@@ -69,7 +72,11 @@ retirement evidence. If identity, stop capability or retirement cannot be establ
 and use the existing owner-question route, naming the missing evidence. Stop only the predecessor for this
 work. Preserve the PR, all branch work, review and handoff context; retain the predecessor reference and
 retirement evidence or uncertainty in existing launch and handoff records. Delivery and owner-review gates
-still apply. The host owns run mapping and stop semantics; use its instructions. Seam (deferred): harness run
+still apply. After verified retirement and authorized continuation, return to
+[Starting a launch](#starting-a-launch): fresh host status, generated and checked
+brief, session name and dated announcement precede responsibility transfer.
+Missing launch prerequisites hold the replacement with their reasons.
+The host owns run mapping and stop semantics; use its instructions. Seam (deferred): harness run
 control; consumers: 1 (worker replacement); reuse host capabilities, no new adapter.
 
 ## Expedited change

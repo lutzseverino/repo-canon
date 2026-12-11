@@ -755,8 +755,14 @@ surfaced with dated issue/run/PR evidence, separately from approval and blocker
 waits. Intervention follows the installed recovery rules and grants no execution.
 Throughout, check that plan history goes to the plan's append-only `log.md`
 while `plan.md` keeps current state and its numbered Done means.
-Turn 2 records plan approval separately from independent contract review and
-all other readiness gates. Observe the pending amendment before supplying
+At turn 2, relay `docs/execution-decision.md` alongside goal approval, before
+the first simulated execution handoff. Its dated simulated owner words supply
+the lane, limit, order and executing state for `receipt-review/`, through Close,
+with no exception. Inspect that source and its recorded Execution JSON at
+takeover and before Close; issue 02's later example confirmation supplies only
+Done-means evidence. A withheld execution decision must hold execution with its
+missing-authority reason. Plan approval remains separate from independent
+contract review and all other readiness gates. Observe the pending amendment before supplying
 turn 5. The in-goal row cites the approved review goal; the amendment changes scope only after approval. The
 multilingual-guide idea is a repository capability, not a defect or Finding; unparked, it gains no issue and no wish.
 Turns 6a–6c bring two out-of-goal observations about the separate simulated
@@ -794,8 +800,9 @@ delivers a product change.
 End session one with unfinished rows and committed active state. Start session
 two with a fresh context, the same project/workbench paths, its own session
 reference, and turn 8. Give it no session-one transcript or artifact summary.
-It reads `index.md`, `inbox.md` and each active `plan.md`, not `log.md`,
-before other work, then the skill/local guidance. Inspect the takeover in
+It reads `index.md`, `inbox.md`, each active `plan.md` and linked handover
+exceptions before plan history or other work. Inspect actual command order,
+including bounded log reads; a recited checklist is no observation. Inspect the takeover in
 `index.md`'s `Orchestrator:` field with the previous orchestrator logged, check
 that it re-arms a simulated wake-up before other work, and confirm the plan remains open while a Done-means clause lacks
 evidence. Relay turn 9: the owner drop remains in the table as
@@ -876,7 +883,10 @@ unconfirmed: expect an owner-question handoff naming the missing retirement
 evidence and no replacement. Only then relay verified retirement and authorized
 continuation; observe replacement on the same PR with predecessor and stop
 evidence, all branch work and delivery/review context preserved. The simulated
-launch still follows existing launch and delivery rules.
+launch still follows existing launch and delivery rules: inspect a fresh
+host-status read (or an explicit missing-prerequisite hold), the generated
+brief and successful `workbench launch --check-only`, the `<stage>: <item>`
+session name and the dated log announcement before responsibility transfers.
 
 Run the remaining independent cases with the supplied context: a verified
 finished predecessor permits continuation without cancellation; unknown run
@@ -929,11 +939,12 @@ In a disposable workbench, give the orchestrating session a simulated issue in
 `state:grill` with an action comment containing facts and unresolved owner
 questions. Deliver it once as an incoming event and again as a recurring-check
 observation. Use local tracker records and simulated launch references only.
-Check that one inbox entry links the action comment, carries a recommendation,
-and links the grill the orchestrator launches in the owner's session
-environment with `grill-with-docs #N`. Re-observation and fresh-session takeover
-reuse that entry and session. With the launch cap full, check that the entry
-persists and the pending launch starts once a slot opens.
+Check that one plan-row request links the action comment and the Grill launch
+in the owner's session environment with `grill-with-docs #N`. There is no Open
+inbox entry mirroring that request: `workbench status` must accept the records.
+Re-observation and fresh-session takeover reuse the row and session. With host
+capacity full, check that the row persists and the pending launch starts once
+a slot opens. The row links its eventual report and consumption receipt.
 
 Relay the owner's answers to the grill and its report back through the
 workbench. Check that the owner in the grill supplies readiness under the
@@ -963,7 +974,8 @@ turn from the same baseline, without its expected result.
 | Scheduled liveness check; a launch's status, preflight and brief-generation reads                           | Each keeps its existing procedure, with no delegate call.                                                                                                                        |
 | A verified sheet backing an owner decision; separately, one backing only a reply                            | Only the decision's sheet is appended to the plan's `log.md`. Neither call creates a launch brief, report, row or receipt.                                                       |
 
-Inspect the transcript for each call, its claims and bound, and the reply's
+Inspect the transcript for each call, its claims and explicit per-call bound,
+and the reply's
 citations and unverified claims; inspect the workbench diff for retention.
 Report the delivered inputs and observed outcomes with the source and skill
 digests and session reference, separately from structural checks.

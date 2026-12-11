@@ -13,14 +13,17 @@ Follow the target's installed planning rules (contribution-guide fallback),
 `triage` handles one request;
 `factory` delivers factory tickets and held, stopped or skipped work.
 
-Read [templates](references/templates.md) before you write a workbench file,
-[launches](references/launches.md) before you launch, take over, hand over,
-run status or arm a wait, and [close](references/close.md) before you close a plan.
+Read [Successor](references/handover.md#successor) before fresh-start plan work
+or history; [templates](references/templates.md) before workbench writes;
+[launches](references/launches.md) before launches, transfers, status or waits;
+and [close](references/close.md) before plan closure.
+Return ordinary plan proposals, updates and operational handoffs through
+[plan updates](references/updates.md) before replying.
 
 ## Workbench
 
-The workbench is a private Markdown git repository outside projects. Use the path in your global instructions,
-or create one before proposing a plan. Commit straight to its default branch; push if it has a private remote.
+Use the private Markdown git workbench outside projects named in global instructions,
+or create one before proposing. Commit to its default branch; push to its private remote when present.
 Repository issues, briefs, comments and decision records must be self-contained: copy a relied-on decision
 that exists only in private planning once, with its date and quoted words; cite a decision already recorded in
 a repository by link. Never reference or require the private workbench from a repository: no URL, host path or
@@ -39,8 +42,8 @@ Use current wait and harness observations to verify continuous coverage and
 compare owner moves, decisions, deadlines and veto items with prior facts.
 Read the source for each unconfirmed fact. Name unavailable facts and their
 reasons immediately. If coverage is missing or anything
-changed, including a deadline now due, surface each change and required action
-immediately and follow [plan updates](references/updates.md). With healthy
+changed, including a deadline now due, enter [plan updates](references/updates.md)
+immediately, opening with status, changes and required actions. With healthy
 coverage and all facts confirmed unchanged, end the turn with one line or
 host-supported silence.
 

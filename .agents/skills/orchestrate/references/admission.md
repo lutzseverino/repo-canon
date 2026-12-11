@@ -44,6 +44,9 @@ stage `Implement`. Hand-launch `brief` runs the same check and records its resul
 Record the command/result with the handoff. Exit `0` and JSON `allowed: true`
 permit that handoff; exit `1` refuses it. Fix invalid/missing records from their
 sources, or retain the queued work and report what holds it. Never bypass a refusal.
+An allowed result checks record structure and scope, not the meaning of cited
+words. Before dispatch, read that source and establish its grant for this
+execution; Done-means confirmation alone supplies no execution authority.
 
 For ordinary execution, record `executing` only after approval and when the lane
 has space and no earlier proposed or queued plan. Recheck before handoff. A queued
