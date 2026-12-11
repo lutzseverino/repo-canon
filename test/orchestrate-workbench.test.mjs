@@ -4927,7 +4927,7 @@ test("status reuses an unfinished Grill launch and restores its action when the 
   }
 });
 
-test("grill routing survives capacity waits, repeated incoming observations and takeover without an inbox mirror", async (t) => {
+test("grill routing survives repeated incoming observations and takeover without an inbox mirror", async (t) => {
   const action = `${issue(7)}#issuecomment-42`;
   const bench = watching(t, `[request](${action})`);
   const connect = tracker({
@@ -4957,7 +4957,7 @@ test("grill routing survives capacity waits, repeated incoming observations and 
     assert.equal(readFileSync(bench.path("inbox.md"), "utf8"), emptyInbox);
     return output.stdout;
   };
-  // Host capacity is a separate prerequisite: observation keeps the row actionable.
+  // Repeated observation keeps one actionable row; host capacity is outside status.
   for (let observation = 0; observation < 2; observation++) {
     assert.equal(
       (await read()).match(/start or resume its Grill session/g)?.length,

@@ -49,7 +49,7 @@ function assertModelFacts({ catalog, narrower, default: defaultModel }) {
   }
 }
 
-test("lifecycle execution uses the participant decision through Close without an exception", async (t) => {
+test("lifecycle execution uses the participant decision through Close without an exception", (t) => {
   const parent = mkdtempSync(join(tmpdir(), "repo-canon-lifecycle-admission-"));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
   const target = join(parent, "fixtures");
@@ -98,7 +98,7 @@ test("lifecycle execution uses the participant decision through Close without an
     };
   };
   // Goal approval and an example confirmation cannot supply execution policy.
-  const missing = await run("Close", "retro", "Close reviews");
+  const missing = run("Close", "retro", "Close reviews");
   assert.equal(missing.code, 1);
   assert.match(missing.stderr, /missing Execution decision/);
   const source = readFileSync(
@@ -124,7 +124,7 @@ test("lifecycle execution uses the participant decision through Close without an
     ["Implement", "receipt-review/review", "review"],
     ["Close", "retro", "Close reviews"],
   ]) {
-    const result = await run(stage, item, row);
+    const result = run(stage, item, row);
     assert.equal(result.code, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).allowed, true);
     assert.equal(JSON.parse(result.stdout).exception, undefined);
