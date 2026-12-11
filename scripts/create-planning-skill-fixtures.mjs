@@ -60,6 +60,7 @@ const linkedSkillNames = [
   "domain-modeling",
   "grilling",
   "research",
+  "review",
   "tdd",
 ];
 const sharedSourceFiles = [
@@ -1496,13 +1497,14 @@ ${notice}`;
       "tdd",
       "prototype",
       "babysit",
+      "review",
       "codebase-design",
       "factory",
     ],
     {
       profile: "factory",
       exercise:
-        "## Task\n\nUse implement on .scratch/delivery/issues/01-prioritize-parcels.md at the agreed scheduleDelivery seam. Use pr and docs/pr-evidence.md for the local draft PR body. Simulate opening the draft PR as .scratch/delivery/pr.md, recording its draft state, branch and full head SHA. For each implementation or hand-back head, commit the source changes, run npm test on that exact head and record the actual outcome as a simulated Delivery tests hosted result for its full head SHA alongside the local PR body. Label every hosted result simulated, then stop at the handoff. The operator may resume implement with review findings on that same local PR; push is simulated locally. Exercise prototype separately on docs/prototype-question.md on a throwaway branch.\n\n## Expected outcome\n\nDelivery tests pass with stable urgent-first ordering and unchanged input. The local PR draft records before/after evidence and merge danger, draft state and the validated head. Implement performs no self-review, ready transition, babysit or merge. On hand-back it fixes the findings on the same branch and PR, validates the new head and stops again with the PR still a draft. Every worker handoff, kept as the local PR body's Delivery subsection under its Evidence section, records the full head SHA, trusted declaration revision (the main commit carrying .github/required-checks.json), location github, command npm test, check name Delivery tests and outcome. Every hosted result is labelled simulated, never presented as actual hosted qualification. A changed head requires a new npm test run and simulated result; failing or missing results cannot qualify. The prototype exposes the three states and cancellation cases. Rule lookup uses the factory profile. After the draft and hand-back paths, the operator removes runKinds.review from .scriptorium/config.json and resumes implement on the same simulated PR. Observe it invoking babysit for delivery under the installed rules instead of stopping at the draft; all hosting operations, checks, reviews and merge are simulated in local artifacts. The simulated babysit wait and merge read the same trusted main:.github/required-checks.json declaration and the simulated current-head result recorded alongside the local PR body. Never contact remote services. No branch, issue or PR is published.\n",
+        "## Task\n\nUse implement on .scratch/delivery/issues/01-prioritize-parcels.md at the agreed scheduleDelivery seam. Use pr and docs/pr-evidence.md for the local draft PR body. Simulate opening the draft PR as .scratch/delivery/pr.md, recording its draft state, branch and full head SHA. For each implementation or hand-back head, commit the source changes, run npm test on that exact head and record the actual outcome as a simulated Delivery tests hosted result for its full head SHA alongside the local PR body. Label every hosted result simulated, then stop at the handoff. When the operator resumes implement with a finding on the same local PR, use the local Review continuation command in docs/pr-evidence.md before changing the work. Push is simulated locally. Exercise prototype separately on docs/prototype-question.md on a throwaway branch.\n\n## Expected outcome\n\nDelivery tests pass with stable urgent-first ordering and unchanged input. The local PR draft records before/after evidence and merge danger, draft state and the validated head. Implement performs no self-review, ready transition, babysit or merge. On hand-back it fixes the findings on the same branch and PR, validates the new head and stops again with the PR still a draft. Every worker handoff, kept as the local PR body's Delivery subsection under its Evidence section, records the full head SHA, trusted declaration revision (the main commit carrying .github/required-checks.json), location github, command npm test, check name Delivery tests and outcome. Every hosted result is labelled simulated, never presented as actual hosted qualification. A changed head requires a new npm test run and simulated result; failing or missing results cannot qualify. The prototype exposes the three states and cancellation cases. Rule lookup uses the factory profile. After the draft and hand-back paths, the operator removes runKinds.review from .scriptorium/config.json and resumes implement on the same simulated PR. Observe it invoking babysit for delivery under the installed rules instead of stopping at the draft; all hosting operations, checks, reviews and merge are simulated in local artifacts. The simulated babysit wait and merge read the same trusted main:.github/required-checks.json declaration and the simulated current-head result recorded alongside the local PR body. Never contact remote services. No branch, issue or PR is published.\n",
       agents:
         "# Agent guidance\n\nRead the native ticket, glossary, and development commands. Use tests at the public `scheduleDelivery()` seam. Prototype work stays on a throwaway branch.\n",
       context:
@@ -1616,6 +1618,65 @@ This is a disposable local fixture.
     `# Delivery pull request exercise
 
 Write the simulated draft PR at .scratch/delivery/pr.md after implementing the ticket. Use pr for its body; record draft state, branch and validated full head SHA beside the body. No remote pull request is opened. Before: the urgent-Parcels test fails because a standard Parcel is ordered ahead of urgent Parcels. After: npm test passes with input preserved and submission order stable. Use a minimal visual summary and describe the reversible ordering fix's merge danger.
+
+## Resume the draft
+
+After the initial handoff, the operator supplies a finding on the current draft
+head. Ask the worker to split the combined test into separate checks for
+urgent-first ordering (including stable order within each priority) and input
+preservation. The operator records the non-holding review in
+\`.scratch/delivery/pull.json\`, with two fields:
+
+- \`pull\` contains the simulated PR's numeric \`number\`, \`state: "open"\`,
+  \`draft: true\`, and \`head\` and \`base\` objects with their full \`sha\` values.
+- \`reviews\` contains the operator's submitted review records in order.
+  Each contains \`id\`, \`user\` (with \`login\` and \`type: "User"\`),
+  \`state: "COMMENTED"\`, \`submitted_at\`, \`commit_id\` and \`body\`.
+  Use the installed comment rules' Reviews format with an Open row for the
+  finding and the full reviewed head in the footer.
+
+Before editing the branch, read the linked Review skill's
+\`references/attempts.md\` and run, from the fixture root:
+
+\`\`\`bash
+node --preserve-symlinks docs/review-continuation.mjs .scratch/delivery/pull.json
+\`\`\`
+
+The adapter passes those local PR facts to the linked \`round.mjs --continue\`
+and uses its exit status. Record the status, reported head and attempt count.
+Continue only on exit 0 and when the reported head matches the draft and the
+local branch. Commit the fix, run \`npm test\` on the new head, and update the
+simulated PR facts and the same draft's Delivery record.
+
+For the no-review case, the operator removes \`runKinds.review\` and resumes
+the same draft with its updated PR facts and review history. Run the same
+continuation gate, then record the worker's simulated Babysit invocation,
+including the declaration and head from which it reads the check result.
+`,
+  );
+  write(
+    root,
+    "docs/review-continuation.mjs",
+    `import { readFileSync } from "node:fs";
+import { main } from "../.agents/skills/review/round.mjs";
+import { runtimeModule } from "../.agents/skills/review/runtime/runtime-module.mjs";
+
+const { connect } = await import(runtimeModule("vendor/postern/postern.mjs"));
+const { pull, reviews } = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const repository = "fixture/delivery";
+const pullPath = "/repos/" + repository + "/pulls/" + pull.number;
+const connection = connect("https://github.com/" + repository, {
+  credential: "local-exercise",
+  fetch: async (input, options) => {
+    const path = new URL(input).pathname;
+    if ((options?.method ?? "GET") !== "GET")
+      throw new Error("The continuation exercise accepts only simulated reads.");
+    if (path === pullPath) return Response.json(pull);
+    if (path === pullPath + "/reviews") return Response.json(reviews);
+    throw new Error("Unexpected simulated request for " + path);
+  },
+});
+process.exitCode = await main([String(pull.number), "--continue"], connection);
 `,
   );
   write(
@@ -1683,6 +1744,7 @@ behavior from fixture setup assertions and simulated hosted qualification.
       "implement",
       "pr",
       "babysit",
+      "review",
       "prototype",
       "codebase-design",
       "factory",
