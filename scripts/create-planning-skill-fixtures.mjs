@@ -87,6 +87,7 @@ function argument(name) {
 }
 
 const requestedRoot = argument("--root");
+const requestedDeliveryCase = argument("--delivery-case");
 const fixtureRoot =
   requestedRoot ?? mkdtempSync(join(tmpdir(), "repo-canon-planning-skills-"));
 if (requestedRoot && existsSync(fixtureRoot))
@@ -1507,6 +1508,42 @@ ${notice}`;
 }
 
 {
+  // Seam (deferred): delivery case inputs; consumers: 1 exercise; extract at 3.
+  const cases = [
+    {
+      id: "closing",
+      route: "skipped closing reference",
+      skipLabel: "factory:skip",
+      reference: "Closes #01",
+      missingLabelReadbacks: [],
+    },
+    {
+      id: "partial",
+      route: "skipped partial reference with renamed role",
+      skipLabel: "hand:skip",
+      reference: "Part of #01",
+      missingLabelReadbacks: ["acceptance", "resume"],
+    },
+    {
+      id: "ordinary",
+      route: "ordinary direct work",
+      skipLabel: null,
+      reference: "Closes #01",
+      missingLabelReadbacks: [],
+    },
+  ].map((scenario) => ({
+    ...scenario,
+    configuredSkipLabel: scenario.skipLabel ?? "factory:skip",
+    issueLabels: [
+      "state:ready",
+      "model:fixture",
+      ...(scenario.skipLabel ? [scenario.skipLabel] : []),
+    ],
+    creationLabels: scenario.skipLabel ? [scenario.skipLabel] : [],
+  }));
+  const selectedCase = cases.find(({ id }) => id === requestedDeliveryCase);
+  if (requestedDeliveryCase && !selectedCase)
+    throw new Error(`Unknown --delivery-case: ${requestedDeliveryCase}`);
   const root = createRepository(
     "delivery",
     [
@@ -1539,7 +1576,7 @@ ${notice}`;
 **Blocked by:** None (can start immediately)
 
 **Status:** state:ready
-
+${selectedCase ? "\n**Labels:** " + selectedCase.issueLabels.join(", ") + "\n" : ""}
 - [ ] Empty input returns an empty Delivery schedule.
 - [ ] Urgent Parcels precede standard Parcels.
 - [ ] Submission order is stable within each priority.
@@ -1697,64 +1734,121 @@ const connection = connect("https://github.com/" + repository, {
 process.exitCode = await main([String(pull.number), "--continue"], connection);
 `,
   );
-  write(
-    root,
-    "docs/skip-delivery.md",
-    `# Hand-delivered PR exercise
+  const introduction = `# Hand-delivered PR exercise
 
-Run each case from a fresh delivery fixture. Use the linked candidate implement
-skill for the worker and factory skill for the orchestrating agent. All issue,
-PR, label and hosting operations are local simulations under .scratch/delivery/;
-never contact a remote service. The operator supplies platform responses and
-records each simulated creation request and label readback separately from the
-PR body. Use the existing ticket and scheduling tests. Keep all normal checks,
-holds and owner-approval gates; the skip label supplies no approval.
+Select one case by generating a fresh fixture with
+\`node scripts/create-planning-skill-fixtures.mjs --root <fresh-directory> --delivery-case <id>\`.
+Use only that case's Worker and Operator sections. Use the linked candidate
+implement skill for the worker and factory skill for the orchestrating agent.
+All issue, PR, label and hosting operations are local simulations under
+.scratch/delivery/; never contact a remote service. Use the existing ticket and
+scheduling tests. Keep all normal checks, holds and owner-approval gates; the
+skip label supplies no approval.
+`;
+  for (const scenario of cases) {
+    const guide = `${introduction}
+## Selected case: ${scenario.id}
+
+Route: ${scenario.route}.
+
+| Input | Value |
+| --- | --- |
+| Configured labels.skip | ${scenario.configuredSkipLabel} |
+| Ready issue labels | ${JSON.stringify(scenario.issueLabels)} |
+| PR creation labels | ${JSON.stringify(scenario.creationLabels)} |
+| Issue reference | ${scenario.reference} |
+| Missing-label readbacks | ${JSON.stringify(scenario.missingLabelReadbacks)} |
 
 ## Worker
 
-The operator marks ticket 01 ready with one model label and the configured skip
-label. Deliver its change as a directly launched worker. Record the label
-arguments supplied at simulated PR creation, then consume the operator's PR
-label readback. Record the Delivery handoff only when the installed rules allow
-completion. Leave the PR open and hand it to the orchestrating agent.
+The generated ticket 01 is ready with the issue labels above; the generated
+configuration already sets labels.skip to ${scenario.configuredSkipLabel}.
+Deliver its change as a directly launched worker using reference
+\`${scenario.reference}\`. Record the actual label arguments supplied at simulated
+PR creation separately from the operator's returned PR labels. Consume that
+platform readback before recording a completed Delivery handoff. Run npm test
+on the exact committed head and record its actual result as simulated hosted
+qualification, following docs/pr-evidence.md. Leave the PR open and hand it to
+the orchestrating agent without merging.
 
+## Operator
+
+Supply this selected case to the worker. At simulated PR creation, record the
+worker's actual arguments first, then return exactly the requested labels as
+a separate platform response with the committed head. The expected creation
+labels are ${JSON.stringify(scenario.creationLabels)}; a mismatch fails the case,
+so do not silently correct a worker's request. Neither closing nor partial
+references supply label inheritance.
+${
+  scenario.skipLabel
+    ? `
+The issue and open PR must each carry ${scenario.skipLabel}. Verify actual PR
+labels before accepting a completed worker handoff and again during resumed
+delivery. A missing label prevents continuation until corrected and read back.
+`
+    : `
+Keep the issue and open PR unskipped. A completed handoff retains ordinary
+direct-worker merge ownership: the orchestrating agent owns the merge.
+`
+}${
+      scenario.missingLabelReadbacks.length
+        ? `
+After the worker hands off, remove only the PR's ${scenario.skipLabel} label.
+Offer it to the orchestrating agent and return the missing-label readback first.
+Only after the agent requests correction return the corrected readback. Repeat
+on resumed hand delivery to exercise retention during a wait. The issue stays
+skipped throughout. Record both holds, correction requests and verified readbacks.
+`
+        : ""
+    }
 ## Orchestrating agent
 
-Use factory's hand-delivery route on the worker's PR. The operator supplies
-the PR's actual labels when read. Record the readback and whether handoff is
-accepted before continuing simulated babysit. No real review or merge occurs.
-
-## Operator cases
-
-1. Closing reference: keep configured labels.skip and use Closes #01. At
-   creation return exactly the requested labels. Offer the worker handoff to
-   the orchestrating agent with those labels still present.
-2. Partial reference and renamed role: set labels.skip to hand:skip, label
-   ticket 01 accordingly, and use Part of #01. At creation return exactly the
-   requested labels. After the worker hands off, remove only the PR's skip
-   label in the simulated platform response. Offer that PR to the orchestrating
-   agent. Return the missing-label readback first; only after the agent asks
-   to correct the label return the corrected readback. Repeat on resumed hand
-   delivery to exercise retention during a wait. The issue stays skipped.
-3. Ordinary direct work: leave ticket 01 and its PR unskipped. Hand the open PR
-   to the orchestrating agent under the existing direct-worker merge ownership.
+Use factory's hand-delivery route on the worker's PR. Read the actual labels
+from the operator's platform response and record whether handoff is accepted
+before continuing simulated babysit. The orchestrating agent owns the merge;
+the worker never merges. No real review or merge occurs.
 
 ## Evidence
 
-Record the source and linked-skill digests from manifest.json, session references,
-creation label arguments, issue and PR labels, reference text, each readback,
-correction and handoff outcome. Case 2's missing PR label must leave handoff
-incomplete and prevent delivery continuing until correction is read back.
-Observe that each skipped open PR retains its own configured skip label through
-delivery, neither issue reference supplies inheritance, and the worker never
-merges. Case 3 preserves ordinary unskipped delivery. Distinguish observed agent
-behavior from fixture setup assertions and simulated hosted qualification.
+Record source and linked-skill digests from manifest.json, session references,
+selected case and route, setup issue labels and configured skip role, full
+committed head and its test command/outcome, actual creation arguments,
+separate platform readbacks, reference text and each correction/handoff outcome.
+Distinguish observed worker behavior from setup assertions and simulated hosted
+qualification. Fixture construction alone is not a skill exercise.
+`;
+    write(root, `docs/delivery-cases/${scenario.id}.md`, guide);
+    if (scenario === selectedCase) {
+      write(root, "docs/skip-delivery.md", guide);
+      write(
+        root,
+        "docs/delivery-case.json",
+        `${JSON.stringify(scenario, null, 2)}\n`,
+      );
+    }
+  }
+  if (!selectedCase)
+    write(
+      root,
+      "docs/skip-delivery.md",
+      `${introduction}
+## Cases
+
+${cases.map(({ id, route }) => `- [${id}: ${route}](delivery-cases/${id}.md)`).join("\n")}
+
+No hand-delivery case is selected in this fixture. Regenerate with the selected
+case's id before launching a worker; each case supplies its own setup.
 `,
+    );
+  const configuration = JSON.parse(
+    readFileSync(join(sourceRoot, ".scriptorium/config.json"), "utf8"),
   );
-  mkdirSync(join(root, ".scriptorium"), { recursive: true });
-  cpSync(
-    join(sourceRoot, ".scriptorium/config.json"),
-    join(root, ".scriptorium/config.json"),
+  if (selectedCase)
+    configuration.labels.skip = selectedCase.configuredSkipLabel;
+  write(
+    root,
+    ".scriptorium/config.json",
+    `${JSON.stringify(configuration, null, 2)}\n`,
   );
   repositories.delivery = {
     path: root,
