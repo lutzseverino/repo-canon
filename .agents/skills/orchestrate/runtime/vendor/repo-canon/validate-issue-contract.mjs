@@ -316,7 +316,8 @@ function proseLines(markdown) {
   return { lines: lines.map((line) => line.trim()).filter(Boolean), links };
 }
 
-const repositoryPattern = String.raw`[\w.-]+\/[\w.-]+`;
+const repositoryPart = String.raw`[\w.-]+`;
+const repositoryPattern = String.raw`${repositoryPart}\/${repositoryPart}`;
 
 function referenceText({ repository, number }, from) {
   return repository.toLowerCase() === from.toLowerCase()
@@ -324,16 +325,51 @@ function referenceText({ repository, number }, from) {
     : `${repository}#${number}`;
 }
 
+function* supersessionMatches(value) {
+  const adrStart = String.raw`\bADR(s?)[ -]?`;
+  const reference = (qualifier) =>
+    new RegExp(
+      String.raw`https:\/\/github\.com\/(${repositoryPattern})\/issues\/(\d+)|(?<![\w/#])(${qualifier})?#(\d+)|(?:(${qualifier})\s+)?${adrStart}(\d+)((?:(?:\s*,\s*|\s+and\s+|\s*,\s*and\s+)\d+\b)*)`,
+      "iy",
+    );
+  const qualified = reference(repositoryPattern);
+  // An impossible qualifier keeps the capture positions the same.
+  const unqualified = reference("(?!)");
+  const owner = new RegExp(repositoryPart, "y");
+  const repositorySuffix = new RegExp(
+    String.raw`\/${repositoryPart}(?:(#)|\s+${adrStart})(?=\d)`,
+    "iy",
+  );
+  let ownerEnd = 0;
+  let suffix = null;
+  for (let index = 0; index < value.length;) {
+    if (index >= ownerEnd) {
+      owner.lastIndex = index;
+      const hasOwner = owner.test(value);
+      ownerEnd = hasOwner ? owner.lastIndex : index + 1;
+      repositorySuffix.lastIndex = ownerEnd;
+      suffix = hasOwner ? repositorySuffix.exec(value) : null;
+    }
+
+    // Test the qualifier's suffix once per owner run. Even without a
+    // qualifier, a bare reference can start inside that run.
+    // The issue lookbehind can also admit a later start after '.' or '-'.
+    const canQualify =
+      suffix && (!suffix[1] || !/[\w/#]/.test(value[index - 1] ?? ""));
+    const id = canQualify ? qualified : unqualified;
+    id.lastIndex = index;
+    const match = id.exec(value);
+    index = match ? id.lastIndex : index + 1;
+    if (match) yield match;
+  }
+}
+
 // The ADR and issue ids a `Supersedes:` value names in its prose. A value
 // starting with `none` names none, whatever its explanation cites.
 function supersededIds(value, repository) {
   const ids = { issues: [], adrs: [] };
   if (/^none\b/i.test(value)) return ids;
-  const id = new RegExp(
-    String.raw`https:\/\/github\.com\/(${repositoryPattern})\/issues\/(\d+)|(?<![\w/#])(?:(${repositoryPattern}))?#(\d+)|(?:(${repositoryPattern})\s+)?\bADR(s?)[ -]?(\d+)((?:(?:\s*,\s*|\s+and\s+|\s*,\s*and\s+)\d+\b)*)`,
-    "gi",
-  );
-  for (const match of value.matchAll(id)) {
+  for (const match of supersessionMatches(value)) {
     const [, urlRepository, urlNumber, issueRepository, issueNumber] = match;
     const [adrRepository, plural, adrNumber, more] = match.slice(5);
     if (urlNumber || issueNumber)

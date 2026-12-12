@@ -9,6 +9,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import {
   contractFootprint,
   supersededWithoutFate,
@@ -54,6 +55,81 @@ test("the footprint fields are parsed from rendered prose", () => {
     adds: ["label state:carried", "configuration key runKinds.release"],
     deletes: [],
     errors: [],
+  });
+});
+
+test("scanning long Supersedes prose preserves references within a linear CPU budget", (t) => {
+  const parse = (word) =>
+    contractFootprint(
+      `${ticketBody}${fields(
+        `${word} #12, other/name#3, https://github.com/a/b/issues/9, ` +
+          `adr-0040, other/name aDr 11, ADRs 0046, 0047 and 0048; ${word}/name follows`,
+        "label `state:carried`",
+        "old.md",
+      )}`,
+      repository,
+    );
+  const expected = parse("word");
+  assert.deepEqual(expected.supersedes, {
+    issues: [
+      { repository, number: 12 },
+      { repository: "other/name", number: 3 },
+      { repository: "a/b", number: 9 },
+    ],
+    adrs: [
+      { repository, number: 40 },
+      { repository: "other/name", number: 11 },
+      { repository, number: 46 },
+      { repository, number: 47 },
+      { repository, number: 48 },
+    ],
+  });
+  assert.equal(expected.errors.length, 1);
+
+  const timings = [];
+  for (const length of [8_000, 16_000, 32_000, 64_000]) {
+    const word = "a".repeat(length);
+    const start = process.cpuUsage();
+    const footprint = parse(word);
+    const { user, system } = process.cpuUsage(start);
+    const microseconds = user + system;
+    assert.deepEqual(footprint, expected);
+    timings.push({ length, microseconds });
+    t.diagnostic(
+      `${length} characters per token: ${(microseconds / 1000).toFixed(1)} ms CPU`,
+    );
+  }
+  for (const { length, microseconds } of timings) {
+    // Include fixed Markdown parsing overhead and headroom for slower CI CPUs.
+    assert.ok(
+      microseconds < 100_000 + 5 * length,
+      `${length} characters per token exceeded the CPU budget`,
+    );
+  }
+});
+
+test("adjacent references keep their original boundaries and qualifier precedence", () => {
+  const footprint = contractFootprint(
+    fields(
+      "`outer/inner-name/repo#17`, `outer/inner/repo ADR-0049`, " +
+        "`ADR50/repo#18`, `ADR51.foo/bar ADR52`, `outer/ADR60-tail/name#31`, " +
+        "`prefixHTTPS://github.com/a/b/issues/20`, `#21`",
+    ),
+    repository,
+  );
+  assert.deepEqual(footprint.supersedes, {
+    issues: [
+      { repository: "name/repo", number: 17 },
+      { repository: "ADR50/repo", number: 18 },
+      { repository: "tail/name", number: 31 },
+      { repository: "a/b", number: 20 },
+      { repository, number: 21 },
+    ],
+    adrs: [
+      { repository: "inner/repo", number: 49 },
+      { repository: "ADR51.foo/bar", number: 52 },
+      { repository, number: 60 },
+    ],
   });
 });
 
@@ -545,6 +621,73 @@ async function installedEntriesRefuse(t, world, expected) {
   }
   return [...logs, ...notices].join("\n");
 }
+
+test("short and long Supersedes prose lead to the same fates and readiness", async (t) => {
+  t.mock.method(console, "log", () => {});
+  t.mock.method(console, "error", () => {});
+  configureReadToken(t);
+  const readyPath = installedValidator(t, ".agents/skills/triage/ready.mjs");
+  const { main: grantReadiness } = await import(pathToFileURL(readyPath).href);
+  const refusal = /Readiness waits for a fate .*#8, #10\.$/;
+  for (const length of [1, 32_000]) {
+    const word = "a".repeat(length);
+    const body = `${specificationBody}${fields(
+      `${word} #7, owner/repo#8, https://github.com/owner/repo/issues/9, ADR 0040; ${word}/name follows`,
+    )}`;
+    for (const fated of [false, true]) {
+      const comments = [{ author: "maintainer", body: fate("rescoped") }];
+      const options = {
+        body,
+        labels: ["state:triage"],
+        others: [
+          { number: 7, body: ticketBody, comments },
+          { number: 8, body: ticketBody, comments: fated ? comments : [] },
+          { number: 9, body: ticketBody, state: "closed" },
+          {
+            number: 10,
+            body: `${ticketBody}\n\nAs ADR 0040 decides.`,
+            comments: fated ? comments : [],
+          },
+        ],
+      };
+      const commandWorld = contractWorld(options);
+      const connection = commandWorld.connectionAs("maintainer");
+      assert.deepEqual(
+        await supersededWithoutFate({
+          specification: { repository: worldRepository, number: 42 },
+          footprint: contractFootprint(body, worldRepository),
+          trackerFor: () => connection.issueTracker,
+        }),
+        fated
+          ? []
+          : [8, 10].map((number) => ({ repository: worldRepository, number })),
+      );
+      const revision = await published(commandWorld);
+      const grant = grantReadiness(
+        ["42", revision],
+        connection,
+        commandWorld.pause,
+        commandWorld.now,
+      );
+      if (fated) {
+        assert.equal(await grant, 0);
+        assert.equal(stateOf(commandWorld).grant.status, "current");
+      } else {
+        await assert.rejects(grant, refusal);
+        assert.ok(!commandWorld.issue.labels.includes("state:ready"));
+      }
+
+      const validatorWorld = contractWorld(options);
+      const { neutral } = await validatorEntries(t, validatorWorld);
+      await published(validatorWorld);
+      validatorWorld.label("state:ready", "maintainer");
+      await neutral();
+      const state = stateOf(validatorWorld);
+      assert.equal(state.grant.status, fated ? "current" : "refused");
+      if (!fated) assert.match(state.grant.reason, refusal);
+    }
+  }
+});
 
 test("the installed validator gives equivalent short and long issue lines the same feedback and readiness", async (t) => {
   t.mock.timers.enable({
