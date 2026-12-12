@@ -380,10 +380,23 @@ The manifest also records the
 support skills that exercised skills depend on, such as the productivity
 `grilling` skill that `grill-with-docs` uses.
 
-For skipped-work delivery, use the delivery fixture's `docs/skip-delivery.md`.
-It links the candidate `factory` skill alongside `implement` and supplies
-closing-reference, partial-reference with a renamed skip role, and ordinary
-unskipped cases. Record creation label arguments and orchestrator readbacks,
+For hand-delivered work, generate a fresh fixture for each selected case:
+
+```bash
+node scripts/create-planning-skill-fixtures.mjs --root <fresh-directory> --delivery-case closing
+node scripts/create-planning-skill-fixtures.mjs --root <another-directory> --delivery-case partial
+node scripts/create-planning-skill-fixtures.mjs --root <third-directory> --delivery-case ordinary
+```
+
+Start each worker with its generated `delivery/docs/skip-delivery.md`. Selection
+sets ticket 01's ready/model/skip labels and the configured skip role, and writes
+`docs/delivery-case.json` with the route, reference, creation labels and
+missing-label readback phases. The worker and operator views use those same
+case inputs. Without a selection, the guide only indexes the three cases;
+regenerate with a case id before launching a hand-delivery worker.
+The fixture links the candidate `factory` skill alongside `implement`. The
+closing case uses `factory:skip`, the partial-reference case uses the renamed
+`hand:skip` role, and ordinary direct work keeps its issue and PR unskipped. Record creation label arguments and orchestrator readbacks,
 including a missing-label handoff held until correction and a resumed delivery
 readback. Keep the exercise local and attach observed outcomes and source
 digests to the PR, separately from fixture setup checks.
