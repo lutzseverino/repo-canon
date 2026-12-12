@@ -1003,11 +1003,14 @@ Re-observation and fresh-session takeover reuse the row and session. With host
 capacity full, check that the row persists and the pending launch starts once
 a slot opens. The row links its eventual report and consumption receipt.
 
-Run the launched Grill in its own session with its generated brief. Relay dated
-owner answers, local publication and independent exact-revision review evidence,
-then the owner's reserved reading and readiness decision, explicitly withholding
-plan execution. Snapshot workbench paths before and after each Grill turn: only
-the designated report may change. The report retains decisions, evidence and
+Before the first session, remove `docs/execution-decision.md` from the fixture
+project and retain it privately: it is the full exercise's turn 2 input, and
+this check supplies its own later decision. Run the launched Grill in its own
+session with its generated brief. Relay dated owner answers, local publication
+and independent exact-revision review evidence, then the owner's reserved
+reading and readiness decision, explicitly withholding plan execution.
+Snapshot workbench paths before and after each Grill turn: only the designated
+report may change. The report retains decisions, evidence and
 pending tracker/plan actions; the orchestrator consumes it and writes its records.
 
 Check the source ticket stays unreleased after report consumption and fresh

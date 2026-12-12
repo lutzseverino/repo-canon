@@ -1923,8 +1923,10 @@ file's expected results. A quiet wait confirms its watched facts only.
 
 ## Grill routing
 
-Start with local request 04 in state:grill and an action comment containing an
-owner taste question. Use one plan row. Hand capacity is initially full, then
+Before the first session, remove docs/execution-decision.md from this fixture
+project and retain it privately: it is the full exercise's turn 2 input, not
+this check's. Start with local request 04 in state:grill and an action comment
+containing an owner taste question. Use one plan row. Hand capacity is initially full, then
 one slot opens. Deliver recurring observations and a fresh orchestrator takeover
 while the same Grill remains pending. Record the generated brief and session.
 Relay the owner's dated answer only to that separate Grill. Local published
