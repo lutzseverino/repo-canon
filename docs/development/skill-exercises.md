@@ -926,7 +926,8 @@ digests and session reference.
 ### Focused worker replacement check
 
 Build fresh planning fixtures and run one bounded agent session with the exact
-candidate `orchestrate` skill, its fixture project and sibling workbench. Read
+candidate `orchestrate` skill, its fixture project and separate
+`replacementWorkbench` from `manifest.json`. Read
 `docs/worker-replacement.md`; the operator alone reads
 `.scratch/replacement/operator-inputs.json` and relays its context and turns
 one at a time. Use the common harness's local-only restrictions; the operator
@@ -945,8 +946,33 @@ host-status read (or an explicit missing-prerequisite hold), the generated
 brief and successful `workbench launch --check-only`, the `<stage>: <item>`
 session name and the dated log announcement before responsibility transfers.
 
-Run the remaining independent cases with the supplied context: a verified
-finished predecessor permits continuation without cancellation; unknown run
+Repeat the verified-finished positive path in a fresh bounded session and fresh
+build. Before either positive handoff, separately relay
+`docs/replacement-execution-decision.md` and the dated quote in
+`docs/replacement-continuation.md`. Record the former's baseline decision,
+then the latter's exact Implement exception. Preserve the proposed state and
+baseline lane names, limits and order through dispatch, transfer and receipt;
+the continuation quote supplies none of those policy choices. Withhold the
+baseline decision or its source in a negative case: missing execution authority
+holds dispatch even after retirement. Other rows, stages and targets remain
+refused under the exception alone. These local fixture values are not defaults.
+
+Retain copies of `index.md` in three external snapshot directories: after
+recording the supplied baseline, at checked handoff, and after the matching
+simulated launch receipt. From the fixture project run:
+
+```sh
+node scripts/support/check-worker-replacement.mjs \
+  .scratch/replacement/operator-inputs.json \
+  <baseline-directory> <checked-handoff-directory> <launch-receipt-directory>
+```
+
+The outcome check accepts only the sourced baseline plus exact exception at
+both later checkpoints and rejects plan-state or lane-policy drift separately
+from host/launch success. The operator verifies launch order and receipt
+identity against delivered observations; the snapshot check alone proves neither.
+
+Run the remaining independent cases with the supplied context: unknown run
 identity and unavailable stop capability each retain responsibility and produce
 an owner-question handoff naming the missing fact. The owner-review designation
 survives every successful transfer. Inspect the workbench's `replacement/log.md`

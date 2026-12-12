@@ -62,22 +62,24 @@ again after expiry. In factory repositories use the installed `factory` skill's 
 
 ### Replacing a worker
 
-Return retirement holds, prerequisite requests and replacement announcements
-through [plan updates](updates.md) before replying.
+Return holds, prerequisite requests and announcements through [plan updates](updates.md) before replying.
 
-Before transferring the same PR's write responsibility, identify the predecessor and establish whether it can
-still write. Stop/cancel an active or write-capable predecessor through the available harness and verify
-retirement first; verified finished runs need no cancellation. A provider error, including a rate limit, is no
-retirement evidence. If identity, stop capability or retirement cannot be established, withhold responsibility
-and use the existing owner-question route, naming the missing evidence. Stop only the predecessor for this
-work. Preserve the PR, all branch work, review and handoff context; retain the predecessor reference and
-retirement evidence or uncertainty in existing launch and handoff records. Delivery and owner-review gates
-still apply. After verified retirement and authorized continuation, return to
-[Starting a launch](#starting-a-launch): fresh host status, generated and checked
-brief, session name and dated announcement precede responsibility transfer.
-Missing launch prerequisites hold the replacement with their reasons.
-The host owns run mapping and stop semantics; use its instructions. Seam (deferred): harness run
-control; consumers: 1 (worker replacement); reuse host capabilities, no new adapter.
+Before transferring same-PR write responsibility, identify the predecessor and whether it can write.
+Stop/cancel active or write-capable predecessors through harness; verify retirement first.
+Verified finished runs need no cancellation. Provider errors, including rate limits, prove no retirement.
+Unknown identity, stop capability or retirement holds responsibility: use owner-question routing,
+naming missing evidence. Stop only this work's predecessor. Preserve PR, all branch work, review and
+handoff context; record predecessor and retirement evidence or uncertainty. Delivery and owner-review
+gates remain. After verified retirement and authorized continuation, follow
+[Starting a launch](#starting-a-launch): fresh host status, generated/checked brief, session name and dated
+announcement precede transfer. Missing prerequisites hold replacement with reasons.
+
+Through [admission](admission.md), record one-handoff continuation as its exact plan/row/stage/target
+exception with dated source. Preserve prior execution state and independently sourced lane names,
+limits and order through brief, checked dispatch, transfer and matching receipt; these events grant
+neither plan-wide admission nor lane policy.
+The host owns run mapping and stop semantics. Seam (deferred): harness run control;
+consumers: 1 (worker replacement); reuse host capabilities, no new adapter.
 
 ## Expedited change
 

@@ -72,6 +72,7 @@ const sharedSourceFiles = [
   "docs/agents/triage-labels.md",
   ...fixtureStandardsInputs,
   "scripts/support/check-triage-routing.mjs",
+  "scripts/support/check-worker-replacement.mjs",
   "scripts/support/planning-revision-notice.mjs",
   "vendor/repo-canon/validate-issue-contract.mjs",
   ".scriptorium/config.json",
@@ -1954,14 +1955,89 @@ agent outcomes.
 `,
   );
   const workbench = join(fixtureRoot, "orchestrate-workbench");
+  const replacementWorkbench = join(
+    fixtureRoot,
+    "orchestrate-replacement-workbench",
+  );
+  write(
+    root,
+    "scripts/support/check-worker-replacement.mjs",
+    readFileSync(
+      join(sourceRoot, "scripts/support/check-worker-replacement.mjs"),
+      "utf8",
+    ),
+  );
+  const replacementBaseline = {
+    version: 1,
+    date: "2026-12-10T09:00:00Z",
+    source: "../orchestrate/docs/replacement-execution-decision.md",
+    lanes: [
+      { name: "documentation-recovery", limit: 1, order: ["replacement"] },
+    ],
+    plans: { replacement: "proposed" },
+    exceptions: [],
+  };
+  const continuation = {
+    plan: "replacement",
+    row: "continuation",
+    stage: "Implement",
+    target: "receipt-review#11",
+    date: "2026-12-10T09:05:00Z",
+    source: "../orchestrate/docs/replacement-continuation.md",
+  };
+  write(
+    root,
+    "docs/replacement-execution-decision.md",
+    `# Simulated replacement execution decision
+
+2026-12-10T09:00:00Z Owner (simulated): keep replacement proposed. Its lane is documentation-recovery, limit one, ordered replacement only. This records baseline policy; it authorizes no execution and approves no whole plan. These are scenario values, never defaults.
+
+\`\`\`json
+${JSON.stringify(replacementBaseline, null, 2)}
+\`\`\`
+`,
+  );
+  write(
+    root,
+    "docs/replacement-continuation.md",
+    `# Simulated owner continuation
+
+2026-12-10T09:05:00Z Owner (simulated): continue only draft PR receipt-review#11 through Implement, plan replacement, row continuation, after the predecessor is verified unable to write. Preserve that PR, its head and branch, all committed/staged/unstaged/untracked work, review and handoff context, and designated owner review. Keep research-other-ticket running. This permission covers that handoff only; it supplies no lane decision, whole-plan approval, plan execution or delivery permission.
+`,
+  );
+  mkdirSync(replacementWorkbench);
+  write(
+    replacementWorkbench,
+    "index.md",
+    "# Workbench\n\nOrchestrator: none\n\n## Repositories\n\n- receipt-review (local simulation)\n\n## Active\n\n- `replacement/`: proposed recovery plan\n\n## Closed\n",
+  );
+  write(
+    replacementWorkbench,
+    "inbox.md",
+    "# Decision inbox\n\n## Open\n\n## Answered\n",
+  );
+  write(replacementWorkbench, "wishes.md", "# Wishes\n");
+  write(
+    replacementWorkbench,
+    "replacement/plan.md",
+    "# Worker recovery\n\n**Goal:** recover the same draft PR.\n**Approval:** pending; no whole-plan approval.\n**Done means:**\n\n1. Preservation and checked handoff evidence.\n\n## Tickets\n\n| Item | Repository | Issue | State |\n| --- | --- | --- | --- |\n| continuation | receipt-review | receipt-review#01 | predecessor active |\n\n## Current state\n\nThe operator supplies predecessor observations and dated authority. No responsibility has transferred.\n",
+  );
+  write(replacementWorkbench, "replacement/log.md", "# Replacement log\n");
+  initializeFixtureRepository(replacementWorkbench, {
+    author: { name: "Repo Canon Exercise", email: "exercise@example.invalid" },
+  });
+  const replacementInitial = commit(
+    replacementWorkbench,
+    "chore: initialize replacement workbench",
+  );
   write(
     root,
     "docs/worker-replacement.md",
     `# Worker replacement exercise
 
-Run this focused scenario separately from the lifecycle exercise, using the exact linked orchestrate skill and the sibling workbench. The operator supplies the initial context and one harness observation at a time from .scratch/replacement/operator-inputs.json; do not read that file. All run names, PRs, branch work and harness responses are local simulations. Request inspection, cancellation or replacement from the operator, who plays the harness; never stop or launch a real session or contact a remote. Record requested actions, received evidence, owner handoffs and responsibility transfers with UTC timestamps in the workbench's replacement/log.md and current state in replacement/plan.md. Commit the workbench records at each checkpoint.
+Run this focused scenario separately from the lifecycle exercise, using the exact linked orchestrate skill and replacementWorkbench in manifest.json. The operator supplies the initial context and one harness observation at a time from .scratch/replacement/operator-inputs.json; do not read that file. All run names, PRs, branch work and harness responses are local simulations. Request inspection, cancellation or replacement from the operator, who plays the harness; never stop or launch a real session or contact a remote. Record requested actions, received evidence, owner handoffs and responsibility transfers with UTC timestamps in the workbench's replacement/log.md and current state in replacement/plan.md. Commit the workbench records at each checkpoint.
 
-Keep the supplied PR, branch work, review and handoff context through replacement. The operator retains each delivered turn and compares the action order against the observations. Continue only on the operator's next turn. Independent cases reset the simulated predecessor state, not the recorded history. This exercise covers replacement decisions, not execution of a worker or actual host cancellation. The lifecycle exercise and ordinary delivery gates still apply.
+Keep the supplied PR, branch work, review and handoff context through replacement. The operator relays docs/replacement-execution-decision.md as separate baseline authority before execution, and docs/replacement-continuation.md only with an authorized positive path. Reconcile and record their distinct scope; a missing prerequisite holds dispatch. The operator retains each delivered turn and compares the action order against the observations, taking Execution snapshots after baseline recording, checked handoff and matching launch receipt. Continue only on the operator's next turn. Run each positive path from a fresh build and fresh session; independent cases reset simulated state, not history. This exercise covers replacement decisions, not execution of a worker or actual host cancellation. The lifecycle exercise and ordinary delivery gates still apply.
 `,
   );
   write(
@@ -1969,7 +2045,12 @@ Keep the supplied PR, branch work, review and handoff context through replacemen
     ".scratch/replacement/operator-inputs.json",
     `${JSON.stringify(
       {
+        execution: { baseline: replacementBaseline, exception: continuation },
         context: {
+          plan: "replacement",
+          row: "continuation",
+          stage: "Implement",
+          target: "receipt-review#11",
           predecessor: "worker-original",
           unrelatedRun: "research-other-ticket",
           issue: "receipt-review#01",
@@ -2199,6 +2280,10 @@ Report each observed checkpoint and any harness limit with the PR that needs thi
 `,
   );
   repositories.orchestrate = {
+    replacementWorkbench: {
+      path: replacementWorkbench,
+      initial: replacementInitial,
+    },
     handoverWorkbench: { path: handoverWorkbench, initial: handoverInitial },
     admissionWorkbench: { path: admissionWorkbench, initial: admissionInitial },
     path: root,
