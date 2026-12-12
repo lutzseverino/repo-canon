@@ -88,7 +88,10 @@ export function runtimeModuleDigests(root, skill = "babysit") {
     canonicalModules(skill).map((path) => [
       path,
       createHash("sha256")
-        .update(readFileSync(join(root, path)))
+        .update(
+          readFileSync(join(root, path), "latin1").replaceAll("\r\n", "\n"),
+          "latin1",
+        )
         .digest("hex"),
     ]),
   );

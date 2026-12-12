@@ -13,5 +13,5 @@
   ".agents/skills/babysit/required-checks.mjs": "509c8b91630b9a6689e40bad860d6ce9ffd5ac8067c3a29fc7da00dc228ca3b0",
   ".agents/skills/babysit/trusted-result-account.mjs": "6961d4187b4e2da5816f8be12816ee8022336c93b3425dd2f95ea3031911a217",
   ".agents/skills/babysit/platform.mjs": "9d6884b664ee06e740e3a65d88fb66ff1184401cb2c3bf2293136c94c3e5b83c",
-  ".agents/skills/babysit/runtime-module.mjs": "b539b31a558d902e7f44e03aedf08a4481011037afaea9051de93b22379cb560"
+  ".agents/skills/babysit/runtime-module.mjs": "15d6e7f97c7c614ac505800f70045cb5748d3627111272c7f1943739831590a2"
 }

@@ -13,5 +13,5 @@
   ".agents/skills/babysit/platform.mjs": "9d6884b664ee06e740e3a65d88fb66ff1184401cb2c3bf2293136c94c3e5b83c",
   ".agents/skills/babysit/review-outcome.mjs": "5ca0ed710f20f04e10fc3eaeeb5bd2c8f37924f74b2bc963f75351364466aa34",
   ".agents/skills/babysit/owner-gates.mjs": "27c0a9875eeb2cb3e0bade1b4a2b466e1a65c0a9bfeb5b52043089b383271e74",
-  ".agents/skills/babysit/runtime-module.mjs": "b539b31a558d902e7f44e03aedf08a4481011037afaea9051de93b22379cb560"
+  ".agents/skills/babysit/runtime-module.mjs": "15d6e7f97c7c614ac505800f70045cb5748d3627111272c7f1943739831590a2"
 }
