@@ -422,15 +422,16 @@ test("replacement outcome check detects plan and lane changes at checked handoff
     assert.equal(readFileSync(join(bench, "index.md"), "utf8"), before);
     writeFileSync(join(snapshots[1], "index.md"), before);
     const report = /^Launch report: (.+)$/m.exec(generated.stdout)[1];
-    writeFileSync(
-      report,
-      `Simulated matching launch receipt for ${turn.id}; same PR and preserved work.\nstatus: done\n`,
-    );
-    const consumed = workbench(
+    const acknowledged = workbench(
       ["append-log", bench, "replacement"],
-      `Consumed: ${report} — ${turn.id}; responsibility transferred; owner review remains.\n`,
+      `Launch receipt: ${turn.id}; successor started on ${context.pr}, head ${context.head}, branch ${context.branch}; responsibility transferred; report ${report} pending; owner review remains.\n`,
     );
-    assert.equal(consumed.status, 0, consumed.stderr);
+    assert.equal(acknowledged.status, 0, acknowledged.stderr);
+    assert.equal(
+      existsSync(report),
+      false,
+      "a launch receipt is not worker completion",
+    );
     writeFileSync(
       join(snapshots[2], "index.md"),
       readFileSync(join(bench, "index.md"), "utf8"),
