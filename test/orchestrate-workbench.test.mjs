@@ -3111,6 +3111,7 @@ test("archiving preserves original plan and launch links to dated inbox decision
   resolveDecisions();
   const archiveAfter = read("inbox-archive.md");
   const inboxAfter = read("inbox.md");
+  assert.ok(inboxAfter.endsWith("#publish-guide)\r\n"));
   assert.ok(archiveAfter.startsWith(initialArchive));
   assert.match(archiveAfter, /2026-12-04 — Approved[.]/);
   await archive();

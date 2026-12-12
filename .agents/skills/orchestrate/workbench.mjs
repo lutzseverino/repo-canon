@@ -912,7 +912,8 @@ const archiveInbox = async ({ workbench: root }, { waitToken, stdout }) => {
       throw new Error(`archive heading conflicts with Answered entry: ${title}`);
     if (!archived.has(fragment)) additions.push(entry);
     archived.set(fragment, content);
-    edits.push({ start, end, pointer: `${pointer}${eol}${eol}` });
+    const suffix = end < body.length ? eol + eol : eol;
+    edits.push({ start, end, pointer: pointer + suffix });
   }
   if (edits.length) {
     // Install archive content first. On retry, an identical archived entry
