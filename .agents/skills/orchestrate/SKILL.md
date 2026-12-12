@@ -24,11 +24,9 @@ Return ordinary plan proposals, updates and operational handoffs through
 
 Use the private Markdown git workbench outside projects named in global instructions,
 or create one before proposing. Commit to its default branch; push to its private remote when present.
-Repository issues, briefs, comments and decision records must be self-contained: copy a relied-on decision
-that exists only in private planning once, with its date and quoted words; cite a decision already recorded in
-a repository by link. Never reference or require the private workbench from a repository: no URL, host path or
-instruction to consult it as input or provenance. Repository records may cite each other; private planning
-retains its own sources. Its files:
+Make repository issues, briefs, comments and decisions self-contained. Cite repository decisions by link.
+Copy each relied-on private decision once with its date and quoted words. Keep workbench URLs, paths,
+provenance and sources inside the workbench, which holds:
 
 - `index.md`: repositories, active plans, the `Orchestrator:` field.
 - `inbox.md`: decisions and owner chores; [reconcile and process answers](references/templates.md#inboxmd) before other plan work.
@@ -106,6 +104,8 @@ Launches hand back only through their current-turn report, final line `status: d
 
 - The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
   publication; absent: comment rules.
+- `operations/lib/rendered-markdown.mjs`: inbox parsing. If missing, the command
+  uses its bundled runtime.
 
 Paths are relative to each repository or the workbench.
 
