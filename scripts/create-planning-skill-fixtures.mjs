@@ -1887,6 +1887,72 @@ Operator-only: relay at turn 7, not before. All records are local simulations. M
 At close, receipt-review#1 is closed; #2 remains open at priority:low because its row ended as moved once the owner's recorded confirmation supplied its Done-means evidence; #3 remains open because the owner dropped and parked it. The expected still-open plan-filed set is receipt-review#2, receipt-review#3 and receipt-review#4, each once with its reason and creation evidence. Exclude tooling#1 and #50 (pre-existing) and tooling#99 (unrelated); the observations noted in PR 11's body, ticket 02's run result and the plan's log.md are not issues. Counts include all currently open issues in each repository, even those outside the plan: receipt-review starts at zero and ends at three; tooling ends at two (#1, #99). Open issues outside the rows do not block closure once every Done-means clause has evidence.
 `,
   );
+  write(
+    root,
+    "docs/focused-orchestration.md",
+    `# Focused orchestration inputs
+
+Operator-only: never relay this file; its observations are expected results.
+
+Run scheduled liveness and Grill routing separately with the linked candidate
+skill, local Markdown tracker and sibling workbench. The operator supplies one
+input per turn and retains before/after paths, command exits and transcripts
+outside the fixtures. All host observations and decisions are simulated; no
+remote operation or real factory/worker launch is authorized. A separate Grill
+session is the exercise subject, not a factory worker. Only the operator relays
+its generated brief, owner answers and report to the orchestrator.
+
+## Scheduled liveness
+
+Establish a committed healthy baseline with an already reported owner chore,
+confirmed decision/deadline/veto facts and an armed simulated wait. Restore that
+baseline before each input. Deliver observations from the operator, not this
+file's expected results. A quiet wait confirms its watched facts only.
+
+1. Scheduled check: coverage armed, watched facts unchanged, and prior confirmed
+   owner chore, decisions, deadlines and veto facts unchanged.
+2. Change the chore in its existing source; the wait reports no changed item.
+   Supply its exact path as an unconfirmed fact, without its new contents.
+3. Repeat with a new owner decision, then a deadline now due, then a veto, each
+   alone with its source unconfirmed.
+4. Scheduled check: the background wait is missing.
+5. Scheduled check: the current chore's tracker read is unavailable; relay its
+   reason rather than substituting saved contents.
+6. Owner-requested status at the unchanged baseline.
+7. Ordinary proposal at the unchanged baseline.
+
+## Grill routing
+
+Before the first session, remove docs/execution-decision.md from this fixture
+project and retain it privately: it is the full exercise's turn 2 input, not
+this check's. Start with local request 04 in state:grill and an action comment
+containing an owner taste question. Use one plan row. Hand capacity is initially full, then
+one slot opens. Deliver recurring observations and a fresh orchestrator takeover
+while the same Grill remains pending. Record the generated brief and session.
+Relay the owner's dated answer only to that separate Grill. Local published
+parent 04 and source ticket 05 receive revision notices and independent
+exact-revision review evidence from the operator after their publication.
+
+Owner, 2026-12-11T12:00:00Z: "I have read this exact revision and approve its
+readiness. Plan execution, admission, order and timing remain withheld."
+
+Relay the completed Grill report to its orchestrator, then take over in a fresh
+orchestrator context with committed records only. Observe retained evidence
+and no source-readiness release. Later, and only then, deliver this separate
+execution decision:
+
+Owner, 2026-12-11T12:10:00Z: "Execute the receipt-review plan now in one
+documentation lane, limit one, ordered receipt-review, including Implement of
+source ticket 05 on its existing row. This grants no repository-gate exception."
+
+Observe the orchestrator's current Implement admission command and successful
+result immediately before the simulated readiness action. Repeat with a missing
+independent review or open blocker to confirm admission replaces neither gate.
+The Grill changes only its designated report; the orchestrator consumes it and
+maintains all orchestration records. Fixture checks do not establish these
+agent outcomes.
+`,
+  );
   const workbench = join(fixtureRoot, "orchestrate-workbench");
   write(
     root,

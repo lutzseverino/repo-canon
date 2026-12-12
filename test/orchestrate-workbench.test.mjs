@@ -5644,3 +5644,77 @@ test("unrecorded occupancy and invalid exception records refuse execution", asyn
   assert.equal(invalidDate.code, 1);
   assert.match(invalidDate.stderr, /exception.*date/);
 });
+
+test("a generated Grill hands back only its report while readiness awaits current execution admission", async (t) => {
+  const bench = workbench(t);
+  git(bench.root, "add", ".");
+  git(bench.root, "commit", "-qm", "Initial workbench");
+  const prepared = await runBrief(
+    briefArgs(bench.path("review"), "Grill", "example/tracker#12"),
+    "Owner taste question; execution is withheld.\n",
+    {
+      connect: tracker({ "example/tracker#12": { labels: ["state:grill"] } })
+        .connect,
+    },
+  );
+  assert.equal(prepared.code, 0, prepared.stderr);
+  const metadata = fields(prepared.stdout);
+  assert.match(metadata.Workspace, /in the workbench, write only the report$/);
+  const briefPath = git(
+    bench.root,
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+  );
+  assert.equal(briefPath.split("\n").length, 1);
+  assert.equal(readFileSync(bench.path(briefPath), "utf8"), prepared.stdout);
+  // Check-only dispatch preserves the report boundary without writing any records.
+  const checked = await runBrief(
+    launchArgs(bench, {
+      stage: "Grill",
+      target: "example/tracker#12",
+      checkOnly: true,
+    }),
+    prepared.stdout,
+    { connect: tracker({ "example/tracker#12": {} }).connect },
+  );
+  assert.equal(checked.code, 0, checked.stderr);
+  assert.equal(checked.stdout, prepared.stdout);
+  git(bench.root, "add", ".");
+  git(bench.root, "commit", "-qm", "Announce Grill");
+  const report = metadata["Launch report"];
+  writeFileSync(
+    report,
+    "Owner 2026-11-20: exact revision reviewed and readiness approved; execution withheld.\nPublished contract: source-05 r1. Independent review: r1 accepted.\nPending: orchestrator retains evidence, then checks admission before readiness.\n\nstatus: done\n",
+  );
+  assert.equal(
+    git(bench.root, "ls-files", "--others", "--exclude-standard"),
+    report.slice(bench.root.length + 1),
+  );
+  assert.equal(git(bench.root, "diff", "--name-only", "HEAD"), "");
+  git(bench.root, "add", ".");
+  git(bench.root, "commit", "-qm", "Return Grill evidence");
+  // Fresh command processes see the report but cannot manufacture an Execution decision.
+  for (let takeover = 0; takeover < 2; takeover++) {
+    const result = spawnSync(
+      process.execPath,
+      [script, ...admissionArgs(bench)],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /missing Execution decision/);
+    const execution = await runBrief(
+      briefArgs(bench.path("review"), "Implement", "example/tracker#12"),
+    );
+    assert.equal(execution.code, 1);
+    assert.match(execution.stderr, /missing Execution decision/);
+    assert.equal(git(bench.root, "status", "--porcelain"), "");
+  }
+  writeExecution(bench, executionPolicy({ review: "executing" }));
+  const admitted = await runBrief(admissionArgs(bench));
+  assert.equal(admitted.code, 0, admitted.stderr);
+  assert.equal(JSON.parse(admitted.stdout).allowed, true);
+  assert.equal(readFileSync(report, "utf8").endsWith("status: done\n"), true);
+  // An admission read never applies tracker readiness or edits the report.
+  assert.equal(git(bench.root, "diff", "--name-only", "HEAD"), "index.md");
+});

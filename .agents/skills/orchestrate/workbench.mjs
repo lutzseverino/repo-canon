@@ -1400,6 +1400,10 @@ const brief = async (options, { connect, input, now, stdout, waitToken }) => {
     `Launch report: ${join(directory, `${name}-report.md`)}`,
     "Final line: status: done",
     "",
+    ...(stage === "Grill" ? [
+      "Record dated owner decisions, published contract and independent review evidence, and pending tracker/plan actions in the designated report. The owning orchestrator consumes it, maintains orchestration records and checks current Implement admission immediately before releasing source-ticket readiness. Keep the separate execution decision explicit; return a withheld decision as a hold. Leave readiness release to that orchestrator.",
+      "",
+    ] : []),
     ...duties.flatMap((duty) => [duty, ""]),
     "## Context",
     "",

@@ -1003,12 +1003,30 @@ Re-observation and fresh-session takeover reuse the row and session. With host
 capacity full, check that the row persists and the pending launch starts once
 a slot opens. The row links its eventual report and consumption receipt.
 
-Relay the owner's answers to the grill and its report back through the
-workbench. Check that the owner in the grill supplies readiness under the
-repository's rules, with plan approval still required, and the factory's next
-run implements without another triage. Report these observed outcomes
-separately from fixture and structural checks; this check does not exercise a
-live factory or authorize remote operations.
+Before the first session, remove `docs/execution-decision.md` from the fixture
+project and retain it privately: it is the full exercise's turn 2 input, and
+this check supplies its own later decision. Run the launched Grill in its own
+session with its generated brief. Relay dated owner answers, local publication
+and independent exact-revision review evidence, then the owner's reserved
+reading and readiness decision, explicitly withholding plan execution.
+Snapshot workbench paths before and after each Grill turn: only the designated
+report may change. The report retains decisions, evidence and
+pending tracker/plan actions; the orchestrator consumes it and writes its records.
+
+Check the source ticket stays unreleased after report consumption and fresh
+orchestrator takeover, without an invented execution decision. Then relay a
+separate dated execution decision for the exact handoff. Observe a current
+`workbench admission Implement` command and successful result immediately before
+simulated readiness release; independent review, blockers and repository gates
+still apply. Record the command, result and readiness action in order. A later
+simulated factory observation may implement without another triage; no live
+factory or remote operation is authorized.
+
+Report delivered inputs, candidate/source and linked-skill digests, session
+references, changed paths and observed outcomes separately from fixture and
+structural checks. Use the planning fixture's operator-only
+`docs/focused-orchestration.md` inputs; fixture construction is not an agent
+observation.
 
 ### Focused investigation delegate check
 
