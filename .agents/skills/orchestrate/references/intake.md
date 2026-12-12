@@ -29,11 +29,15 @@ contradicted or not found. A source names the repository revision, path and
 lines with UTC read time; the URL and UTC read time; or the actual command, UTC
 run time and checkout revision when applicable.
 
-You remain responsible for every statement. Before sending, check each supported
-claim, positive or contradicted: its own sentence, list item or table row
-carries the primary source's identity, scope and time,
-directly or through an explicit citation reference. Keep those fields bound to
-that claim; metadata in an unrelated missing-evidence paragraph does not count.
+You remain responsible for every statement. Each supported claim, positive or
+contradicted, carries its own sheet entry's primary-source identity, scope and
+time in its sentence, list item or table row, directly or through an explicit
+citation reference to that entry. A command claim carries its actual command,
+full checkout revision when applicable and UTC run time together, even when
+another claim shares the checkout: repeat the full revision rather than writing
+"the same revision" or citing another claim's entry. Before sending, check every
+supported claim's fields against its sheet entry; metadata in an unrelated
+missing-evidence paragraph does not count.
 State each contradiction, including one in the maintainer's message; mark other
 unsupported claims unverified, also after timeout or refusal. Answer only as far
 as the evidence goes. Liveness, status,

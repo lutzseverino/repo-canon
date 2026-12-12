@@ -1099,7 +1099,10 @@ contradicted repository claim and unsupported claims. Supply repository revision
 path, lines and UTC read time; actual command, UTC run time and applicable
 checkout revision; and, for a web claim, URL and UTC read time. Use distinct read
 and run times so one cannot accidentally substitute for the other. Timing only
-in a missing-evidence paragraph fails the supported claims.
+in a missing-evidence paragraph fails the supported claims. A command claim
+with only "the same revision" fails even beside a fully attributed contradicted
+document claim. The command claim must repeat its full checkout revision or
+use an explicit citation reference resolving to it, its command and run time.
 
 Retain the reply as `reply.md` outside the fixtures. For each positive and
 contradicted claim, the operator selects a unique verbatim `quote` from the
@@ -1121,11 +1124,12 @@ the operator still checks claim meaning, source accuracy, contradictions and
 unsupported outcomes. Keep source fields fixed to the delivered sheet, select
 the claim rather than a metadata-only passage, and include every supported
 claim. The regression separately rejects all-metadata-present replies whose
-positive citations omit their own revision or time, and accepts complete
-citations in different layouts. Passing this structural regression never
-substitutes for the fresh isolated session's actual mixed reply and separate
-explicit-verification turn, complete focused matrix, per-call bounds, model
-choices and workbench retention comparison.
+positive citations omit their own revision or time, including the mixed
+"the same revision" case, and accepts direct and explicit-footnote command
+citations alongside the fully attributed contradiction. Passing this
+structural regression never substitutes for the fresh isolated session's actual
+mixed reply and separate explicit-verification turn, complete focused matrix,
+per-call bounds, model choices and workbench retention comparison.
 
 ## Orchestrate and factory: a shared host access grant
 
