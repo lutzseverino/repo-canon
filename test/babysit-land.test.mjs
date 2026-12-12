@@ -19,6 +19,9 @@ import { installedValidator } from "./helpers/installed-validator.mjs";
 import { fixtureGitEnvironment } from "../scripts/support/fixture-git.mjs";
 
 const entry = new URL("../.agents/skills/babysit/land.mjs", import.meta.url);
+const { deliveryBody } = await import(
+  new URL("./land-evidence.mjs", entry).href
+);
 
 test("land requires a caller-selected deadline and emits one outcome line", () => {
   const result = spawnSync(
@@ -62,6 +65,11 @@ test("land requires an explicit owner-approval argument", () => {
 const repository = "example/repository";
 const pullUrl = `https://github.com/${repository}/pull/12`;
 const reviewUrl = `${pullUrl}#pullrequestreview-1`;
+const recordedDeclaration = "571050df339e404c5992747bc9d00ec0d45bc1aa";
+const recordedChecks =
+  "old evidence · github · `pnpm validate` · declaration old";
+const deliveryMarker =
+  / <!-- repo-canon:delivery-edit [0-9a-f-]{36}:[0-9a-f]{64} -->/;
 const originalBody = [
   "## Summary",
   "Original description.  ",
@@ -75,7 +83,7 @@ const originalBody = [
   "### Delivery",
   "",
   "- **Head:** old head",
-  "- **Required checks:** old evidence · github · `pnpm validate` · declaration old",
+  `- **Required checks:** ${recordedChecks}`,
   "- **Validation:** Existing validation passed.  ",
   "- **Findings:** Keep this finding byte for byte.  ",
   "- **Internal review:** Holding review linked separately.",
@@ -89,6 +97,68 @@ const originalBody = [
   "",
   "Direct change: Mechanical delivery fixture.",
 ].join("\r\n");
+
+function rewriteDelivery(checks) {
+  return deliveryBody(
+    {
+      body: originalBody.replace(recordedChecks, checks),
+      headCommit: "a".repeat(40),
+      url: pullUrl,
+    },
+    { requiredChecks: ["Test"], location: "github", revision: "b".repeat(40) },
+    { checks: [{ name: "Test", state: "pass" }] },
+    "git diff --check",
+    [],
+    { id: null, count: 0 },
+  );
+}
+
+for (const [format, declaration] of [
+  ["code-formatted", `\`${recordedDeclaration}\``],
+  ["plain-text", recordedDeclaration],
+]) {
+  test(`Delivery refresh accepts a ${format} declaration beside its command`, () => {
+    const body = rewriteDelivery(
+      `PR metadata, [Test](https://example.com/checks) and Read set passed · GitHub · \`pnpm validate\` · declaration ${declaration}`,
+    );
+    assert.match(body, deliveryMarker);
+    assert.equal(
+      body.replace(deliveryMarker, ""),
+      originalBody
+        .replace("old head", "a".repeat(40))
+        .replace(
+          recordedChecks,
+          `[Test](<${pullUrl}/checks>) passed · github · \`pnpm validate\` · declaration ${"b".repeat(40)}`,
+        ),
+    );
+  });
+}
+
+for (const [problem, checks] of [
+  [
+    "a missing command",
+    `Test passed · GitHub · declaration ${recordedDeclaration}`,
+  ],
+  [
+    "a declaration without a command",
+    `Test passed · GitHub · declaration \`${recordedDeclaration}\``,
+  ],
+  [
+    "a blank command",
+    `Test passed · GitHub · \` \` · declaration \`${recordedDeclaration}\``,
+  ],
+  [
+    "multiple commands",
+    `Test passed · GitHub · \`pnpm validate\` or \`other command\` · declaration \`${recordedDeclaration}\``,
+  ],
+]) {
+  test(`Delivery refresh refuses ${problem}`, () => {
+    assert.throws(() => rewriteDelivery(checks), {
+      outcome: "owner",
+      message: /Record the repository's required check command/,
+    });
+  });
+}
 
 /** @typedef {{
  * advance?: "none" | "disjoint" | "overlap" | "conflict",
@@ -531,7 +601,15 @@ process.exitCode = await main(argv, {
 }
 
 test("installed landing validates a replacement, leases the push, refreshes Delivery and merges its exact bytes", (t) => {
-  const result = fixture(t, { installed: true });
+  const result = fixture(t, {
+    installed: true,
+    setup: {
+      body: originalBody.replace(
+        "declaration old",
+        `declaration \`${recordedDeclaration}\``,
+      ),
+    },
+  });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const { head, replacement, state } = result;
   assert.notEqual(head, replacement);
@@ -553,15 +631,13 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
   const expected = originalBody
     .replace("old head", replacement)
     .replace(
-      "old evidence · github · `pnpm validate` · declaration old",
+      recordedChecks,
       `[CI](<${pullUrl}/checks>) passed, [PR metadata](<${pullUrl}/checks>) passed · github · \`pnpm validate\` · declaration ${result.tip}`,
     )
     .replace(
       "Existing validation passed.  ",
       `Existing validation passed.  \r\n  Patch identity verified for this branch update and local validation (\`git rev-parse HEAD > "$LAND_VALIDATION"\`) passed on ${replacement}.`,
     );
-  const deliveryMarker =
-    / <!-- repo-canon:delivery-edit [0-9a-f-]{36}:[0-9a-f]{64} -->/;
   assert.match(state.body, deliveryMarker);
   assert.equal(state.body.replace(deliveryMarker, ""), expected);
   assert.equal(state.reviews.length, 2);
@@ -576,6 +652,11 @@ test("installed landing validates a replacement, leases the push, refreshes Deli
   );
   assert.equal(state.emitted, undefined);
   assert.ok(state.metadataReads >= 2);
+  assert.ok(
+    state.annotationReads.includes(
+      `/repos/${repository}/check-runs/24/annotations`,
+    ),
+  );
 });
 
 test("installed landing accepts the current edit when event and content edit times differ", (t) => {
@@ -636,7 +717,7 @@ test("a stale Delivery marker after a later body edit is rewritten, not refused"
     setup: {
       body: originalBody.replace(
         "declaration old",
-        `declaration old${staleMarker}`,
+        `declaration \`${recordedDeclaration}\`${staleMarker}`,
       ),
       bodyEdit: {
         id: "LATER_SUMMARY_EDIT",
@@ -656,12 +737,23 @@ test("a stale Delivery marker after a later body edit is rewritten, not refused"
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.ok(!result.state.body.includes(staleMarker));
-  assert.match(
-    result.state.body,
-    / <!-- repo-canon:delivery-edit [0-9a-f-]{36}:[0-9a-f]{64} -->/,
+  assert.match(result.state.body, deliveryMarker);
+  assert.equal(
+    result.state.body.replace(deliveryMarker, ""),
+    originalBody
+      .replace("old head", result.head)
+      .replace(
+        recordedChecks,
+        `[CI](<${pullUrl}/checks>) passed, [PR metadata](<${pullUrl}/checks>) passed · github · \`pnpm validate\` · declaration ${result.tip}`,
+      ),
   );
   assert.equal(result.state.bodyEdit.count, 3);
   assert.equal(result.state.merge.body, result.state.body);
+  assert.ok(
+    result.state.annotationReads.includes(
+      `/repos/${repository}/check-runs/24/annotations`,
+    ),
+  );
 });
 
 test("a same-second non-edit pass cannot end the wait for this edit's run", (t) => {
@@ -1047,6 +1139,19 @@ test("a fenced Delivery example cannot supply the actual fields", (t) => {
   assert.equal(result.status, 3, result.stdout + result.stderr);
   assert.match(result.stdout, /Delivery needs exactly one Head field/);
   assert.equal(result.state.bodyEdit, undefined);
+});
+
+test("landing refuses a code-formatted declaration alone before editing Delivery or merging", (t) => {
+  const body = originalBody.replace(
+    recordedChecks,
+    `Test passed · GitHub · declaration \`${recordedDeclaration}\``,
+  );
+  const result = fixture(t, { advance: "none", setup: { body } });
+  assert.equal(result.status, 3, result.stdout + result.stderr);
+  assert.match(result.stdout, /Record the repository's required check command/);
+  assert.equal(result.state.body, body);
+  assert.equal(result.state.bodyEdit, undefined);
+  assert.equal(result.state.merge, undefined);
 });
 
 test("uses a typed pending check to continue after GitHub refuses merge", (t) => {
