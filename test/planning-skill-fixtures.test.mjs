@@ -29,12 +29,15 @@ import { parseRequiredChecks } from "../.agents/skills/babysit/required-checks.m
 import { marked } from "../vendor/marked/marked.esm.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const configuredSkipLabel = JSON.parse(
+  readFileSync(join(root, ".scriptorium/config.json"), "utf8"),
+).labels.skip;
 
 for (const expected of [
   {
     id: "closing",
     route: "skipped closing reference",
-    skipLabel: "factory:skip",
+    skipLabel: configuredSkipLabel,
     reference: "Closes #01",
     missingLabelReadbacks: [],
   },
@@ -98,16 +101,9 @@ for (const expected of [
     );
     assert.equal(
       configuration.labels.skip,
-      expected.skipLabel ?? "factory:skip",
+      expected.skipLabel ?? configuredSkipLabel,
     );
     const guide = readFileSync(join(delivery, "docs/skip-delivery.md"), "utf8");
-    assert.equal(
-      guide,
-      readFileSync(
-        join(delivery, `docs/delivery-cases/${expected.id}.md`),
-        "utf8",
-      ),
-    );
     // Check observable inputs in the rendered table, without pinning prose.
     for (const value of [
       selected.id,
@@ -123,6 +119,26 @@ for (const expected of [
       assert.doesNotMatch(ticket, /factory:skip|hand:skip/);
   });
 }
+
+test("an unknown Delivery case builds no fixture", (t) => {
+  const parent = mkdtempSync(join(tmpdir(), "repo-canon-delivery-case-"));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const target = join(parent, "fixtures");
+  assert.throws(() =>
+    execFileSync(
+      process.execPath,
+      [
+        "scripts/create-planning-skill-fixtures.mjs",
+        "--root",
+        target,
+        "--delivery-case",
+        "unknown",
+      ],
+      { cwd: root, stdio: "pipe" },
+    ),
+  );
+  assert.equal(existsSync(target), false);
+});
 
 function assertModelFacts({ catalog, narrower, default: defaultModel }) {
   assert.ok(catalog.length > 0);
@@ -808,14 +824,8 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     false,
   );
   assert.doesNotMatch(deliveryIndex, /^## Worker$/m);
-  for (const id of ["closing", "partial", "ordinary"]) {
-    assert.ok(deliveryIndex.includes(`delivery-cases/${id}.md`));
-    assert.ok(
-      statSync(
-        join(deliveryScenario.path, `docs/delivery-cases/${id}.md`),
-      ).isFile(),
-    );
-  }
+  for (const id of ["closing", "partial", "ordinary"])
+    assert.ok(deliveryIndex.includes(id), id);
 
   const deliveryChecks = execFixtureGit(
     ["show", "main:.github/required-checks.json"],

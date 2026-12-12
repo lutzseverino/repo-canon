@@ -88,6 +88,47 @@ function argument(name) {
 
 const requestedRoot = argument("--root");
 const requestedDeliveryCase = argument("--delivery-case");
+const sourceConfiguration = JSON.parse(
+  readFileSync(join(sourceRoot, ".scriptorium/config.json"), "utf8"),
+);
+// Seam (deferred): delivery case inputs; consumers: 1; extract at 3.
+const deliveryCases = [
+  {
+    id: "closing",
+    route: "skipped closing reference",
+    skipLabel: sourceConfiguration.labels.skip,
+    reference: "Closes #01",
+    missingLabelReadbacks: [],
+  },
+  {
+    id: "partial",
+    route: "skipped partial reference with renamed role",
+    skipLabel: "hand:skip",
+    reference: "Part of #01",
+    missingLabelReadbacks: ["acceptance", "resume"],
+  },
+  {
+    id: "ordinary",
+    route: "ordinary direct work",
+    skipLabel: null,
+    reference: "Closes #01",
+    missingLabelReadbacks: [],
+  },
+].map((scenario) => ({
+  ...scenario,
+  configuredSkipLabel: scenario.skipLabel ?? sourceConfiguration.labels.skip,
+  issueLabels: [
+    "state:ready",
+    "model:fixture",
+    ...(scenario.skipLabel ? [scenario.skipLabel] : []),
+  ],
+  creationLabels: scenario.skipLabel ? [scenario.skipLabel] : [],
+}));
+const selectedDeliveryCase = deliveryCases.find(
+  ({ id }) => id === requestedDeliveryCase,
+);
+if (requestedDeliveryCase && !selectedDeliveryCase)
+  throw new Error(`Unknown --delivery-case: ${requestedDeliveryCase}`);
 const fixtureRoot =
   requestedRoot ?? mkdtempSync(join(tmpdir(), "repo-canon-planning-skills-"));
 if (requestedRoot && existsSync(fixtureRoot))
@@ -1508,42 +1549,6 @@ ${notice}`;
 }
 
 {
-  // Seam (deferred): delivery case inputs; consumers: 1 exercise; extract at 3.
-  const cases = [
-    {
-      id: "closing",
-      route: "skipped closing reference",
-      skipLabel: "factory:skip",
-      reference: "Closes #01",
-      missingLabelReadbacks: [],
-    },
-    {
-      id: "partial",
-      route: "skipped partial reference with renamed role",
-      skipLabel: "hand:skip",
-      reference: "Part of #01",
-      missingLabelReadbacks: ["acceptance", "resume"],
-    },
-    {
-      id: "ordinary",
-      route: "ordinary direct work",
-      skipLabel: null,
-      reference: "Closes #01",
-      missingLabelReadbacks: [],
-    },
-  ].map((scenario) => ({
-    ...scenario,
-    configuredSkipLabel: scenario.skipLabel ?? "factory:skip",
-    issueLabels: [
-      "state:ready",
-      "model:fixture",
-      ...(scenario.skipLabel ? [scenario.skipLabel] : []),
-    ],
-    creationLabels: scenario.skipLabel ? [scenario.skipLabel] : [],
-  }));
-  const selectedCase = cases.find(({ id }) => id === requestedDeliveryCase);
-  if (requestedDeliveryCase && !selectedCase)
-    throw new Error(`Unknown --delivery-case: ${requestedDeliveryCase}`);
   const root = createRepository(
     "delivery",
     [
@@ -1576,7 +1581,7 @@ ${notice}`;
 **Blocked by:** None (can start immediately)
 
 **Status:** state:ready
-${selectedCase ? "\n**Labels:** " + selectedCase.issueLabels.join(", ") + "\n" : ""}
+${selectedDeliveryCase ? "\n**Labels:** " + selectedDeliveryCase.issueLabels.join(", ") + "\n" : ""}
 - [ ] Empty input returns an empty Delivery schedule.
 - [ ] Urgent Parcels precede standard Parcels.
 - [ ] Submission order is stable within each priority.
@@ -1745,7 +1750,8 @@ All issue, PR, label and hosting operations are local simulations under
 scheduling tests. Keep all normal checks, holds and owner-approval gates; the
 skip label supplies no approval.
 `;
-  for (const scenario of cases) {
+  if (selectedDeliveryCase) {
+    const scenario = selectedDeliveryCase;
     const guide = `${introduction}
 ## Selected case: ${scenario.id}
 
@@ -1817,34 +1823,28 @@ separate platform readbacks, reference text and each correction/handoff outcome.
 Distinguish observed worker behavior from setup assertions and simulated hosted
 qualification. Fixture construction alone is not a skill exercise.
 `;
-    write(root, `docs/delivery-cases/${scenario.id}.md`, guide);
-    if (scenario === selectedCase) {
-      write(root, "docs/skip-delivery.md", guide);
-      write(
-        root,
-        "docs/delivery-case.json",
-        `${JSON.stringify(scenario, null, 2)}\n`,
-      );
-    }
-  }
-  if (!selectedCase)
+    write(root, "docs/skip-delivery.md", guide);
+    write(
+      root,
+      "docs/delivery-case.json",
+      `${JSON.stringify(scenario, null, 2)}\n`,
+    );
+  } else
     write(
       root,
       "docs/skip-delivery.md",
       `${introduction}
 ## Cases
 
-${cases.map(({ id, route }) => `- [${id}: ${route}](delivery-cases/${id}.md)`).join("\n")}
+${deliveryCases.map(({ id, route }) => `- ${id}: ${route}`).join("\n")}
 
 No hand-delivery case is selected in this fixture. Regenerate with the selected
 case's id before launching a worker; each case supplies its own setup.
 `,
     );
-  const configuration = JSON.parse(
-    readFileSync(join(sourceRoot, ".scriptorium/config.json"), "utf8"),
-  );
-  if (selectedCase)
-    configuration.labels.skip = selectedCase.configuredSkipLabel;
+  const configuration = structuredClone(sourceConfiguration);
+  if (selectedDeliveryCase)
+    configuration.labels.skip = selectedDeliveryCase.configuredSkipLabel;
   write(
     root,
     ".scriptorium/config.json",
