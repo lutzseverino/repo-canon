@@ -3025,6 +3025,125 @@ test("wait compares a saved unfiltered observation with a new Markdown message b
 const brief = (report) =>
   `# Review launch\n\nLaunch report: \`${report}\`\n\n## Context\n\nCheck the guide.\n\nstatus: done\n`;
 
+test("archiving preserves original plan and launch links to dated inbox decisions", async (t) => {
+  const bench = workbench(t);
+  const open =
+    "### Confirm access\r\n\r\nPlan: review/access\r\nSource: owner message, 2026-12-01.\r\n\r\n";
+  const planDecision =
+    "### Amend the parcel glossary\r\n\r\n2026-12-02 — Approved the wording. Source: owner reply.\r\n\r\n";
+  const briefDecision =
+    "### Keep the expedited ordering\r\n\r\n2026-12-03 — Keep ascending order. Source: owner reply.\r\n\r\n~~~text\r\n## Open\r\n### Quoted heading\r\n~~~\r\n";
+  const firstInbox = `# Inbox\r\n\r\n## Open\r\n\r\n${open}## Answered\r\n\r\n`;
+  bench.write("inbox.md", firstInbox + planDecision + briefDecision);
+  const records = {
+    "review/plan.md": `${planText()}\n[Approval](../inbox.md#amend-the-parcel-glossary)\n`,
+    "review/brief-01.md": `${brief("report-01.md")}\n[Ordering](../inbox.md#keep-the-expedited-ordering)\n`,
+    "review/report-01.md": "Review finished.\nstatus: done\n",
+    "review/log.md":
+      "# Log\n\n- 2026-12-03 Launched [the review](brief-01.md).\n",
+  };
+  for (const [path, body] of Object.entries(records)) bench.write(path, body);
+  const root = pathToFileURL(bench.root + "/");
+  const read = (path) => readFileSync(new URL(path, root), "utf8");
+  const follow = (from, href) => {
+    const url = new URL(href, from);
+    const tokens = marked.lexer(readFileSync(url, "utf8"));
+    const index = tokens.findIndex(
+      (token) =>
+        token.type === "heading" &&
+        token.text.toLowerCase().replaceAll(" ", "-") === url.hash.slice(1),
+    );
+    assert.notEqual(index, -1, url.href);
+    const depth = tokens[index].depth;
+    const entry = [];
+    for (const token of tokens.slice(index + 1)) {
+      if (token.type === "heading" && token.depth <= depth) break;
+      entry.push(token);
+    }
+    return { url, entry };
+  };
+  const resolveDecisions = () => {
+    for (const [path, date] of [
+      ["review/plan.md", "2026-12-02 — Approved the wording."],
+      ["review/brief-01.md", "2026-12-03 — Keep ascending order."],
+    ]) {
+      const source = new URL(path, root);
+      const originalLink = /\]\((\.\.\/inbox\.md#[^)]+)\)/.exec(read(path))[1];
+      const inboxEntry = follow(source, originalLink);
+      const target = inboxEntry.entry
+        .flatMap((token) => token.tokens ?? [])
+        .find((token) => token.type === "link");
+      assert.ok(target, inboxEntry.url.href);
+      const decision = follow(inboxEntry.url, target.href);
+      assert.equal(
+        decision.url.pathname,
+        new URL("inbox-archive.md", root).pathname,
+      );
+      assert.ok(
+        decision.entry.some((token) => token.raw.includes(date)),
+        decision.url.href,
+      );
+    }
+  };
+  const output = capture();
+  const archive = async () =>
+    assert.equal(
+      await main(["archive-inbox", bench.root], {
+        ...output.streams,
+        connect: unreachable,
+      }),
+      0,
+      output.stderr,
+    );
+  await archive();
+  resolveDecisions();
+  const initialArchive = read("inbox-archive.md");
+  assert.ok(initialArchive.includes(planDecision));
+  assert.ok(initialArchive.includes(briefDecision));
+  assert.ok(read("inbox.md").startsWith(firstInbox));
+  assert.doesNotMatch(read("inbox.md"), /Source: owner reply/);
+
+  bench.write(
+    "inbox.md",
+    read("inbox.md") + "### Publish guide\r\n\r\n2026-12-04 — Approved.\r\n",
+  );
+  await archive();
+  resolveDecisions();
+  const archiveAfter = read("inbox-archive.md");
+  const inboxAfter = read("inbox.md");
+  assert.ok(archiveAfter.startsWith(initialArchive));
+  assert.match(archiveAfter, /2026-12-04 — Approved[.]/);
+  await archive();
+  assert.equal(read("inbox-archive.md"), archiveAfter);
+  assert.equal(read("inbox.md"), inboxAfter);
+  resolveDecisions();
+  for (const [path, body] of Object.entries(records))
+    assert.equal(read(path), body);
+});
+
+test("archiving resumes when the archive was written before the inbox", async (t) => {
+  const bench = workbench(t);
+  const entry =
+    "### Publish guide\n\n2026-12-02 — Approved. Source: owner reply.\n";
+  const archive = "# Inbox archive\n\n" + entry;
+  bench.write("inbox-archive.md", archive);
+  bench.write("inbox.md", emptyInbox + "\n" + entry);
+  const output = capture();
+  assert.equal(
+    await main(["archive-inbox", bench.root], {
+      ...output.streams,
+      connect: unreachable,
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(readFileSync(bench.path("inbox-archive.md"), "utf8"), archive);
+  assert.match(
+    readFileSync(bench.path("inbox.md"), "utf8"),
+    /\]\(inbox-archive\.md#publish-guide\)/,
+  );
+});
+
 test("successor waits inherit every open launch and preserve handover exceptions", async (t) => {
   const bench = workbench(t, {
     plans: { review: planText(), other: planText() },

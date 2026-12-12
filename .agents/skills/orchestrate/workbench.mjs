@@ -45,6 +45,10 @@ const { connectionFor, executedAsScript, pinnedFiles, requestTimeoutMs } =
   /** @type {typeof import("../babysit/platform.mjs")} */ (
     await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
   );
+const { markdownInlineText, markdownTokenSpans } =
+  /** @type {typeof import("../../../operations/lib/rendered-markdown.mjs")} */ (
+    await import(runtimeModule("operations/lib/rendered-markdown.mjs"))
+  );
 
 class UsageError extends Error {}
 class TrackerPaused extends Error {
@@ -176,11 +180,13 @@ const usage = `usage: workbench.mjs status <workbench> --stale-after <seconds> -
        workbench.mjs wait <workbench> --interval <seconds> --max-duration <seconds>
        workbench.mjs wait-token <workbench>
        workbench.mjs write <workbench> <record> < <new content>
+       workbench.mjs archive-inbox <workbench>
        workbench.mjs append-log <workbench> <plan> < <event content>`;
 const handoffOptions = ["plan", "row", "stages", "invocation"];
 const commands = {
   admission: { positional: ["stage", "target"], options: ["plan", "row", "stages"] },
   "append-log": { positional: ["workbench", "plan"], options: [] },
+  "archive-inbox": { positional: ["workbench"], options: [] },
   status: { positional: ["workbench"], options: ["stale-after", "stages"] },
   brief: {
     positional: ["stage", "target"],
@@ -290,7 +296,7 @@ const plain = (text) =>
 const anchor = (heading) =>
   heading
     .toLowerCase()
-    .replaceAll(/[^\p{L}\p{N}\s-]/gu, "")
+    .replaceAll(/[^\p{L}\p{N}\p{M}\s_-]/gu, "")
     .replaceAll(/\s/g, "-");
 
 const trackerPattern =
@@ -817,27 +823,28 @@ const observationPath = async (workbench) => {
 const editReceipts = async (workbench, token) =>
   join(dirname(await observationPath(workbench)), `workbench-wait-${digestOf(token)}`);
 
-const publishRecord = (workbench, path, body, receipts, create = false) => {
-  const previous = readRecord(path);
+const publishRecord = (workbench, path, body, receipts, create = false, previous = readRecord(path)) => {
   const temporary = mkdtempSync(join(dirname(path), ".workbench-write-"));
   const staged = join(temporary, "record");
   try {
     writeFileSync(staged, body, { mode: previous?.mode });
-    const { revision } = readRecord(staged);
     // Install the receipt before the record so the file event can't race it.
     // The prepared receipt directory may disappear once the wait ends.
-    try {
-      writeFileSync(
-        join(receipts, revision),
-        JSON.stringify({
-          path: relative(workbench, path),
-          previous: previous?.revision ?? null,
-          digest: previous?.digest ?? null,
-        }),
-        { flag: "wx" },
-      );
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
+    if (receipts) {
+      const { revision } = readRecord(staged);
+      try {
+        writeFileSync(
+          join(receipts, revision),
+          JSON.stringify({
+            path: relative(workbench, path),
+            previous: previous?.revision ?? null,
+            digest: previous?.digest ?? null,
+          }),
+          { flag: "wx" },
+        );
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
     }
     if (readRecord(path)?.revision !== previous?.revision)
       throw new Error(`${relative(workbench, path)} changed during write; reread it before retrying`);
@@ -846,6 +853,86 @@ const publishRecord = (workbench, path, body, receipts, create = false) => {
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
+};
+
+// Map parsed heading positions back to the original text so archived entries
+// keep their line endings and all Markdown inside each decision.
+const inboxHeadings = (body) => {
+  const crlfs = body.matchAll(/\r\n/g);
+  let next = crlfs.next();
+  let extra = 0;
+  return markdownTokenSpans(body).flatMap(({ token, index }) => {
+    if (token.type !== "heading") return [];
+    while (!next.done && next.value.index - extra < index) {
+      extra++;
+      next = crlfs.next();
+    }
+    return [{ start: index + extra, level: token.depth, title: markdownInlineText(token.tokens) }];
+  });
+};
+
+const archiveInbox = async ({ workbench: root }, { waitToken, stdout }) => {
+  const workbench = realpathSync(root);
+  const receipts = waitToken ? await editReceipts(workbench, waitToken) : undefined;
+  const inboxPath = join(workbench, "inbox.md");
+  const archivePath = join(workbench, "inbox-archive.md");
+  const inbox = readRecord(inboxPath);
+  if (!inbox) throw new Error("missing inbox.md");
+  const body = inbox.body.toString("utf8");
+  const headings = inboxHeadings(body).filter(({ level }) => level <= 3);
+  const answered = headings.findIndex(({ level, title }) => level === 2 && title === "Answered");
+  const eol = /\r\n?|\n/.exec(body)?.[0] ?? "\n";
+  const withoutLineEndings = (text) => text.replace(/(?:\r\n?|\n)+$/, "");
+  const sectionEnd = (positions, index, length) => positions[index + 1]?.start ?? length;
+  const archive = readRecord(archivePath);
+  const previous = archive?.body.toString("utf8") ?? `# Inbox archive${eol}`;
+  const archived = new Map();
+  const existing = inboxHeadings(previous).filter(({ level }) => level <= 3);
+  for (const [index, { start, title, level }] of existing.entries()) {
+    const fragment = anchor(title);
+    const entry = withoutLineEndings(previous.slice(start, sectionEnd(existing, index, previous.length)));
+    archived.set(fragment, level === 3 && !archived.has(fragment) ? entry : null);
+  }
+  const additions = [];
+  const edits = [];
+  for (let index = answered + 1; answered !== -1 && headings[index]?.level === 3; index++) {
+    const { start, title } = headings[index];
+    const end = sectionEnd(headings, index, body.length);
+    const entry = body.slice(start, end);
+    const content = withoutLineEndings(entry);
+    const heading = entry.split(/\r\n?|\n/, 1)[0];
+    const fragment = anchor(title);
+    const pointer = `${heading}${eol}${eol}[Read the archived decision](inbox-archive.md#${encodeURIComponent(fragment)})`;
+    if (!fragment) throw new Error("an Answered heading needs a linkable name");
+    if (content === pointer) {
+      if (!archived.get(fragment)) throw new Error(`missing archived decision for ${title}`);
+      continue;
+    }
+    if (archived.has(fragment) && archived.get(fragment) !== content)
+      throw new Error(`archive heading conflicts with Answered entry: ${title}`);
+    if (!archived.has(fragment)) additions.push(entry);
+    archived.set(fragment, content);
+    edits.push({ start, end, pointer: `${pointer}${eol}${eol}` });
+  }
+  if (edits.length) {
+    // Install archive content first. On retry, an identical archived entry
+    // needs only its inbox pointer, so a failed second write cannot lose or duplicate it.
+    if (additions.length) {
+      let updated = previous;
+      for (const entry of additions) {
+        if (!updated.endsWith(eol)) updated += eol;
+        if (!updated.endsWith(eol + eol)) updated += eol;
+        updated += entry;
+      }
+      publishRecord(workbench, archivePath, updated, receipts, !archive, archive);
+    }
+    let updated = body;
+    for (const { start, end, pointer } of edits.reverse())
+      updated = updated.slice(0, start) + pointer + updated.slice(end);
+    publishRecord(workbench, inboxPath, updated, receipts, false, inbox);
+  }
+  stdout.write(`Archived ${edits.length} Answered inbox entries.\n`);
+  return 0;
 };
 
 const writeRecord = async ({ workbench: root, record }, { input, waitToken }) => {
@@ -1719,6 +1806,7 @@ export const main = async (
       return 0;
     }
     if (options.command === "write") return await writeRecord(options, { input, waitToken });
+    if (options.command === "archive-inbox") return await archiveInbox(options, { waitToken, stdout });
     if (options.command === "append-log") return await appendLog(options, { input, now });
     if (options.command === "admission") {
       handSkill(options.stages, options.stage);

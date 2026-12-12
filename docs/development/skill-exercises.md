@@ -783,7 +783,11 @@ late notice. Retain observed waits, receipts, the concise handover note and the
 late turn's transcript and unchanged-record comparison; repeat the redirect after
 a further takeover. The seeded missing, incomplete and completed unconsumed
 reports span two plans and retain a grant with expiry, a pause and an unanswered
-owner exchange. Fixture regression checks establish the inputs, not those agent
+owner exchange. Follow the original decision links in the active guide plan and
+its inherited launch brief before archival, after predecessor archival, and
+after fresh-successor takeover. Record the dated answers reached from both files
+and check that another archival with no new answers leaves both targets stable.
+Fixture regression checks establish the inputs, not those agent
 outcomes. Host notice routing and actual settlement remain harness capabilities.
 
 Use the planning builder above from the candidate checkout. Its manifest entry
