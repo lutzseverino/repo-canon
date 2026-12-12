@@ -91,7 +91,7 @@ except this change's; running sessions continue unless the owner stops them.
 Pause a serving factory through `factory`'s Pause and resume one repository.
 Deliver through [Worker](#worker) or yourself. At merge, resume the factory via
 that section and held launches/merges, add the PR outcome to its Answered entry,
-ending the pause, and end the row.
+or its `inbox-archive.md` entry once archived, ending the pause, and end the row.
 
 ## Handover
 

@@ -24,9 +24,9 @@ Return ordinary plan proposals, updates and operational handoffs through
 
 Use the private Markdown git workbench outside projects named in global instructions,
 or create one before proposing. Commit to its default branch; push to its private remote when present.
-Make repository issues, briefs, comments and decisions self-contained. Cite repository decisions by link.
-Copy each relied-on private decision once with its date and quoted words. Keep workbench URLs, paths,
-provenance and sources inside the workbench, which holds:
+Make repository issues, briefs, comments and decisions self-contained; repository records may cite each other by link.
+Copy each relied-on private decision once with its date and quoted words. Never reference or require the workbench
+from a repository: no URL, host path or instruction to consult it as input or provenance. It keeps its own sources and holds:
 
 - `index.md`: repositories, active plans, the `Orchestrator:` field.
 - `inbox.md`: decisions and owner chores; [reconcile and process answers](references/templates.md#inboxmd) before other plan work.

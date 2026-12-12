@@ -292,6 +292,10 @@ const plain = (text) =>
     .replaceAll("`", "")
     .trim();
 
+// A heading's rendered text, which GitHub derives its anchor from.
+const headingText = (heading) =>
+  markdownInlineText(markdownTokenSpans(`### ${heading}`)[0].token.tokens);
+
 // GitHub's heading anchor: lowercase, punctuation dropped, spaces hyphenated.
 const anchor = (heading) =>
   heading
@@ -464,7 +468,7 @@ function readRecords(workbench) {
     for (const line of open) {
       const heading = /^### (.+?)\s*$/.exec(line)?.[1];
       if (heading)
-        records.inbox.push((entry = { heading, link: `inbox.md#${anchor(heading)}`, plan: "—", keys: [] }));
+        records.inbox.push((entry = { heading, link: `inbox.md#${anchor(headingText(heading))}`, plan: "—", keys: [] }));
       const plan = /^(?:[-*] +)?(?:\*\*)?Plan:(?:\*\*)?[ \t]*(\S.*?)\s*$/.exec(line)?.[1];
       if (entry && plan) entry.plan = plain(plan);
       if (entry)
@@ -910,7 +914,7 @@ const archiveInbox = async ({ workbench: root }, { waitToken, stdout }) => {
     }
     if (archived.has(fragment) && archived.get(fragment) !== content)
       throw new Error(`archive heading conflicts with Answered entry: ${title}`);
-    if (!archived.has(fragment)) additions.push(entry);
+    if (!archived.has(fragment)) additions.push(content);
     archived.set(fragment, content);
     const suffix = end < body.length ? eol + eol : eol;
     edits.push({ start, end, pointer: pointer + suffix });
@@ -923,7 +927,7 @@ const archiveInbox = async ({ workbench: root }, { waitToken, stdout }) => {
       for (const entry of additions) {
         if (!updated.endsWith(eol)) updated += eol;
         if (!updated.endsWith(eol + eol)) updated += eol;
-        updated += entry;
+        updated += entry + eol;
       }
       publishRecord(workbench, archivePath, updated, receipts, !archive, archive);
     }

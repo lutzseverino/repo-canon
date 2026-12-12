@@ -3122,6 +3122,27 @@ test("archiving preserves original plan and launch links to dated inbox decision
     assert.equal(read(path), body);
 });
 
+test("archiving leaves no blank line after an entry followed by another section", async (t) => {
+  const bench = workbench(t);
+  bench.write(
+    "inbox.md",
+    emptyInbox + "\n### Publish guide\n\nApproved.\n\n## Notes\n",
+  );
+  const output = capture();
+  assert.equal(
+    await main(["archive-inbox", bench.root], {
+      ...output.streams,
+      connect: unreachable,
+    }),
+    0,
+    output.stderr,
+  );
+  assert.equal(
+    readFileSync(bench.path("inbox-archive.md"), "utf8"),
+    "# Inbox archive\n\n### Publish guide\n\nApproved.\n",
+  );
+});
+
 test("archiving resumes when the archive was written before the inbox", async (t) => {
   const bench = workbench(t);
   const entry =
@@ -4095,7 +4116,7 @@ test("status groups every item by who moves next, with its link and plan/row", a
   });
   bench.write(
     "inbox.md",
-    "# Inbox\n\n## Open\n\n### Approve staging access?\n\nPlan: review/pickup\nRecommendation: approve.\n\n### Pick a caption\n\n## Answered\n\n### Old question\n",
+    "# Inbox\n\n## Open\n\n### Approve staging access?\n\nPlan: review/pickup\nRecommendation: approve.\n\n### Pick a _caption_\n\n## Answered\n\n### Old question\n",
   );
   bench.write("incoming/20261120T100000Z-alice.md", "A message.\n");
   for (const name of ["a", "b", "c"])
@@ -4158,7 +4179,7 @@ My move
 Owner's move
 - ${issue(3)} state:owner · review/owner
 - inbox.md#approve-staging-access Approve staging access? · review/pickup
-- inbox.md#pick-a-caption Pick a caption · —
+- inbox.md#pick-a-caption Pick a _caption_ · —
 Running
 - review/report-b.md report pending · review/brief-b.md
 Waiting quietly: 1 state:ready (pickup), 2 open pull request (delivery), 2 state:reporter or state:carried (third party)
