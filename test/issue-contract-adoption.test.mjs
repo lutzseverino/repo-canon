@@ -40,12 +40,22 @@ test("self-reported adoption needs no issue inventory or evaluation", (t) => {
 
 const workflow = ".github/workflows/issue-contracts.yml";
 const validator = "vendor/repo-canon/validate-issue-contract.mjs";
+const verdictSchema = "test/fixtures/issue-contract-v5.schema.json";
+const additionalDependencies = [
+  ".github/scripts/validate-pr-metadata.mjs",
+  ".agents/skills/babysit/platform.mjs",
+  ".agents/skills/babysit/required-checks.mjs",
+  ".agents/skills/babysit/runtime-module.mjs",
+  ".agents/skills/babysit/runtime/module-digests.json",
+  "operations/lib/factory-labels.mjs",
+];
 const installedValidator = Object.fromEntries(
   [
     workflow,
     ".github/scripts/validate.mjs",
     "vendor/repo-canon/validate.mjs",
     validator,
+    verdictSchema,
     "scripts/issue-contract-sources.mjs",
     "scripts/issue-contract-store.mjs",
     "operations/lib/canonical-labels.mjs",
@@ -54,6 +64,7 @@ const installedValidator = Object.fromEntries(
     "vendor/postern/postern.mjs",
     "vendor/marked/marked.esm.js",
     "vendor/parse5/parse5.esm.js",
+    ...additionalDependencies,
   ].map((path) => [
     path,
     readFileSync(new URL(`../${path}`, import.meta.url), "utf8"),
@@ -163,6 +174,66 @@ const files = {
   [checks]: '{"version":1,"checks":["Test"]}',
   ".repo-standards/selection.yaml": "accounts:\n  factory: factory[bot]\n",
 };
+
+function assertDeferred(t, destinationFiles) {
+  for (const [phase, expected] of [
+    ["probes", "not-ready"],
+    ["fixes", "unchanged"],
+  ]) {
+    const scenario = adoption(
+      t,
+      {
+        files: destinationFiles,
+        issues: [issue(40), issue(41, { state: "CLOSED" }), issue(42)],
+      },
+      phase,
+    );
+    const result = run(scenario);
+    assert.equal(result.status, expected, result.message);
+    assert.match(result.message, /is incomplete/);
+    assert.match(result.message, /does not carry the installed validator/);
+    assert.match(result.message, /Affected issues: #40, #42\./);
+    assert.match(
+      result.message,
+      /After the installed validator merges to default, run local adopt\./,
+    );
+    assert.deepEqual(scenario.readState().dispatches ?? [], []);
+  }
+}
+
+test("adoption defers when only the destination verdict schema differs", (t) => {
+  assertDeferred(t, { ...files, [verdictSchema]: "{}\n" });
+});
+
+test("adoption defers when default lacks the verdict schema", (t) => {
+  const destinationFiles = { ...files };
+  delete destinationFiles[verdictSchema];
+  assertDeferred(t, destinationFiles);
+});
+
+test("adoption defers when an audited receiver dependency differs", async (t) => {
+  for (const path of additionalDependencies) {
+    await t.test(path, (t) => {
+      assertDeferred(t, { ...files, [path]: `${files[path]}\n` });
+    });
+  }
+});
+
+test("matching receiver and schema bytes allow evaluation of each open issue once", (t) => {
+  const open = issue(40);
+  const options = {
+    files,
+    issues: [open, open, issue(41, { state: "CLOSED" }), issue(42)],
+  };
+  const probe = adoption(t, options, "probes");
+  assert.equal(run(probe).status, "ready");
+  assert.deepEqual(probe.readState().dispatches ?? [], []);
+
+  const setup = adoption(t, options);
+  const result = run(setup);
+  assert.equal(result.status, "changed", result.message);
+  assert.deepEqual(setup.readState().dispatches, [40, 42]);
+});
 
 test("adoption and upgrade request each open issue once and report the two drains independently", (t) => {
   const current = issue(11, {
