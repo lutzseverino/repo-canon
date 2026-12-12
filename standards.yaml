@@ -225,6 +225,7 @@ defaults:
               - .agents/skills/babysit/runtime/module-digests.json
               - .github/workflows/issue-contracts.yml
               - .github/scripts/validate.mjs
+              - .github/scripts/validate-pr-metadata.mjs
               - scripts/issue-contract-sources.mjs
               - scripts/issue-contract-store.mjs
               - test/fixtures/issue-contract-v5.schema.json
