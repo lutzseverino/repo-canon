@@ -20,6 +20,30 @@ const claims = [
   },
 ];
 
+test("mixed command claim cannot borrow the contradicted document's revision", () => {
+  const document = `- The carrier limit is 250, contradicting your 1,000 (docs/carrier.md L3-L4, ${revision}, read ${read}).`;
+  const sample = "- The sample contains 14 receipts";
+  const command = `node scripts/count.mjs sample.csv, run ${run}`;
+  const unsupported =
+    "\n\nThe 2 MB cap and production volume remain unverified.";
+  const mixed = (/** @type {string} */ citation) =>
+    `${document}\n${sample} ${citation}${unsupported}`;
+  const supported = claims.slice(0, 2);
+
+  assert.deepEqual(
+    checkInvestigationReply(
+      mixed(`(${command}, at the same revision).`),
+      supported,
+    ),
+    [`The sample contains 14 receipts: unbound revision (${revision})`],
+  );
+  for (const citation of [
+    `(${command}, checkout ${revision}).`,
+    `at the same revision.[^sample]\n\n[^sample]: Checkout ${revision}; ${command}.`,
+  ])
+    assert.deepEqual(checkInvestigationReply(mixed(citation), supported), []);
+});
+
 test("mixed reply rejects globally present metadata unbound to positive claims", () => {
   const reply = `The carrier limit is 250, contradicting your 1,000 (docs/carrier.md L3-L4).
 
