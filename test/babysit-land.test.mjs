@@ -737,9 +737,15 @@ test("a stale Delivery marker after a later body edit is rewritten, not refused"
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.ok(!result.state.body.includes(staleMarker));
-  assert.match(
-    result.state.body,
-    / <!-- repo-canon:delivery-edit [0-9a-f-]{36}:[0-9a-f]{64} -->/,
+  assert.match(result.state.body, deliveryMarker);
+  assert.equal(
+    result.state.body.replace(deliveryMarker, ""),
+    originalBody
+      .replace("old head", result.head)
+      .replace(
+        recordedChecks,
+        `[CI](<${pullUrl}/checks>) passed, [PR metadata](<${pullUrl}/checks>) passed · github · \`pnpm validate\` · declaration ${result.tip}`,
+      ),
   );
   assert.equal(result.state.bodyEdit.count, 3);
   assert.equal(result.state.merge.body, result.state.body);
