@@ -108,6 +108,73 @@ test("scanning long Supersedes prose preserves references within a linear CPU bu
   }
 });
 
+for (const field of ["Supersedes", "Adds", "Deletes"]) {
+  test(`scanning long punctuation in ${field} preserves the footprint within a linear CPU budget`, (t) => {
+    const timings = [];
+    for (const length of [8_000, 16_000, 32_000, 64_001]) {
+      const word = `${".".repeat(length)}x`;
+      const body = fields(
+        field === "Supersedes" ? `${word} #12` : "#12",
+        field === "Adds" ? word : "label state:carried",
+        field === "Deletes" ? word : "an old step",
+      );
+      const start = process.cpuUsage();
+      const footprint = contractFootprint(body, repository);
+      const { user, system } = process.cpuUsage(start);
+      const microseconds = user + system;
+      assert.deepEqual(footprint, {
+        known: true,
+        missing: [],
+        supersedes: { issues: [{ repository, number: 12 }], adrs: [] },
+        adds: [field === "Adds" ? word : "label state:carried"],
+        deletes: [field === "Deletes" ? word : "an old step"],
+        errors: [],
+      });
+      timings.push({ length, microseconds });
+      t.diagnostic(
+        `${length} periods: ${(microseconds / 1000).toFixed(1)} ms CPU`,
+      );
+    }
+    for (const { length, microseconds } of timings) {
+      // Include fixed Markdown parsing overhead and headroom for slower CI CPUs.
+      assert.ok(
+        microseconds < 100_000 + 5 * length,
+        `${length} periods in ${field} exceeded the CPU budget`,
+      );
+    }
+  });
+}
+
+test("the footprint recognizes wrapped paths and preserves punctuation in its values", () => {
+  const footprint = contractFootprint(
+    fields(
+      "(src/package-name.v2.mjs) and ADR 0045",
+      '["docs/guides/"]!?; README.md!!!; "draft!?notes.md"; ...; A.B feature',
+      "'./docs/old-guide/'!; adapters and version 1.2",
+    ),
+    repository,
+  );
+  assert.deepEqual(footprint, {
+    known: true,
+    missing: [],
+    supersedes: { issues: [], adrs: [{ repository, number: 45 }] },
+    adds: [
+      '["docs/guides/"]!?',
+      "README.md!!!",
+      '"draft!?notes.md"',
+      "..",
+      "A.B feature",
+    ],
+    deletes: ["'./docs/old-guide/'!", "adapters and version 1.2"],
+    errors: [
+      "Name ADRs and issues in `Supersedes:` by id, never by file path: `(src/package-name.v2.mjs) and ADR 0045`.",
+      'Name durable surfaces in `Adds:`, never file paths: `["docs/guides/"]!?`.',
+      "Name durable surfaces in `Adds:`, never file paths: `README.md!!!`.",
+      "Name durable surfaces in `Deletes:`, never file paths: `'./docs/old-guide/'!`.",
+    ],
+  });
+});
+
 test("adjacent references keep their original boundaries and qualifier precedence", () => {
   const footprint = contractFootprint(
     fields(
