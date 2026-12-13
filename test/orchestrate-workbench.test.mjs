@@ -4477,11 +4477,11 @@ test("check-only launch prints the exact prompt executable dispatch receives", a
   const bench = workbench(t);
   const generated = await runBrief(
     briefArgs(bench.path("review"), "Intake", "routing"),
-    "Review the café plan.\n\nKeep this indentation:\n  decision.\n",
+    `Review the café plan.\n\nKeep this indentation:\n  decision.\n${"x".repeat(200_000)}`,
   );
   assert.equal(generated.code, 0, generated.stderr);
 
-  writeLauncher(bench, '>"$0.prompt"');
+  writeLauncher(bench, '>>"$0.prompt"');
   const promptFile = bench.path("host-launcher.prompt");
   const checked = dispatch(bench, generated.stdout, { checkOnly: true });
   assert.equal(checked.status, 0, checked.stderr);
@@ -4491,6 +4491,64 @@ test("check-only launch prints the exact prompt executable dispatch receives", a
   const launched = dispatch(bench, generated.stdout);
   assert.equal(launched.status, 0, launched.stderr);
   assert.equal(readFileSync(promptFile, "utf8"), checked.stdout);
+});
+
+test("launch reports the outcome when a launcher stops reading a large prompt", async (t) => {
+  const bench = workbench(t);
+  const generated = await runBrief(
+    briefArgs(bench.path("review"), "Intake", "routing"),
+    "x".repeat(200_000),
+  );
+  assert.equal(generated.code, 0, generated.stderr);
+
+  const launcher = bench.path("host-launcher");
+  await t.test("missing executable reports a startup error", () => {
+    const launched = dispatch(bench, generated.stdout);
+    assert.equal(launched.status, 1);
+    assert.ok(launched.stderr.includes(launcher));
+    assert.match(launched.stderr, /\bENOENT\b/);
+    assert.equal(launched.stdout, "");
+  });
+
+  const promptPrefix = 'test "$(dd bs=1 count=1 2>/dev/null)" = / || exit 98';
+  const cases = [
+    {
+      name: "exits successfully before reading",
+      command: "exit 0",
+      status: 0,
+      outcome: "",
+    },
+    {
+      name: "exits nonzero after one byte",
+      command: `${promptPrefix}\nexit 23`,
+      status: 1,
+      outcome: "status 23",
+    },
+    {
+      name: "terminates before reading",
+      command: 'kill -TERM "$$"',
+      status: 1,
+      outcome: "SIGTERM",
+    },
+  ];
+  for (const { name, command, status, outcome } of cases) {
+    await t.test(name, () => {
+      writeFileSync(
+        launcher,
+        `#!/bin/sh\ntest "$#" -eq 0 || exit 99\nprintf 'started\\n'\n${command}\n`,
+        { mode: 0o700 },
+      );
+      const launched = dispatch(bench, generated.stdout);
+      assert.equal(launched.status, status, launched.stderr);
+      assert.equal(launched.stdout, "started\n");
+      assert.equal(
+        launched.stderr,
+        outcome
+          ? `workbench.mjs: launcher ${launcher} exited with ${outcome}\n`
+          : "",
+      );
+    });
+  }
 });
 
 test("launch refuses conflicting delivery options without starting the launcher", async (t) => {
