@@ -1542,14 +1542,16 @@ const launch = async (options, { connect, input, stdout }) => {
     stdout.write(prompt);
     return 0;
   }
-  const result = spawnSync(options.launcher, [], {
+  const { error, status, signal } = spawnSync(options.launcher, [], {
     input: prompt,
     stdio: ["pipe", "inherit", "inherit"],
   });
-  if (result.error) throw result.error;
-  if (result.status !== 0)
+  // Closing stdin early can produce EPIPE alongside the launcher's exit outcome.
+  const exited = status !== null || signal !== null;
+  if (error && (!exited || !("code" in error) || error.code !== "EPIPE")) throw error;
+  if (status !== 0)
     throw new Error(
-      `launcher ${options.launcher} exited with ${result.signal ?? `status ${result.status}`}`,
+      `launcher ${options.launcher} exited with ${signal ?? `status ${status}`}`,
     );
   return 0;
 };
