@@ -113,6 +113,53 @@ export async function requestData(connection, request) {
   return (await connection.access.request(request)).data;
 }
 
+// Raw access requests retain HTTP 200 GraphQL errors. Budget headers supply a
+// retry time after the envelope identifies the refusal as a rate limit.
+export function graphqlRateLimit(
+  { data, headers = {}, status },
+  message,
+  now = Date.now,
+) {
+  const errors = data?.errors;
+  if (
+    !Array.isArray(errors) ||
+    errors.some(
+      (error) =>
+        typeof error?.message !== "string" ||
+        (error.type !== undefined && typeof error.type !== "string"),
+    )
+  )
+    return undefined;
+  const refusal =
+    errors.find(({ type }) => ["RATE_LIMITED", "RATE_LIMIT"].includes(type)) ??
+    errors.find(
+      ({ type, message }) =>
+        !["NOT_FOUND", "FORBIDDEN", "INSUFFICIENT_SCOPES", "UNAUTHENTICATED"].includes(type) &&
+        /rate limit/i.test(message),
+    );
+  if (!refusal) return undefined;
+
+  const readableTime = (at) => Number.isFinite(at) && Math.abs(at) <= 864e13;
+  const retry = headers["retry-after"]?.trim() ?? "";
+  const date = Date.parse(retry);
+  const after = /^\d+$/.test(retry)
+    ? now() + Number(retry) * 1000
+    : readableTime(date) && new Date(date).toUTCString() === retry
+      ? date
+      : NaN;
+  const reset = headers["x-ratelimit-reset"]?.trim() ?? "";
+  const at = readableTime(after)
+    ? after
+    : headers["x-ratelimit-remaining"] === "0" && /^\d+$/.test(reset)
+      ? Number(reset) * 1000
+      : NaN;
+  return new PlatformError("rateLimited", message, {
+    status,
+    platformMessage: refusal.message,
+    retryAt: readableTime(at) ? new Date(at).toISOString() : undefined,
+  });
+}
+
 // GitHub reports some authorization refusals as HTTP 200 GraphQL errors. The
 // typed refusal lets callers distinguish them from unreadable responses.
 function graphqlRefusal(errors, message) {
@@ -165,19 +212,29 @@ export async function pullDestination(connection, pull) {
 
 // Paths are named by the caller. An existing snapshot keeps later reads at the
 // same immutable revision, including the merge guard's final configuration read.
-export async function pinnedFiles(connection, paths, snapshot) {
+export async function pinnedFiles(connection, paths, snapshot, now = Date.now) {
   const repository = connection.repository.path;
   const [owner, name] = repository.split("/");
   const query = async (source, variables = {}) => {
-    const response = await requestData(connection, {
+    const raw = await connection.access.request({
       method: "POST",
       path: "/graphql",
       body: { query: source, variables: { owner, name, ...variables } },
     });
-    if (response?.errors?.length || !response?.data?.repository)
-      throw new Error(`Could not read pinned files for ${repository}.`, {
-        cause: graphqlRefusal(response?.errors, "Could not read pinned files"),
-      });
+    const response = raw.data;
+    const errors = response?.errors;
+    if (
+      (errors !== undefined && (!Array.isArray(errors) || errors.length)) ||
+      !response?.data?.repository
+    ) {
+      const message = `Could not read pinned files for ${repository}.`;
+      throw (
+        graphqlRateLimit(raw, message, now) ??
+        new Error(message, {
+          cause: graphqlRefusal(errors, "Could not read pinned files"),
+        })
+      );
+    }
     return response.data.repository;
   };
   if (!snapshot) {

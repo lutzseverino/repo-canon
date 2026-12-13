@@ -3775,13 +3775,18 @@ export async function readIssueContractVerdictObservation(
   comments,
   events,
   validatorLogin = actionsValidatorLogin,
+  now = Date.now,
 ) {
-  const sourceEdits = await sourceEditIdentities(connection, [
-    issue.nodeId,
-    ...observationComments(comments, validatorLogin).map(
-      (comment) => comment.nodeId,
-    ),
-  ]);
+  const sourceEdits = await sourceEditIdentities(
+    connection,
+    [
+      issue.nodeId,
+      ...observationComments(comments, validatorLogin).map(
+        (comment) => comment.nodeId,
+      ),
+    ],
+    now,
+  );
   return verdictObservation({
     issue,
     comments,

@@ -41,7 +41,7 @@ import { isDeepStrictEqual, promisify } from "node:util";
 import { runtimeModule } from "./runtime/runtime-module.mjs";
 import { checkAdmission, readExecution, workbenchOf } from "./admission.mjs";
 
-const { connectionFor, executedAsScript, pinnedFiles, requestTimeoutMs } =
+const { connectionFor, executedAsScript, graphqlRateLimit, pinnedFiles, requestTimeoutMs } =
   /** @type {typeof import("../babysit/platform.mjs")} */ (
     await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
   );
@@ -147,7 +147,7 @@ const trackerReader = (connect, transport, now) => {
         if (read.placement[1] !== "pickup") return;
         const item = items[index];
         try {
-          await verifyPickup(connectionOf(item.repository), item.number, read.facts, accounts);
+          await verifyPickup(connectionOf(item.repository), item.number, read.facts, accounts, now);
         } catch (error) {
           refused(error);
           if (error.reason === "rateLimited" || paused(error)) read.cooldown = refusal;
@@ -594,28 +594,15 @@ const trackerState = (value) => {
 // missing or forbidden number, beside the other aliases' complete data.
 const trackerGraphql = async (connection, query, variables, refused, now, aliased = false) => {
   try {
-    const { data: result, headers } = await connection.access.request({ path: "/graphql", method: "POST", body: { query, variables } });
+    const response = await connection.access.request({ path: "/graphql", method: "POST", body: { query, variables } });
+    const result = response.data;
     if (!result || (result.errors !== undefined && (!Array.isArray(result.errors) || result.errors.some((error) => !error || typeof error.message !== "string")))) throw incompleteTracker("GraphQL result");
     if (result.errors?.length) {
-      const message = result.errors.map(({ message }) => message).join("; ");
-      const error = new Error(`GitHub's GraphQL API answered: ${message}`);
-      // Raw access requests retain GraphQL envelopes. Classify their errors at
-      // this adapter; the existing command queue owns refusal and cooldown.
-      const type = result.errors[0].type;
-      const rateLimited = result.errors.some(({ type }) => ["RATE_LIMITED", "RATE_LIMIT"].includes(type)) ||
-        (!["NOT_FOUND", "FORBIDDEN", "INSUFFICIENT_SCOPES"].includes(type) &&
-          (headers["x-ratelimit-remaining"] === "0" || headers["retry-after"] !== undefined || /rate limit/i.test(message)));
-      if (rateLimited) {
-        Object.assign(error, { reason: "rateLimited" });
-        const retry = headers["retry-after"]?.trim();
-        const reset = headers["x-ratelimit-reset"]?.trim();
-        const date = Date.parse(retry);
-        const after = retry === undefined ? NaN : /^\d+$/.test(retry) ? now() + Number(retry) * 1000 : Number.isFinite(date) && new Date(date).toUTCString() === retry ? date : NaN;
-        const at = Number.isFinite(after) ? after : headers["x-ratelimit-remaining"] === "0" && /^\d+$/.test(reset ?? "") ? Number(reset) * 1000 : NaN;
-        if (Number.isFinite(at) && Math.abs(at) <= 864e13) Object.assign(error, { retryAt: new Date(at).toISOString() });
-      }
+      const message = `GitHub's GraphQL API answered: ${result.errors.map(({ message }) => message).join("; ")}`;
+      const rateLimit = graphqlRateLimit(response, message, now);
+      if (rateLimit) throw rateLimit;
       const alias = ({ path }) => Array.isArray(path) && path[0] === "repository" && /^item\d+$/.test(path[1]) ? path[1] : undefined;
-      if (rateLimited || !aliased || !result.data?.repository || result.errors.some((entry) => alias(entry) === undefined)) throw error;
+      if (!aliased || !result.data?.repository || result.errors.some((entry) => alias(entry) === undefined)) throw new Error(message);
       const failed = new Map();
       for (const entry of result.errors) failed.set(alias(entry), [...(failed.get(alias(entry)) ?? []), entry.message]);
       return { data: result.data, failed };
@@ -1187,7 +1174,7 @@ const place = (facts) => {
 // Only pickup candidates need the complete issue-contract observation. Read
 // it through the same installed runtime as the readiness command, and keep
 // the evidence out of the wait command's saved tracker observations.
-const verifyPickup = async (connection, number, facts, accounts) => {
+const verifyPickup = async (connection, number, facts, accounts, now) => {
   const {
     issueContractAccountFiles,
     issueContractResult,
@@ -1203,7 +1190,7 @@ const verifyPickup = async (connection, number, facts, accounts) => {
   if (!accounts.has(repository))
     accounts.set(
       repository,
-      pinnedFiles(connection, issueContractAccountFiles).then(
+      pinnedFiles(connection, issueContractAccountFiles, undefined, now).then(
         (pinned) => pinnedIssueContractAccounts(pinned, { allowLegacyGithub: true }).resultAccount,
       ),
     );
@@ -1239,7 +1226,7 @@ const verifyPickup = async (connection, number, facts, accounts) => {
   if (verdict.evaluation.observedEventId !== observedChangeId(events, login))
     throw new Error("The verdict has not observed the latest readiness change.");
 
-  const live = await readIssueContractVerdictObservation(connection, issue, comments, events, login);
+  const live = await readIssueContractVerdictObservation(connection, issue, comments, events, login, now);
   const { source } = verdict.contract;
   const edit = source.type === "issue-body"
     ? source.id === issue.nodeId && live.bodyEdit
