@@ -445,8 +445,8 @@ missing deliveries as they arrive. Keep dual readers through observation;
 complete [Scriptorium #309](https://github.com/lutzseverino/scriptorium/issues/309)
 and close the rollout only after full transition evidence, absence of legacy
 dependencies and the other applicable acceptance criteria hold. See
-[Coordinated rollout observation](../docs/usage/adopt-repo-canon.md#coordinated-rollout-observation)
-for the procedure.
+“Coordinated rollout observation” in Repo Canon's adoption guide for the
+procedure.
 
 ## Trusted review configuration
 
