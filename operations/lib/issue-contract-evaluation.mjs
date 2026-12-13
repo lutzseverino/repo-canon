@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PlatformError } from "../../vendor/postern/postern.mjs";
 import { pinnedFiles } from "../../.agents/skills/babysit/platform.mjs";
+import runtimeModuleDigests from "../../.agents/skills/babysit/runtime/module-digests.json" with { type: "json" };
 import {
   checkLocation,
   parseRequiredChecks,
@@ -32,20 +33,24 @@ const recovery =
   "After the installed validator merges to default, run local adopt.";
 const runnerRecovery =
   "Have the repository runner evaluate each affected issue via node vendor/repo-canon/validate.mjs <neutral-input.json> with its configured credential.";
-// The receiver and every module its verdict imports; any can change alone.
+// The receiver's imports include the runtime loader, which verifies every
+// canonical file in its digest inventory before it loads Postern.
 const validatorFiles = {
   receiver: ".github/workflows/issue-contracts.yml",
   trigger: ".github/scripts/validate.mjs",
+  metadata: ".github/scripts/validate-pr-metadata.mjs",
   command: "vendor/repo-canon/validate.mjs",
-  validator: "vendor/repo-canon/validate-issue-contract.mjs",
-  sources: "scripts/issue-contract-sources.mjs",
-  store: "scripts/issue-contract-store.mjs",
-  labels: "operations/lib/canonical-labels.mjs",
-  markdown: "operations/lib/rendered-markdown.mjs",
+  platform: ".agents/skills/babysit/platform.mjs",
+  requiredChecksReader: ".agents/skills/babysit/required-checks.mjs",
   resultAccount: ".agents/skills/babysit/trusted-result-account.mjs",
-  postern: "vendor/postern/postern.mjs",
-  marked: "vendor/marked/marked.esm.js",
-  parse5: "vendor/parse5/parse5.esm.js",
+  runtimeLoader: ".agents/skills/babysit/runtime-module.mjs",
+  runtimeDigests: ".agents/skills/babysit/runtime/module-digests.json",
+  ...Object.fromEntries(
+    Object.keys(runtimeModuleDigests).map((path, index) => [
+      `runtime${index}`,
+      path,
+    ]),
+  ),
 };
 const policyFiles = {
   requiredChecks: requiredChecksTarget,
