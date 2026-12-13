@@ -5,8 +5,18 @@ takeover, transfer that responsibility to a successor outside the stage pipeline
 
 ## Predecessor
 
-Update current records; move Answered entries intact to `inbox-archive.md`, retain
-unanswered entries, and log the former owner reference. Inventory every launch
+Update current records and archive answered decisions:
+
+```sh
+node <skill>/workbench.mjs archive-inbox <workbench>
+```
+
+Exit 0 leaves each original inbox heading in place with a link to its dated
+entry in `inbox-archive.md`. Follow those links from the plan and retained briefs.
+If the command fails, resolve its diagnostic and rerun before committing. Use
+the owning wait's token if a wait is armed.
+
+Log the former owner reference. Inventory every launch
 without a [receipt](templates.md#planmd-and-logmd) across all active plans, including
 incomplete reports and completed reports awaiting consumption. Keep each brief,
 designated report path and launch/session reference; takeover continues these

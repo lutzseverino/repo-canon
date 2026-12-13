@@ -15,7 +15,7 @@ Commit each completed adoption/update once its `status` says ready to commit.
 
 ```text
 index.md          tracked repositories, active plans and the current orchestrator
-inbox.md          open decisions and chores, and Answered entries awaiting handover
+inbox.md          open decisions, chores, pending archival and archive links
 inbox-archive.md  answered decision history
 wishes.md         ideas about this procedure, not repository ideas
 incoming/         other sessions' messages, pending intake
@@ -55,8 +55,8 @@ Record [execution decisions](admission.md) separately from host launch capacity.
 
 One `### <question>` entry per open owner decision or chore across plans, under
 `## Open`: a `Plan: <plan>/<row>` line, source link, opening date and recommendation.
-Only the orchestrating agent writes this inbox. Answered history goes under `## Answered`.
-On handover move Answered entries intact to `inbox-archive.md`.
+The orchestrator alone writes this inbox. `## Answered` holds entries awaiting
+[archival](handover.md#predecessor) and their permanent heading links.
 After a rule update, including takeover, reconcile all open entries against it;
 repair missing context/recommendations from records, naming unavailable facts.
 Age exempts none; repairs leave entries open and answered history unchanged.

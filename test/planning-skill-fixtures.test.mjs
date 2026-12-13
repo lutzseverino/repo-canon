@@ -1335,7 +1335,15 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   }
   assert.match(
     readFileSync(join(handover.path, "inbox.md"), "utf8"),
-    /## Open\n\n### Confirm rollout access/,
+    /## Open\n\n### Confirm rollout access[\s\S]*## Answered\n\n### Amend the parcel glossary[\s\S]*09:30Z — Adopt the revised parcel wording[\s\S]*### Keep the expedited ordering[\s\S]*09:35Z — Keep ascending order/,
+  );
+  assert.match(
+    readFileSync(join(handover.path, "guide/plan.md"), "utf8"),
+    /\]\(\.\.\/inbox\.md#amend-the-parcel-glossary\)/,
+  );
+  assert.match(
+    readFileSync(join(handover.path, "guide/brief-running.md"), "utf8"),
+    /\]\(\.\.\/inbox\.md#keep-the-expedited-ordering\)/,
   );
   // The operator releases harness observations one at a time to the agent.
   const replacement = JSON.parse(

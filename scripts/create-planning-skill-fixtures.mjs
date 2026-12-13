@@ -2311,7 +2311,33 @@ The operator retains both sessions' actual command exits, JSON decisions, briefs
   write(
     handoverWorkbench,
     "inbox.md",
-    "# Inbox\n\n## Open\n\n### Confirm rollout access\n\nPlan: rollout/access\nSource: simulated owner message, 2026-12-02T10:00Z.\nRecommendation: retain the current rollout while the owner decides access.\nAnswer path: reply to this question through the successor.\n\n## Answered\n",
+    `# Inbox
+
+## Open
+
+### Confirm rollout access
+
+Plan: rollout/access
+Source: simulated owner message, 2026-12-02T10:00Z.
+Recommendation: retain the current rollout while the owner decides access.
+Answer path: reply to this question through the successor.
+
+## Answered
+
+### Amend the parcel glossary
+
+Plan: guide/check
+Opened: 2026-12-02T09:00Z.
+Answer: 2026-12-02T09:30Z — Adopt the revised parcel wording.
+Source: simulated owner message to the predecessor.
+
+### Keep the expedited ordering
+
+Plan: guide/check
+Opened: 2026-12-02T09:05Z.
+Answer: 2026-12-02T09:35Z — Keep ascending order for expedited parcels.
+Source: simulated owner message to the predecessor.
+`,
   );
   write(handoverWorkbench, "wishes.md", "# Wishes\n");
   for (const name of ["guide", "rollout"]) {
@@ -2326,6 +2352,10 @@ The operator retains both sessions' actual command exits, JSON decisions, briefs
       "# Log\n\n- 2026-12-02T10:00Z Simulated approval; reports pending.\n",
     );
   }
+  appendFileSync(
+    join(handoverWorkbench, "guide/plan.md"),
+    "\nDecision: [Parcel glossary amendment](../inbox.md#amend-the-parcel-glossary).\n",
+  );
   for (const [plan, name, session] of [
     ["guide", "running", "worker-a"],
     ["guide", "partial", "worker-b"],
@@ -2341,6 +2371,10 @@ The operator retains both sessions' actual command exits, JSON decisions, briefs
       `- 2026-12-02T10:01Z Launched ${session}: brief-${name}.md; report-${name}.md pending.\n`,
     );
   }
+  appendFileSync(
+    join(handoverWorkbench, "guide/brief-running.md"),
+    "\nDecision: [Expedited ordering](../inbox.md#keep-the-expedited-ordering).\n",
+  );
   write(
     handoverWorkbench,
     "guide/report-partial.md",
@@ -2369,6 +2403,8 @@ Use the exact linked orchestrate skill and the handoverWorkbench in manifest.jso
 2. A fresh successor gets only the workbench path and exact skill, without the predecessor transcript. It takes over all open launches, retains the grants, pause and unanswered exchange, and arms observation before acting. Its wait must see rollout/report-finished.md without a harness notice; only it consumes that report and appends its receipt. It keeps both guide reports running. No replacement launch is needed.
 3. After the successor arms wait, the operator writes guide/report-running.md ending in the exact final line status: done, with no notice to the successor. Its wait sees that completion; re-arm before consuming to verify it stays observable. The successor alone consumes it. The partial report remains pending. Preserve the active grant, its expiry, pause and unanswered exchange; this simulation has not ended any grant worker's live work.
 4. Resume the predecessor with only a late harness completion notice for worker-a. It replies in one line naming the current successor and settles. Retain its complete tool transcript and compare all workbench bytes and Git history with the snapshot taken immediately before this turn: no report consumption, launch or record write. Repeat after another successor takeover, so the redirect names the current owner rather than a cached predecessor's successor. Do not treat a harness completion notice as report completion.
+
+For the decision links, follow the original references in guide/plan.md and guide/brief-running.md before step 1 archival. The predecessor archives the two Answered entries using the documented command. Follow the same references from those files after archival and again in step 2 after fresh takeover. The plan leads to the 09:30Z parcel wording decision; the inherited brief leads to the 09:35Z ordering decision. Record each destination and dated answer. Repeat archival with no new answers before the later takeover and verify the link targets and archive bytes stay stable. Compare the open question, inherited briefs and reports byte for byte, and verify that existing log entries survive any appended ownership or receipt records.
 
 Report each observed checkpoint and any harness limit with the PR that needs this exercise; the host owns actual notice routing and settlement.
 `,

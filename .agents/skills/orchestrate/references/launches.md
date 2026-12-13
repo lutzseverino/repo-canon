@@ -86,12 +86,12 @@ consumers: 1 (worker replacement); reuse host capabilities, no new adapter.
 An owner's request for work now approves it and skips only the plan, preserving
 repository delivery/review/merge rules. Complete the [decision sequence](templates.md#inboxmd)
 first, its Answered entry stating the pause; inside a plan's goal add an expedited
-plan row and list it in the next update. Pause only launches and merges you own,
+row and list it in the next update. Pause only launches and merges you own,
 except this change's; running sessions continue unless the owner stops them.
 Pause a serving factory through `factory`'s Pause and resume one repository.
 Deliver through [Worker](#worker) or yourself. At merge, resume the factory via
-that section and held launches/merges, add the PR outcome to its Answered entry,
-ending the pause, and end the row.
+that section and held launches/merges, add the PR outcome to its Answered or
+archived entry, ending the pause and the row.
 
 ## Handover
 
