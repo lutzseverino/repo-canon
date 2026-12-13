@@ -404,18 +404,37 @@ acting on them. Evaluation itself grants no readiness. Follow the
 
 ### Coordinated rollout observation
 
-The seven-day observation governs only the coordinated Canon/Scriptorium
-rollout, under the [recorded owner decision](https://github.com/lutzseverino/repo-canon/issues/1447#issuecomment-7483575686).
-Ordinary adoptions follow the general evaluation and re-grant steps above
-without an observation window.
+This observation is the maintainer-specific exception for the coordinated
+Canon/Scriptorium rollout tracked on [#1421](https://github.com/lutzseverino/repo-canon/issues/1421).
+The [rollout record](https://github.com/lutzseverino/repo-canon/issues/1421#issuecomment-7674714683)
+preserves the December 7, 2026 amendment and December 13, 2026 decision C that
+supersede the earlier completion rule. Ordinary adoptions follow the general
+evaluation and re-grant steps above without an observation window. Odonta
+follows its separate zero-Actions-minutes acceptance in its rollout plan.
 
-The orchestrator records the observation's start and completion on the
-rollout's tracking issue. Start only after evaluation results, both applicable
-drain inventories and logged re-grants are complete for every participating
-repository. Complete observation after seven days without a rollout-caused
-readiness refusal or factory owner-stop, recording that evidence on the
-tracking issue. The [repository-configuration rules](../../rules/github-repository-configuration.md#evaluate-open-issue-contracts-after-installation)
-state the same rollout scope and completion rule.
+The orchestrator records the observation's start and completion on #1421.
+Start only after every participating repository completes installation,
+applicable evaluation, both applicable drain inventories, logged re-grants
+and App pickup. Observe at least 24 hours and require two genuine, clean
+post-start Factory merges per served adopter, excluding adoption PRs and
+filler. Require overdue holds to surface and zero manual readiness repairs,
+rollout-caused refusals or Factory owner stops. Restart observation after the
+cause of a rollout failure is corrected.
+
+Under decision C, when a served adopter genuinely lacks eligible demand,
+provisional evidence is permitted only after the common 24-hour minimum.
+Blocked, failed or under-resourced work cannot qualify as lack of demand.
+Record the installed revision, evaluation, both inventories, grant dispositions,
+positive and refused readiness replays without merging, and every available
+real merge on #1421. Track and observe missing deliveries as they arrive;
+provisional evidence does not establish full completion.
+
+Keep dual readers through observation. Complete
+[Scriptorium #309](https://github.com/lutzseverino/scriptorium/issues/309)
+and close the rollout only after full migration evidence, absence of legacy
+dependencies and the other applicable acceptance criteria hold. The
+[repository-configuration rules](../../rules/github-repository-configuration.md#evaluate-open-issue-contracts-after-installation)
+state the same rollout scope and requirements.
 
 ### Verify unattended delivery freshness
 

@@ -161,10 +161,22 @@ destination selection. Missing evidence makes the affected inventory
 incomplete.
 Follow [Drain grants after evaluation](../docs/usage/adopt-repo-canon.md#drain-grants-after-evaluation)
 to record hand re-grants and later person grants for revised legacy issues.
-The seven-day observation applies only to the coordinated Canon/Scriptorium
-rollout, whose orchestrator records start and completion on its tracking issue
-under [Coordinated rollout observation](../docs/usage/adopt-repo-canon.md#coordinated-rollout-observation).
-Ordinary adoptions need only the general evaluation and re-grant steps.
+The observation is a maintainer-specific exception for the coordinated
+Canon/Scriptorium rollout tracked on [#1421](https://github.com/lutzseverino/repo-canon/issues/1421),
+whose orchestrator records its start and completion there. Follow
+[Coordinated rollout observation](../docs/usage/adopt-repo-canon.md#coordinated-rollout-observation)
+for installation, applicable evaluation, both drain inventories, logged
+re-grants and App pickup before starting; at least 24 hours and two genuine,
+clean post-start Factory merges per served adopter; failure and restart
+conditions; and decision C's provisional-evidence procedure for genuine lack
+of eligible demand after the common 24-hour minimum. The
+[rollout record](https://github.com/lutzseverino/repo-canon/issues/1421#issuecomment-7674714683)
+preserves the December 7, 2026 amendment and December 13, 2026 decision C.
+Keep dual readers through observation and complete Scriptorium #309 and close
+the rollout only under the guide's full migration, no-legacy and remaining
+acceptance conditions. Ordinary adoptions need only the general evaluation
+and re-grant steps; Odonta follows its separate zero-Actions-minutes acceptance
+in its rollout plan.
 
 ## Required checks
 
