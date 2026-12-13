@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { PlatformError } from "../vendor/postern/postern.mjs";
-import { pinnedFiles } from "../.agents/skills/babysit/platform.mjs";
+import {
+  graphqlRateLimit,
+  pinnedFiles,
+} from "../.agents/skills/babysit/platform.mjs";
 import {
   checkLocation,
   parseRequiredChecks,
@@ -94,12 +97,12 @@ async function put(connection, path, value, sha, branch = ledgerBranch) {
 
 // GitHub's edit record identity distinguishes same-second edits and exact byte
 // restoration. Dates alone cannot authenticate an unchanged source.
-export async function sourceEditIdentities(connection, ids) {
+export async function sourceEditIdentities(connection, ids, now = Date.now) {
   const unique = [...new Set(ids.filter(Boolean))];
   const result = {};
   for (let offset = 0; offset < unique.length; offset += 50) {
     const batch = unique.slice(offset, offset + 50);
-    const data = await request(connection, {
+    const response = await connection.access.request({
       method: "POST",
       path: "/graphql",
       body: {
@@ -107,14 +110,17 @@ export async function sourceEditIdentities(connection, ids) {
         variables: { ids: batch },
       },
     });
+    const { data } = response;
+    const errors = data?.errors;
     if (
-      data?.errors?.length ||
+      (errors !== undefined && (!Array.isArray(errors) || errors.length)) ||
       !Array.isArray(data?.data?.nodes) ||
       data.data.nodes.length !== batch.length
-    )
-      throw new Error(
-        "Source edit history is unavailable; cannot prove exact contract identity.",
-      );
+    ) {
+      const message =
+        "Source edit history is unavailable; cannot prove exact contract identity.";
+      throw graphqlRateLimit(response, message, now) ?? new Error(message);
+    }
     for (const [index, node] of data.data.nodes.entries()) {
       const edit = node?.userContentEdits?.nodes?.[0];
       if (

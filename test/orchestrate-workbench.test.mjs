@@ -1089,27 +1089,37 @@ test("status places ready issues on their live stops before considering pickup",
   assert.match(output.stdout, /issues\/9 start or resume its Grill session/);
 });
 
+async function installedWorkbench(t, standalone) {
+  let command;
+  let postern;
+  if (standalone) {
+    const root = mkdtempSync(join(tmpdir(), "workbench-standalone-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    cpSync(dirname(script), root, { recursive: true });
+    command = join(root, "workbench.mjs");
+    postern = "./runtime/vendor/postern/postern.mjs";
+  } else {
+    command = installedValidator(t, ".agents/skills/orchestrate/workbench.mjs");
+    postern = "../../../vendor/postern/postern.mjs";
+  }
+  const commandUrl = pathToFileURL(command);
+  const { main: run } = await import(commandUrl.href);
+  const { connect: installedConnect } = await import(
+    new URL(postern, commandUrl).href
+  );
+  return {
+    run,
+    connect: (repository, { fetch }) =>
+      installedConnect(`https://github.com/${repository}`, {
+        fetch,
+        credential: "fixture",
+      }),
+  };
+}
+
 for (const standalone of [false, true]) {
   test(`${standalone ? "standalone" : "installed"} status requires a current trusted grant and fresh source facts for pickup`, async (t) => {
-    let command, postern;
-    if (standalone) {
-      const root = mkdtempSync(join(tmpdir(), "workbench-standalone-"));
-      t.after(() => rmSync(root, { recursive: true, force: true }));
-      cpSync(dirname(script), root, { recursive: true });
-      command = join(root, "workbench.mjs");
-      postern = "./runtime/vendor/postern/postern.mjs";
-    } else {
-      command = installedValidator(
-        t,
-        ".agents/skills/orchestrate/workbench.mjs",
-      );
-      postern = "../../../vendor/postern/postern.mjs";
-    }
-    const commandUrl = pathToFileURL(command);
-    const { main: installedStatus } = await import(commandUrl.href);
-    const { connect: installedConnect } = await import(
-      new URL(postern, commandUrl).href
-    );
+    const { run, connect } = await installedWorkbench(t, standalone);
     const bench = watching(t, "example/tracker#7");
     const items = {};
     /** @type {Record<string, string | number | { selection: string }>} */
@@ -1119,14 +1129,10 @@ for (const standalone of [false, true]) {
       items["example/tracker#7"] = item;
       const output = capture();
       assert.equal(
-        await installedStatus(statusArgs(bench.root), {
+        await run(statusArgs(bench.root), {
           ...output.streams,
           fetch: platform.fetch,
-          connect: (repository, { fetch }) =>
-            installedConnect(`https://github.com/${repository}`, {
-              fetch,
-              credential: "fixture",
-            }),
+          connect,
         }),
         0,
         output.stderr,
@@ -1210,7 +1216,254 @@ for (const standalone of [false, true]) {
     await statusOf(stopped, 0, /source observation is stale/);
     await statusOf(fixture("answered stop keeps grant"), 1);
   });
+
+  test(`${standalone ? "standalone" : "installed"} readiness GraphQL rate limits establish the workbench cooldown`, async (t) => {
+    const { run, connect } = await installedWorkbench(t, standalone);
+    const start = Date.parse("2026-11-26T20:00:00Z");
+    const retryAt = "2026-11-26T20:00:10.000Z";
+    for (const [operation, validHeaders] of Object.entries({
+      PinnedFilesRevision: new Headers({
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795723210",
+      }),
+      PinnedFiles: new Headers({
+        "retry-after": "Thu, 26 Nov 2026 20:00:10 GMT",
+      }),
+      ContractSourceEdits: new Headers({ "retry-after": "10" }),
+    })) {
+      for (const { mode, headers, retry } of [
+        { mode: "valid retry time", headers: validHeaders, retry: retryAt },
+        { mode: "no retry headers", headers: {} },
+        { mode: "invalid retry header", headers: { "retry-after": "invalid" } },
+      ]) {
+        await t.test(`${operation}, ${mode}`, async (t) => {
+          const bench = watching(t, "example/tracker#7");
+          const platform = tracker({
+            "example/tracker#7": grantFixture("person grant"),
+            "example/other#8": {},
+          });
+          let now = start;
+          let refusal;
+          const requests = [];
+          const output = capture();
+          const dependencies = {
+            ...output.streams,
+            connect,
+            now: () => now,
+            fetch: async (input, options) => {
+              requests.push(new URL(input).pathname);
+              const query = options.body && JSON.parse(options.body).query;
+              if (refusal && query?.startsWith(`query ${operation}(`))
+                return Response.json(refusal, { headers });
+              return platform.fetch(input, options);
+            },
+          };
+          const status = async () => {
+            output.stdout = "";
+            assert.equal(
+              await run(statusArgs(bench.root), dependencies),
+              0,
+              output.stderr,
+            );
+          };
+          assert.equal(
+            await run(waitArgs(bench.root, "60", "1"), {
+              ...dependencies,
+              pause: async (ms) => {
+                now += ms;
+              },
+            }),
+            0,
+            output.stderr,
+          );
+          const { facts, trackerPollAt } = observation(bench);
+          now = start;
+          refusal = {
+            errors: [
+              { type: "RATE_LIMITED", message: "API rate limit exceeded" },
+            ],
+          };
+          await status();
+          assert.match(
+            output.stdout,
+            /Waiting quietly: 0 state:ready \(pickup\)/,
+          );
+          const line = retry ? `rate limited until ${retry}` : "rate limited";
+          assert.match(
+            output.stdout,
+            /example\/tracker\/issues\/7.*review\/check/,
+          );
+          assert.ok(output.stdout.includes(`${line}:`), output.stdout);
+          assert.doesNotMatch(
+            output.stdout,
+            /Could not read pinned files|Source edit history is unavailable/,
+          );
+          const cooldown = {
+            observedAt: start,
+            ...(retry ? { retryAt: retry } : {}),
+          };
+          assert.deepEqual(observation(bench).cooldown, cooldown);
+          assert.equal(observation(bench).trackerPollAt, trackerPollAt);
+          assert.deepEqual(observation(bench).facts, facts);
+
+          requests.length = 0;
+          if (retry) {
+            bench.write(
+              "review/plan.md",
+              planText({
+                rows: [row("check", "example/tracker#7 example/other#8")],
+              }),
+            );
+            await status();
+            assert.ok(output.stdout.includes(`${line}:`));
+            assert.match(
+              output.stdout,
+              /example\/other\/issues\/8.*review\/check/,
+            );
+            assert.equal(
+              await run(waitArgs(bench.root, "60", "20"), {
+                ...dependencies,
+                pause: async (ms) => {
+                  assert.equal(
+                    ms,
+                    20000,
+                    "the cooldown preserves the later poll cadence",
+                  );
+                  assert.deepEqual(requests, []);
+                  bench.write("inbox.md", `${emptyInbox}\n### An answer\n`);
+                  return "event";
+                },
+              }),
+              0,
+              output.stderr,
+            );
+            assert.match(output.stdout, /inbox\.md: changed/);
+            assert.deepEqual(requests, []);
+            assert.deepEqual(observation(bench).cooldown, cooldown);
+            now += 10000;
+          }
+          refusal = undefined;
+          await status();
+          assert.ok(requests.length > 0);
+          assert.match(
+            output.stdout,
+            /Waiting quietly: 1 state:ready \(pickup\)/,
+          );
+        });
+      }
+    }
+  });
 }
+
+test("a readiness rate limit stops queued and chained requests across repositories", async (t) => {
+  const items = Object.fromEntries(
+    Array.from({ length: 10 }, (_, index) => [
+      `example/tracker${index}#7`,
+      grantFixture("person grant"),
+    ]),
+  );
+  const bench = watching(t, Object.keys(items).join(" "));
+  const platform = tracker(items);
+  const output = capture();
+  let revisions = 0;
+  const chained = [];
+  assert.equal(
+    await main(statusArgs(bench.root), {
+      ...output.streams,
+      connect: transportConnection,
+      fetch: async (input, options) => {
+        const { query } = JSON.parse(
+          typeof options.body === "string" ? options.body : "{}",
+        );
+        if (query?.startsWith("query PinnedFilesRevision(")) {
+          revisions++;
+          if (revisions === 1)
+            return Response.json({
+              errors: [
+                { type: "RATE_LIMITED", message: "API rate limit exceeded" },
+              ],
+            });
+          // Let the first response be classified before an in-flight sibling
+          // can use its successful revision to start a pinned-content request.
+          await new Promise((resolve) => setImmediate(resolve));
+        } else if (!query?.includes("issueOrPullRequest")) {
+          chained.push(new URL(input).pathname);
+        }
+        return platform.fetch(input, options);
+      },
+    }),
+    0,
+    output.stderr,
+  );
+  assert.ok(
+    revisions > 0 && revisions <= 8,
+    `${revisions} revision requests dispatched`,
+  );
+  assert.deepEqual(chained, []);
+  assert.equal(output.stdout.match(/rate limited:/g)?.length, 10);
+  assert.match(output.stdout, /Waiting quietly: 0 state:ready \(pickup\)/);
+});
+
+test("readiness GraphQL failures stay explicit when only budget headers indicate a rate limit", async (t) => {
+  for (const { operation, errors, message } of [
+    {
+      operation: "PinnedFilesRevision",
+      errors: [{ type: "FORBIDDEN", message: "Access denied" }],
+      message: /Could not read pinned files/,
+    },
+    {
+      operation: "PinnedFiles",
+      errors: [{ type: "NOT_FOUND", message: "Commit missing" }],
+      message: /Could not read pinned files/,
+    },
+    {
+      operation: "ContractSourceEdits",
+      errors: [{ type: "INTERNAL", message: "Unexpected error" }],
+      message: /Source edit history is unavailable/,
+    },
+    {
+      operation: "ContractSourceEdits",
+      errors: [{ type: "RATE_LIMITED" }],
+      message: /Source edit history is unavailable/,
+    },
+  ]) {
+    await t.test(`${operation}, ${errors[0].type}`, async (t) => {
+      const bench = watching(t, "example/tracker#7");
+      const platform = tracker({
+        "example/tracker#7": grantFixture("person grant"),
+      });
+      const output = capture();
+      assert.equal(
+        await main(statusArgs(bench.root), {
+          ...output.streams,
+          connect: transportConnection,
+          fetch: async (input, options) => {
+            const { query } = JSON.parse(
+              typeof options.body === "string" ? options.body : "{}",
+            );
+            if (query?.startsWith(`query ${operation}(`))
+              return Response.json(
+                { errors },
+                {
+                  headers: {
+                    "x-ratelimit-remaining": "0",
+                    "x-ratelimit-reset": "1795723210",
+                  },
+                },
+              );
+            return platform.fetch(input, options);
+          },
+        }),
+        0,
+        output.stderr,
+      );
+      assert.match(output.stdout, message);
+      assert.match(output.stdout, /Waiting quietly: 0 state:ready \(pickup\)/);
+      assert.doesNotMatch(output.stdout, /rate limited/);
+      assert.equal(observation(bench).cooldown, undefined);
+    });
+  }
+});
 
 test("wait re-arms keep the full-poll cadence while reading only new items and status stays fresh", async (t) => {
   const bench = watching(t, "example/tracker#7");
