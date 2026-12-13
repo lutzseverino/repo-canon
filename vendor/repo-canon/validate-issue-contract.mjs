@@ -391,18 +391,19 @@ function supersededIds(value, repository) {
 }
 
 function isFilePath(item) {
-  return item
-    .split(/\s+/)
-    .map((word) =>
-      word.replace(/^[`"'([<]+/, "").replace(/[`"')\]>,;:.!?]+$/, ""),
-    )
-    .some(
-      (word) =>
-        /^(?:\.{1,2}|~)?\/[\w.@-]+\//.test(word) ||
-        (/^[\w.@-]+(?:\/[\w.@-]+)*\/?$/.test(word) &&
-          ((word.includes("/") && word.endsWith("/")) ||
-            fileExtensions.test(word))),
+  return item.split(/\s+/).some((word) => {
+    const unwrapped = word.replace(/^[`"'([<]+/, "");
+    let end = unwrapped.length;
+    // Walk backward to inspect each trailing punctuation character once.
+    while (end > 0 && /[`"')\]>,;:.!?]/.test(unwrapped[end - 1])) end--;
+    const path = unwrapped.slice(0, end);
+    return (
+      /^(?:\.{1,2}|~)?\/[\w.@-]+\//.test(path) ||
+      (/^[\w.@-]+(?:\/[\w.@-]+)*\/?$/.test(path) &&
+        ((path.includes("/") && path.endsWith("/")) ||
+          fileExtensions.test(path)))
     );
+  });
 }
 
 // The footprint a direct contract body states. `known` is false while any of
