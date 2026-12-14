@@ -25,24 +25,13 @@ export function connectionFor(repository, { fetch } = {}) {
     remote = `https://${selector[1] ?? "github.com"}/${selector[2]}/${selector[3]}`;
   }
   const identity = detectPlatform(remote);
-  let credential;
-  try {
-    credential = execFileSync(
-      "gh",
-      ["auth", "token", "--hostname", "github.com"],
-      { encoding: "utf8", timeout: 15_000, stdio: ["ignore", "pipe", "pipe"] },
-    ).trim();
-  } catch {
-    throw new Error(
-      "Could not read the currently authenticated GitHub CLI credential.",
-    );
-  }
-  if (!credential)
-    throw new Error(
-      "The currently authenticated GitHub CLI credential is empty.",
-    );
   return connect(identity, {
-    credential,
+    credential: () =>
+      execFileSync("gh", ["auth", "token", "--hostname", "github.com"], {
+        encoding: "utf8",
+        timeout: 15_000,
+        stdio: ["ignore", "pipe", "pipe"],
+      }).trim(),
     timeoutMs: requestTimeoutMs,
     ...(fetch ? { fetch } : {}),
   });

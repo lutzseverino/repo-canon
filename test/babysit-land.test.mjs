@@ -189,6 +189,7 @@ function fixture(
   const statePath = join(root, "state.json");
   const trace = join(root, "git-trace");
   const validation = join(root, "validation");
+  const credentialPath = join(root, "credential");
   const commands = join(root, "bin");
   mkdirSync(commands);
   const target = installed
@@ -266,9 +267,22 @@ exec "${realGit}" "$@"
 `,
     { mode: 0o755 },
   );
+  writeFileSync(credentialPath, "fixture-credential\n");
+  writeFileSync(`${credentialPath}.next`, "replacement-credential\n");
   writeFileSync(
     join(commands, "gh"),
-    "#!/bin/sh\nprintf '%s\\n' fixture-credential\n",
+    `#!/bin/sh
+[ "$*" = "auth token --hostname github.com" ] || exit 99
+if [ -n "$LAND_DELAY_CREDENTIAL" ]; then
+  exec sleep 30
+fi
+if [ -f "$LAND_CREDENTIAL.fail" ]; then
+  printf '%s\\n' replacement-credential
+  printf '%s\\n' fixture-credential >&2
+  exit 1
+fi
+exec cat "$LAND_CREDENTIAL"
+`,
     { mode: 0o755 },
   );
   const hold = [
@@ -325,7 +339,7 @@ import { main } from ${JSON.stringify(pathToFileURL(target).href)};
 import { fixtureFetch } from ${JSON.stringify(transport.href)};
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
 const pathname = process.env.FAKE_GH_STATE;
 const transport = fixtureFetch(pathname);
@@ -348,6 +362,18 @@ process.exitCode = await main(argv, {
     const path = new URL(url).pathname;
     const state = JSON.parse(readFileSync(pathname, "utf8"));
     const save = () => writeFileSync(pathname, JSON.stringify(state));
+    const currentCredential = readFileSync(process.env.LAND_CREDENTIAL, "utf8").trim();
+    if (!currentCredential || existsSync(process.env.LAND_CREDENTIAL + ".fail") ||
+        options.headers.authorization !== "Bearer " + currentCredential) {
+      state.credentialMismatch = true;
+      save();
+      return Response.json({ message: "Stale fixture credential" }, { status: 401 });
+    }
+    if (state.refuseReplacement && currentCredential === "replacement-credential") {
+      state.credentialRefusals = (state.credentialRefusals ?? 0) + 1;
+      save();
+      return Response.json({ message: "Bad credentials: fixture-credential replacement-credential" }, { status: 401 });
+    }
     const query = path === "/graphql" && JSON.parse(options.body).query;
     if (state.delayRequest &&
       \`\${options.method} \${path}\`.includes(state.delayRequest)) {
@@ -499,6 +525,8 @@ process.exitCode = await main(argv, {
     if (query && query.includes("BabysitChecks") && state.pendingAfterRefusal) {
       state.pendingReads = (state.pendingReads ?? 0) + 1;
       state.checks[0].state = state.pendingReads === 1 ? "EXPECTED" : "SUCCESS";
+      if (state.rotateCredentialWhileWaiting && state.pendingReads === 1)
+        writeFileSync(process.env.LAND_CREDENTIAL, readFileSync(process.env.LAND_CREDENTIAL + ".next"));
       if (state.pendingReads > 1) delete state.mergeChecks;
       save();
     }
@@ -547,12 +575,14 @@ process.exitCode = await main(argv, {
         LAND_BARE: bare,
         LAND_REAL_GIT: realGit,
         LAND_DELAY_FETCH: switchOn("delayFetch"),
+        LAND_DELAY_CREDENTIAL: switchOn("delayCredential"),
         LAND_REFUSE_PUSH:
           typeof setup !== "function" && setup.refusePush
             ? String(setup.refusePush)
             : "",
         LAND_GIT_TRACE: trace,
         LAND_VALIDATION: validation,
+        LAND_CREDENTIAL: credentialPath,
       },
     });
   const first = land();
@@ -1154,14 +1184,15 @@ test("landing refuses a code-formatted declaration alone before editing Delivery
   assert.equal(result.state.merge, undefined);
 });
 
-test("uses a typed pending check to continue after GitHub refuses merge", (t) => {
+test("landing uses the replacement credential while waiting for a typed pending check", (t) => {
   const result = fixture(t, {
     advance: "none",
-    setup: { refusePending: true },
+    setup: { refusePending: true, rotateCredentialWhileWaiting: true },
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /^merged /);
   assert.equal(result.state.pendingAfterRefusal, true);
+  assert.ok(result.state.pendingReads >= 2);
   assert.equal(
     result.state.requests.filter(
       (line) => line === "PUT /repos/example/repository/pulls/12/merge",
@@ -1175,6 +1206,67 @@ test("uses a typed pending check to continue after GitHub refuses merge", (t) =>
     1,
   );
   assert.equal(result.state.merge.body, result.state.body);
+});
+
+test("installed landing uses the credential supplied after local validation", (t) => {
+  const result = fixture(t, {
+    installed: true,
+    validate:
+      'git rev-parse HEAD > "$LAND_VALIDATION" && cp "$LAND_CREDENTIAL.next" "$LAND_CREDENTIAL"',
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.validated, result.replacement);
+  assert.equal(result.state.merge.expectedHead, result.validated);
+  assert.doesNotMatch(
+    result.stdout + result.stderr + result.state.body,
+    /fixture-credential|replacement-credential/,
+  );
+});
+
+/** @type {[string, string, RegExp][]} */
+const credentialSourceFailures = [
+  ["empty", ': > "$LAND_CREDENTIAL"', /credential source supplied no token/],
+  [
+    "unreadable",
+    ': > "$LAND_CREDENTIAL.fail"',
+    /credential source failed to supply a token/,
+  ],
+];
+for (const [label, command, detail] of credentialSourceFailures) {
+  test(`landing hands an ${label} credential to the owner before sending the request`, (t) => {
+    const result = fixture(t, {
+      validate: `git rev-parse HEAD > "$LAND_VALIDATION" && ${command}`,
+    });
+    assert.equal(result.status, 3, result.stdout + result.stderr);
+    assert.match(result.stdout, /^owner .*Ask the owner how to proceed/);
+    assert.match(result.stdout, detail);
+    assert.doesNotMatch(
+      result.stdout + result.stderr + result.state.body,
+      /fixture-credential|replacement-credential/,
+    );
+    assert.ok(result.validated);
+    assert.equal(result.state.credentialMismatch, undefined);
+    assert.equal(result.replacement, result.head);
+    assert.equal(result.state.body, originalBody);
+    assert.equal(result.state.merge, undefined);
+  });
+}
+
+test("landing hands a 401 for the replacement credential to the owner without retrying", (t) => {
+  const result = fixture(t, {
+    setup: { refuseReplacement: true },
+    validate: 'cp "$LAND_CREDENTIAL.next" "$LAND_CREDENTIAL"',
+  });
+  assert.equal(result.status, 3, result.stdout + result.stderr);
+  assert.match(result.stdout, /^owner .*with 401: Bad credentials/);
+  assert.doesNotMatch(
+    result.stdout + result.stderr + result.state.body,
+    /fixture-credential|replacement-credential/,
+  );
+  assert.equal(result.state.credentialRefusals, 1);
+  assert.equal(result.replacement, result.head);
+  assert.equal(result.state.body, originalBody);
+  assert.equal(result.state.merge, undefined);
 });
 
 /** @type {[string, FixtureOptions, number, RegExp, string][]} */
@@ -1360,6 +1452,13 @@ const cases = [
   [
     "Git fetch timeout",
     { setup: { delayFetch: true }, maxDuration: 1 },
+    6,
+    /Last completed: startup/,
+    "timeout",
+  ],
+  [
+    "credential source timeout",
+    { setup: { delayCredential: true }, maxDuration: 1 },
     6,
     /Last completed: startup/,
     "timeout",

@@ -146,7 +146,21 @@ test("babysit reads only the current CLI credential and redacts acquisition fail
     shim,
     `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2))); process[process.env.FIXTURE_FAIL ? "stderr" : "stdout"].write("fixture-private-token"); if (process.env.FIXTURE_FAIL) process.exit(1);`,
   );
-  const code = `import { connectionFor } from ${JSON.stringify(new URL("../.agents/skills/babysit/platform.mjs", import.meta.url).href)}; try { console.log(connectionFor("example/repository").repository.path); } catch (error) { console.error(error.message); process.exitCode = 1; }`;
+  const code = `import { connectionFor } from ${JSON.stringify(new URL("../.agents/skills/babysit/platform.mjs", import.meta.url).href)};
+const connection = connectionFor("example/repository", {
+  fetch: async (_url, { headers }) => {
+    if (headers.authorization !== "Bearer fixture-private-token")
+      throw new Error("Missing fixture credential.");
+    return Response.json({ path: "example/repository" });
+  },
+});
+try {
+  const response = await connection.access.request({ path: "/repos/example/repository" });
+  console.log(response.data.path);
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}`;
   for (const fail of [false, true]) {
     const result = spawnSync(
       process.execPath,
@@ -170,10 +184,7 @@ test("babysit reads only the current CLI credential and redacts acquisition fail
       "github.com",
     ]);
     if (fail)
-      assert.match(
-        result.stderr,
-        /currently authenticated GitHub CLI credential/,
-      );
+      assert.match(result.stderr, /credential source failed to supply a token/);
     else assert.equal(result.stdout, "example/repository\n");
   }
 });
