@@ -90,29 +90,8 @@ export async function executeLanding(input, progress, attempt, fetch) {
     }
   };
   await verifyOrigin();
-  let credential;
-  try {
-    credential = (
-      await attempt.run(
-        "gh",
-        ["auth", "token", "--hostname", "github.com"],
-        root,
-      )
-    ).trim();
-  } catch (error) {
-    if (attempt.signal.aborted) throw error;
-    stop(
-      "owner",
-      "Could not read the supplied GitHub CLI credential. Ask the owner how to proceed.",
-    );
-  }
-  if (!credential)
-    stop(
-      "owner",
-      "GitHub CLI supplied no credential. Ask the owner how to proceed.",
-    );
   const connectionOptions = {
-    credential,
+    credential: () => attempt.credential(root),
     fetch: attempt.fetch(fetch),
   };
   const connection = connect(

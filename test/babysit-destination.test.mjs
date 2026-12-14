@@ -39,6 +39,7 @@ const reviewer = {
  * @param {string} entry
  * @param {{ configured?: boolean, environment?: string, explicit?: string,
  * destination?: string, selectionFails?: boolean, credentialFails?: boolean,
+ * rotateCredential?: boolean,
  * defaultHost?: string, resolution?: string, defaultRemote?: string, defaultName?: string, extraDefault?: string,
  * currentHead?: string }} [options]
  */
@@ -57,6 +58,7 @@ async function run(
     destination = "example/repository",
     selectionFails = false,
     credentialFails = false,
+    rotateCredential = false,
     currentHead = head,
   } = {},
 ) {
@@ -108,6 +110,8 @@ async function run(
       },
     }),
   );
+  const credentialPath = join(directory, "credential");
+  writeFileSync(credentialPath, "fixture-credential\n");
   writeFileSync(
     join(directory, "gh"),
     `#!${process.execPath}
@@ -115,7 +119,7 @@ const { spawnSync } = require("node:child_process");
 const args = process.argv.slice(2);
 if (args.join(" ") === "auth token --hostname github.com") {
   if (${credentialFails}) process.exit(1);
-  console.log("fixture-credential");
+  process.stdout.write(require("node:fs").readFileSync(${JSON.stringify(credentialPath)}));
 } else if (args.join(" ") === "repo set-default --view") {
   if (${selectionFails}) { console.error("fixture selection failure"); process.exit(1); }
   const result = spawnSync(${JSON.stringify(gh)}, args, { stdio: "inherit" });
@@ -154,7 +158,18 @@ process.exit(result.status ?? 1);
       "--input-type=module",
       "-e",
       `import { fixtureFetch } from ${JSON.stringify(fixture.href)};
-     globalThis.fetch = fixtureFetch();
+     import { readFileSync, writeFileSync } from "node:fs";
+     const fixtureTransport = fixtureFetch();
+     const credentialPath = ${JSON.stringify(credentialPath)};
+     globalThis.fetch = async (url, options) => {
+       if (!${rotateCredential}) return fixtureTransport(url, options);
+       const current = readFileSync(credentialPath, "utf8").trim();
+       if (options.headers.authorization !== "Bearer " + current)
+         return Response.json({ message: "Stale fixture credential" }, { status: 401 });
+       const response = await fixtureTransport(url, options);
+       writeFileSync(credentialPath, "replacement-credential\\n");
+       return response;
+     };
      const command = await import(${JSON.stringify(target.href)});
      try {
        if (${JSON.stringify(entry)} === "connection") console.log(JSON.stringify(command.connectionFor(${JSON.stringify(explicit)}).repository));
@@ -213,6 +228,16 @@ test("installed request honors the configured CLI default for reads, trusted fil
   assert.equal(
     files.reviewer,
     `${revision}:.github/pull-request-reviewer.json`,
+  );
+});
+
+test("installed request uses the replacement credential within a single review request operation", async (t) => {
+  const result = await run(t, "request", { rotateCredential: true });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.state.emitted, [reviewer.request.comment]);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /fixture-credential|replacement-credential/,
   );
 });
 
@@ -322,10 +347,7 @@ for (const entry of ["request", "wait", "merge"]) {
   test(`installed ${entry} stops when the supplied credential is unavailable`, async (t) => {
     const result = await run(t, entry, { credentialFails: true });
     assert.equal(result.status, 1);
-    assert.match(
-      result.stderr,
-      /currently authenticated GitHub CLI credential/,
-    );
+    assert.match(result.stderr, /credential source failed to supply a token/);
     assert.deepEqual(result.state.destinations ?? [], []);
   });
 }

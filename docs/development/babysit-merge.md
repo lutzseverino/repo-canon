@@ -313,9 +313,13 @@ Run `node --test test/babysit-destination.test.mjs` for installed-command fixtur
 covering selection precedence, trusted reads, request and merge writes, lookup
 and credential failures, and the expected-head gate with a configured default.
 
-The scripts read the currently authenticated GitHub CLI credential with
-`gh auth token --hostname github.com` and pass it to the exact
-[Postern bundle](../../vendor/postern/README.md). No credential is printed.
+The scripts supply the currently authenticated GitHub CLI credential to the
+[Postern bundle](../../vendor/postern/README.md) using
+`gh auth token --hostname github.com` before each request. Landing therefore
+uses the current credential after local validation and between check
+observations. A failed or empty credential read prevents the request. Landing
+hands credential failures and platform authorization refusals to the owner.
+The scripts keep credentials out of their output.
 PullRequests owns PR reads, reviews, queue checks and merge writes; Access
 retains conversation comments, GitHub check links, workflow runs and their
 attempt job lists, push activity, inline review-comment facts, branch policy
