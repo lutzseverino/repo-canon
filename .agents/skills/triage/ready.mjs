@@ -2,8 +2,19 @@
 
 import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
-import { factorySkipLabel } from "../../../operations/lib/factory-labels.mjs";
 import {
+  connectionFor,
+  executedAsScript,
+  pinnedFiles,
+  requestTimeoutMs,
+} from "../babysit/platform.mjs";
+import { runtimeModule } from "../babysit/runtime-module.mjs";
+
+const { factorySkipLabel } =
+  /** @type {typeof import("../../../operations/lib/factory-labels.mjs")} */ (
+    await import(runtimeModule("operations/lib/factory-labels.mjs"))
+  );
+const {
   issueContractAccountFiles,
   pinnedIssueContractAccounts,
   contractFootprint,
@@ -21,13 +32,9 @@ import {
   stopLabels,
   supersessionRefusal,
   verdictFormat,
-} from "../../../vendor/repo-canon/validate-issue-contract.mjs";
-import {
-  connectionFor,
-  executedAsScript,
-  pinnedFiles,
-  requestTimeoutMs,
-} from "../babysit/platform.mjs";
+} = /** @type {typeof import("../../../vendor/repo-canon/validate-issue-contract.mjs")} */ (
+  await import(runtimeModule("vendor/repo-canon/validate-issue-contract.mjs"))
+);
 
 // The validator binds one ready label; a companion carries no other state.
 const [readyLabel] = readyLabels;
