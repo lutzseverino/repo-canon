@@ -420,15 +420,33 @@ of legacy factory-opened issues without Canon writer provenance require a
 person's grant. Preserve historical notice and writer evidence as published.
 Follow “Drain grants after evaluation” in Repo Canon's adoption guide.
 
-The seven-day observation applies only to the coordinated Canon/Scriptorium
-rollout. Its orchestrator records start and completion on the rollout's
-tracking issue. Start only after evaluation results, both applicable drain
-inventories and logged re-grants are complete for every participating
-repository; complete observation after seven days without a rollout-caused
-readiness refusal or factory owner-stop. Ordinary adoptions follow only the
-general evaluation and re-grant steps. See “Coordinated rollout observation”
-in Repo Canon's adoption guide for the recorded decision and tracking
-instructions.
+The observation is a maintainer-specific exception for the coordinated
+Canon/Scriptorium rollout tracked on [#1421](https://github.com/lutzseverino/repo-canon/issues/1421),
+whose orchestrator records its start and completion there. The
+[rollout record](https://github.com/lutzseverino/repo-canon/issues/1421#issuecomment-7674714683)
+preserves the December 7, 2026 amendment and December 13, 2026 decision C.
+Ordinary adoptions follow only the general evaluation and re-grant steps;
+Odonta follows its separate zero-Actions-minutes acceptance in its rollout plan.
+
+Start only after every participating repository completes installation,
+applicable evaluation, both applicable drain inventories, logged re-grants
+and App pickup. Observe at least 24 hours and require two genuine, clean
+post-start Factory merges per served adopter, excluding adoption PRs and
+filler. Require overdue holds to surface and zero manual readiness repairs,
+rollout-caused refusals or Factory owner stops. Restart observation after the
+cause of a rollout failure is corrected.
+
+Decision C permits provisional evidence only after the common 24-hour minimum
+when a served adopter genuinely lacks eligible demand. Blocked, failed or
+under-resourced work cannot qualify. Record installed revision, evaluation,
+both inventories, grant dispositions, positive and refused readiness replays
+without merging, and every available real merge on #1421. Track and observe
+missing deliveries as they arrive. Keep dual readers through observation;
+complete [Scriptorium #309](https://github.com/lutzseverino/scriptorium/issues/309)
+and close the rollout only after full transition evidence, absence of legacy
+dependencies and the other applicable acceptance criteria hold. See
+“Coordinated rollout observation” in Repo Canon's adoption guide for the
+procedure.
 
 ## Trusted review configuration
 
