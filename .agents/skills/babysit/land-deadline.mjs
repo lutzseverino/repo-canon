@@ -184,7 +184,7 @@ export class LandingAttempt {
     if (!this.#credentialInterrupted && credentialRefused(error))
       return new LandingStop(
         "owner",
-        `Credential refused: ${error.message}. Ask the owner how to proceed.`,
+        `Credential refused: ${error.message.replace(/\.$/, "")}. Ask the owner how to proceed.`,
       );
     const status =
       `Last completed: ${this.#last}.` +

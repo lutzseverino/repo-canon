@@ -1238,7 +1238,7 @@ for (const [label, command, detail] of credentialSourceFailures) {
       validate: `git rev-parse HEAD > "$LAND_VALIDATION" && ${command}`,
     });
     assert.equal(result.status, 3, result.stdout + result.stderr);
-    assert.match(result.stdout, /^owner .*Ask the owner how to proceed/);
+    assert.match(result.stdout, /^owner .*[^.]\. Ask the owner how to proceed/);
     assert.match(result.stdout, detail);
     assert.doesNotMatch(
       result.stdout + result.stderr + result.state.body,
