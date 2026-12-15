@@ -27,12 +27,12 @@ There is no alternate merge path.
 
 ## Deliver
 
-For a ready PR with a holding review of its live head, use
+For authorized hand delivery of a ready PR with a holding review of its live head, use
 [land](COMMANDS.md#land) to complete mechanical delivery in one invocation.
 Supply the trusted local validation command, a duration, and explicit
 `--owner-approval none|<review link>` after the caller preflight in the command
 guide. The caller retains merge ownership and resolves approvals, conflicts,
-and findings.
+and findings. Otherwise, follow the request, wait and merge steps below.
 
 1. From the repository root, run
    `node <this skill's directory>/request.mjs <number>` before the first wait
@@ -63,7 +63,9 @@ and findings.
    independently established designation; retain separate question stops.
 5. Once merge conditions hold, run
    `node <this skill's directory>/merge.mjs <number> <SHA>` with the full SHA
-   starting wait's latest outcome. Read the merge [exit actions](COMMANDS.md#merge)
+   starting wait's latest outcome. Use this form only in a factory run;
+   append `--hand` for every other merge, including without a factory.
+   Read the merge [exit actions](COMMANDS.md#merge)
    and complete its action. Record any installed-rule-required merge outcome
    under Delivery records, then stop.
 
@@ -96,7 +98,8 @@ Paths are relative to the repository root.
   When absent, repair the release runtime before running.
 - `.github/workflows/pr-metadata.yml`: read at `github` for the proven
   private-plan path; missing there requires the owner. Other locations omit it.
-- `.scriptorium/config.json`: hold labels; an absent file or key adds no hold.
+- `.scriptorium/config.json`: hold labels and the factory merge's PR-local
+  skip label. An absent file or key adds no label restriction.
 - `.agents/skills/` and `rules/`: declared-deletion surfaces at head and base;
   missing at both is reported unchecked.
 - `.repo-standards/runtime/`: adoption-summary verification runtime; when

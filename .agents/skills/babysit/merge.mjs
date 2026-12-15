@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
-// Usage: node merge.mjs <number> <head SHA>, from the repository root.
+// Usage: node merge.mjs <number> <head SHA> [--hand], from the repository root.
 // Exit codes: 0 merged, 1 usage or platform error, 2 head changed or validation not successful; wait again,
 // 3 not merged; owner gate or other owner need, 4 stale base; update and validate,
-// 5 missing review outcome; post the completed record and rerun,
+// 5 missing holding review; settle findings and post the holding record,
 // 6 unresolved configured-reviewer threads; resolve and rerun,
-// 9 repository or release hold; leave open and resume after the hold ends.
+// 9 repository or release hold; leave open and resume after the hold ends,
+// 10 merge belongs to hand delivery; leave the PR open.
 import {
   connectionFor,
   executedAsScript,
@@ -20,7 +21,11 @@ import {
   trustedReviewConfiguration,
 } from "./trusted-review-config.mjs";
 import { skipsExternalReview } from "./review-policy.mjs";
-import { completeReview, reviewsSection } from "./review-outcome.mjs";
+import {
+  completeReview,
+  holdingReview,
+  reviewsSection,
+} from "./review-outcome.mjs";
 
 import { ownerGates } from "./owner-gates.mjs";
 import { declaredDeletions } from "./declared-deletions.mjs";
@@ -160,8 +165,8 @@ async function baseIsStale(connection, branch, head) {
 }
 
 // Seam (deferred): Scriptorium configuration reads; consumers: 6; extraction proposed in https://github.com/lutzseverino/repo-canon/issues/967.
-// This last preflight shares the review snapshot, never the proposed PR tree.
-async function mergeHolds(connection, revision, number) {
+// The label roles come from the same trusted revision as review policy.
+async function mergeHolds(connection, revision, number, checkSkip) {
   const { files } = await pinnedFiles(
     connection,
     {
@@ -169,7 +174,7 @@ async function mergeHolds(connection, revision, number) {
     },
     { revision, evidence: `${connection.repository.path}@${revision}` },
   );
-  if (files.factory === null) return [];
+  if (files.factory === null) return { holds: [], skip: undefined };
   const config = JSON.parse(files.factory);
   if (
     !config ||
@@ -183,15 +188,22 @@ async function mergeHolds(connection, revision, number) {
     throw new Error(
       "Invalid .scriptorium/config.json: expected version 1, 2 or 3 and a labels object when present.",
     );
-  const holds = new Map();
-  const problems = [];
-  for (const key of ["hold", "releaseHold"]) {
+  const configuredLabel = (key) => {
     const label = config.labels?.[key];
-    if (label === undefined) continue;
-    if (typeof label !== "string" || !label.trim() || label !== label.trim())
+    if (
+      label !== undefined &&
+      (typeof label !== "string" || !label.trim() || label !== label.trim())
+    )
       throw new Error(
         `Invalid .scriptorium/config.json labels.${key}: expected a nonempty, trimmed label.`,
       );
+    return label;
+  };
+  const holds = new Map();
+  const problems = [];
+  for (const key of ["hold", "releaseHold"]) {
+    const label = configuredLabel(key);
+    if (label === undefined) continue;
     const issuePages = await pages(
       connection,
       `/repos/${connection.repository.path}/issues?state=open&labels=${encodeURIComponent(label)}&per_page=100`,
@@ -235,35 +247,56 @@ async function mergeHolds(connection, revision, number) {
     }
   }
   if (problems.length) throw new Error(problems.join(" "));
-  return [...holds.values()];
+  return {
+    holds: [...holds.values()],
+    skip: checkSkip ? configuredLabel("skip") : undefined,
+  };
 }
 
-async function held(connection, revision, number) {
+async function held(connection, revision, number, checkSkip = false) {
   try {
-    const holds = await mergeHolds(connection, revision, number);
+    const { holds, skip } = await mergeHolds(
+      connection,
+      revision,
+      number,
+      checkSkip,
+    );
     if (holds.length)
-      return result(
-        9,
-        "held",
-        `Repository or release merge hold: ${holds.map((pull) => `#${pull.number}`).join(", ")}. Leave this PR open and resume after the hold ends.`,
-        holds[0].html_url,
-      );
+      return {
+        blocked: result(
+          9,
+          "held",
+          `Repository or release merge hold: ${holds.map((pull) => `#${pull.number}`).join(", ")}. Leave this PR open and resume after the hold ends.`,
+          holds[0].html_url,
+        ),
+        skip,
+      };
+    return { blocked: undefined, skip };
   } catch (error) {
     if (["forbidden", "unauthenticated"].includes(error.reason)) throw error;
-    return needsOwner(
-      `Could not confirm merge holds at ${revision}: ${error.message}`,
-    );
+    return {
+      blocked: needsOwner(
+        `Could not confirm merge holds at ${revision}: ${error.message}`,
+      ),
+      skip: undefined,
+    };
   }
 }
 
-async function gated(connection, number) {
+async function gated(connection, number, skip = undefined) {
   try {
-    const { gates } = await ownerGates(connection, number);
+    const { gates, labels } = await ownerGates(connection, number);
     if (gates.length)
       return result(
         3,
         "held",
         `Owner gate: ${gates.join(", ")}. Leave the PR open; resume after all applicable gates are removed.`,
+      );
+    if (labels.includes(skip))
+      return result(
+        10,
+        "hand-delivery",
+        `PR #${number} carries its configured skip label ${JSON.stringify(skip)}. Leave it open for authorized hand delivery.`,
       );
   } catch (error) {
     if (["forbidden", "unauthenticated"].includes(error.reason)) throw error;
@@ -292,16 +325,18 @@ async function deletionsRefused(connection, number, branch, head, report) {
 }
 
 export async function main(argv = process.argv.slice(2), connection) {
-  const [number, head, ...extra] = argv;
+  const [number, head, mode, ...extra] = argv;
   if (
     !/^[1-9]\d*$/.test(number ?? "") ||
     !/^[a-f0-9]{40}$/i.test(head ?? "") ||
+    (mode !== undefined && mode !== "--hand") ||
     extra.length
   ) {
-    throw new Error("Usage: node merge.mjs <number> <head SHA>");
+    throw new Error("Usage: node merge.mjs <number> <head SHA> [--hand]");
   }
   connection ??= connectionFor();
   const outcome = await mergePull(Number(number), head, connection, {
+    factory: mode !== "--hand",
     report: (line) => console.error(line),
   });
   if (outcome.code === 0) process.stdout.write(`${outcome.detail}\n`);
@@ -319,6 +354,7 @@ export async function mergePull(
   connection,
   {
     report = (_line) => {},
+    factory = true,
     preflight = false,
     expectedBody = undefined,
     expectedTitle = undefined,
@@ -350,7 +386,10 @@ export async function mergePull(
       "error",
       `Unsupported required-check location ${configuration.location}. Land supports github checks.`,
     );
-  if (skipsExternalReview(configuration.policy, pullRequest.author?.login)) {
+  if (
+    !factory &&
+    skipsExternalReview(configuration.policy, pullRequest.author?.login)
+  ) {
     const reviews = await connection.pullRequests.reviews(Number(number));
     if (
       !reviews.some(
@@ -407,7 +446,11 @@ export async function mergePull(
   } catch (error) {
     return unreadableFreshness(error);
   }
-  const hold = await held(connection, configuration.revision, number);
+  const { blocked: hold } = await held(
+    connection,
+    configuration.revision,
+    number,
+  );
   if (hold) return hold;
   const deletion = await deletionsRefused(
     connection,
@@ -479,9 +522,41 @@ export async function mergePull(
     );
   }
   await verify(pullRequest, configuration);
-  const finalHold = await held(connection, configuration.revision, number);
+  if (factory) {
+    const reviews = await connection.pullRequests.reviews(number);
+    // GitHub lists reviews in submission order, including across pages.
+    const latest = reviews.findLast((review) => {
+      if (
+        review.commit !== head ||
+        !review.submittedAt ||
+        !review.author?.login ||
+        ["PENDING", "DISMISSED"].includes(review.state)
+      )
+        return false;
+      return (
+        review.state === "CHANGES_REQUESTED" ||
+        completeReview(review.body, head)
+      );
+    });
+    if (
+      !latest ||
+      latest.state === "CHANGES_REQUESTED" ||
+      !holdingReview(latest.body, head)
+    )
+      return result(
+        5,
+        "review-needed",
+        `Factory delivery requires a submitted holding review of ${head} as ${reviewsSection} describes. Settle open findings before merging; ${configuration.evidence}.`,
+      );
+  }
+  const { blocked: finalHold, skip } = await held(
+    connection,
+    configuration.revision,
+    number,
+    factory,
+  );
   if (finalHold) return finalHold;
-  const finalGate = await gated(connection, number);
+  const finalGate = await gated(connection, number, skip);
   if (finalGate) return finalGate;
   // All additional evidence reads precede the final destination and ancestry checks.
   let finalPull;

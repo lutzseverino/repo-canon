@@ -384,6 +384,10 @@ orchestrating agent verifies it before accepting that handoff or continuing
 hand delivery. A missing label leaves the handoff incomplete until corrected
 and verified on the PR.
 
+At the final factory merge gate, read the configured skip label from the
+trusted destination configuration and the PR's own live labels. If the PR
+carries the label, leave it open for authorized hand delivery.
+
 For every skip-labelled PR and every PR opened by a directly launched worker,
 including a PR without a skip label, the implementing worker delivers an open PR
 and hands it to the orchestrating agent without merging. Worker completion is
@@ -460,6 +464,10 @@ Standards and Spec reviews section, merge authorization, and handling of
 findings that arrive. Those rules hold the skip outcome, and the `comments`
 rules' Reviews section holds the internal review; the contribution guide's
 supplied-credential restrictions still apply.
+
+The factory merge gate requires a holding internal review submitted on the
+live head for every factory delivery. A later applicable hand-back supersedes
+an earlier holding review of that head.
 
 ## Questions and stops
 
