@@ -1,8 +1,6 @@
 # Command outcomes
 
-Read the relevant table when request, wait or merge exits.
-All commands run from the repository root.
-For a startup failure, follow the stop in [SKILL.md](SKILL.md).
+Run from the repository root. For startup failures see [SKILL.md](SKILL.md).
 
 ## Land
 
@@ -12,39 +10,31 @@ node <this skill's directory>/land.mjs <number> <reviewed SHA> <holding-review U
   --owner-approval none
 ```
 
-Use the destination as `origin`, the full reviewed SHA, and its GitHub
-holding-review permalink. Supply trusted validation and its temporary-worktree
-setup. The duration bounds Git, validation, API calls, and waits.
+For authorized hand delivery, point `origin` at the destination and supply
+trusted validation with its temporary-worktree setup. The duration bounds
+the entire attempt. Apply the review request rules before invoking Land.
+An active wait returns `review-needed`. Land records permitted reviewer
+absence and its reason on the PR after squash.
 
-Land serves authorized hand delivery. Apply the review request rules before
-invoking it. An active reviewer wait returns `review-needed`. A settled
-absence can proceed under the configured-reviewer merge rules, with the
-reason for the merged head posted on the PR after the confirmed squash.
+`--owner-approval none|<review link>` is required. Read the selected contract,
+Delivery handoff, and discussion. Resolve owner questions and verify or post
+applicable designation and approval records before invocation. Use `none`
+when no designation or owner question applies. Otherwise link the owning
+user's native `APPROVED` review of the full current head from a different
+account than the merger. Land rechecks dismissal, later change requests,
+linked issue decision states, gates, and holds. Gates and holds take precedence.
 
-`--owner-approval none|<review link>` is required with no default. Under both
-forms, read the selected contract, Delivery handoff, and discussion. Resolve
-open owner questions, verify or post applicable designation and approval
-records, and stop before invoking if any of that evidence is uncertain.
-`none` asserts no designation and no open owner question. Otherwise link this
-PR's native `APPROVED` review of the full live head by the owning user, who
-must differ from the merging account. Land rechecks for dismissal and later
-changes requested by that owner. Both forms recheck linked issue decision
-states, gates, and holds before squash. Gates and holds take precedence.
-
-Org-owned, comment-style, and self-account approvals return `owner`. Use the
-existing babysit procedure. Land cannot detect another session holding the
-owner's token. A replacement push with a supplied
-review link returns `owner` with the full new SHA for renewed approval before
-any Delivery edit or merge.
+For org-owned, comment-style, or self-account approvals, use the existing
+babysit procedure. Land cannot detect another session using the owner's token.
+A replacement push with a review link returns `owner` and the full new SHA
+for renewed approval before editing Delivery or merging.
 
 Land supports same-repository GitHub Actions PRs with Delivery. Keep the
-repository check command in Required checks. Each verified unchanged update
-records local validation. The trusted default-branch workflow
-must identify and attest to the body edit. GitHub allows concurrent edits
-between the final read and write and between the verified read and squash.
-Land names an identifiable overwritten revision and returns `owner` for
-intervening or unverifiable history. The caller handles recovery. Squash uses
-the verified body verbatim.
+repository command in Required checks. Land records local validation of each
+verified unchanged update. The trusted workflow must attest to the body edit.
+GitHub permits concurrent edits before the Delivery write or squash. Land
+names identifiable overwritten revisions and returns `owner` for intervening
+or unverifiable history. Squash uses the verified body verbatim.
 
 Stdout is one `<outcome> <owner/repo>#<pr> <head12> <detail> <evidence-url>`
 line. Unusable PR and SHA inputs appear as `unknown/unknown#0` and `000000000000`.
