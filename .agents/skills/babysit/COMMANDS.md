@@ -16,6 +16,11 @@ Use the destination as `origin`, the full reviewed SHA, and its GitHub
 holding-review permalink. Supply trusted validation and its temporary-worktree
 setup. The duration bounds Git, validation, API calls, and waits.
 
+Land serves authorized hand delivery. Apply the review request rules before
+invoking it. An active reviewer wait returns `review-needed`. A settled
+absence can proceed under the configured-reviewer merge rules, with the
+reason for the merged head posted on the PR after the confirmed squash.
+
 `--owner-approval none|<review link>` is required with no default. Under both
 forms, read the selected contract, Delivery handoff, and discussion. Resolve
 open owner questions, verify or post applicable designation and approval
@@ -88,7 +93,8 @@ update, use `--updated-from` from recovery.
 
 ## Merge
 
-`node <this skill's directory>/merge.mjs <number> <SHA>`
+`node <this skill's directory>/merge.mjs <number> <SHA>` for factory delivery.
+Append `--hand` for authorized hand delivery through this command.
 
 | Exit | Outcome and action |
 | --- | --- |
@@ -96,7 +102,8 @@ update, use `--updated-from` from recovery.
 | `2` | Head changed or current-head validation has not succeeded. Run request and wait again. |
 | `3` | Leave the PR open. For confirmed gates, retain ready and independent question stops; publish an action record naming each gate and location under the GitHub rules' Delivery gates, without a gate-induced workflow stop label. For any other exit-3 diagnostic, use the planning rules' owner-question handoff in `state:owner`, naming the issue (or PR without an issue) as the answer path, and end the attempt. |
 | `4` | Stale base. Enter [branch-update recovery](BRANCH-UPDATE.md). |
-| `5` | Current-head policy-skip review missing/incomplete. Complete both internal reviews, post under `.repo-standards/rules/comments.md#reviews` using wait's full-head template, verify other merge conditions and rerun merge. No owner handoff. |
+| `5` | Required internal review evidence is missing or fails the review gate. For a factory hand-back, follow the review handoff. Otherwise complete both internal reviews, post the required record for the full head, and verify the other merge conditions. |
 | `6` | Configured-reviewer threads remain unresolved. Resolve them on the platform, verify the other gates and rerun merge. Replies alone do not resolve threads. |
 | `9` | Another open issue/PR has the repository-hold label, or another open PR has the release-hold label. Leave this PR open; retry only after the hold ends. Factory runs end for factory relaunch after the hold; other runs rerun merge after it ends. No owner handoff. |
+| `10` | The factory found the configured skip label on the PR. Leave it open for the authorized hand-delivery agent. |
 | `1` | For permission refusal, follow `CONTRIBUTING.md`'s Credentials section; otherwise fix the invocation or platform error and rerun. |

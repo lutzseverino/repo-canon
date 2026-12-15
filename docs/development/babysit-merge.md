@@ -12,22 +12,28 @@ it does not establish authorization itself. After a head change, the caller
 re-establishes approval as well as check and review conditions before retrying.
 
 Run `node .agents/skills/babysit/merge.mjs <number> <head SHA>` from the
-repository root, passing the full SHA reported by the wait script. The merge
+repository root for factory delivery, passing the full SHA reported by the wait
+script. Authorized hand delivery can use `land.mjs` or append `--hand` to
+the merge command. The merge
 script reads the current PR title, body, and head through Postern's `PullRequests.pullRequest`, then checks
 `PullRequests.mergesThroughQueue`. If the base
 branch requires a merge queue, it stops before calling `PullRequests.squashMerge`: a queue
 cannot apply the explicit squash message the contribution guide requires.
-Before the queue check, it independently resolves both trusted review
+The merge command independently resolves both trusted review
 declarations through `trustedReviewConfiguration()` at one pinned destination
-default-branch commit and matches the platform PR author against that policy.
-This applies even to direct invocation without a prior wait. For a matching
-app author, Access reads the PR's reviews and requires a submitted review of the
-current head in the shape of the installed
-[comment rules' Reviews section](../../rules/comments.md#reviews) before any
-merge write. Conversation comments, pending reviews and records in neither
-shape that section accepts do not count. Proposed local or PR-branch
-configuration and caller claims about a previous wait cannot bypass this check.
-Nonmatching and absent policies keep their existing applicability.
+default-branch commit. Factory delivery requires the latest applicable
+submitted internal review to hold on the current head even when there is no
+app-author policy or its author does not match. A later hand-back supersedes
+an earlier holding assessment. The GitHub review commit and the full SHA in
+the [review record](../../rules/comments.md#reviews) must match the current
+head. For hand delivery, the standalone command retains its submitted-review
+requirement for app authors exempted from external review. Land verifies the
+supplied holding review and rechecks findings before squash.
+
+The final factory gate reads `labels.skip` from the same trusted revision
+and checks the live PR's own labels. A match exits `10` and leaves the PR
+open for authorized hand delivery. A linked issue's labels still inform
+owner gates.
 
 Every invocation also reads owner gates independently through `owner-gates.mjs`,
 the internal interface shared with review's round reporting. Access reads the
@@ -211,11 +217,15 @@ base, so a base advance returns `4` instead of being mistaken for a changed PR
 head. A failed comparison remains an explicit failure. Each platform request
 has a 45-second timeout.
 
-Exit `5` means a policy-skipped PR lacks a complete review of the current head.
-It makes no merge write and identifies the head, the comment rules' Reviews
-section and the trusted configuration snapshot. Complete both internal reviews,
-post the review using the wait's template, and rerun after verifying the remaining merge conditions. This retry
-is distinct from the owner handoff, head-change and stale-base exits.
+Exit `5` identifies the head, the comment rules' Reviews section and the
+trusted configuration snapshot. Factory delivery needs a holding internal
+review and uses the review handoff when a round has open findings. Hand
+delivery of an app-author policy skip needs the completed review record.
+
+Land uses wait's reviewer classification. An active wait stops delivery.
+When the current reviewer outcome permits delivery without a review, Land
+reevaluates that outcome after any replacement push and at the final gate.
+It posts the reason for the merged head after confirming the squash.
 
 Exit `6` means configured-reviewer threads remain unresolved, naming their IDs
 and trusted revision. Resolve them on the platform and rerun with all other

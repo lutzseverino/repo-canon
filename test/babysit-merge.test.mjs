@@ -31,6 +31,7 @@ Spec: Passed; all acceptance criteria in #744 verified.
 Fixed: \`merge.mjs\` now reads reviews.
 Findings:
 - \`.agents/skills/babysit/merge.mjs:232\` declined: comments are not reviews.`;
+const holdingOutcome = outcome.replace(/^Findings:[\s\S]*$/m, "Findings: None");
 const review = (body, extra = {}) => ({
   user: { login: "agent" },
   state: "COMMENTED",
@@ -298,6 +299,43 @@ test("final preflight observes new PR and closing-issue gates after slow checks 
           );
       }
     }
+  }
+});
+
+test("final factory gate reads the trusted skip label on the PR itself", (t) => {
+  const installed = installedValidator(t, ".agents/skills/babysit/merge.mjs");
+  const label = "custom:hand-delivery";
+  for (const target of [undefined, installed]) {
+    const state = {
+      factoryConfiguration: { version: 3, labels: { skip: label } },
+      localReviewConfiguration: {
+        factory: { version: 3, labels: { skip: "proposed:skip" } },
+      },
+      reviews: [review(holdingOutcome)],
+    };
+    const skipped = { ...state, afterChecks: { labels: [label] } };
+    const declined = run(t, skipped, ["12", head], target);
+    assert.equal(declined.status, 10, declined.stderr);
+    assert.match(declined.stderr, /custom:hand-delivery.*hand delivery/i);
+    assert.equal(declined.state.merge, undefined);
+
+    const hand = run(t, skipped, ["12", head, "--hand"], target);
+    assert.equal(hand.status, 0, hand.stderr);
+    assert.equal(hand.state.merge.expectedHead, head);
+
+    const issueOnly = run(
+      t,
+      {
+        ...state,
+        closes: [5],
+        issues: { 5: [label] },
+        reviewConfiguration: { reviewer: configuredReviewer },
+      },
+      ["12", head],
+      target,
+    );
+    assert.equal(issueOnly.status, 0, issueOnly.stderr);
+    assert.equal(issueOnly.state.merge.expectedHead, head);
   }
 });
 
@@ -1255,7 +1293,7 @@ test("merge selects the default-branch policy anew after wait", async (t) => {
 function run(
   t,
   state,
-  args = ["12", head],
+  args = ["12", head, "--hand"],
   target = new URL("../.agents/skills/babysit/merge.mjs", import.meta.url),
 ) {
   const targetURL = typeof target === "string" ? pathToFileURL(target) : target;
@@ -1864,13 +1902,18 @@ test("two green PRs on one base require new validation after the first merges", 
     testedBase: first.state.defaultRevision,
   };
   for (const mergeChecks of ["pending", "failure"]) {
-    const waiting = run(t, { ...updated, mergeChecks }, ["13", updatedHead]);
+    const waiting = run(t, { ...updated, mergeChecks }, [
+      "13",
+      updatedHead,
+      "--hand",
+    ]);
     assert.equal(waiting.status, 1, waiting.stderr);
     assert.equal(waiting.state.pullRequestState, "OPEN");
   }
   const validated = run(t, { ...updated, mergeChecks: "success" }, [
     "13",
     updatedHead,
+    "--hand",
   ]);
   assert.equal(validated.status, 0, validated.stderr);
 });
@@ -2022,7 +2065,7 @@ test("first private adoption refuses missing prerequisites and resumes after own
       testedBase: revision,
       head: nextHead,
     };
-    const oldReview = run(t, next, ["13", nextHead], target);
+    const oldReview = run(t, next, ["13", nextHead, "--hand"], target);
     assert.equal(oldReview.status, 5, oldReview.stderr);
     assert.equal(oldReview.state.merge, undefined);
     const delivered = run(
@@ -2033,7 +2076,7 @@ test("first private adoption refuses missing prerequisites and resumes after own
           review(outcome.replaceAll(head, nextHead), { commit_id: nextHead }),
         ],
       },
-      ["13", nextHead],
+      ["13", nextHead, "--hand"],
       target,
     );
     assert.equal(delivered.status, 0, delivered.stderr);
@@ -2043,14 +2086,47 @@ test("first private adoption refuses missing prerequisites and resumes after own
   }
 });
 
-test("private plan-limited installed delivery verifies the head and preserves squash bytes", (t) => {
+test("private plan-limited factory delivery verifies the head and preserves squash bytes", (t) => {
   const target = installedValidator(t, ".agents/skills/babysit/merge.mjs");
   const body = "Quotes: `code`, $HOME, $(false).\r\n\nCloses #814\n";
-  const result = run(t, { ...planLimited, body }, undefined, target);
+  const result = run(
+    t,
+    {
+      ...planLimited,
+      body,
+      reviews: [review(holdingOutcome)],
+      traceRequests: true,
+    },
+    ["12", head],
+    target,
+  );
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.state.merge.body, body);
   assert.equal(result.state.merge.expectedHead, head);
+  assertFactoryPrivateMerge(result.state.requests);
 });
+
+function assertFactoryPrivateMerge(requests) {
+  const sequence = [
+    "/repos/example/repository",
+    "/rules/branches/main",
+    "/branches/main/protection",
+    "/rulesets",
+    `/compare/main...${head}`,
+    "/contents/.github/workflows/pr-metadata.yml",
+    "/pulls/12/reviews",
+    "/repos/example/repository",
+    `/compare/main...${head}`,
+    "/pulls/12/merge",
+  ];
+  let after = -1;
+  for (const suffix of sequence) {
+    after = requests.findIndex(
+      (request, index) => index > after && request.endsWith(suffix),
+    );
+    assert.ok(after >= 0, `missing ordered request ending in ${suffix}`);
+  }
+}
 
 const integrationRefusedProtection = {
   ...planLimited,
@@ -2059,7 +2135,7 @@ const integrationRefusedProtection = {
   protectionMessage: "Resource not accessible by integration",
 };
 
-test("private plan-limited delivery accepts integration-refused protection and preserves squash bytes", (t) => {
+test("private plan-limited factory delivery accepts integration-refused protection and preserves squash bytes", (t) => {
   const installed = installedValidator(t, ".agents/skills/babysit/merge.mjs");
   const body = "Quotes: `code`, $HOME, $(false).\r\n\nCloses #839\n";
   for (const target of [undefined, installed]) {
@@ -2069,8 +2145,10 @@ test("private plan-limited delivery accepts integration-refused protection and p
         ...integrationRefusedProtection,
         title: "fix: preserve squash metadata",
         body,
+        reviews: [review(holdingOutcome)],
+        traceRequests: true,
       },
-      undefined,
+      ["12", head],
       target,
     );
     assert.equal(result.status, 0, result.stderr);
@@ -2080,6 +2158,7 @@ test("private plan-limited delivery accepts integration-refused protection and p
       "fix: preserve squash metadata (#12)",
     );
     assert.equal(result.state.merge.body, body);
+    assertFactoryPrivateMerge(result.state.requests);
   }
 });
 
@@ -2126,7 +2205,15 @@ test("integration-refused protection retains every private-plan delivery gate", 
       status: 9,
     },
   ]) {
-    const result = run(t, { ...integrationRefusedProtection, ...state });
+    const result = run(
+      t,
+      {
+        ...integrationRefusedProtection,
+        reviews: [review(holdingOutcome)],
+        ...state,
+      },
+      ["12", head],
+    );
     assert.equal(result.status, status, result.stderr);
     assert.equal(result.state.merge, undefined);
   }
@@ -2186,11 +2273,11 @@ test("integration refusal is accepted only for private plan-limited protection",
       lastRequest: /pr-metadata\.yml$/,
     },
   ]) {
-    const result = run(t, {
-      ...integrationRefusedProtection,
-      ...state,
-      traceRequests: true,
-    });
+    const result = run(
+      t,
+      { ...integrationRefusedProtection, ...state, traceRequests: true },
+      ["12", head],
+    );
     assert.equal(result.status, status, result.stderr);
     assert.equal(result.state.merge, undefined);
     assert.match(result.state.requests.at(-1), lastRequest);
@@ -2280,7 +2367,7 @@ test("plan-limited sequential PRs must update and validate the replacement head"
     assert.equal(result.status, 2, result.stderr);
     assert.equal(result.state.merge, undefined);
   }
-  const result = run(t, updated, ["13", replacement]);
+  const result = run(t, updated, ["13", replacement, "--hand"]);
   assert.equal(result.status, 0, result.stderr);
 });
 
@@ -3067,7 +3154,7 @@ test("unreadable declared-deletion evidence never permits a merge", (t) => {
   }
 });
 
-test("source and installed merge accept a complete lead-line review of the current head and reject stale or hidden ones", (t) => {
+test("source and installed factory merge require a holding review of the current head", (t) => {
   const target = installedValidator(t, ".agents/skills/babysit/merge.mjs");
   const footer = `<sub>Generated by AI · round 1 · head ${head}</sub>`;
   const record = [
@@ -3079,7 +3166,7 @@ test("source and installed merge accept a complete lead-line review of the curre
   const holds = `✅ **Round 1 holds: no findings.** Merging.\n\n**Standards** ✅ Pass · **Spec** ✅ Pass\n\n${footer}`;
   for (const entry of [undefined, target]) {
     for (const [body, status] of [
-      [record, 0],
+      [record, 5],
       [holds, 0],
       [`${holds}\n\n\`\`\`text\npnpm validate passed\n\`\`\``, 0],
       [`<!-- marker -->\n${holds}`, 0],
@@ -3099,10 +3186,22 @@ test("source and installed merge accept a complete lead-line review of the curre
           reviewConfiguration: { policy },
           reviews: [review(body)],
         },
-        undefined,
+        ["12", head],
         entry,
       );
       assert.equal(result.status, status, `${body}\n${result.stderr}`);
+      assert.equal(Boolean(result.state.merge), status === 0);
+    }
+    for (const [reviews, status] of [
+      [[], 5],
+      [[review(holds), review(record)], 5],
+      [[review(holds), review(record, { state: "DISMISSED" })], 0],
+      [[review(holds, { commit_id: "b".repeat(40) })], 5],
+      [[review(holds, { submitted_at: null })], 5],
+      [[review(holds)], 0],
+    ]) {
+      const result = run(t, { reviews }, ["12", head], entry);
+      assert.equal(result.status, status, result.stderr);
       assert.equal(Boolean(result.state.merge), status === 0);
     }
   }

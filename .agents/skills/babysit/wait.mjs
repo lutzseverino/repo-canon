@@ -65,6 +65,8 @@ const settledCodes = {
   "not reviewing": 4,
 };
 
+export const settledReviewer = (state) => Object.hasOwn(settledCodes, state);
+
 // Decides review and timing from one look at the pull request. The check
 // verdict already accounts for the head's required names and workflow attempts.
 // `requestedAt` is the effective review request time; `evidenceRequestedAt`
@@ -121,7 +123,7 @@ export const decide = ({
   if (!checksPending && !state) {
     return { code: 0, failing };
   }
-  if (!checksPending && state in settledCodes) {
+  if (!checksPending && settledReviewer(state)) {
     return { code: settledCodes[state], ...review, failing };
   }
   if (now - startedAt >= limitMs) {
@@ -138,7 +140,7 @@ export const report = (outcome, head) => {
   if (outcome.code === 5) {
     const pending = [
       outcome.checksPending && "checks",
-      outcome.reviewer && !(outcome.reviewer in settledCodes) && "reviewer",
+      outcome.reviewer && !settledReviewer(outcome.reviewer) && "reviewer",
     ].filter(Boolean);
     const waiting = `still waiting on ${pending.join(" and ")}; run again`;
     line = count === 0 ? waiting : `${failed}, ${waiting}`;
