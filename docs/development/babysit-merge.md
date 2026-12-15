@@ -13,8 +13,9 @@ re-establishes approval as well as check and review conditions before retrying.
 
 Run `node .agents/skills/babysit/merge.mjs <number> <head SHA>` from the
 repository root for factory delivery, passing the full SHA reported by the wait
-script. Authorized hand delivery can use `land.mjs` or append `--hand` to
-the merge command. The merge
+script. Every other merge, including authorized hand delivery and delivery
+in a repository without a factory, uses `land.mjs` or appends `--hand` to the
+merge command, so it applies no factory gate. The merge
 script reads the current PR title, body, and head through Postern's `PullRequests.pullRequest`, then checks
 `PullRequests.mergesThroughQueue`. If the base
 branch requires a merge queue, it stops before calling `PullRequests.squashMerge`: a queue

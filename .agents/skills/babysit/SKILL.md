@@ -32,7 +32,7 @@ For authorized hand delivery of a ready PR with a holding review of its live hea
 Supply the trusted local validation command, a duration, and explicit
 `--owner-approval none|<review link>` after the caller preflight in the command
 guide. The caller retains merge ownership and resolves approvals, conflicts,
-and findings. For factory delivery, follow the request, wait and merge steps below.
+and findings. Otherwise, follow the request, wait and merge steps below.
 
 1. From the repository root, run
    `node <this skill's directory>/request.mjs <number>` before the first wait
@@ -63,8 +63,8 @@ and findings. For factory delivery, follow the request, wait and merge steps bel
    independently established designation; retain separate question stops.
 5. Once merge conditions hold, run
    `node <this skill's directory>/merge.mjs <number> <SHA>` with the full SHA
-   starting wait's latest outcome. Use this form in a factory run. For
-   authorized hand delivery through this command, append `--hand`.
+   starting wait's latest outcome. Use this form only in a factory run;
+   append `--hand` for every other merge, including without a factory.
    Read the merge [exit actions](COMMANDS.md#merge)
    and complete its action. Record any installed-rule-required merge outcome
    under Delivery records, then stop.

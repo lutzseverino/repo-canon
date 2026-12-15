@@ -83,8 +83,8 @@ update, use `--updated-from` from recovery.
 
 ## Merge
 
-`node <this skill's directory>/merge.mjs <number> <SHA>` for factory delivery.
-Append `--hand` for authorized hand delivery through this command.
+`node <this skill's directory>/merge.mjs <number> <SHA>` in a factory run.
+Append `--hand` for every other merge, including without a factory.
 
 | Exit | Outcome and action |
 | --- | --- |
@@ -92,7 +92,7 @@ Append `--hand` for authorized hand delivery through this command.
 | `2` | Head changed or current-head validation has not succeeded. Run request and wait again. |
 | `3` | Leave the PR open. For confirmed gates, retain ready and independent question stops; publish an action record naming each gate and location under the GitHub rules' Delivery gates, without a gate-induced workflow stop label. For any other exit-3 diagnostic, use the planning rules' owner-question handoff in `state:owner`, naming the issue (or PR without an issue) as the answer path, and end the attempt. |
 | `4` | Stale base. Enter [branch-update recovery](BRANCH-UPDATE.md). |
-| `5` | Required internal review evidence is missing or fails the review gate. For a factory hand-back, follow the review handoff. Otherwise complete both internal reviews, post the required record for the full head, and verify the other merge conditions. |
+| `5` | Required internal review evidence is missing or fails the review gate. Outside a factory run, rerun with `--hand`. For a factory hand-back, follow the review handoff. Otherwise complete both internal reviews, post the required record for the full head, and verify the other merge conditions. |
 | `6` | Configured-reviewer threads remain unresolved. Resolve them on the platform, verify the other gates and rerun merge. Replies alone do not resolve threads. |
 | `9` | Another open issue/PR has the repository-hold label, or another open PR has the release-hold label. Leave this PR open; retry only after the hold ends. Factory runs end for factory relaunch after the hold; other runs rerun merge after it ends. No owner handoff. |
 | `10` | The factory found the configured skip label on the PR. Leave it open for the authorized hand-delivery agent. |
