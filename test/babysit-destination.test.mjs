@@ -179,7 +179,7 @@ process.exit(result.status ?? 1);
       "--",
       "12",
       ...(entry === "ready" ? [`sha256:${"a".repeat(64)}`] : []),
-      ...(entry === "merge" ? [head] : []),
+      ...(entry === "merge" ? [head, "--hand"] : []),
       ...(entry === "wait" ? ["--limit", "1", "--interval", "0.01"] : []),
       ...(explicit ? ["--repo", explicit] : []),
     ],
