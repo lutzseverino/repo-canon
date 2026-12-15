@@ -23,7 +23,7 @@ import {
 import { skipsExternalReview } from "./review-policy.mjs";
 import {
   completeReview,
-  readReview,
+  holdingReview,
   reviewsSection,
 } from "./review-outcome.mjs";
 
@@ -533,14 +533,15 @@ export async function mergePull(
         ["PENDING", "DISMISSED"].includes(review.state)
       )
         return false;
-      if (review.state === "CHANGES_REQUESTED") return true;
-      const assessment = readReview(review.body);
-      return assessment?.head === head && assessment.complete;
+      return (
+        review.state === "CHANGES_REQUESTED" ||
+        completeReview(review.body, head)
+      );
     });
     if (
       !latest ||
       latest.state === "CHANGES_REQUESTED" ||
-      !readReview(latest.body)?.holds
+      !holdingReview(latest.body, head)
     )
       return result(
         5,
