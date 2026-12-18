@@ -54,15 +54,83 @@ diff is not empty, the release requires all of the following:
 - Validation of every profile. The public CLI at the required minimum version
   runs `source validate` without filtering and returns `valid: true` with no
   errors.
-- Refreshed fixture results. A changed operation or operation resource has its
-  operation fixtures updated and passing. A changed owned skill, including one
-  changed by an upstream reconciliation, is exercised again through the
-  [skill exercise procedure](skill-exercises.md). The skill
-  fixture builders copy the shared guidance, so a change to it keeps their
-  tests passing.
+- Applicable fixture and skill proof at the release pin, following
+  [exercise coverage and reuse](#exercise-coverage-at-the-release-pin).
+  Changed operations, resources and owned skills, including upstream
+  reconciliations, establish changed-behavior coverage in their changing PR.
+  Keep operation fixtures and the skill builders' copied shared guidance
+  current and passing; reuse matching proof and rerun affected cases when
+  their relevant inputs change or cannot be verified.
 
 Changes outside the source inputs do not require this, because they do not
 change what adopters receive.
+
+### Exercise coverage at the release pin
+
+Changed-behavior coverage belongs to the changing PR and receives independent
+review before merge. Follow the [skill exercise procedure](skill-exercises.md)
+for case selection, cheap deterministic regressions and prerequisites before
+costly sessions. At release, inventory each applicable case in the existing
+release PR, linking its changing PR and proof. Include integration risks from
+combining changes, even when individual skill bytes match earlier proof.
+
+For each case, record the original revision, evidence type, observed outcome
+and evidence link, then a comparison with the full release pin. Compare:
+
+- relevant behavior and acceptance checkpoints;
+- skill and runtime bytes, including imported and shared helpers;
+- copied guidance and scenario, fixture and harness inputs;
+- environment and tool versions, trust and credential conditions; and
+- integration context, including callers and interactions with other changes.
+
+Use the existing fixture manifests, file hashes and skill-directory digests
+where available. A matching skill digest alone does not establish applicability:
+record relevant inputs outside the manifest and how they were verified too.
+Distinguish fixture preparation, deterministic check results and observed agent
+sessions; none can be reported as another kind of proof.
+
+Give every case a **reuse**, **rerun** or **unrun** disposition with a reason.
+Reuse names the matching inputs and original successful result. An unrelated
+revision change may preserve proof when that comparison establishes that all
+relevant inputs still match. Changed, unknown or mismatched relevant inputs
+invalidate affected results and require affected reruns before coverage can be
+claimed. Record rerun revisions and outcomes; until performed, a required rerun
+is unrun, never waived because the case was left out of the smoke subset.
+Missing critical proof is a ship blocker.
+
+Run a small integration smoke subset chosen by risk at the release pin. For
+each essential live case, explain the integration risk and why cheap checks or
+carried evidence cannot establish its outcome. The scenario catalog supplies
+checkpoints, not an instruction to rerun every changed skill. The owner sets
+the run budget; this procedure establishes no general case or session cap.
+The three-live-case/six-assessment-session budget, counting attempts and without
+automatic retries, belongs only to
+[#1538's recorded approval](https://github.com/lutzseverino/repo-canon/issues/1538#issuecomment-7843242863).
+It is no default for later releases.
+
+### First ship blocker
+
+At the first ship blocker, including a failed prerequisite, failed required
+rerun or unavailable critical proof, stop further exercises and shipping.
+Record the failing step, revision, outcome and terminal **no-ship** disposition
+in the existing release PR (or planning issue before a PR exists). Mark every
+later case unrun with the stop reason, preserving earlier outcomes and redacted
+evidence. A timeout, interrupted or unavailable session is never a pass.
+
+Wait for active processes and descendants to exit, reconcile the latest login
+cache under its shared lock, and settle owned holds under their existing rules;
+never release another worker's hold or end a grant the orchestrator owns.
+Account for each disposable repository, case home and other owned resource.
+Perform authorized cleanup and verify archival where required. Record any
+outstanding archival, deletion, hold or cache action with its responsible actor
+and next action; incomplete cleanup stays outstanding, never successful.
+Preserve the redacted record and apply the explicit cache-retention parameter.
+
+No implicit retry or continuation is authorized. Any separately authorized
+recovery follows the applicable failure and recovery rules, retaining this
+no-ship record and revalidating affected proof. Exercise reuse and smoke
+selection replace no required check, all-profile validation, Factory acceptance,
+independent review, or publication, adoption and staged rollout gate.
 
 ### External review of changed installed scripts
 
@@ -118,8 +186,9 @@ automatically publishes a release. This policy sets no deadline or severity
 threshold.
 
 A selected release follows this entire procedure, including whole-source and
-external changed-script review, all-profile validation, refreshed applicable
-fixtures and skill exercises, reviewed-byte checks, the update check before
+external changed-script review, all-profile validation, applicable fixture and
+skill proof under the release-pin comparison and integration smoke above,
+reviewed-byte checks, the update check before
 publication, immutable publication and published-release verification. A
 compatible fix can use a patch version; incompatible work retains its ordinary
 required bump. Source merge, publication and installed adoption are separate
@@ -140,7 +209,8 @@ If the owner chooses a patch, prepare the next patch version under the ordinary
 versioning rules, unless other included work requires a larger bump. Record
 whole-source review and external full-file review of the changed helper at the
 candidate revision, pass all-profile validation and the required checks and
-applicable fixtures/exercises, then publish and verify as below, including the
+applicable fixture/exercise proof and integration smoke, stopping at the first
+ship blocker, then publish and verify as below, including the
 reviewed-byte comparison and update from the previous release. Keep existing
 tags immutable. The adopter then updates through `adopt`, validates the newly
 installed helper and its repository-owned callers, and delivers that adoption.
@@ -228,7 +298,8 @@ The pull request body carries the review and validation summary:
   full-file review evidence described above;
 - the CLI version and result of `source validate`, with the profile and
   declaration counts;
-- the test results, and any refreshed fixture results; and
+- the test results and each applicable exercise's evidence, release-pin
+  comparison, reuse/rerun/unrun disposition and smoke-selection reason; and
 - the draft release notes.
 
 ## Write the release notes
