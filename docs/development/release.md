@@ -95,18 +95,17 @@ revision change may preserve proof when that comparison establishes that all
 relevant inputs still match. Changed, unknown or mismatched relevant inputs
 invalidate affected results and require affected reruns before coverage can be
 claimed. Record rerun revisions and outcomes; until performed, a required rerun
-is unrun, never waived because the case was left out of the smoke subset.
-Missing critical proof is a ship blocker.
+is unrun and the release does not ship. Neither smoke selection nor a case's
+criticality waives a required rerun. Missing critical proof is a ship blocker.
 
 Run a small integration smoke subset chosen by risk at the release pin. For
 each essential live case, explain the integration risk and why cheap checks or
 carried evidence cannot establish its outcome. The scenario catalog supplies
 checkpoints, not an instruction to rerun every changed skill. The owner sets
 the run budget; this procedure establishes no general case or session cap.
-The three-live-case/six-assessment-session budget, counting attempts and without
-automatic retries, belongs only to
-[#1538's recorded approval](https://github.com/lutzseverino/repo-canon/issues/1538#issuecomment-7843242863).
-It is no default for later releases.
+The case, session and retry limits in
+[#1538's recorded approval](https://github.com/lutzseverino/repo-canon/issues/1538#issuecomment-7843242863)
+belong only to that release and are no default for later releases.
 
 ### First ship blocker
 

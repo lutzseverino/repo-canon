@@ -33,8 +33,9 @@ The release record maps each applicable case to its earlier proof and a
 reuse, rerun or unrun disposition under the release procedure. Select a small
 live integration smoke subset by risk, explaining why each essential live case
 needs a fresh observation rather than cheap checks or carried evidence. Changed
-or unknown relevant inputs require affected reruns even outside that subset;
-missing critical proof prevents shipping. The catalog is not an unconditional
+or unknown relevant inputs require affected reruns before shipping, inside or
+outside that subset and whatever the case's criticality; missing critical proof
+also prevents shipping. The catalog is not an unconditional
 release rerun matrix, and selecting fewer cases waives no required checkpoint.
 
 On the first ship blocker, stop under
@@ -85,13 +86,13 @@ exemption from a user's skills. Other user-scope skill locations, including
 ### One login and checked handoffs
 
 Before device login, state the selected case matrix, case count, reasons and
-owner-set run budget in the changing or release PR's redacted evidence. For
-release, link the per-case proof comparison and smoke selection above; include
-affected shared-helper and integration cases even when skill bytes did not
-change. Include independent axis sessions and attempts in the execution
-inventory. Apply only that run's approved budget, with no global case/session
-cap or automatic retries; #1538's budget is specific to its recorded approval
-in the release procedure. Record the operator's cache-retention
+any run budget the owner set in the changing or release PR's redacted evidence.
+For release, link the per-case proof comparison and smoke selection above;
+include affected shared-helper and integration cases even when skill bytes did
+not change. Include independent axis sessions and attempts in the execution
+inventory. Apply only that run's approved budget. This procedure sets no global
+case or session cap; #1538's limits, its retry term included, apply only to
+that release, as the release procedure says. Record the operator's cache-retention
 parameter between releases explicitly; this procedure chooses no default or
 lifetime. Retention never permits another simultaneous refresher.
 
@@ -101,7 +102,7 @@ contents and copies only `auth.json`. It treats cache bytes as opaque. It
 requires a regular, non-symlinked, single-link `0600` cache owned by the operator,
 canonical home paths and unchanged home and Codex-directory identities. Keep
 its private control directory outside repositories, workbenches and retained
-evidence. Keep only redacted metadata in the release's evidence.
+evidence. Keep only redacted metadata in the changing or release PR's evidence.
 
 On Linux, with Node.js, Bash and `flock` available, choose an absolute private
 `exercise_control` directory and an absolute `exercise_login_lock` path. The
@@ -1513,7 +1514,7 @@ changing or release PR's redacted evidence. A failed archival stays outstanding
 for a separately authorized cleanup attempt;
 never record it as cleaned up. Track browser deletion by the maintainer as
 pending until they confirm that exact repository was deleted, updating that
-release's record on confirmation. Pending deletion does not block a release.
+record on confirmation. Pending deletion does not block a release.
 Use the existing login's scopes; neither broader scopes nor automatic deletion
 are required. Keep the cleanup record and redacted evidence after deleting
 private case homes according to the operator's explicit cache-retention
