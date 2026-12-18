@@ -553,6 +553,13 @@ process.exitCode = await main(argv, {
       }
       if (isPull && mode === "platform head")
         override = { headRefOid: "a".repeat(40) };
+      if (isPull && mode === "base advance" && !state.confirmationAdvanced) {
+        const current = git("rev-parse", "refs/heads/main");
+        const next = git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+          "commit-tree", current + "^{tree}", "-p", current, "-m", "advance during confirmation");
+        git("update-ref", "refs/heads/main", next, current);
+        state.confirmationAdvanced = true;
+      }
       if (isPull && mode === "regression" && state.reviews.length > 1)
         override = { headRefOid: argv[1] };
       if (isPull && mode === "remote head") {
@@ -2038,7 +2045,7 @@ const confirmationStops = [
   ["remote head", 2, /remote PR head changed on origin/],
   ["destination", 3, /destination read returned other@/],
   ["identity", 3, /PR identity or destination changed/],
-  ["remote destination", 3, /remote PR destination changed.*observed other@/],
+  ["remote destination", 3, /remote PR destination changed.*HEAD → other\./],
   ["missing", 1, /Could not verify the current PR destination and head/],
   ["old forever", 6, /Delivery deadline expired.*Replacement confirmation/],
 ];
@@ -2057,10 +2064,8 @@ for (const [mode, status, reason] of confirmationStops) {
         result.replacement,
         mode === "remote head" ? result.tip : result.validated,
       );
-      if (mode !== "missing") {
-        assert.ok(result.stdout.includes(result.validated));
-        assert.match(result.stdout, /fixture.*main@/);
-      }
+      assert.ok(result.stdout.includes(result.validated));
+      assert.match(result.stdout, /fixture.*main@/);
       if (mode === "remote head") assert.ok(result.stdout.includes(result.tip));
       if (mode === "old forever") {
         assert.ok(result.stdout.includes(result.head));
@@ -2072,6 +2077,23 @@ for (const [mode, status, reason] of confirmationStops) {
     });
   }
 }
+
+test("a base advance during replacement confirmation updates again", (t) => {
+  for (const installed of [false, true]) {
+    const result = fixture(t, {
+      installed,
+      setup: { replacementObservation: "base advance" },
+      maxDuration: 28,
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(result.state.confirmationAdvanced);
+    assert.equal(result.gitTrace.match(/^push /gm).length, 2);
+    const carried = result.state.reviews.filter((review) => review.id >= 100);
+    assert.equal(carried.length, 2);
+    assert.equal(carried.at(-1).commit_id, result.replacement);
+    assert.equal(result.state.merge.expectedHead, result.replacement);
+  }
+});
 
 test("the old PR head is rejected after replacement confirmation", (t) => {
   const result = fixture(t, {

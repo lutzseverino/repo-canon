@@ -87,7 +87,7 @@ export async function main(
     const stop = attempt?.outcome(error);
     const outcome = stop?.outcome ?? "error";
     const confirmation =
-      outcome === "timeout" && progress.confirmation
+      ["timeout", "error"].includes(outcome) && progress.confirmation
         ? ` ${progress.confirmation}`
         : "";
     const detail = ((stop?.message ?? error.message) + confirmation)

@@ -116,11 +116,11 @@ export function gitDelivery(attempt, root) {
           ([value, name]) => name === "HEAD" && value.startsWith("ref: "),
         )?.[0];
         const target = /^ref: refs\/heads\/(.+)$/.exec(symbolic ?? "")?.[1];
-        const base = commit("HEAD");
-        if (target !== destination.branch || base !== destination.base)
+        // A later destination tip is an advance for the update loop.
+        if (target !== destination.branch)
           throw new LandingStop(
             "owner",
-            `The remote PR destination changed for origin ${ref}@${head}. Expected ${destination.branch}@${destination.base}; observed ${target ?? "unavailable"}@${base ?? "unavailable"}.`,
+            `The remote PR destination changed for origin ${ref}@${head} → ${destination.branch}@${destination.base}. Observed origin HEAD → ${target ?? "unavailable"}.`,
           );
       }
     },

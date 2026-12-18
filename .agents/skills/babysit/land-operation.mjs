@@ -180,6 +180,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
 
   // Only this transition follows a successful validated lease. A stale
   // platform observation is actionable while Git still confirms that push.
+  // A later destination tip is an advance, which the delivery loop updates.
   const confirmReplacement = async (previous) => {
     for (;;) {
       const pull = await readPull();
@@ -187,11 +188,7 @@ export async function executeLanding(input, progress, attempt, fetch) {
         headChanged(pull.headCommit);
       progress.confirmation = `Replacement confirmation for ${headContext()}. Expected ${integrated.head}; PR read returned ${pull.headCommit}.`;
       const current = await readPullDestination(connection, number);
-      if (
-        current.id !== nodeId ||
-        current.branch !== destination.branch ||
-        current.base !== destination.base
-      )
+      if (current.id !== nodeId || current.branch !== destination.branch)
         stop(
           "owner",
           `PR identity or destination changed for ${headContext()}. Expected head ${integrated.head} on PR node ${nodeId}; destination read returned ${current.branch}@${current.base} with head ${current.head} on PR node ${current.id}.`,
