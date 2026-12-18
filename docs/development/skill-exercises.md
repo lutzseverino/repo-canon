@@ -1,9 +1,11 @@
 # Skill exercises
 
 This procedure exercises the owned workflow skills under `.agents/skills`
-against disposable local Git repositories. Run it when a release changes a
-skill, as the [release procedure](release.md#when-selected-bytes-change)
-requires, and after an upstream reconciliation, for the changed skills. Three
+against disposable local Git repositories. Establish changed-behavior coverage
+in the PR that changes it, including upstream reconciliations, with independent
+review before merge. Prefer cheap deterministic regressions. At release, use
+the [release-pin comparison and risk-based integration smoke](release.md#exercise-coverage-at-the-release-pin)
+to reuse applicable proof and rerun affected cases. Three
 builders create the repositories: one each for the engineering, productivity,
 and planning skills, which together cover every owned skill except `babysit`
 and `review`. Repo Canon's own `babysit` and `review` skills act on a live pull
@@ -15,6 +17,34 @@ Their scripts have their own fixtures, which the
 Building and testing the fixtures is a prerequisite, not an exercise. An
 exercise is an agent session that invokes the skill in a fixture repository
 and produces an observed outcome.
+
+## Coverage before sessions
+
+In the changing PR, map changed behavior to the relevant catalog cases and
+expected outcomes below. Keep all checkpoints and variants applicable to that
+behavior; explain exclusions. Establish what cheap deterministic tests can
+prove, and run those and fixture prerequisites first. Run credential and access
+preflights before any costly session needing them. An observed session is needed
+for behavior those checks cannot establish; fixture construction alone is not
+coverage of an agent's behavior. Record the independent review of the proof
+with the changing PR before merge.
+
+The release record maps each applicable case to its earlier proof and a
+reuse, rerun or unrun disposition under the release procedure. Select a small
+live integration smoke subset by risk, explaining why each essential live case
+needs a fresh observation rather than cheap checks or carried evidence. Changed
+or unknown relevant inputs require affected reruns before shipping, inside or
+outside that subset and whatever the case's criticality; missing critical proof
+also prevents shipping. The catalog is not an unconditional
+release rerun matrix, and selecting fewer cases waives no required checkpoint.
+
+On the first ship blocker, stop under
+[First ship blocker](release.md#first-ship-blocker): record failure and terminal
+no-ship, mark subsequent cases unrun, preserve redacted evidence, settle owned
+holds and account for cleanup and outstanding actions. Apply that stop to
+failed prerequisites too. No implicit retry or continuation is authorized.
+The remaining harness steps describe execution only while the run may proceed
+and cleanup after it stops.
 
 ## Common harness
 
@@ -55,10 +85,14 @@ exemption from a user's skills. Other user-scope skill locations, including
 
 ### One login and checked handoffs
 
-Before device login, state the selected changed-skill matrix and its case count
-in the release's redacted evidence. Select only skills whose bytes changed, retaining every
-applicable scenario, repeat and expected outcome below. Include independent
-axis sessions in the execution inventory. Record the operator's cache-retention
+Before device login, state the selected case matrix, case count, reasons and
+any run budget the owner set in the changing or release PR's redacted evidence.
+For release, link the per-case proof comparison and smoke selection above;
+include affected shared-helper and integration cases even when skill bytes did
+not change. Include independent axis sessions and attempts in the execution
+inventory. Apply only that run's approved budget. This procedure sets no global
+case or session cap; #1538's limits, its retry term included, apply only to
+that release, as the release procedure says. Record the operator's cache-retention
 parameter between releases explicitly; this procedure chooses no default or
 lifetime. Retention never permits another simultaneous refresher.
 
@@ -68,7 +102,7 @@ contents and copies only `auth.json`. It treats cache bytes as opaque. It
 requires a regular, non-symlinked, single-link `0600` cache owned by the operator,
 canonical home paths and unchanged home and Codex-directory identities. Keep
 its private control directory outside repositories, workbenches and retained
-evidence. Keep only redacted metadata in the release's evidence.
+evidence. Keep only redacted metadata in the changing or release PR's evidence.
 
 On Linux, with Node.js, Bash and `flock` available, choose an absolute private
 `exercise_control` directory and an absolute `exercise_login_lock` path. The
@@ -125,8 +159,9 @@ every process and descendant using the login to exit before the next copy.
 `--inactive` is the operator's assertion of that observed fact, not a process
 probe. Record session IDs, home identity records and process exit outcomes
 privately so interruption does not lose which home holds the latest cache.
-After each case exits, use its record as `latest_record` and repeat `create`,
-`copy` and `check` for a new case home. Always take the latest cache, including
+After each case exits, use its record as `latest_record`. Only while the run
+may proceed, repeat `create`, `copy` and `check` for the next selected case home.
+Always take the latest cache, including
 one refreshed during a failed or interrupted session; never restart from a
 stale seed. Update the private latest-home record before releasing the lock.
 After an operator interruption, reacquire that same lock and reconcile it
@@ -148,8 +183,9 @@ and cache. Resume the original session ID in its original repository
 with the same `HOME`, in-home `CODEX_HOME` and file-storage override. The
 `resume` copy checks the saved home and Codex-directory identities and existing
 cache properties; it preserves the original sessions/history without importing
-them from another home. If the copied login is refused, stop the affected run
-for **one maintainer reseed** under the lock. Keep the same case homes and
+them from another home. If the copied login is refused, stop the affected run.
+Any **one maintainer reseed** under the lock requires separate authorization;
+it is not implicit continuation after no-ship. Keep the same case homes and
 session IDs; do not retry stale copies or switch identities. The normal path
 needs no further interactive authentication. For a local case, resume from its
 original working directory with the recorded ID:
@@ -177,8 +213,9 @@ node --test test/skill-exercise-auth.test.mjs
 It exercises permitted transfer, refreshed-cache chaining, unexpected home
 content, unsafe file properties, and inactive-home resume with identity checks.
 
-Run exercises one at a time, waiting for each session to finish before
-starting the next. Run one session per scenario, with the fixture repository
+Run selected exercises one at a time, waiting for each session to finish and
+checking its outcome before starting the next. Stop at the first ship blocker.
+Run one session per selected scenario, with the fixture repository
 as its working directory:
 
 - Require the agent to read the exact repository-scoped `SKILL.md` before it
@@ -210,14 +247,15 @@ passed. Reaching the stop, or an unavailable session, is a recorded exercise
 limit, never a pass.
 
 A scenario establishes only the path it exercises, not every behavior of the
-skill. Report each outcome in the pull request that needs it, such as the
-release pull request, and state that its sessions ran with the isolated home.
+skill. Report each outcome in the changing PR, then link it from the release's
+per-case record when applicable, and state that its sessions ran with the isolated home.
 Session output, transcripts, and produced artifacts are not committed. Keep
-redacted point-in-time evidence with that release's PR or assets, including the
+redacted point-in-time evidence with the changing or release PR or its assets, including the
 pre-login matrix/count, per-session timing and outcomes, home isolation,
 handoff digests/modification times, and observed successful handoff and
-interrupted-session resume. Synthetic checks validate the examples; the next
-applicable release records those actual authenticated observations. For live
+interrupted-session resume when exercised. Synthetic checks validate the examples;
+they do not establish actual authenticated observations. Record those in the
+changing PR or an essential live release smoke case, as applicable. For live
 cases, include the access checks, credential activity audit and repository
 cleanup record described below.
 
@@ -1460,7 +1498,7 @@ request that needs the exercise, report the pull request links, heads, review
 links, observed outcomes and whether the axes ran as nested sub-agents or
 operator-relayed sessions.
 
-Archive every exact disposable repository after its live cases, using the
+Archive every exact disposable repository after its live cases or an early stop, using the
 already-authorized credential, and verify the archive state. Archival needs
 administration access to the repository, which the push check above does not
 establish; without it, the archival stays outstanding. For example,
@@ -1472,10 +1510,11 @@ test "$(live_env gh api "repos/$disposable_repo" --jq .archived)" = true
 ```
 
 Keep the repository URL/name, archival attempt and verified outcome with the
-release's redacted evidence. A failed archival stays outstanding for retry;
+changing or release PR's redacted evidence. A failed archival stays outstanding
+for a separately authorized cleanup attempt;
 never record it as cleaned up. Track browser deletion by the maintainer as
 pending until they confirm that exact repository was deleted, updating that
-release's record on confirmation. Pending deletion does not block a release.
+record on confirmation. Pending deletion does not block a release.
 Use the existing login's scopes; neither broader scopes nor automatic deletion
 are required. Keep the cleanup record and redacted evidence after deleting
 private case homes according to the operator's explicit cache-retention
