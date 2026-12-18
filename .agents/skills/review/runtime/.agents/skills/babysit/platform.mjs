@@ -167,7 +167,7 @@ function graphqlRefusal(errors, message) {
     : undefined;
 }
 
-export async function pullDestination(connection, pull) {
+export async function readPullDestination(connection, number) {
   const [owner, name] = connection.repository.path.split("/");
   const response = await requestData(connection, {
     method: "POST",
@@ -175,20 +175,25 @@ export async function pullDestination(connection, pull) {
     body: {
       query: `query BabysitPullDestination($owner: String!, $name: String!, $number: Int!) {
         repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-          headRefOid
+          id headRefOid
           baseRef { name target { __typename oid } }
         } }
       }`,
-      variables: { owner, name, number: pull.number },
+      variables: { owner, name, number },
     },
   });
   const current = response?.data?.repository?.pullRequest;
   const target = current?.baseRef?.target;
   if (
-    response?.errors?.length ||
-    current?.headRefOid !== pull.headCommit ||
-    current?.baseRef?.name !== pull.baseBranch ||
-    target?.__typename !== "Commit"
+    (response?.errors !== undefined &&
+      (!Array.isArray(response.errors) || response.errors.length)) ||
+    typeof current?.id !== "string" ||
+    !current.id ||
+    !/^[a-f0-9]{40}$/i.test(current.headRefOid ?? "") ||
+    typeof current.baseRef?.name !== "string" ||
+    !current.baseRef.name ||
+    target?.__typename !== "Commit" ||
+    !/^[a-f0-9]{40}$/i.test(target.oid ?? "")
   )
     throw new Error("Could not verify the current PR destination and head.", {
       cause: graphqlRefusal(
@@ -196,7 +201,28 @@ export async function pullDestination(connection, pull) {
         "Could not read the PR destination",
       ),
     });
-  return { base: target.oid, head: current.headRefOid };
+  return {
+    id: current.id,
+    branch: current.baseRef.name,
+    base: target.oid,
+    head: current.headRefOid,
+  };
+}
+
+export async function pullDestination(connection, pull) {
+  const { id, branch, base, head } = await readPullDestination(
+    connection,
+    pull.number,
+  );
+  if (
+    id !== pull.nodeId ||
+    branch !== pull.baseBranch ||
+    head !== pull.headCommit
+  )
+    throw new Error(
+      `Could not verify the current PR destination and head for PR #${pull.number} ${pull.headBranch} → ${pull.baseBranch}. Expected head ${pull.headCommit}; observed ${head} on destination ${branch}@${base}.`,
+    );
+  return { base, head };
 }
 
 // Paths are named by the caller. An existing snapshot keeps later reads at the

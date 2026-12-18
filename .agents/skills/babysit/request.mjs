@@ -77,11 +77,12 @@ export async function requestReview(
     configuration = undefined,
     allowRequest = true,
     verifyUpdate = unchangedUpdate,
+    readPull = () => connection.pullRequests.pullRequest(Number(number)),
   } = {},
 ) {
   const { policy, reviewer, evidence } =
     configuration ?? (await trustedReviewConfiguration(connection));
-  const pull = await connection.pullRequests.pullRequest(Number(number));
+  const pull = await readPull();
   await checkBodyLinks(pull, connection, {
     allowAdoptionSummary: allowRequest,
   });
