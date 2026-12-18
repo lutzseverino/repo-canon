@@ -220,6 +220,7 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
           data: {
             repository: {
               pullRequest: {
+                id: "PR_12",
                 headRefOid: state.head,
                 baseRef: {
                   name: state.baseBranch ?? "main",

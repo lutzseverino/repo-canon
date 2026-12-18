@@ -93,15 +93,36 @@ export function gitDelivery(attempt, root) {
         base: await gitValue("rev-parse", "--verify", "origin/HEAD^{commit}"),
       };
     },
-    async verifyRemoteHead(branch, head) {
-      await git(["check-ref-format", `refs/heads/${branch}`]);
+    async verifyRemoteHead(branch, head, destination = undefined) {
       const ref = `refs/heads/${branch}`;
-      const live = await gitValue("ls-remote", "--refs", "origin", ref);
-      if (live !== `${head}\t${ref}`)
+      await git(["check-ref-format", ref]);
+      const live = await gitValue(
+        "ls-remote",
+        destination ? "--symref" : "--refs",
+        "origin",
+        ...(destination ? ["HEAD", ref] : [ref]),
+      );
+      const refs = live.split("\n").map((line) => line.split("\t"));
+      const commit = (name) =>
+        refs.find(([oid, ref]) => ref === name && sha.test(oid))?.[0];
+      const observed = commit(ref);
+      if (observed !== head)
         throw new LandingStop(
           "review-needed",
-          "The remote PR head changed. Review the live head.",
+          `The remote PR head changed on origin ${ref}${destination ? ` → ${destination.branch}@${destination.base}` : ""}. Expected ${head}; observed ${observed ?? "unavailable"}.`,
         );
+      if (destination) {
+        const symbolic = refs.find(
+          ([value, name]) => name === "HEAD" && value.startsWith("ref: "),
+        )?.[0];
+        const target = /^ref: refs\/heads\/(.+)$/.exec(symbolic ?? "")?.[1];
+        // A later destination tip is an advance for the update loop.
+        if (target !== destination.branch)
+          throw new LandingStop(
+            "owner",
+            `The remote PR destination changed for origin ${ref}@${head} → ${destination.branch}@${destination.base}. Observed origin HEAD → ${target ?? "unavailable"}.`,
+          );
+      }
     },
     async requireCommit(head) {
       try {
