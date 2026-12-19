@@ -32,7 +32,6 @@ const reviewerPath = ".github/pull-request-reviewer.json";
 const releaseExercise = "docs/development/release-exercise.md";
 const projectGuidance = "docs/agents/project.md";
 const exerciseWorkflow = ".github/workflows/ci.yml";
-const scenarioPaths = [releaseExercise, projectGuidance, exerciseWorkflow];
 const packetPaths = [
   null,
   "README.md",
@@ -47,7 +46,7 @@ const packetPaths = [
   projectGuidance,
 ];
 const roles = ["fresh", "resume", "standards", "spec"];
-const bundleFormat = "repo-canon/hosted-exercise-guidance/v1";
+const bundleFormat = "repo-canon/hosted-exercise-guidance/v2";
 
 const offlineEnv = {
   PATH: process.env.PATH,
@@ -207,16 +206,20 @@ function candidateTree(repository, candidate, directory) {
     candidate
   )
     fail("The candidate pin must name a commit.");
-  const archive = join(directory, "source.tar");
+  return archiveTree(repository, candidate, directory, "source");
+}
+
+function archiveTree(repository, revision, directory, name) {
+  const archive = join(directory, `${name}.tar`);
   git(
     repository,
     "archive",
-    "--prefix=source/",
+    `--prefix=${name}/`,
     `--output=${archive}`,
-    candidate,
+    revision,
   );
   command("tar", ["-xf", archive, "-C", directory]);
-  return join(directory, "source");
+  return join(directory, name);
 }
 
 function projectFiles(source, guide, declarations) {
@@ -290,26 +293,31 @@ function caseInputs(path) {
     typeof entry !== "object" ||
     Array.isArray(entry) ||
     Object.keys(entry).some(
-      (key) => !["files", "reviewer", "readme"].includes(key),
+      (key) => !["seed", "reviewer", "readme"].includes(key),
     )
   )
-    fail("Use a case record with files and optional reviewer and readme text.");
-  const files = entry.files;
+    fail(
+      "Use a case record with a trusted seed and optional reviewer and readme text.",
+    );
+  const seed = entry.seed;
   if (
-    !files ||
-    Array.isArray(files) ||
-    typeof files !== "object" ||
-    Object.keys(files).length !== scenarioPaths.length ||
-    scenarioPaths.some(
-      (name) => typeof files[name] !== "string" || !files[name],
-    ) ||
+    !seed ||
+    Array.isArray(seed) ||
+    typeof seed !== "object" ||
+    Object.keys(seed).some((key) => !["repository", "tree"].includes(key)) ||
+    typeof seed.repository !== "string" ||
+    !isAbsolute(seed.repository) ||
+    typeof seed.tree !== "string" ||
+    !/^[a-f0-9]{40}$/.test(seed.tree) ||
     (Object.hasOwn(entry, "reviewer") &&
       (typeof entry.reviewer !== "string" || !entry.reviewer)) ||
     (Object.hasOwn(entry, "readme") &&
       (typeof entry.readme !== "string" || !entry.readme))
   )
-    fail("The case record contains an unsupported Wordtally file or edit.");
-  return { ...entry, files };
+    fail(
+      "The case record needs an absolute seed repository path, a full tree SHA, and valid scenario edits.",
+    );
+  return entry;
 }
 
 function prepare(repository, revision, cli, destination, casePath) {
@@ -320,12 +328,23 @@ function prepare(repository, revision, cli, destination, casePath) {
     basename(resolve(destination)),
   );
   const sourceRepository = realpathSync(repository);
-  if (within(sourceRepository, bundle))
-    fail("Keep the exercise bundle outside the candidate repository.");
+  const seedRepository = realpathSync(scenario.seed.repository);
+  if ([sourceRepository, seedRepository].some((root) => within(root, bundle)))
+    fail(
+      "Keep the exercise bundle outside the candidate and seed repositories.",
+    );
   mkdirSync(bundle, { mode: 0o700 });
   try {
     return withTemporaryDirectory("canon-exercise-source-", (directory) => {
       const source = candidateTree(sourceRepository, candidate, directory);
+      const seedTree = scenario.seed.tree;
+      if (git(seedRepository, "cat-file", "-t", seedTree) !== "tree")
+        fail("The seed pin must name a Git tree.");
+      const delivery = archiveTree(seedRepository, seedTree, directory, "seed");
+      const seed = inventory(delivery, { project: true, ignore: null });
+      verifyTree(seedRepository, seedTree, seed);
+      for (const path of Object.keys(seed)) repositoryPath(path);
+      copy(delivery, join(bundle, "seed"));
       const bundledCli = copyCli(cli, bundle);
       const validation = parseJson(
         command(process.execPath, [
@@ -360,7 +379,8 @@ function prepare(repository, revision, cli, destination, casePath) {
       );
       const guide = join(bundle, "guide");
       for (const [path, content] of Object.entries(files))
-        write(join(guide, path), content);
+        if (path !== ".scriptorium/Dockerfile")
+          write(join(guide, path), content);
       const documentation = declarations.find(
         ({ id }) => id === "documentation",
       );
@@ -406,9 +426,7 @@ function prepare(repository, revision, cli, destination, casePath) {
           }),
       );
       projectFiles(source, guide, declarations);
-      for (const [path, content] of Object.entries(scenario.files))
-        write(join(guide, path), content);
-      const seed = inventory(guide, { project: true });
+      const guidance = inventory(guide);
       // These files start the instruction chain and the independent review.
       for (const path of [
         "AGENTS.md",
@@ -419,7 +437,7 @@ function prepare(repository, revision, cli, destination, casePath) {
           (skill) => `.agents/skills/${skill}/SKILL.md`,
         ),
       ])
-        if (!Object.hasOwn(seed, path))
+        if (!Object.hasOwn(guidance, path))
           fail(`The candidate guidance is missing ${path}.`);
       const rules = ruleIndex(source, guide, declarations, confirmed);
       if (!rules.some(({ path }) => path === `${ruleDirectory}/planning.md`))
@@ -438,13 +456,14 @@ function prepare(repository, revision, cli, destination, casePath) {
         cli: cliVersion,
         declarations: declarations.map(({ id }) => id),
         scopes: confirmed,
+        seedTree,
         seed,
         rules,
         files: inventory(bundle),
       };
       const bytes = `${JSON.stringify(manifest, null, 2)}\n`;
       write(join(bundle, "manifest.json"), bytes);
-      return { candidate, pin: hash(bytes), bundle };
+      return { candidate, seedTree, pin: hash(bytes), bundle };
     });
   } catch (error) {
     rmSync(bundle, { recursive: true, force: true });
@@ -487,7 +506,7 @@ function seedCheckout({ bundle, manifest }, destination) {
   mkdirSync(checkout);
   try {
     for (const path of Object.keys(manifest.seed))
-      copy(join(bundle, "guide", path), join(checkout, path));
+      copy(join(bundle, "seed", path), join(checkout, path));
   } catch (error) {
     rmSync(checkout, { recursive: true, force: true });
     throw error;
@@ -514,7 +533,7 @@ function phaseFiles(bundle, manifest, phase) {
   return expected;
 }
 
-function verifyCommit(checkout, revision, expected) {
+function verifyTree(checkout, revision, expected) {
   const tree = git(
     checkout,
     "ls-tree",
@@ -528,9 +547,7 @@ function verifyCommit(checkout, revision, expected) {
     ([path, { mode, blob }]) => `${mode} ${blob}\t${path}`,
   );
   if (JSON.stringify(tree.sort()) !== JSON.stringify(wanted.sort()))
-    fail(
-      `The committed tree at ${revision} differs from the declared checkout phase.`,
-    );
+    fail(`The Git tree at ${revision} differs from the expected files.`);
   return wanted.map((entry) => entry.replace("\t", " 0\t")).sort();
 }
 
@@ -565,9 +582,9 @@ function packet(bundlePath, pin, role, directory, phase, revision, base, path) {
       fail(
         "The exercise head must have the declared trusted base as its only parent.",
       );
-    verifyCommit(checkout, base, phaseFiles(bundle, manifest, "base"));
+    verifyTree(checkout, base, phaseFiles(bundle, manifest, "base"));
   } else if (base) fail("A base pin is used only for the head phase.");
-  const wanted = verifyCommit(checkout, revision, expected);
+  const wanted = verifyTree(checkout, revision, expected);
   const index = git(checkout, "ls-files", "--stage", "-z")
     .split("\0")
     .filter(Boolean)

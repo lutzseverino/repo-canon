@@ -1288,15 +1288,23 @@ runtime. Lookups recheck the full bundle before returning any paths.
 
 Keep the bundle, its expected manifest digest, the case record, and the
 executable tool outside every exercise checkout. Give the tool a new bundle
-directory under a private operator-controlled directory. Build the case
-record from trusted scenario inputs. Its `files` object records the exact
-text of `.github/workflows/ci.yml`, `docs/development/release-exercise.md`
-and `docs/agents/project.md` from the controlled Wordtally setup. For the
-controlled reviewer scenario, supply `reviewer` with the full expected
-reviewer JSON on the trusted base and `readme` with the full expected
-README text on its child. These values are text strings, including final
-newlines. Record them before consulting the pull request. Never take the
-record, expected digest, executable, or guidance from a pull request.
+directory under a private operator-controlled directory. In the case
+record's `seed` object, set `repository` to an absolute path to the
+operator's local seed repository and `tree` to the independently recorded
+full Git tree SHA. Preparation copies that exact tree into the bundle
+separately from the candidate's guide. The seed includes the case's original
+CI workflow, required-check declaration, and any tracked rules or selection.
+The [retained B06 seed](https://github.com/lutzseverino/repo-canon/issues/1544#issuecomment-7868809951)
+has 192 paths and tree `a05a442fcc4cad751eb2cd180494123480622381`.
+Use an offline copy containing that tree to resume that case. The path
+queries for `docs/development/release-exercise.md` and
+`docs/agents/project.md` work when those files are absent.
+
+For the controlled reviewer scenario, supply `reviewer` with the full
+expected reviewer JSON on the trusted base and `readme` with the full
+expected README text on its child, including final newlines. Record these
+values before consulting the pull request. Use the operator's separately
+retained source for the seed, pin and case record.
 
 From the trusted tool checkout, with the paths and candidate pin set:
 
@@ -1332,7 +1340,7 @@ separate scenario. Real adoption and release verification follow the
 Before each session or relayed axis, run `packet` externally, before letting
 the harness load guidance. Pass `fresh`, `resume`, `standards` or `spec`
 for the role, the exact checkout directory and phase, and the expected full
-head SHA. Use `seed` for the unchanged Wordtally tree, `base` for the
+head SHA. Use `seed` for the pinned Wordtally tree, `base` for the
 controlled base and `head` for its README child. For `head`, pass the
 independently recorded base SHA directly after the head SHA. The reader
 checks the checkout, its index, both committed trees and the head's sole
