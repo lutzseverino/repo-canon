@@ -1262,14 +1262,108 @@ behavior checks pass before and after, additions fall, and the holding review
 names only the simplified head. This deterministic rehearsal does not replace
 the independent agent exercise below.
 
-Exercise `review` in a disposable GitHub repository that adopts the candidate
-checkout's standard profile, with a required check, no reviewer file and the
-candidate `review`, `code-review`, `babysit` and `implement` skills. The
-operator authorizes that repository for the exercise; no other repository is
-touched. For each scenario, the operator opens one issue with an
-implementation contract and one draft pull request implementing it, as an
-implementing agent would, then starts a fresh review session that never saw
-the implementation, naming the pull request.
+Exercise `review` in an authorized disposable GitHub repository with the
+candidate's standard profile guidance, a required check, and the candidate
+`review`, `code-review`, `babysit` and `implement` skills. Start the regular
+Review scenarios without a reviewer file. For a published candidate, obtain
+the guidance through ordinary adoption. Before a tag, use the offline
+Wordtally preparation below. For each scenario, open one issue with an
+implementation contract and one draft pull request implementing it, then
+start a fresh review session that never saw the implementation, naming the
+pull request.
+
+### Pre-tag Wordtally guidance
+
+Complete this prerequisite before opening a live window. Use a trusted Repo
+Canon checkout for the tool and a separately recorded full candidate commit
+in a local Repo Canon clone. Install the public Repository Standards CLI
+13.0.0 in a dedicated local npm prefix ahead of the offline rehearsal. The
+tool reads the candidate commit, validates its source declarations, and
+projects the standard profile at the GitHub check location with the confirmed
+Wordtally scope. That scope is confirmed on the original Wordtally fixture
+before adding case files, and stays pinned for the case. The compact lookup
+returns declaration, coverage and guide-relative rule paths. The bundle
+contains the exact guidance, whole skill directories and the checked CLI
+runtime. Lookups recheck the full bundle before returning any paths.
+
+Keep the bundle, its expected manifest digest, the case record, and the
+executable tool outside every exercise checkout. Give the tool a new bundle
+directory under a private operator-controlled directory. Build the case
+record from trusted scenario inputs. Its `files` object records the exact
+text of `.github/workflows/ci.yml`, `docs/development/release-exercise.md`
+and `docs/agents/project.md` from the controlled Wordtally setup. For the
+controlled reviewer scenario, supply `reviewer` with the full expected
+reviewer JSON on the trusted base and `readme` with the full expected
+README text on its child. These values are text strings, including final
+newlines. Record them before consulting the pull request. Never take the
+record, expected digest, executable, or guidance from a pull request.
+
+From the trusted tool checkout, with the paths and candidate pin set:
+
+```bash
+set -euo pipefail
+guidance_tool="$PWD/scripts/release/exercise-guidance.mjs"
+node "$guidance_tool" prepare "$candidate_source" "$candidate_sha" \
+  "$standards_cli" "$guidance_bundle" "$scenario_record" > "$guidance_record"
+guidance_pin=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1])).pin' \
+  "$guidance_record")
+
+node "$guidance_tool" seed "$guidance_bundle" "$guidance_pin" "$rehearsal"
+git init -q -b main "$rehearsal"
+git -C "$rehearsal" add --all
+git -C "$rehearsal" -c user.name="Wordtally exercise" \
+  -c user.email=wordtally@example.invalid -c commit.gpgsign=false \
+  commit -qm "Wordtally exercise seed"
+seed_head=$(git -C "$rehearsal" rev-parse HEAD)
+node "$guidance_tool" packet "$guidance_bundle" "$guidance_pin" \
+  fresh "$rehearsal" seed "$seed_head"
+node "$guidance_tool" rules "$guidance_bundle" "$guidance_pin"
+node "$guidance_tool" rules "$guidance_bundle" "$guidance_pin" README.md
+```
+
+Open the packet's `entry` under its verified `guide` directory. This is the
+candidate's `AGENTS.md`. Follow its installed-rules link to the exercise
+lookup skill and open only the verified rule paths the command returns.
+The fresh rehearsal has no Git remote and needs no credentials, global
+skills, tag or adoption record. The local planning adapter serves its
+separate scenario. Real adoption and release verification follow the
+[release procedure](release.md#account-for-tracked-adopters).
+
+Before each session or relayed axis, run `packet` externally, before letting
+the harness load guidance. Pass `fresh`, `resume`, `standards` or `spec`
+for the role, the exact checkout directory and phase, and the expected full
+head SHA. Use `seed` for the unchanged Wordtally tree, `base` for the
+controlled base and `head` for its README child. For `head`, pass the
+independently recorded base SHA directly after the head SHA. The reader
+checks the checkout, its index, both committed trees and the head's sole
+parent against the separately declared scenario. Rerun it before edits,
+adding `--path <repository-relative-path>` to verify the checkout and look
+up that path together. If any verification fails, stop before giving the
+session access or using its guidance.
+
+Give the session the verified guide as its instruction directory and the
+work checkout as a separate path. Use the guide's skills and rules even when
+the harness runs Git commands in the work checkout. Never start discovery
+from the PR checkout. Send each independent review axis its own verified
+compact packet together with the existing pinned comparison and its review
+inputs. Keep the two review contexts independent. Rerun the lookup instead
+of passing repeated rule bodies as command-line arguments. A packet verifies
+local inputs and changes no remote state. Preserve the existing destination
+base, reviewer setting and holding review. Revalidate those live records
+through the existing checks before the native timeout step.
+
+Run `node --test test/exercise-guidance.test.mjs` for the separate-process
+rehearsal, the original missing-skill and `NO_SELECTION` stops, tampering
+checks and parity across all eleven paths against a genuine CLI 13.0.0
+standard GitHub control using local fixture transport. Record the candidate,
+manifest digest, case inputs and offline outcome under the
+[release-pin comparison](release.md#exercise-coverage-at-the-release-pin).
+Apply its reuse, rerun and unrun dispositions when relevant inputs change or
+are unknown. Offline preparation and regression results support the
+preflight. The live checks, sessions and acceptance checkpoints below still
+require their own evidence.
+
+### Live access and review checkpoints
 
 For live `review` and `babysit` cases, provision **a credential the maintainer
 has authorized for the disposable repository, preferably scoped to it** as
@@ -1345,14 +1439,20 @@ done
 Verify its `origin` is the authorized repository's HTTPS URL. Keep this
 configuration and environment for the actual session and remote-capable axes.
 For Codex, explicitly allow that already-filtered environment into its tools
-using the [shell environment settings](https://learn.chatgpt.com/docs/config-file/config-reference):
+using the [shell environment settings](https://learn.chatgpt.com/docs/config-file/config-reference).
+For an adopted fixture set `session_directory` to the prepared checkout and
+use an empty `session_args=()` array. For the pre-tag route set
+`session_directory` to the packet's verified `guide`, use
+`session_args=(--skip-git-repo-check)` for that external instruction directory,
+and give the exact disposable checkout path separately in the scenario
+prompt. Git and the live checks still use the disposable checkout.
 
 ```bash
 live_env codex exec --json -c 'cli_auth_credentials_store="file"' \
   -c 'shell_environment_policy.inherit="all"' \
   -c 'shell_environment_policy.ignore_default_excludes=true' \
   -c 'model_reasoning_effort="high"' \
-  -C "$disposable_checkout" "$scenario_prompt"
+  -C "$session_directory" "${session_args[@]}" "$scenario_prompt"
 ```
 
 Keep credential-bearing tracing disabled, including shell `xtrace`, `GH_DEBUG`,
