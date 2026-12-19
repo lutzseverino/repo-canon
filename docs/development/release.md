@@ -546,7 +546,9 @@ Update the coverage in release-PR comments as waiting adopters progress.
 Preserve adoption-record bodies unchanged. Adoption uses published releases.
 The only install of the unpublished candidate is `release:check-update`'s
 disposable fixture update, after the tag is pushed; there is no pre-tag adopter
-dry run.
+dry run. Use the [offline Wordtally guidance preparation](skill-exercises.md#pre-tag-wordtally-guidance)
+for pre-tag hosted skill exercises. Its verified bundle is exercise evidence
+under [the release-pin comparison](#exercise-coverage-at-the-release-pin).
 
 ### Recover verification of an existing tag
 
