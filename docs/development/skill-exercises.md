@@ -1363,7 +1363,13 @@ through the existing checks before the native timeout step.
 Run `node --test test/exercise-guidance.test.mjs` for the separate-process
 rehearsal, the original missing-skill and `NO_SELECTION` stops, tampering
 checks and parity across all eleven paths against a genuine CLI 13.0.0
-standard GitHub control using local fixture transport. Record the candidate,
+standard GitHub control using local fixture transport. The test restores the
+192-path seed from `test/fixtures/wordtally-retained-seed.tar.gz` and checks
+its Git tree against the recorded B06 pin before applying the reviewer and
+README changes in separate commits. The archive is an offline regression
+fixture reconstructed from `902bf0cc` and the
+[verified CI and selection files](https://github.com/lutzseverino/repo-canon/issues/1544#issuecomment-7869735756).
+Record the candidate,
 manifest digest, case inputs and offline outcome under the
 [release-pin comparison](release.md#exercise-coverage-at-the-release-pin).
 Apply its reuse, rerun and unrun dispositions when relevant inputs change or

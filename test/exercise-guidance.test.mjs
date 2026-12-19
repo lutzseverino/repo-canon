@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -14,8 +13,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { adoptFixture } from "../scripts/release/adoption.mjs";
 import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
@@ -36,6 +35,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const reviewer = ".github/pull-request-reviewer.json";
 const bridge = ".agents/skills/repository-standards/SKILL.md";
 const rule = ".repo-standards/rules/planning.md";
+const retainedTree = "a05a442fcc4cad751eb2cd180494123480622381";
 const repositoryRules = [
   "comments",
   "github-repository-configuration",
@@ -104,65 +104,26 @@ function git(cwd, ...args) {
   return execFixtureGit(["-C", cwd, ...args]).trim();
 }
 
-// Reconstruct the retained layout independently of the prepare and seed
-// commands. The CI and selection text are stand-ins.
-function retainedLayoutFixture(work, cli) {
-  const source = join(work, "original-source");
-  mkdirSync(source);
-  const archive = join(work, "original-source.tar");
-  git(root, "archive", `--output=${archive}`, "HEAD");
-  checked("tar", ["-xf", archive, "-C", source]);
+// The maintainer's offline reconstruction from 902bf0cc and the two retained
+// files in the #1544 owner answer. Keep it independent of the candidate and the
+// exercise tool so the exact tree remains testable in a shallow checkout.
+function retainedSeedFixture(work) {
   const repository = join(work, "original-wordtally");
   mkdirSync(repository);
-  const put = (path, content) => {
-    const target = join(repository, path);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
-    chmodSync(target, 0o644);
-  };
-  const fixture = pathToFileURL(
-    join(source, "scripts/release/adoption-fixture.mjs"),
-  ).href;
-  const files = JSON.parse(
-    checked(process.execPath, [
-      "--input-type=module",
-      "-e",
-      "const { files } = await import(process.argv[1]); console.log(JSON.stringify(files));",
-      fixture,
-    ]),
-  );
-  delete files[".scriptorium/Dockerfile"];
-  for (const [path, content] of Object.entries(files)) put(path, content);
-  const validated = invoke(cli, source, ["source", "validate"]);
-  assert.equal(validated.valid, true);
-  const standard = validated.profiles.standard.declarations.filter(
-    (entry) =>
-      (!entry.platform || entry.platform === "github") &&
-      (!entry["check-locations"] ||
-        entry["check-locations"].includes("github")),
-  );
-  for (const entry of standard) {
-    if (entry.exact) put(entry.target, readFileSync(join(source, entry.exact)));
-    if (entry.rules && !entry.optional)
-      put(
-        `.repo-standards/rules/${entry.id}.md`,
-        readFileSync(join(source, entry.rules)),
-      );
-    if (entry.kind === "skill") {
-      const target = join(repository, ".agents/skills", entry.name);
-      mkdirSync(dirname(target), { recursive: true });
-      cpSync(join(source, entry.source), target, { recursive: true });
-    }
-  }
-  put(
-    ".repo-standards/selection.yaml",
-    "profile: standard\nplatform: github\nchecks: github\n",
-  );
-  put(".github/workflows/ci.yml", "name: Wordtally tests\n");
+  checked("tar", [
+    "-xzf",
+    join(root, "test/fixtures/wordtally-retained-seed.tar.gz"),
+    "-C",
+    repository,
+  ]);
   git(repository, "init", "--quiet", "--initial-branch=main");
-  commitAll(repository, "Retained Wordtally layout");
-  const tree = git(repository, "rev-parse", "HEAD^{tree}");
-  return { repository, tree };
+  commitAll(repository, "Retained Wordtally seed");
+  assert.equal(git(repository, "rev-parse", "HEAD^{tree}"), retainedTree);
+  assert.equal(
+    git(repository, "ls-tree", "-r", retainedTree).split("\n").length,
+    192,
+  );
+  return { repository, tree: retainedTree };
 }
 
 function prepare(work, cli, original, name = "guidance") {
@@ -189,7 +150,7 @@ function seed(work, bundle, pin) {
 test("fresh and resumed Wordtally sessions verify guidance before hosted access", (t) => {
   const work = workDirectory(t);
   const cli = publicCli(work);
-  const original = retainedLayoutFixture(work, cli);
+  const original = retainedSeedFixture(work);
   const { bundle, pin } = prepare(work, cli, original);
   const checkout = seed(work, bundle, pin);
   const head = git(checkout, "rev-parse", "HEAD");
@@ -270,7 +231,7 @@ test("fresh and resumed Wordtally sessions verify guidance before hosted access"
 test("both independent packets verify the scenario separately and preserve delivery pins", (t) => {
   const work = workDirectory(t);
   const cli = publicCli(work);
-  const original = retainedLayoutFixture(work, cli);
+  const original = retainedSeedFixture(work);
   const checkout = join(work, "wordtally");
   git(
     work,
@@ -390,7 +351,7 @@ test("both independent packets verify the scenario separately and preserve deliv
 test("all eleven compact lookup results match a genuine CLI 13 standard GitHub adoption control", (t) => {
   const work = workDirectory(t);
   const cli = publicCli(work);
-  const { bundle, pin } = prepare(work, cli, retainedLayoutFixture(work, cli));
+  const { bundle, pin } = prepare(work, cli, retainedSeedFixture(work));
   const control = join(work, "control");
   mkdirSync(control);
   checkLocationSource(t, root, work);
