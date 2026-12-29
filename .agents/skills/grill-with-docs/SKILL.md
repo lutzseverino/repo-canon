@@ -1,7 +1,7 @@
 ---
 name: grill-with-docs
-description: A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.
-disable-model-invocation: true
+description: Use only when the request names grill-with-docs. Interview the requester about a design and record decisions and domain terms as you go.
+disable-model-invocation: false
 ---
 
 A prompt or brief naming this skill is its invocation.

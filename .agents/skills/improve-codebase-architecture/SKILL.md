@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
-description: Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick.
-disable-model-invocation: true
+description: Use only when the request names improve-codebase-architecture. Find opportunities to deepen modules, show an HTML report, then discuss the selected change.
+disable-model-invocation: false
 ---
 
 A prompt or brief naming this skill is its invocation.

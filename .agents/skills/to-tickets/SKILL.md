@@ -1,7 +1,7 @@
 ---
 name: to-tickets
-description: Break a specification into independently mergeable tickets, publish them in their responsible repositories with native parent and blocking links, and return the split for independent review.
-disable-model-invocation: true
+description: Use only when the request names to-tickets. Split a specification into independently mergeable tickets and publish their parent and blocking links.
+disable-model-invocation: false
 ---
 
 A prompt or brief naming this skill is its invocation.

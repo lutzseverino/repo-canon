@@ -1065,6 +1065,34 @@ const workflowSkills = [
   "writing-for-agents",
 ];
 
+test("named workflow skills are discoverable in both harnesses with a name-only trigger", () => {
+  for (const name of [
+    "grill-with-docs",
+    "improve-codebase-architecture",
+    "to-spec",
+    "to-tickets",
+    "triage",
+    "wayfinder",
+  ]) {
+    const directory = join(root, ".agents/skills", name);
+    const frontmatter = readFileSync(join(directory, "SKILL.md"), "utf8").split(
+      "---",
+    )[1];
+    assert.match(frontmatter, /^disable-model-invocation: false$/m, name);
+    assert.ok(
+      frontmatter.includes(
+        `description: Use only when the request names ${name}. `,
+      ),
+      name,
+    );
+    assert.match(
+      readFileSync(join(directory, "agents/openai.yaml"), "utf8"),
+      /^ {2}allow_implicit_invocation: true$/m,
+      name,
+    );
+  }
+});
+
 test("implement allows model invocation in both harness formats", () => {
   const directory = join(root, ".agents/skills/implement");
   const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(
@@ -1499,13 +1527,17 @@ test("adoption installs Repo Canon's own triage, with its retained files", () =>
     existsSync(join(snapshotRoot, "skills/engineering/triage/SKILL.md")),
     "the vendored snapshot keeps triage's upstream base",
   );
-  const unchanged = "agents/openai.yaml";
+  const config = "agents/openai.yaml";
   assert.equal(
-    createHash("sha256")
-      .update(readFileSync(join(owned, unchanged)))
-      .digest("hex"),
-    upstreamSnapshot.files[`skills/engineering/triage/${unchanged}`],
-    `${unchanged} is unchanged from ${upstreamSnapshot.tag}`,
+    readFileSync(join(owned, config), "utf8"),
+    readFileSync(
+      join(snapshotRoot, "skills/engineering/triage", config),
+      "utf8",
+    ).replace(
+      "allow_implicit_invocation: false",
+      "allow_implicit_invocation: true",
+    ),
+    "triage retains its upstream interface and enables discovery",
   );
 });
 
