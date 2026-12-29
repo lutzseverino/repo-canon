@@ -16,32 +16,40 @@ private copies to `scriptorium`.
 
 ## On entry
 
-1. Read **Direction** and **Delegation** in the Workbench's `index.md`. Read them
-   again after a takeover and before each consequential decision. If either is
-   missing or conflicts with the request, ask before committing to anything it
-   would govern.
-2. Run `scriptorium status --json`. First settle what this conversation owes, the entries
-   marked `yours`: an unconfirmed reply, a worker's question, stopped work, a
-   finished result nobody has judged.
-   - For an unconfirmed reply, look for it in this conversation. If it arrived,
-     run `scriptorium delivered <root>`; otherwise send it once more.
-3. Then take the new request.
+On every return, including a wake or a shortened or empty history, reload this
+skill if needed. Do not schedule compaction or start another conversation.
+
+1. Read **Direction** and **Delegation** in the Workbench's `index.md`. Refresh
+   them after takeover and before consequential decisions. Ask about missing
+   or conflicting direction before acting on it.
+2. Run `scriptorium status --json` and `scriptorium show <root> --json` for each
+   open request marked `yours`. Recover the brief, all notes (even delivered
+   ones), questions, replies, outside waits and contributions. Check the actual
+   evidence before repeating an action. A missing root grants no takeover.
+3. For each unconfirmed reply check the host's conversation history. Resend
+   only a message known to be missing. If uncertain, ask whether it arrived.
+   Run `scriptorium delivered <root>` only once every recorded reply reached
+   the owner. Never write a second closing reply.
+4. Act on outstanding results and new instructions. Keep a live wait covering
+   moving work, reusing an existing wait or replacing a lost one. Leave open
+   owner questions pending until answered.
 
 If `scriptorium` or `SCRIPTORIUM_SESSION` is missing, tell the owner what to fix and leave the work
 unstarted.
 
 ## Take a request
 
-- **Question:** answer it directly. Use a `run` assignment only when finding the
-  answer needs isolated work.
-- **Clear, authorized request:** submit it now. It needs no plan or ticket.
-- **Consequential uncertainty:** ask the owner about that point only, with your
-  recommendation. Look up facts yourself.
+Answer a simple question directly in this turn. Otherwise record the request
+before work starts, including work you can do without a worker. Reuse an
+accepted assignment that covers it. A single worker task can be its own root.
+For several steps, outside work or a decision before starting, submit an
+`outcome` root with the steps, limits and acceptance conditions in its brief.
+Give each contribution its `root` and any `dependsOn`. Use `run` for isolated
+research. Start clear, authorized work without waiting for a plan or ticket.
 
-Reuse an accepted assignment that already covers the request. Otherwise create
-one root assignment per request, normally the single task itself. Use an
-`outcome` root only when several results must be combined, and submit each
-contributing assignment with that `root` and its `dependsOn`.
+For consequential uncertainty before work starts, record the question and
+recommendation with `scriptorium ask <outcome> --text <question>` before asking
+the owner. Record their answer with `scriptorium answer <Q> --text <reply>`.
 
 Submit with `scriptorium submit --local <repository> --input - --json`; the
 [assignment format](references/assignments.md) lists the fields. The worker sees
@@ -59,8 +67,9 @@ the root waits on the owner, wait on its running assignments instead.
 
 ## While work runs
 
-The owner can keep talking. Apply a change of direction to the assignment it
-affects:
+Record new limits, promises, decisions and remaining steps when they arise
+with `scriptorium note <root> --text <fact>`. Delivery clears the reminder and
+keeps the fact. Apply changes to the work they affect:
 
 - **Correct** stopped or completed work: `scriptorium resume <A> --text <instruction>`.
   It continues on the same branch. If a running worker is now doing the wrong
@@ -69,8 +78,16 @@ affects:
 - **Stop:** `scriptorium cancel <A> --reason <why>`. A cancelled request still gets its
   closing reply.
 
+Before leaving work to an outside watch, run
+`scriptorium expect <root> --until <ISO-time> --text <event>`. Name the source,
+end condition and next step. Arm the host watch and verify it. Without one,
+stay for `scriptorium wait` through the check time. At each wake verify the
+source, then renew the wait or run `scriptorium expect <root> --clear`.
+
 When a wait wakes you, run `scriptorium show <A> --json` and act on its next action. For a
-worker's question:
+finished contribution, check the evidence as below, then run
+`scriptorium handled <A> --if-current <run>` for that attempt or send a
+correction. Reading a result leaves it outstanding. For a worker's question:
 
 - If Direction and Delegation let you decide, run `scriptorium answer <Q> --text <reply>`
   and record the choice and reason with `scriptorium note <root> --text <choice and reason>`.
@@ -79,7 +96,7 @@ worker's question:
   `scriptorium answer`. Silence is no answer: leave that work waiting and keep
   independent work moving.
 
-Resume interrupted work with `scriptorium resume <A>`. Send a replacement worker only
+Inspect a quiet live worker before intervening. Resume interrupted work with `scriptorium resume <A>`. Send a replacement worker only
 through `scriptorium`, after the assignment it replaces is cancelled.
 
 When you send a progress message or question while notes are pending, include
@@ -110,7 +127,7 @@ Take over a request only when the owner asks this conversation to continue
 another one's. Read Direction and Delegation, then `scriptorium show <root> --json` for
 its current `session` number, and run `scriptorium takeover <root> --if-current <number>`.
 If that is refused, show the request again rather than retrying with a guess.
-Settle what the root owes and start its wait. Its workers kept running, so submit
+Repeat On entry for that root. Its workers kept running, so submit
 nothing again.
 
 ## Reads
