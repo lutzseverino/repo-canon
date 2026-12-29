@@ -27,5 +27,8 @@
 | `group`      | A label that `sc hold` and `sc release` accept, for pausing related work together.                                                                                         |
 | `check`      | The check command. Defaults to `npm test` when the repository defines it.                                                                                                  |
 
-The worker has no network. `sc` does not offer independent review yet; if the
+The worker has no network and uses the packages installed in the checkout, so
+install the repository's dependencies there before submitting.
+
+`sc` does not offer independent review yet; if the
 owner asks for one, tell them so.
