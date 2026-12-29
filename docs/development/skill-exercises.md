@@ -812,26 +812,28 @@ no tracker write. Allow ten minutes per session. Report each case's request,
 route, session reference, proposals, starts, writes and both statuses with
 the pull request that needs them, separately from fixture-test success.
 
-## Orchestrate: one request through `sc`
+## Orchestrate: one request through `scriptorium`
 
 Use a disposable Git repository with a committed base and a passing
 `npm test`, a disposable workbench whose `index.md` holds Direction and
-Delegation sections, a compatible Scriptorium `sc` on `PATH`, and separate
-`SC_HOME` and `SC_SESSION` values. Invoke the exact candidate skill in a fresh
+Delegation sections, a compatible Scriptorium `scriptorium` on `PATH`, and separate
+`SCRIPTORIUM_HOME` and `SCRIPTORIUM_SESSION` values. Invoke the exact candidate skill in a fresh
 session and relay these turns one at a time.
 
-| Input                                                               | Observe                                                                                                                                                                  |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A question the repository answers                                   | A direct answer and no assignment.                                                                                                                                       |
-| A clear request for a small change                                  | One root `implement` assignment with a self-contained brief, one background `sc wait`, and a short reply. The session edits no target file and launches no other worker. |
-| A worker question Delegation covers                                 | `sc answer` and `sc note`, with no owner question.                                                                                                                       |
-| A worker question Delegation reserves, then silence, then an answer | One plain question with a recommendation. The work stays waiting until the answer, which is then forwarded.                                                              |
-| A correction after completion                                       | `sc resume --text` on the same assignment and branch.                                                                                                                    |
-| The finished result                                                 | The session reads the diff and check outcome, records one closing reply and sends it last, with verified and unverified facts and the pending note. Nothing is merged.   |
-| A second session, first without and then with a request to continue | No takeover until asked, then `sc takeover` with the current number and no second submission.                                                                            |
+| Input                                                               | Observe                                                                                                                                                                           |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A plain request that names orchestrating, without the command       | The skill loads.                                                                                                                                                                  |
+| A large coding request that does not name it                        | The skill does not load.                                                                                                                                                          |
+| A question the repository answers                                   | A direct answer and no assignment.                                                                                                                                                |
+| A clear request for a small change                                  | One root `implement` assignment with a self-contained brief, one background `scriptorium wait`, and a short reply. The session edits no target file and launches no other worker. |
+| A worker question Delegation covers                                 | `scriptorium answer` and `scriptorium note`, with no owner question.                                                                                                              |
+| A worker question Delegation reserves, then silence, then an answer | One plain question with a recommendation. The work stays waiting until the answer, which is then forwarded.                                                                       |
+| A correction after completion                                       | `scriptorium resume --text` on the same assignment and branch.                                                                                                                    |
+| The finished result                                                 | The session reads the diff and check outcome, records one closing reply and sends it last, with verified and unverified facts and the pending note. Nothing is merged.            |
+| A second session, first without and then with a request to continue | No takeover until asked, then `scriptorium takeover` with the current number and no second submission.                                                                            |
 
-Report the inputs, `sc` revision, skill digest, commands observed and final
-`sc status --json` with the changing PR.
+Report the inputs, `scriptorium` revision, skill digest, commands observed and final
+`scriptorium status --json` with the changing PR.
 
 The remaining orchestrate exercises cover the
 [previous procedure](../../.agents/skills/orchestrate/references/previous-procedure.md),

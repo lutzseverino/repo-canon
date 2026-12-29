@@ -508,20 +508,21 @@ available. The runner or maintainer schedules any recurring runs.
 
 ## Orchestrate requests
 
-Only the `workbench` profile installs the `orchestrate` skill, which only you can invoke.
-With it, one conversation takes your requests, hands the work to isolated workers
-through [Scriptorium](https://github.com/lutzseverino/scriptorium)'s `sc` command,
+Only the `workbench` profile installs the `orchestrate` skill. Invoke it as a command,
+or name it in ordinary speech, such as "orchestrate the open PRs". A large task alone
+does not start it. With it, one conversation takes your requests, hands the work to isolated workers
+through [Scriptorium](https://github.com/lutzseverino/scriptorium)'s `scriptorium` command,
 checks each result and closes each request with one reply. You can keep talking,
 correct, pause or cancel while work runs. It merges and pushes nothing unless you
-ask. `sc` keeps the state of the work.
+ask. `scriptorium` keeps the state of the work.
 
 The workbench is a private git repository of plain Markdown, outside every
 project repository. To set it up:
 
-1. Install a Scriptorium release that provides `sc` as an assignment command, with
+1. Install a Scriptorium release that provides `scriptorium` as an assignment command, with
    the worker requirements its documentation lists, and put it on your `PATH`.
-   Set `SC_SESSION` to a stable name for each conversation, or let your
-   application set it. Without `sc`, the skill says what is missing and starts
+   Set `SCRIPTORIUM_SESSION` to a stable name for each conversation, or let your
+   application set it. Without `scriptorium`, the skill says what is missing and starts
    no work.
 2. Create the workbench and write two sections in its `index.md`: **Direction**,
    the principles you want choices judged by, and **Delegation**, what the agent
@@ -545,9 +546,9 @@ commit the completed adoption or update there once `status` reports it ready
 to commit, rather than opening a pull request. Grilling sessions keep running
 in their target repository's checkout.
 
-The skill runs `sc wait` in the background, so a finished or blocked assignment
+The skill runs `scriptorium wait` in the background, so each finished or blocked assignment
 wakes the conversation if your application resumes it when a background command
-exits. A closing reply counts as delivered once `sc delivered` runs. Your
+exits. A closing reply counts as delivered once `scriptorium delivered` runs. Your
 application can run it when a turn ends; otherwise the agent confirms on its next
 turn. Nothing watches for a host restart: interrupted work waits until you
 return to the conversation.

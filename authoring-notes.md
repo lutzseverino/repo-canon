@@ -132,7 +132,7 @@ repeated.
     [Expedited change](.agents/skills/orchestrate/references/launches.md#expedited-change).
     Application independence keeps shared methods usable across hosts; the
     skill's credits name the compared `chief-of-staff` source.
-  - 2026-12-29: the skill's entry became a short method over Scriptorium's `sc`
+  - 2026-12-29: the skill's entry became a short method over Scriptorium's `scriptorium`
     command, which owns work state, so the entry keeps only judgment: intake,
     briefs, questions, checking and one closing reply. The decisions above
     describe the

@@ -1,6 +1,6 @@
 # Assignment format
 
-`sc submit` reads one JSON object on stdin:
+`scriptorium submit` reads one JSON object on stdin:
 
 ```json
 {
@@ -24,11 +24,11 @@
 | `dependsOn`  | Assignments that must complete first.                                                                                                                                      |
 | `references` | Sources to pass to the worker.                                                                                                                                             |
 | `priority`   | `high`, `normal` or `low`. Add `--urgent` to the command when the owner wants it ahead of ordinary work.                                                                   |
-| `group`      | A label that `sc hold` and `sc release` accept, for pausing related work together.                                                                                         |
+| `group`      | A label that `scriptorium hold` and `scriptorium release` accept, for pausing related work together.                                                                                         |
 | `check`      | The check command. Defaults to `npm test` when the repository defines it.                                                                                                  |
 
 The worker has no network and uses the packages installed in the checkout, so
 install the repository's dependencies there before submitting.
 
-`sc` does not offer independent review yet; if the
+`scriptorium` does not offer independent review yet; if the
 owner asks for one, tell them so.

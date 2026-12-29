@@ -1563,14 +1563,15 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
     )?.[1] ?? "";
   assert.match(frontmatter, /^name: orchestrate$/m);
   assert.match(frontmatter, /^description: \S/m);
-  assert.match(frontmatter, /^disable-model-invocation: true$/m);
+  // Naming it in ordinary speech loads it, so both harnesses must list it.
+  assert.match(frontmatter, /^disable-model-invocation: false$/m);
   assert.match(
     readFileSync(join(directory, "agents/openai.yaml"), "utf8"),
-    /^ {2}allow_implicit_invocation: false$/m,
+    /^ {2}allow_implicit_invocation: true$/m,
   );
 });
 
-// The entry runs requests through `sc`. The previous Workbench procedure keeps
+// The entry runs requests through `scriptorium`. The previous Workbench procedure keeps
 // shipping for running plans, but the entry never routes a session to it.
 test("orchestrate's entry links only its assignment format", () => {
   const path = ".agents/skills/orchestrate/SKILL.md";
