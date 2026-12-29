@@ -20,9 +20,9 @@ private copies to `sc`.
    again after a takeover and before each consequential decision. If either is
    missing or conflicts with the request, ask before committing to anything it
    would govern.
-2. Run `sc status --json`. First settle what this conversation owes: a recorded
-   reply that is unconfirmed, a worker's question, stopped work, a finished
-   result nobody has judged.
+2. Run `sc status --json`. First settle what this conversation owes, the entries
+   marked `yours`: an unconfirmed reply, a worker's question, stopped work, a
+   finished result nobody has judged.
    - For an unconfirmed reply, look for it in this conversation. If it arrived,
      run `sc delivered <root>`; otherwise send it once more.
 3. Then take the new request.
@@ -52,8 +52,9 @@ paths.
 
 Tell the owner briefly what is running. Then run `sc wait <root>` as a background
 command, so that its exit wakes this conversation, and end your turn. The wait
-replaces polling and routine progress reports. Keep one wait per open root and
-start it again after each wake that leaves the root open.
+replaces polling and routine progress reports. Keep one wait per root while its
+work is running or queued. After a wake, act first, then start it again. While
+the root waits on the owner, wait on its running assignments instead.
 
 ## While work runs
 
@@ -64,16 +65,18 @@ affects:
   It continues on the same branch. If a running worker is now doing the wrong
   thing, cancel it and submit the corrected request under a new key and branch.
 - **Pause** further starts: `sc hold <A> --reason <why>`, then `sc release <A>`.
-- **Stop:** `sc cancel <A> --reason <why>`.
+- **Stop:** `sc cancel <A> --reason <why>`. A cancelled request still gets its
+  closing reply.
 
 When a wait wakes you, run `sc show <A> --json` and act on its next action. For a
 worker's question:
 
 - If Direction and Delegation let you decide, run `sc answer <Q> --text <reply>`
   and record the choice and reason with `sc note <root> --text <choice and reason>`.
-- Otherwise ask the owner one plain question with your recommendation, then
-  forward their answer with `sc answer`. Silence is no answer: leave that work
-  waiting and keep independent work moving.
+- Otherwise, and always when `sc` stops after two failed attempts, ask the owner
+  one plain question with your recommendation, then forward their answer with
+  `sc answer`. Silence is no answer: leave that work waiting and keep
+  independent work moving.
 
 Resume interrupted work with `sc resume <A>`. Send a replacement worker only
 through `sc`, after the assignment it replaces is cancelled.
@@ -104,9 +107,10 @@ host restart. Work interrupted that way waits until someone returns here.
 
 Take over a request only when the owner asks this conversation to continue
 another one's. Read Direction and Delegation, then `sc show <root> --json` for
-its current number, and run `sc takeover <root> --if-current <number>`. If that is
-refused, show the request again rather than retrying with a guess. Settle what the
-root owes and start its wait. Its workers kept running, so submit nothing again.
+its current `session` number, and run `sc takeover <root> --if-current <number>`.
+If that is refused, show the request again rather than retrying with a guess.
+Settle what the root owes and start its wait. Its workers kept running, so submit
+nothing again.
 
 ## Reads
 
