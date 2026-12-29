@@ -1,5 +1,5 @@
 interface:
   display_name: "Orchestrate"
-  short_description: "Run an approved plan across tickets"
+  short_description: "Carry the owner's requests to one checked reply"
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

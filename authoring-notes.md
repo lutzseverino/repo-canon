@@ -110,7 +110,8 @@ repeated.
   - [#732](https://github.com/lutzseverino/repo-canon/issues/732): single-session
     ownership (2026-10-29) and event-driven progress (2026-10-30).
     [Launches](.agents/skills/orchestrate/references/launches.md) and the
-    [wait step](.agents/skills/orchestrate/SKILL.md#the-wait-step) own the methods.
+    [wait step](.agents/skills/orchestrate/references/previous-procedure.md#the-wait-step)
+    own the methods.
   - [ADR 0027](docs/adr/0027-give-the-workbench-its-own-profile.md): the
     2026-10-30 replacement of checkout-linked user skills, whose bytes
     followed unreleased work, with a released workbench profile.
@@ -129,9 +130,15 @@ repeated.
   - [#791](https://github.com/lutzseverino/repo-canon/issues/791): the
     2026-10-31 immediate-work approval and pause-ownership decision; see
     [Expedited change](.agents/skills/orchestrate/references/launches.md#expedited-change).
-    Application independence keeps shared methods usable across hosts;
-    [orchestrate](.agents/skills/orchestrate/SKILL.md) owns the capability-based
-    method and its credits name the compared `chief-of-staff` source.
+    Application independence keeps shared methods usable across hosts; the
+    skill's credits name the compared `chief-of-staff` source.
+  - 2026-12-29: the skill's entry became a short method over Scriptorium's `scriptorium`
+    command, which owns work state, so the entry keeps only judgment: intake,
+    briefs, questions, checking and one closing reply. The decisions above
+    describe the
+    [previous procedure](.agents/skills/orchestrate/references/previous-procedure.md),
+    which ships with its scripts for running plans and for the `retro` skill
+    until a later release retires it. The entry does not route to it.
 - Personal skills, such as `teach` and HumanLayer's `show-me`, are left to each
   maintainer to install from upstream at user scope; the
   [adoption guide](docs/usage/adopt-repo-canon.md#recommended-personal-skills)

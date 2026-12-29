@@ -237,10 +237,13 @@ _Avoid_: Context, line count
 
 **Workbench**:
 The private git repository of plain Markdown outside project checkouts in
-which the orchestrating agent keeps plans, the decision inbox and wishes.
+which the owner's direction and delegation, plans, decisions and wishes live.
 Repository ideas live in their trackers under
 [Findings](rules/planning.md#findings), not in the workbench.
-[Orchestrate](.agents/skills/orchestrate/SKILL.md#workbench) owns its setup and layout.
+Its `index.md` holds the Direction and Delegation that
+[Orchestrate](.agents/skills/orchestrate/SKILL.md) reads; the
+[previous procedure](.agents/skills/orchestrate/references/previous-procedure.md#workbench)
+owns the layout of plans already running on it.
 _Avoid_: Notes, memory
 
 **Wish**:
@@ -515,7 +518,7 @@ _Avoid_: Factory add-on, factory overlay
 The profile of Repo Canon for a workbench: workflow skills and their runtime
 and license files, without repository rules or CI. See the
 [source profile](docs/development/source-profile.md) for its contents and the
-[adoption guide](docs/usage/adopt-repo-canon.md#orchestrate-plans) for updates.
+[adoption guide](docs/usage/adopt-repo-canon.md#orchestrate-requests) for updates.
 _Avoid_: Orchestrator profile
 
 **Adoption**:

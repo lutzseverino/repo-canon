@@ -3,7 +3,8 @@
 // Each owned skill works without adopting Repo Canon, as ADR 0028 decides:
 // every repository path a skill names, in its text or its scripts, is either
 // inside the skill or listed in its SKILL.md's Reads section with what the
-// skill does when the file is missing, and no skill names an agent host
+// skill does when the file is missing. A reference with its own Reads section
+// declares paths for the skill's other files, never for SKILL.md, and no skill names an agent host
 // application. `check` prints each problem and fails when there is one.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -93,7 +94,7 @@ export function namedPaths(text, { markdown = false, inReads = false } = {}) {
 }
 
 /**
- * The SKILL.md Reads section: its list items, each with the paths, skills and rules
+ * A skill document's Reads section: its list items, each with the paths, skills and rules
  * it names.
  * @param {string} skill
  */
@@ -159,16 +160,22 @@ export function skillProblems(directory, name) {
   const skillText = existsSync(join(directory, "SKILL.md"))
     ? readFileSync(join(directory, "SKILL.md"), "utf8")
     : "";
-  const reads = readsSection(skillText) ?? [];
-  const entries = reads.flatMap(({ paths }) => paths);
-  const skills = reads.flatMap(({ skills }) => skills);
+  const entryReads = readsSection(skillText) ?? [];
+  const readsByFile = new Map([["SKILL.md", entryReads]]);
+  for (const file of textFiles)
+    if (/^references\/.*\.md$/.test(file)) {
+      const reads = readsSection(readFileSync(join(directory, file), "utf8"));
+      if (reads) readsByFile.set(file, reads);
+    }
+  const allReads = [...readsByFile.values()].flat();
   const runtime = skillRuntimeFiles[name] ?? [];
   const canonicalRoot = fileURLToPath(new URL("..", import.meta.url));
-  for (const { text } of reads)
-    if (!/\b(?:missing|absent)\b/i.test(text))
-      problems.push(
-        `${name}/SKILL.md: Reads item does not say what the skill does when the file is missing: ${text}`,
-      );
+  for (const [file, reads] of readsByFile)
+    for (const { text } of reads)
+      if (!/\b(?:missing|absent)\b/i.test(text))
+        problems.push(
+          `${name}/${file}: Reads item does not say what the skill does when the file is missing: ${text}`,
+        );
 
   for (const file of textFiles) {
     const text = readFileSync(join(directory, file), "utf8");
@@ -192,6 +199,9 @@ export function skillProblems(directory, name) {
       const line = text.slice(0, host.index).split("\n").length;
       problems.push(`${name}/${file}:${line}: names the host ${host[0]}`);
     }
+    const reads = file === "SKILL.md" ? entryReads : allReads;
+    const entries = reads.flatMap(({ paths }) => paths);
+    const skills = reads.flatMap(({ skills }) => skills);
     const markdown = file.endsWith(".md");
     for (const { path, line } of namedPaths(text, { markdown })) {
       const where = `${name}/${file}:${line}`;

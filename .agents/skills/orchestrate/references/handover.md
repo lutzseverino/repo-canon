@@ -29,8 +29,8 @@ condition, and open owner exchanges with their source and answer path. Point to
 their records rather than copying setup or history. Commit and push when the
 workbench has a remote.
 
-Start a fresh session with `/orchestrate` and the workbench path where supported;
-otherwise tell the owner it is ready. Stop management while awaiting takeover.
+Start a fresh session on the [previous procedure](previous-procedure.md) with the
+workbench path where supported; otherwise tell the owner it is ready. Stop management while awaiting takeover.
 
 ## Successor
 
@@ -42,7 +42,7 @@ plan logs. This transfers every open launch, including completed unconsumed repo
 without changing its designated report or adding a replacement launch. Keep active
 grants, their remaining workers and expiry, pauses and unanswered owner exchanges.
 Commit the takeover and push when applicable; arm
-[continuous coverage](../SKILL.md#the-wait-step) before acting, and
+[continuous coverage](previous-procedure.md#the-wait-step) before acting, and
 [reconcile the inbox](templates.md#inboxmd).
 
 Your wait observes inherited reports independently of harness notices; only a

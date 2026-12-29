@@ -26,7 +26,7 @@ incoming/         other sessions' messages, pending intake
 
 Rewrite `plan.md` in place; keep superseded approvals. Elsewhere date
 entries, cite sources, and preserve superseded text with date and replacement link. Repository-facing records copy
-relied-on decisions, dates and quoted words under [Workbench](../SKILL.md#workbench);
+relied-on decisions, dates and quoted words under [Workbench](previous-procedure.md#workbench);
 private records retain sources; decisions stay intact. Plans hold specification
 links, not draft briefs. Session references are their opaque harness identifiers.
 
@@ -75,7 +75,7 @@ answers (identify each in bulk replies); preserve every unanswered entry:
    reference.
 2. Append decision, date, source and issue links to the plan's `log.md`.
 3. Move the entry under Answered, retaining question, answer, date and source.
-4. Commit workbench writes and push when it has a remote under [Workbench](../SKILL.md#workbench).
+4. Commit workbench writes and push when it has a remote under [Workbench](previous-procedure.md#workbench).
 
 An [expedited change](launches.md#expedited-change) has no open entry: enter it
 directly under Answered, marked expedited with quoted words/date/source, then
@@ -93,7 +93,7 @@ in its message; launched sessions use designated reports. Same-host senders writ
 nothing; elsewhere, commit in their clone straight to its default branch and push.
 On an upstream-commit wake, pull first. Move each message into its plan's `log.md`,
 dated and citing its filename, or the inbox for an owner decision. Delete the
-file and commit under [Workbench](../SKILL.md#workbench) before acting on it.
+file and commit under [Workbench](previous-procedure.md#workbench) before acting on it.
 
 ## `plan.md` and `log.md`
 

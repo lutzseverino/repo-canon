@@ -426,6 +426,7 @@ for (const [
     const node = label === "node";
     const selectedStack = web ?? (node ? "node" : null);
     const authoring = label.startsWith("source-");
+    let unchangedInstallation;
     const edited = label === "edited-update";
     const baselineVersion = authoring
       ? sourceVersion
@@ -822,10 +823,8 @@ for (const [
                 readFileSync(join(root, skill, file)),
                 `Canon has authored ${file} since its recorded baseline`,
               );
-            assert.deepEqual(
-              readFileSync(join(project, skill, "agents/openai.yaml")),
-              readFileSync(join(root, skill, "agents/openai.yaml")),
-            );
+            const unchanged = join(project, skill, "agents/openai.yaml");
+            unchangedInstallation = readFileSync(unchanged);
             for (const file of [
               "workbench.mjs",
               "references/close.md",
@@ -841,6 +840,8 @@ for (const [
             cpSync(join(root, skill), join(project, skill), {
               recursive: true,
             });
+            // One file still matches its installed baseline.
+            writeFileSync(unchanged, unchangedInstallation);
           } else
             writeFileSync(
               join(project, skill, "SKILL.md"),
@@ -947,7 +948,9 @@ for (const [
         const path = relative(root, join(entry.parentPath, entry.name));
         assert.deepEqual(
           readFileSync(join(project, path)),
-          readFileSync(join(root, path)),
+          path === ".agents/skills/orchestrate/agents/openai.yaml"
+            ? unchangedInstallation
+            : readFileSync(join(root, path)),
           path,
         );
       }

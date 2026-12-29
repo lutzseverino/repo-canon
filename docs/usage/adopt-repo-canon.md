@@ -28,7 +28,7 @@ Repo Canon supplies three profiles:
   and their license notices, for the orchestrating agent's workbench rather
   than a project repository. It installs no rules, CI workflows, labels,
   branch requirements or remote setup; see
-  [Orchestrate plans](#orchestrate-plans).
+  [Orchestrate requests](#orchestrate-requests).
 
 Every update offers the profiles again, so a repository switches profile by
 answering differently when a factory starts or stops serving it.
@@ -506,32 +506,39 @@ from a clean, dedicated checkout of your default branch with
 The `repository-standards` skill names the command when an update is
 available. The runner or maintainer schedules any recurring runs.
 
-## Orchestrate plans
+## Orchestrate requests
 
-Only the `workbench` profile installs the `orchestrate` skill, which only you can invoke.
-With it, the orchestrating agent turns a feature or problem into a plan you
-approve, keeps the plan's state in a workbench, and runs the plan to an
-announced close. The workbench is a private git repository of plain Markdown,
-outside every project repository. Name its path in your global agent
-instructions and clone it on each host that runs an orchestrating session.
-When they name none, the skill creates one and tells you the line to add.
+Only the `workbench` profile installs the `orchestrate` skill. Invoke it as a command,
+or name it in ordinary speech, such as "orchestrate the open PRs". A large task alone
+does not start it. With it, one conversation takes your requests, hands the work to isolated workers
+through [Scriptorium](https://github.com/lutzseverino/scriptorium)'s `scriptorium` command,
+checks each result and closes each request with one reply. You can keep talking,
+correct, pause or cancel while work runs. It merges and pushes nothing unless you
+ask. `scriptorium` keeps the state of the work.
 
-The shared method works with the capabilities available in your session.
-Applications can enhance it without becoming dependencies; follow the
-application's own guidance for its tools. Keep application-specific details
-outside Repo Canon.
+The workbench is a private git repository of plain Markdown, outside every
+project repository. To set it up:
 
-An orchestrating session often runs outside every project checkout, where no
-repository's skills are found. Adopt the `workbench` profile into the
-workbench and start orchestrating sessions there: it installs the workflow
-skills pinned to a Repo Canon release, like any adopting repository, without
-the rules, workflows and branch requirements a project repository carries.
-When the skill creates a workbench, it offers this adoption. To adopt it
-yourself, run this in the workbench, from a clean committed tree:
+1. Install a Scriptorium release that provides `scriptorium` as an assignment command, with
+   the worker requirements its documentation lists, and put it on your `PATH`.
+   Set `SCRIPTORIUM_SESSION` to a stable name for each conversation, or let your
+   application set it. Without `scriptorium`, the skill says what is missing and starts
+   no work.
+2. Create the workbench and write two sections in its `index.md`: **Direction**,
+   the principles you want choices judged by, and **Delegation**, what the agent
+   may decide and what stays yours.
+3. Name the workbench's path in your application's configuration or your global
+   agent instructions, and clone it on each host that runs an orchestrating
+   session.
+4. Adopt the `workbench` profile there, from a clean committed tree:
 
 ```sh
 npx @lutzseverino/repo-standards adopt https://github.com/lutzseverino/repo-canon --profile workbench
 ```
+
+Start orchestrating sessions in the workbench. The profile installs the workflow
+skills pinned to a Repo Canon release, like any adopting repository, without
+the rules, workflows and branch requirements a project repository carries.
 
 Update it like any adoption, by running `adopt` there without the URL. A
 workbench takes every change as a direct commit to its default branch, so
@@ -539,30 +546,31 @@ commit the completed adoption or update there once `status` reports it ready
 to commit, rather than opening a pull request. Grilling sessions keep running
 in their target repository's checkout.
 
+The skill runs `scriptorium wait` in the background, so each finished or blocked assignment
+wakes the conversation if your application resumes it when a background command
+exits. A closing reply counts as delivered once `scriptorium delivered` runs. Your
+application can run it when a turn ends; otherwise the agent confirms on its next
+turn. Nothing watches for a host restart: interrupted work waits until you
+return to the conversation.
+
+The method works with the capabilities available in your session.
+Applications can enhance it without becoming dependencies; follow the
+application's own guidance for its tools. Keep application-specific details
+outside Repo Canon.
+
 Earlier versions of this guide had you link the skill directory from an
 adopted project checkout into your user-level skills directory. That link
 follows the checkout's working tree, including unreleased changes, so remove it
 once the workbench has adopted the profile.
 
-The skill's wait script wakes the orchestrating agent when a watched issue,
-pull request or workbench file changes, or when another session leaves it a
-message in the workbench's `incoming/` directory. When the workbench's branch
-tracks a remote, the wait fetches it on each poll, so a message pushed from
-another host wakes it too. It runs from the workbench with
-Node.js 24 or 26, importing the installed `babysit` skill and vendored Postern
-bundle, and reads GitHub with the GitHub CLI's current credential. Each
-invocation names its own poll interval and maximum duration; the script has no
-default for either.
+### Plans already running
 
-Each plan you approve names its Close reviews, which run before the plan's
-closing announcement. The workbench profile installs `retro` for plan and session
-retros. The retro is always one: a separate session reviews the
-plan and sends each lesson to whoever owns the rule it concerns, such as your
-own repository, your setup or a wish. A lesson about a Repo Canon skill or rule
-becomes an issue filed against Repo Canon, even when you don't develop it,
-because your installed copy changes only through an update. The orchestrating
-agent also proposes an `improve-codebase-architecture` review for each
-repository whose code the plan changes; you keep or remove each one.
+Earlier releases ran approved plans from records in the workbench, with a
+`workbench.mjs` script for status, launches and waiting. That procedure still
+ships as `references/previous-procedure.md` in the installed skill,
+beside its references and scripts. The skill's entry no longer uses it. To finish
+such a plan, tell the session to follow that file. New requests use the entry. A
+later release will remove the previous procedure.
 
 ## Recommended personal skills
 
