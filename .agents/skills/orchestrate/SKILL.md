@@ -50,6 +50,10 @@ Use `scriptorium submit --local <repository> --input - --json` with the
 brief. Include behavior, acceptance, checks and boundaries. Restate decisions
 without private Workbench content or host paths.
 
+Give each change one independent review before accepting it. Submit
+`implement_and_review`, or `review` for commits that already exist. Only the
+repository's policy or the owner can exempt a change or add a reviewer.
+
 Tell the owner what's running. Use `scriptorium wait <root>` in the background
 and end the turn if its exit wakes you. Otherwise stay in the foreground.
 Act on each result, then wait again without polling. While a question is
@@ -91,7 +95,9 @@ them and record it with `scriptorium reply <root> --text <message>`.
 
 1. Check the diff or answer, sources and recorded checks against the request.
    Return deficiencies with `scriptorium resume`. Push and merge only with
-   owner authorization under repository rules.
+   owner authorization under repository rules. A review covers only its exact
+   base and head. If either commit changed, submit a new `review`. Never report
+   a missing or pending review as approval.
 2. Write one plain closing reply covering outcome, location, verification,
    uncertainties and every pending note.
 3. Record `scriptorium reply <root> --closing --text <message>`. Send exactly
