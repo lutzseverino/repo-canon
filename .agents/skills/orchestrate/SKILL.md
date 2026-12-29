@@ -80,9 +80,14 @@ On wake verify, renew or `scriptorium expect <root> --clear`.
 Follow `scriptorium show <A> --json`. Check each finished contribution as
 below, then `scriptorium handled <A> --if-current <run>` or send a correction.
 
+A rejected review comes back to you. Correct only what matters for the request.
+If a finding is wrong or immaterial, submit one new `review` of the same
+commits with the reason in `intent`. After a second rejection, have a fresh
+`run` judge whether a different approach would work before trying again.
+
 Answer delegated questions with `scriptorium answer <Q> --text <reply>` and
-note the decision and reason. Otherwise, and always after two failed attempts,
-ask the owner one question with a recommendation. Keep independent work
+note the decision and reason. Otherwise, and when no credible approach is
+left, ask the owner one question with a recommendation. Keep independent work
 moving. Forward only an actual answer.
 
 Inspect a quiet live worker before intervening. Resume interrupted work with `scriptorium resume <A>`. Send a replacement worker only
