@@ -101,10 +101,9 @@ them and record it with `scriptorium reply <root> --text <message>`.
 1. Check the diff or answer, sources and recorded checks against the request.
    Return deficiencies with `scriptorium resume`. Push and merge only with
    owner authorization under repository rules. A review covers its exact base
-   and head. It still counts after an update from the base branch without
-   conflicts when `git patch-id --stable` gives the change's diff the same ID.
-   Otherwise submit a new `review`. Never report a missing or pending review as
-   approval.
+   and head. It still counts after a conflict-free base update when
+   `git patch-id --stable` gives the diff the same ID. Otherwise submit a new
+   `review`. Never report a missing or pending review as approval.
 2. Write one plain closing reply covering outcome, location, verification,
    uncertainties and every pending note.
 3. Record `scriptorium reply <root> --closing --text <message>`. Send exactly
