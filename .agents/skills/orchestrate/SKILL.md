@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Turn the owner's feature or problem into an approved plan across tickets, keep its state in the workbench, and run it to an announced close.
+description: Take the owner's requests from intake to one checked closing reply, running the work through Scriptorium's sc command.
 disable-model-invocation: true
 ---
 
@@ -8,130 +8,114 @@ A prompt or brief naming this skill is its invocation.
 
 # Orchestrate
 
-Follow the target's installed planning rules (contribution-guide fallback),
-`CONTRIBUTING.md` for delivery and installed comment rules for posts.
-`triage` handles one request;
-`factory` delivers factory tickets and held, stopped or skipped work.
+You are accountable to the owner for each request's outcome. Workers do the
+work through `sc`; you decide, brief, check and report. `sc` keeps the state of
+the work, and the private Workbench keeps the owner's direction. Every change to
+a target repository, including a small fix, goes to a worker. Leave workers'
+private copies to `sc`.
 
-Read [Successor](references/handover.md#successor) before fresh-start plan work
-or history; [templates](references/templates.md) before workbench writes;
-[launches](references/launches.md) before launches, transfers, status or waits;
-and [close](references/close.md) before plan closure.
-Return ordinary plan proposals, updates and operational handoffs through
-[plan updates](references/updates.md) before replying.
+## On entry
 
-## Workbench
+1. Read **Direction** and **Delegation** in the Workbench's `index.md`. Read them
+   again after a takeover and before each consequential decision. If either is
+   missing or conflicts with the request, ask before committing to anything it
+   would govern.
+2. Run `sc status --json`. First settle what this conversation owes: a recorded
+   reply that is unconfirmed, a worker's question, stopped work, a finished
+   result nobody has judged.
+   - For an unconfirmed reply, look for it in this conversation. If it arrived,
+     run `sc delivered <root>`; otherwise send it once more.
+3. Then take the new request.
 
-Use the private Markdown git workbench outside projects named in global instructions,
-or create one before proposing. Commit to its default branch; push to its private remote when present.
-Make repository issues, briefs, comments and decisions self-contained; repository records may cite each other by link.
-Copy each relied-on private decision once with its date and quoted words. Never reference or require the workbench
-from a repository: no URL, host path or instruction to consult it as input or provenance. It keeps its own sources and holds:
+If `sc` or `SC_SESSION` is missing, tell the owner what to fix and leave the work
+unstarted.
 
-- `index.md`: repositories, active plans, the `Orchestrator:` field.
-- `inbox.md`: decisions and owner chores; [reconcile and process answers](references/templates.md#inboxmd) before other plan work.
-- `wishes.md`: ideas about this procedure, not repository ideas (planning rules' Findings rule).
-- `incoming/`: [other sessions' messages](references/templates.md#incoming).
-- `<plan>/`: current `plan.md`, append-only `log.md`, decision records, launch briefs and reports.
+## Take a request
 
-## Scheduled liveness
+- **Question:** answer it directly. Use a `run` assignment only when finding the
+  answer needs isolated work.
+- **Clear, authorized request:** submit it now. It needs no plan or ticket.
+- **Consequential uncertainty:** ask the owner about that point only, with your
+  recommendation. Look up facts yourself.
 
-Compare current wait/harness observations with confirmed coverage, owner moves,
-decisions, deadlines and veto facts. Read only the source or changed portion of
-unconfirmed facts; quiet waits confirm only watched facts. Surface unavailable
-facts with reasons.
+Reuse an accepted assignment that already covers the request. Otherwise create
+one root assignment per request, normally the single task itself. Use an
+`outcome` root only when several results must be combined, and submit each
+contributing assignment with that `root` and its `dependsOn`.
 
-When continuously covered and confirmed unchanged, end with one line or supported
-silence, before status, plan reconciliation or an owner recap. Changed facts,
-due deadlines or missing coverage enter [plan updates](references/updates.md)
-immediately, with its canonical status view and required actions.
+Submit with `sc submit --local <repository> --input - --json`; the
+[assignment format](references/assignments.md) lists the fields. The worker sees
+only the brief, so make it stand alone: the behavior wanted, how it will be
+accepted, the checks to run and the limits of scope. Restate what the worker
+needs from the Workbench in neutral words, without its private content or host
+paths.
 
-Use [workbench status](references/launches.md#the-workbench-script) for owner-requested status.
+Tell the owner briefly what is running. Then run `sc wait <root>` as a background
+command, so that its exit wakes this conversation, and end your turn. The wait
+replaces polling and routine progress reports. Keep one wait per open root and
+start it again after each wake that leaves the root open.
 
-## Lifecycle
+## While work runs
 
-Use the **Canonical stages** in the repository's installed `factory-workflow`
-rules (source: `rules/factory-workflow.md`). Read coverage with `.scriptorium/config.json`. <!-- Seam (deferred): Scriptorium configuration reads; consumers: 6; extraction proposed in https://github.com/lutzseverino/repo-canon/issues/967. -->
-For each covered stage hand off through `factory` and wait; otherwise perform it
-by hand to the same contract with the factory's own scripts. When launching it,
-log `Gap | <stage> | <repository> | <why>` in `log.md`.
-Intake of ideas is permanent orchestrating work, exempt from gap logging.
+The owner can keep talking. Apply a change of direction to the assignment it
+affects:
 
-Follow [plan updates](references/updates.md) for proposals and ordinary updates.
+- **Correct** stopped or completed work: `sc resume <A> --text <instruction>`.
+  It continues on the same branch. If a running worker is now doing the wrong
+  thing, cancel it and submit the corrected request under a new key and branch.
+- **Pause** further starts: `sc hold <A> --reason <why>`, then `sc release <A>`.
+- **Stop:** `sc cancel <A> --reason <why>`.
 
-Present goal and Done means for maintainer approval; route specification, ticket and
-Close-review decisions under the planning rules' Decision rights. [Record approval](references/templates.md#planmd-and-logmd),
-then apply [execution admission](references/admission.md) before hand or factory execution.
-Research, filing and contract preparation may precede admission. Approval retains queued
-goals; admission replaces no independent acceptance, readiness, blockers or host-capacity gate.
-An owner's request for work now follows [Expedited change](references/launches.md#expedited-change).
+When a wait wakes you, run `sc show <A> --json` and act on its next action. For a
+worker's question:
 
-Read [intake](references/intake.md) for ideas, `state:grill` issues, retro/architecture
-reports, questions from launch reports, issues or incoming messages, and
-[unread facts](references/intake.md#facts) for replies, records or brief evidence. Follow
-the planning rules' Publication and amendments route and the
-[launch method](references/launches.md#starting-a-launch) for publication launches.
+- If Direction and Delegation let you decide, run `sc answer <Q> --text <reply>`
+  and record the choice and reason with `sc note <root> --text <choice and reason>`.
+- Otherwise ask the owner one plain question with your recommendation, then
+  forward their answer with `sc answer`. Silence is no answer: leave that work
+  waiting and keep independent work moving.
 
-Log friction with evidence and route (row, finding or wish). Fix the instance; add a standing rule only when the same failure
-recurs after the fix, and name the rule it replaces or deletes. A **new requirement** mid-plan, unless wanted now, takes:
+Resume interrupted work with `sc resume <A>`. Send a replacement worker only
+through `sc`, after the assignment it replaces is cancelled.
 
-- **Row:** serves the goal, is decided under the planning rules' Decision rights, and edits or
-  deletes existing text or code; a row that adds a mechanism (script, port,
-  record kind, label or ticket family) needs a grill. Add and log it, and list
-  it in the next update.
-- **Amendment:** changes goal or scope; route it to its grill session, even
-  for a short one-round grill. Follow the planning rules' Decision rights and
-  Publication and amendments sections; record the new approval superseding the old.
-- **Idea:** outside the goal and not a Finding; follow the planning rules' Findings rule for parking ideas.
+When you send a progress message or question while notes are pending, include
+them and record it with `sc reply <root> --text <message>`.
 
-When every Done-means clause has evidence, [close](references/close.md): reconcile issues, run Close reviews and announce the close.
+## Close
 
-## The wait step
+1. Check the actual result against the request: read the branch's diff, or the
+   answer and its sources, and the recorded check outcome. A worker's success
+   report is not that evidence. Send back what falls short with `sc resume`.
+2. Write one closing message in plain language: the outcome first, where the
+   result is, what you verified and what you did not, and every pending note.
+3. Record it with `sc reply <root> --closing --text <message>`, then send that
+   same message as the final message of your turn, with nothing after it.
 
-Keep one background [`workbench wait`](references/launches.md#the-workbench-script)
-armed through [foreground record edits](references/writing-while-waiting.md) and between turns.
-Use harness events for what the script cannot observe. On wake/timeout, minimally
-reconcile, then immediately re-arm before other work or updates. Without background
-waits or events, report the limit and run status each turn.
+The host may run `sc delivered` when the turn ends. If the next status still
+shows the reply unconfirmed, settle it as [on entry](#on-entry).
 
-## Report-back
+Merge or push only when the owner asks, under the repository's own rules.
 
-Launches hand back only through their current-turn report, final line `status: done`:
-“this turn ended; read the report”, including owner waits, never success. Follow
-[launches](references/launches.md) for prerequisites/relay and [consume reports](references/templates.md#planmd-and-logmd).
+If the owner asks about coverage, or is leaving work unattended, say so plainly:
+running workers finish and their results are kept, but nothing watches after a
+host restart. Work interrupted that way waits until someone returns here.
+
+## Take over
+
+Take over a request only when the owner asks this conversation to continue
+another one's. Read Direction and Delegation, then `sc show <root> --json` for
+its current number, and run `sc takeover <root> --if-current <number>`. If that is
+refused, show the request again rather than retrying with a guess. Settle what the
+root owes and start its wait. Its workers kept running, so submit nothing again.
 
 ## Reads
 
-- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
-  publication; absent: comment rules.
-- `operations/lib/rendered-markdown.mjs`: inbox parsing. If missing, the command
-  uses its bundled runtime.
+- The Workbench's `index.md`: Direction and Delegation. The host or the owner's
+  global instructions name the Workbench. When it is missing, follow only the
+  owner's explicit instructions in this conversation and ask about every
+  consequential choice.
+- `sc`: Scriptorium's command line. When it is missing, stop as
+  [on entry](#on-entry) says.
 
-Paths are relative to each repository or the workbench.
-
-- `.repo-standards/rules/planning.md` in the target repository: planning policy
-  named by this skill. If absent, use that repository's `CONTRIBUTING.md`;
-  if both are absent, report the missing policy and stop the dependent step.
-
-- `CONTRIBUTING.md` and `.repo-standards/rules/comments.md`: the sections and
-  comment rules named above. When either is missing, carry out this method as
-  written, and route unresolved questions through [intake](references/intake.md#questions).
-- `.agents/skills/implement/DELEGATION.md`: shared delegation and naming method.
-  If missing, obtain it before launching.
-- `AGENTS.md`: front-door routing. If missing, use the installed Canonical stages.
-- The workbench, whose format this skill owns: its `index.md`, `inbox.md`,
-  `wishes.md`, `inbox-archive.md`, `incoming/`, `<plan>/plan.md`, `<plan>/log.md`,
-  launch briefs and reports (`<plan>/*.md`), and the script's `workbench-observation.json` in its
-  Git directory. Create missing files as [templates](references/templates.md) says.
-- For the `workbench` offer, use the adoption record's Repo Canon source.
-  If missing, use the example.
-- `.repo-standards/rules/factory-workflow.md` and `.scriptorium/config.json`: stages,
-  coverage and Model selection. When configuration is missing, do uncovered work by hand;
-  when rules are missing, consult source `rules/factory-workflow.md` for the stages.
-- Scriptorium status JSON: budget/model observations. When absent or unavailable,
-  report missing facts and establish them before launching.
-- The `retro` skill: method and lesson routes. When missing, obtain it before closing the plan.
-- The `babysit` skill resumes merging. If missing, hand off.
-- `vendor/repo-canon/validate-issue-contract.mjs` supplies status verdicts. If
-  missing, use the bundled runtime. On `workbench.mjs` startup failure, stop,
-  report the error and untouched PR/head, repair runtime, rerun.
+Plans already running on the earlier Workbench procedure keep
+`references/previous-procedure.md`; new requests do not use it.

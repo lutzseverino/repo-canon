@@ -1,13 +1,13 @@
 # Launches
 
-[Lifecycle](../SKILL.md#lifecycle) selects coverage; [admission](admission.md) gates execution.
+[Lifecycle](previous-procedure.md#lifecycle) selects coverage; [admission](admission.md) gates execution.
 
 ## Starting a launch
 
 Before handoff, read `.agents/skills/implement/DELEGATION.md`. Keep application
 mappings outside this skill. Name hand launches and threads, where supported,
 `<stage>: <item>` with the lowercase canonical stage; keep names outside task
-context. Verify self-contained contracts under [Workbench](../SKILL.md#workbench).
+context. Verify self-contained contracts under [Workbench](previous-procedure.md#workbench).
 For heavy reads, use a covering skill or bounded tail; otherwise pass context only.
 
 Immediately before **every** launch, read validated Scriptorium status **once**
