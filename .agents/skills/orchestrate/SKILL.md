@@ -33,7 +33,7 @@ If `scriptorium` or `SCRIPTORIUM_SESSION` is missing, stop and explain the fix.
 ## Take a request
 
 Answer simple questions directly. Otherwise record each request before
-starting, even without workers. Reuse matching assignments. A single task
+waiting or working. Reuse matching assignments. A single task
 can be its own root. For multiple steps, outside work or an initial decision,
 submit an `outcome` root specifying steps, limits and acceptance. Give each
 contribution its `root` and any `dependsOn`. Use `run` for isolated research.
@@ -65,10 +65,10 @@ keeps the fact. Apply changes to the work they affect:
 - **Stop:** `scriptorium cancel <A> --reason <why>`. A cancelled request still gets its
   closing reply.
 
-For outside work record the source, end condition and next step with
-`scriptorium expect <root> --until <ISO-time> --text <event>`. Verify the host
-watch or stay in `scriptorium wait <root>`. On wake check the source, then
-renew or `scriptorium expect <root> --clear`.
+Record outside waits, source, end condition and next step with
+`scriptorium expect <root> --until <ISO-time> --text <event>`. For file arrival add
+`--file <absolute-path>`. Verify a host watch or stay in `scriptorium wait <root>`.
+On wake verify, renew or `scriptorium expect <root> --clear`.
 
 Follow `scriptorium show <A> --json`. Check each finished contribution as
 below, then `scriptorium handled <A> --if-current <run>` or send a correction.
