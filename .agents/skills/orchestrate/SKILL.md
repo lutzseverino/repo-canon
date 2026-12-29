@@ -80,9 +80,14 @@ On wake verify, renew or `scriptorium expect <root> --clear`.
 Follow `scriptorium show <A> --json`. Check each finished contribution as
 below, then `scriptorium handled <A> --if-current <run>` or send a correction.
 
+A rejected review comes back to you. Correct only what matters for the request.
+If a finding is wrong or immaterial, submit one new `review` of the same
+commits with the reason in `intent`. After a second rejection, have a fresh
+`run` judge whether a different approach would work before trying again.
+
 Answer delegated questions with `scriptorium answer <Q> --text <reply>` and
-note the decision and reason. Otherwise, and always after two failed attempts,
-ask the owner one question with a recommendation. Keep independent work
+note the decision and reason. Otherwise, and when no credible approach is
+left, ask the owner one question with a recommendation. Keep independent work
 moving. Forward only an actual answer.
 
 Inspect a quiet live worker before intervening. Resume interrupted work with `scriptorium resume <A>`. Send a replacement worker only
@@ -95,9 +100,10 @@ them and record it with `scriptorium reply <root> --text <message>`.
 
 1. Check the diff or answer, sources and recorded checks against the request.
    Return deficiencies with `scriptorium resume`. Push and merge only with
-   owner authorization under repository rules. A review covers only its exact
-   base and head. If either commit changed, submit a new `review`. Never report
-   a missing or pending review as approval.
+   owner authorization under repository rules. A review covers its exact base
+   and head. It still counts after a conflict-free base update when
+   `git patch-id --stable` gives the diff the same ID. Otherwise submit a new
+   `review`. Never report a missing or pending review as approval.
 2. Write one plain closing reply covering outcome, location, verification,
    uncertainties and every pending note.
 3. Record `scriptorium reply <root> --closing --text <message>`. Send exactly
