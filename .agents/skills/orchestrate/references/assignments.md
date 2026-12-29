@@ -19,13 +19,13 @@
 | `operation`  | `implement` returns a tested change on `branch`; it needs a clean checkout and a check command. `run` returns an answer and writes nothing. `outcome` is a combined result. |
 | `title`      | A short name for the task, shown in status.                                                                                                                                |
 | `branch`     | `implement` only: a new local branch.                                                                                                                                      |
-| `base`       | A committed revision, or an assignment such as `A2` to build on its result. Defaults to `HEAD`.                                                                            |
+| `base`       | `implement` only. A committed revision or an assignment such as `A2`. Defaults to `HEAD`.                                                                                  |
 | `root`       | The root assignment this one contributes to. Omit it for the root itself.                                                                                                  |
 | `dependsOn`  | Assignments that must complete first.                                                                                                                                      |
 | `references` | Sources to pass to the worker.                                                                                                                                             |
 | `priority`   | `high`, `normal` or `low`. Add `--urgent` to the command when the owner wants it ahead of ordinary work.                                                                   |
 | `group`      | A label that `scriptorium hold` and `scriptorium release` accept, for pausing related work together.                                                                                         |
-| `check`      | The check command. Defaults to `npm test` when the repository defines it.                                                                                                  |
+| `check`      | `implement` only. Defaults to `npm test` when defined.                                                                                                                     |
 
 The worker has no network and uses the packages installed in the checkout, so
 install the repository's dependencies there before submitting.
