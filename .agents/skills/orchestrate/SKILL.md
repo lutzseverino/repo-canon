@@ -38,6 +38,9 @@ can be its own root. For multiple steps, outside work or an initial decision,
 submit an `outcome` root specifying steps, limits and acceptance. Give each
 contribution its `root` and any `dependsOn`. Use `run` for isolated research.
 
+Check a stated cause or gap against the evidence before building on it. If it's
+wrong, tell the owner what you found before submitting a change.
+
 Start authorized work now. For consequential uncertainty first record the
 question and recommendation with `scriptorium ask <outcome> --text <question>`,
 then ask the owner. Record their answer with `scriptorium answer <Q> --text <reply>`.
