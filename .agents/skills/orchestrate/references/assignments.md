@@ -25,7 +25,7 @@
 | `references` | Sources to pass to the worker.                                                                                                                                             |
 | `priority`   | `high`, `normal` or `low`. Add `--urgent` to the command when the owner wants it ahead of ordinary work.                                                                   |
 | `group`      | A label that `sc hold` and `sc release` accept, for pausing related work together.                                                                                         |
-| `check`      | The check command. Defaults to `npm test` when `package.json` defines it.                                                                                                  |
+| `check`      | The check command. Defaults to `npm test` when the repository defines it.                                                                                                  |
 
 The worker has no network. `sc` does not offer independent review yet; if the
 owner asks for one, tell them so.

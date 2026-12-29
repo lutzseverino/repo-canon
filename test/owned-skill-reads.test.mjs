@@ -92,6 +92,19 @@ test("a Reads section declares the paths it lists, each with its behavior when m
   ]);
 });
 
+test("a reference's Reads section covers the skill's other files but never its entry", (t) => {
+  const directory = fixtureSkill(t, {
+    "SKILL.md": `${frontmatter}Read \`CONTRIBUTING.md\`.\n`,
+    "references/method.md":
+      "Read `GLOSSARY.md`.\n\n## Reads\n\n- `CONTRIBUTING.md`: the rules. If missing, stop.\n- `GLOSSARY.md`: the terms.\n",
+    "references/detail.md": "Read `CONTRIBUTING.md`.\n",
+  });
+  assert.deepEqual(skillProblems(directory, "fixture"), [
+    "fixture/references/method.md: Reads item does not say what the skill does when the file is missing: `GLOSSARY.md`: the terms.",
+    "fixture/SKILL.md:6: names CONTRIBUTING.md, which is outside the skill and not in its Reads section",
+  ]);
+});
+
 test("the skill's own files, examples, URLs and slash commands name no repository path", (t) => {
   const directory = fixtureSkill(t, {
     "SKILL.md": `${frontmatter}See [the format](./FORMAT.md), \`scripts/run.sh\` and \`FORMAT.md\`.
