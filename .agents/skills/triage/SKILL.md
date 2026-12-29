@@ -1,7 +1,7 @@
 ---
 name: triage
-description: Bring issues and external PRs to accepted implementation contracts through research and independent review, or a grill; also supports unattended factory triage.
-disable-model-invocation: true
+description: Use only when the request names triage. Prepare issues and external pull requests for implementation, including factory triage.
+disable-model-invocation: false
 ---
 
 A prompt or brief naming this skill is its invocation.

@@ -1,7 +1,7 @@
 ---
 name: wayfinder
-description: Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time until the way to the destination is clear.
-disable-model-invocation: true
+description: Use only when the request names wayfinder. Map a large effort into decision tickets and resolve them one at a time.
+disable-model-invocation: false
 ---
 
 A prompt or brief naming this skill is its invocation.
