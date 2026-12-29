@@ -487,7 +487,7 @@ pnpm run release:verify "$version" "$release_commit" &&
    question, a failed check, or a run that does not complete fails the check. The check never confirms a confirmation-required
    change, so one appearing fails it too. The `workbench` profile is adopted
    instead into a disposable workbench with one commit, holding the files the
-   `orchestrate` skill seeds. Its run asks for no scope, remote setup or
+   previous `orchestrate` procedure seeds. Its run asks for no scope, remote setup or
    assessment; `status` must list nothing deferred, and the adoption must
    install no `.repo-standards/rules/` directory and no `.github/` file.
    `pnpm test` checks the fixture against

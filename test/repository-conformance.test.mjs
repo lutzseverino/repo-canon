@@ -206,7 +206,7 @@ function read(path) {
   return readFileSync(join(root, path), "utf8");
 }
 
-// The orchestrate skill is a core `SKILL.md` and the references it links.
+// The orchestrate skill's previous procedure links these references.
 const orchestrateReferences = [
   "templates.md",
   "launches.md",
@@ -491,13 +491,7 @@ test("planning policy has a declared home reached by guide pointers and entry po
     );
   }
   const tree = directoryTree(root);
-  for (const name of [
-    "orchestrate",
-    "factory",
-    "triage",
-    "implement",
-    "review",
-  ])
+  for (const name of ["factory", "triage", "implement", "review"])
     assert.ok(readSet(tree, name).members.includes("rules/planning.md"), name);
 });
 
@@ -1551,10 +1545,12 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
       "admission.mjs",
       "agents/openai.yaml",
       "references/admission.md",
+      "references/assignments.md",
       "references/close.md",
       "references/handover.md",
       "references/intake.md",
       "references/launches.md",
+      "references/previous-procedure.md",
       "references/templates.md",
       "references/updates.md",
       "references/writing-while-waiting.md",
@@ -1574,13 +1570,24 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
   );
 });
 
-// The core holds the purpose, the workbench files, the lifecycle, the wait
-// step and the report-back rule; templates, launches and Close live in the
-// references it links (#790).
-test("orchestrate keeps its required sections and links its references", () => {
+// The entry runs requests through `sc`. The previous Workbench procedure keeps
+// shipping for running plans, but the entry never routes a session to it.
+test("orchestrate's entry links only its assignment format", () => {
   const path = ".agents/skills/orchestrate/SKILL.md";
   const core = read(path);
-  const document = interpretMarkdown(core);
+  assert.deepEqual(
+    localLinks(root, path, interpretMarkdown(core).content.elements)
+      .filter((link) => link.path !== path)
+      .map((link) => [link.path, Boolean(link.broken)]),
+    [[".agents/skills/orchestrate/references/assignments.md", false]],
+  );
+  assert.doesNotMatch(core, /workbench\.mjs|admission|`workbench /);
+  assert.equal(core.match(/previous-procedure\.md/g)?.length, 1);
+});
+
+test("the previous orchestrate procedure keeps its sections and links its references", () => {
+  const path = ".agents/skills/orchestrate/references/previous-procedure.md";
+  const document = interpretMarkdown(read(path));
   const links = localLinks(root, path, document.content.elements);
   for (const name of orchestrateReferences)
     assert.ok(
@@ -1603,12 +1610,6 @@ test("orchestrate keeps its required sections and links its references", () => {
       ),
       section,
     );
-  assert.ok(
-    marked
-      .lexer(core)
-      .flatMap((token) => token.tokens ?? [])
-      .some((token) => token.type === "codespan" && token.text === "factory"),
-  );
 });
 
 test("hand launches use the generated brief, with no launch template left to copy", () => {
@@ -1677,15 +1678,15 @@ test("entry-point read sets resolve every member at its source", () => {
     ...orchestrateReferences.map(
       (name) => `.agents/skills/orchestrate/references/${name}`,
     ),
-    "rules/comments.md",
-    "rules/factory-workflow.md",
-    "CONTRIBUTING.md",
-    "AGENTS.md",
-    ".agents/skills/retro/SKILL.md",
-    ".agents/skills/babysit/SKILL.md",
+    ".agents/skills/orchestrate/references/assignments.md",
   ])
     assert.ok(orchestrate.includes(member), member);
-  assert.ok(!orchestrate.includes(".agents/skills/codebase-design/SKILL.md"));
+  // The entry reads no repository policy or companion skill.
+  assert.ok(
+    orchestrate.every((member) =>
+      member.startsWith(".agents/skills/orchestrate/"),
+    ),
+  );
   for (const rule of ["factory-workflow", "github-repository-configuration"])
     assert.ok(sets.get("factory").members.includes(`rules/${rule}.md`));
   const requiredCompanions = {
@@ -1815,7 +1816,10 @@ test("delivery and triage requirements keep their single homes", () => {
       /factory:needs-input/,
     ],
     [
-      [".agents/skills/orchestrate/SKILL.md"],
+      [
+        ".agents/skills/orchestrate/SKILL.md",
+        ".agents/skills/orchestrate/references/previous-procedure.md",
+      ],
       /Never infer a default|readiness label|`state:ready`/,
     ],
     [
@@ -1827,6 +1831,7 @@ test("delivery and triage requirements keep their single homes", () => {
         ...triageDocuments,
         ".agents/skills/orchestrate/SKILL.md",
         ".agents/skills/orchestrate/references/launches.md",
+        ".agents/skills/orchestrate/references/previous-procedure.md",
       ],
       /The grill calls the Skill tool twice|updates `GLOSSARY\.md` and ADRs inline|in short rounds of numbered questions|one question at a time/,
     ],

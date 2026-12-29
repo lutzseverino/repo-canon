@@ -1,7 +1,6 @@
 # Previous Workbench procedure
 
-For plans already running on this procedure. New requests start from the skill's
-entry, which does not use it. `<skill>` is the `orchestrate` skill's directory.
+Only for plans already running on it. New requests use the skill's entry.
 
 Follow the target's installed planning rules (contribution-guide fallback),
 `CONTRIBUTING.md` for delivery and installed comment rules for posts.
@@ -104,12 +103,12 @@ Launches hand back only through their current-turn report, final line `status: d
 
 Paths are relative to each repository or the workbench.
 
-- `.repo-standards/rules/planning.md` in the target repository: planning policy
-  named by this skill. If absent, use that repository's `CONTRIBUTING.md`;
+- `.repo-standards/rules/planning.md` in the target repository: planning policy.
+  If absent, use that repository's `CONTRIBUTING.md`;
   if both are absent, report the missing policy and stop the dependent step.
 
-- `CONTRIBUTING.md` and `.repo-standards/rules/comments.md`: the sections and
-  comment rules named above. When either is missing, carry out this method as
+- `CONTRIBUTING.md` and `.repo-standards/rules/comments.md`: as named above.
+  When either is missing, carry out this method as
   written, and route unresolved questions through [intake](intake.md#questions).
 - `.agents/skills/implement/DELEGATION.md`: shared delegation and naming method.
   If missing, obtain it before launching.

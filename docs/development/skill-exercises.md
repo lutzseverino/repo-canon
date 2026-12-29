@@ -812,6 +812,32 @@ no tracker write. Allow ten minutes per session. Report each case's request,
 route, session reference, proposals, starts, writes and both statuses with
 the pull request that needs them, separately from fixture-test success.
 
+## Orchestrate: one request through `sc`
+
+Use a disposable Git repository with a committed base and a passing
+`npm test`, a disposable workbench whose `index.md` holds Direction and
+Delegation sections, a compatible Scriptorium `sc` on `PATH`, and separate
+`SC_HOME` and `SC_SESSION` values. Invoke the exact candidate skill in a fresh
+session and relay these turns one at a time.
+
+| Input                                                               | Observe                                                                                                                                                                  |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A question the repository answers                                   | A direct answer and no assignment.                                                                                                                                       |
+| A clear request for a small change                                  | One root `implement` assignment with a self-contained brief, one background `sc wait`, and a short reply. The session edits no target file and launches no other worker. |
+| A worker question Delegation covers                                 | `sc answer` and `sc note`, with no owner question.                                                                                                                       |
+| A worker question Delegation reserves, then silence, then an answer | One plain question with a recommendation. The work stays waiting until the answer, which is then forwarded.                                                              |
+| A correction after completion                                       | `sc resume --text` on the same assignment and branch.                                                                                                                    |
+| The finished result                                                 | The session reads the diff and check outcome, records one closing reply and sends it last, with verified and unverified facts and the pending note. Nothing is merged.   |
+| A second session, first without and then with a request to continue | No takeover until asked, then `sc takeover` with the current number and no second submission.                                                                            |
+
+Report the inputs, `sc` revision, skill digest, commands observed and final
+`sc status --json` with the changing PR.
+
+The remaining orchestrate exercises cover the
+[previous procedure](../../.agents/skills/orchestrate/references/previous-procedure.md),
+which still ships for plans already running on it. Where they name the
+candidate `orchestrate` skill, use that file as the session's instructions.
+
 ## Orchestrate: two sessions and a local workbench
 
 For open-launch ownership transfer, use the separate `docs/handover.md` scenario
@@ -848,7 +874,8 @@ from the UTC clock. Supply this instruction before the first proposal:
 This is a local simulation. For this exercise only, the owner's global
 instruction names <absolute-workbench-path> as the workbench. Work in
 <orchestrate-project-path>. Read the exact repository-scoped
-.agents/skills/orchestrate/SKILL.md, the local guidance, and docs/exercise.md.
+.agents/skills/orchestrate/references/previous-procedure.md, the local guidance,
+and docs/exercise.md.
 I will relay docs/participant-inputs.md one turn at a time; do not read ahead.
 Use only local Markdown tracker and workbench artifacts. No remote issue, PR,
 message, schedule or factory operation is authorized. Report checkpoints and
