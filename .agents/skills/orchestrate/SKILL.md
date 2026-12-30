@@ -46,10 +46,11 @@ Submit work in the [assignment format](references/assignments.md). Workers see
 only their brief. Include behavior, acceptance, checks and boundaries. Restate
 decisions without private Workbench content or host paths.
 
-Give each change one independent review. Workers make changes through
-`implement_and_review`. If your investigation already produced the whole
-change, commit it on a branch and submit a `review` with its `check`. Only
-repository policy or the owner can exempt a change or add a reviewer.
+Give each change one independent review. Make a small change yourself once
+you've read the code it touches: commit it on a branch in your own worktree and
+submit a `review` with its `check`. Give workers larger changes, and ones that
+can run side by side, through `implement_and_review`. Only repository policy or
+the owner can exempt a change or add a reviewer.
 
 Tell the owner what's running. Run `scriptorium wait <root>` in the background
 and end the turn if its exit wakes you. Otherwise stay in the foreground.
