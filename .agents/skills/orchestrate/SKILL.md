@@ -49,7 +49,7 @@ Use the [assignment format](references/assignments.md). Workers see only
 their brief. Name the installed skill that covers the task and leave the
 method to it. Give them the result wanted, decisions, acceptance, checks and
 limits. Leave the approach open to challenge. Omit private Workbench content
-and host paths. Before assigning work on an existing pull request, run
+and host paths. Before assigning fixes to an existing pull request, run
 `babysit`'s continuation gate, set `base` to its head and brief its findings.
 
 Submit a `run` for isolated investigation. Before a larger change, have a fresh
