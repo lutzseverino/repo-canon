@@ -140,25 +140,13 @@ the file remains under `project-agent-guidance`.
 Sources: [inspection](https://github.com/lutzseverino/repo-standards/blob/v10.0.0/docs/usage/inspection.md),
 [adoption sequence](https://github.com/lutzseverino/repo-standards/blob/v10.0.0/src/adoption.ts).
 
-## Workbench-only orchestrate migration
+## Installing work and orchestrate
 
-Only the `workbench` profile selects `skill-orchestrate`. Fresh `standard`
-and `factory` adoptions install none of its files. Updating either profile
-from a release that selected it records and removes the installed skill,
-its skill link and its retained source inputs through the CLI's existing
-selected-file removal machinery. The CLI keeps locally edited retired
-installations under its normal ownership policy; removal does not bypass
-that protection. Other skills keep their
-profile membership; workbench updates retain the complete skill, its runtime
-dependencies and notices. Adopt workbench in the separate workbench repository
-to continue using the skill, or use the standalone release-tag bundle.
-
-Canon's authoritative `.agents/skills/orchestrate/` source, credits and
-standalone bundle remain published. Canon's own non-workbench adoption relies
-on the normal preservation of its locally edited source, as described in
-[authoring and publication](authoring-and-publication.md#canons-self-adoption).
-It needs no restore step or CLI state edit; downstream standard/factory
-adopters receive the normal removal of unchanged installations.
+All three profiles select `skill-work` and `skill-orchestrate`, including the
+latter's previous procedure, scripts and runtime. A normal update adds them to
+projects that lacked them. Review local edits during inspection as for any installed skill.
+Only `standard` and `factory` install the shared `AGENTS.md`. See
+[Ask for work](../usage/adopt-repo-canon.md#ask-for-work).
 
 ## Scriptorium canonical input migration
 
@@ -168,7 +156,7 @@ The factory profile installs `.scriptorium/config.json` and
 configuration and sandbox-image documentation. All current consumers read only
 this canonical configuration. Labels, skill/rule names and separate policy files
 retain their meanings and locations. Standard/workbench profiles install neither
-factory input, and orchestrate stays workbench-only.
+factory input.
 
 The exact configuration's `labels.carried` mapping to `state:carried` needs a
 Scriptorium host at v4.4.0 or later, the first release that accepts the carried

@@ -13,19 +13,19 @@ resuming one repository.
 Canonical stages are ordered below. Configured run kinds determine coverage;
 uncovered stages are factory gaps.
 
-| Stage                      | Configured factory coverage                                                                                                                                                                                                                                       | Hand skill                                                                            | Input                                                                 |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Intake                     | An owner's idea enters through conversation with the orchestrating agent, then a grill unless the owner approves a shorter path. No run kind covers ideas. Filed requests enter through triage; its run covers them where enabled, within Triage run's limits.    | `triage` for filed requests; ideas stay conversation, with no launch                  | The filed issue                                                       |
-| Grill                      | No run kind conducts the owner grill. Triage can gather facts and prepare questions; the decision maker answers under the planning rules.                                                                                                                         | `grill-with-docs`                                                                     | The request's issue; owner-facing, started by the orchestrating agent |
-| Specification              | No run kind publishes the grill's specification; the planning rules govern publication.                                                                                                                                                                           | `to-spec`                                                                             | The grill's decision record                                           |
-| Tickets                    | No run kind publishes the ticket split; retain native parent and blocking links.                                                                                                                                                                                  | `to-tickets`                                                                          | The specification issue                                               |
-| Brief review and readiness | Triage accepts its own brief or a direct contract it reviewed and did not write under Triage run's exception. Other direct contracts need independent authorized acceptance of exact revisions. Plan approval remains the owner's gate; Parent readiness applies. | `triage` in accept mode                                                               | The contract's issue                                                  |
-| Implement                  | Implement takes an eligible ready ticket through code and checks to a draft PR. Readiness never bypasses blockers.                                                                                                                                                | `implement`                                                                           | The ticket issue                                                      |
-| Review                     | Configured review independently reviews the implemented draft and handles findings under Run kinds.                                                                                                                                                               | `review`                                                                              | The pull request                                                      |
-| Merge                      | Configured review delivers through merge; otherwise implement follows Run kinds' delivery route. Skipped work retains separate merge ownership.                                                                                                                   | `babysit`                                                                             | The pull request                                                      |
-| Release                    | No configured run kind supplies release; follow the repository's existing rules.                                                                                                                                                                                  | `release`                                                                             | The release's planning issue                                          |
-| Live acceptance            | No run kind supplies live access. In the contribution guide's split case, the separately blocked live-acceptance ticket closes only on recorded live evidence, as Skipped work says.                                                                              | `implement`, under a time-bounded grant                                               | The live-acceptance issue                                             |
-| Close                      | Issue closure follows the contract and Issue closure below. A merged source PR never closes its live-acceptance ticket. No run kind supplies plan closure.                                                                                                        | `improve-codebase-architecture` for architecture Close reviews; `retro` for the retro | The plan row; owner-facing                                            |
+| Stage                      | Configured factory coverage                                                                                                                                                                                                                                       | Hand skill                                                                            | Input                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
+| Intake                     | The owner's conversation follows `work`. Only filed requests enter the triage run where enabled.                                                                                                                                                                  | `triage` for filed requests                                                           | Owner request or filed issue          |
+| Grill                      | No run kind conducts a grill. Triage gathers facts and questions. Decision rights determines who answers.                                                                                                                                                         | `grill-with-docs`                                                                     | Request, facts and recorded decisions |
+| Specification              | No run kind publishes a specification. Follow the planning rules.                                                                                                                                                                                                 | `to-spec`                                                                             | Recorded decisions                    |
+| Tickets                    | No run kind publishes the ticket split; retain native parent and blocking links.                                                                                                                                                                                  | `to-tickets`                                                                          | The specification issue               |
+| Brief review and readiness | Triage accepts its own brief or a direct contract it reviewed and did not write under Triage run's exception. Other direct contracts need independent authorized acceptance of exact revisions. Plan approval remains the owner's gate; Parent readiness applies. | `triage` in accept mode                                                               | The contract's issue                  |
+| Implement                  | Implement takes an eligible ready ticket through code and checks to a draft PR. Readiness never bypasses blockers.                                                                                                                                                | `implement`                                                                           | The ticket issue                      |
+| Review                     | Configured review independently reviews the implemented draft and handles findings under Run kinds.                                                                                                                                                               | `review`                                                                              | The pull request                      |
+| Merge                      | Configured review delivers through merge; otherwise implement follows Run kinds' delivery route. Skipped work retains separate merge ownership.                                                                                                                   | `babysit`                                                                             | The pull request                      |
+| Release                    | No configured run kind supplies release; follow the repository's existing rules.                                                                                                                                                                                  | `release`                                                                             | The release's planning issue          |
+| Live acceptance            | No run kind supplies live access. In the contribution guide's split case, the separately blocked live-acceptance ticket closes only on recorded live evidence, as Skipped work says.                                                                              | `implement`, under a time-bounded grant                                               | The live-acceptance issue             |
+| Close                      | Issue closure follows the contract and Issue closure below. A merged source PR never closes its live-acceptance ticket. No run kind supplies plan closure.                                                                                                        | `improve-codebase-architecture` for architecture Close reviews; `retro` for the retro | The plan row; owner-facing            |
 
 Owner grills, plan approval, independent contract acceptance outside Triage
 run's direct-contract exception, and live access retain their existing gates.
@@ -249,14 +249,14 @@ non-parent agent readiness.
 For a non-parent issue in a repository a factory serves, the triage notes after
 its Agent Brief suggest one `model:` label with a one-line reason, for the
 reviewer to apply or replace. The suggestion is a triage note, not a field of
-the brief. An orchestrating agent that accepts the brief is that reviewer: it
+the brief. An orchestrator that accepts the brief is that reviewer: it
 chooses the label itself, weighing the suggestion, and the research run that
 suggested it applies no label. The factory's triage run chooses its own, as
 Triage run says.
 
 ## Triage run
 
-Factory triage uses `triage` on one issue, without an orchestrating agent,
+Factory triage uses `triage` on one issue, without an orchestrator,
 workbench or decision inbox. It only reads: no posts, labels, pushes or fixes.
 Its result asks the factory to post its brief, question or cited carrier and
 apply its chosen labels, never a `gate:` label.
@@ -264,7 +264,7 @@ apply its chosen labels, never a `gate:` label.
 It applies the planning rules' inference test with sources recorded only
 in the repository: its ADRs, its glossary, and linked issues and their
 decisions, each cited with its date. The brief's triage notes list every
-inferred answer for veto, in place of the orchestrating agent's
+inferred answer for veto, in place of the orchestrator's
 report. Every other intent question, and any it is unsure of, moves the issue
 to `state:grill` with the facts gathered and the open questions. A fact only
 an outside reporter holds moves it to `state:reporter`, and one only the owner
@@ -353,7 +353,7 @@ Skip and hold labels follow Skipped work and Repository and release holds.
 owner has. Gate-only waits use Gates instead.
 
 `state:carried` means another record or ticket carries the request's fate, and
-the factory leaves it; it mentions nobody. The orchestrating agent closes a
+the factory leaves it; it mentions nobody. The orchestrator closes a
 carried request whose carrier is done, as an issue verified as done. A request
 carried by open work stays carried until that work's pull request closes it.
 Removing `state:carried` starts nothing.
@@ -367,7 +367,7 @@ launched worker performs the agent work, including the source changes; host
 access gates only the live host steps and does not designate owner review of
 the source PR. In the contribution guide's split case, a live-acceptance
 ticket, blocked by its source ticket, takes this route and closes only on its
-recorded live acceptance; a merge never closes it. The orchestrating agent
+recorded live acceptance; a merge never closes it. The orchestrator
 that asked the maintainer for a time-bounded host access grant owns it and
 records the workers using it. Workers never end a grant: it ends when the last
 of them reports back, or at its own time bound. Whoever applies `factory:skip`
@@ -380,7 +380,7 @@ skipped issue, whether with `Closes #N` or `Part of #N`, still needs its own
 label; issue references convey no skip inheritance. Keep that label on the
 open PR throughout hand delivery, including waits and resumed work. The worker
 verifies the PR's actual label before recording a completed handoff; the
-orchestrating agent verifies it before accepting that handoff or continuing
+orchestrator verifies it before accepting that handoff or continuing
 hand delivery. A missing label leaves the handoff incomplete until corrected
 and verified on the PR.
 
@@ -390,9 +390,9 @@ carries the label, leave it open for authorized hand delivery.
 
 For every skip-labelled PR and every PR opened by a directly launched worker,
 including a PR without a skip label, the implementing worker delivers an open PR
-and hands it to the orchestrating agent without merging. Worker completion is
+and hands it to the orchestrator without merging. Worker completion is
 the recorded PR handoff, the body's delivery record under the `comments` rules; the issue
-stays open until delivery finishes. The orchestrating agent continues `babysit`
+stays open until delivery finishes. The orchestrator continues `babysit`
 and owns the merge under the contribution guide and applicable review rules.
 
 Apply the `github-repository-configuration` rules' Designated owner review gate
@@ -405,14 +405,14 @@ handoff in `state:owner`, including a designation recorded only in the handoff
 or renewed approval after a head change. No agent adds a gate to avoid that
 question route. Once current-head approval is verified and recorded, all
 applicable gates are cleared and any question stop is answered under Questions
-and stops, the orchestrating agent resumes `babysit` on the same PR.
+and stops, the orchestrator resumes `babysit` on the same PR.
 Every head change requires renewed current-head approval, taking the live-gate
 or question route on the new head.
 
 An owner question on skipped work keeps `factory:skip` and the question's
 workflow state while unanswered, and the worker or merging agent stops under
 the planning rules' owner-question handoff. Once the issue is back in
-`state:ready`, as Questions and stops says, the orchestrating agent resumes or
+`state:ready`, as Questions and stops says, the orchestrator resumes or
 relaunches the worker, or continues the same open PR from its handoff. This is
 not a factory retry and needs no factory pickup.
 
@@ -425,7 +425,7 @@ An expedited change carries the hold on its PR until merge or closure. Transfer
 an issue's hold to that PR before merge, labelling the PR before removing the
 issue label. Only the merging PR is exempt from its own hold; other labelled
 open issues/PRs still hold it. A held repository claims and launches nothing:
-new expedited work uses a direct worker or the orchestrating agent outside
+new expedited work uses a direct worker or the orchestrator outside
 factory pickup. An open factory PR may carry the hold and finish through its
 exempt merge relaunch.
 

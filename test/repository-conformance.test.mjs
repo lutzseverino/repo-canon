@@ -410,6 +410,7 @@ test("self-adoption leaves Repo Canon's own installed source unvendored", () => 
     "operations/lib/factory-labels.mjs",
     "operations/lib/canonical-labels.mjs",
     ".agents/skills/triage/ready.mjs",
+    ".agents/skills/orchestrate/workbench.mjs",
     ".agents/skills/review/round.mjs",
     ".agents/skills/code-review/ownership-facts.mjs",
     ...readdirSync(join(root, ".agents/skills/babysit"), {
@@ -628,125 +629,101 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
     .split("\n").length;
   if (lines > limit)
     failures.push(`AGENTS.md has ${lines} lines, limit ${limit}`);
-  let section = "";
-  let routing = 0;
-  let title = false;
-  let skills = false;
-  for (const token of marked.lexer(text)) {
-    if (token.type === "space") continue;
-    if (token.type === "heading") {
-      if (token.depth === 1 && !title && !section) title = true;
-      else if (token.depth === 2 && token.text === "Agent skills" && !skills)
-        skills = true;
-      else
-        failures.push("AGENTS.md headings must label the map and Agent skills");
-      section = token.depth === 2 ? token.text : "";
-      continue;
-    }
-    if (token.type === "list" && !token.ordered) {
-      for (const item of token.items) {
-        const links = localLinks(
-          root,
-          "AGENTS.md",
-          interpretMarkdown(item.text).content.elements,
-        );
-        if (
-          !links.some(({ path, broken }) => {
-            if (!path || path === "AGENTS.md") return false;
-            // Self-adoption can lag this source. Resolve installed-rule
-            // targets through the declarations every map adopter installs.
-            if (path.startsWith(".repo-standards/rules/"))
-              return mapProfiles().every((entries) =>
-                entries.some(
-                  ({ rules, optional }) =>
-                    rules &&
-                    !optional &&
-                    path === `.repo-standards/${rules}` &&
-                    existsSync(join(root, rules)),
-                ),
-              );
-            return !broken;
-          })
-        )
-          failures.push("AGENTS.md entry needs a local path link");
-        if (item.tokens.some(({ type }) => !["text", "space"].includes(type)))
-          failures.push("AGENTS.md entry must be one paragraph");
-        if (!oneMapSentence(item.text))
-          failures.push("AGENTS.md entry must be one sentence");
-      }
-      continue;
-    }
-    if (
-      token.type === "paragraph" &&
-      section === "Agent skills" &&
-      routing++ === 0
-    ) {
-      // Rewording the routing sentence needs no assertion changes (ADR 0032).
-      if (oneMapSentence(token.text)) continue;
-    }
-    failures.push(
-      "AGENTS.md holds prose outside its routing sentence or non-map content",
+  const tokens = marked.lexer(text).filter(({ type }) => type !== "space");
+  const [title, map] = tokens;
+  if (
+    tokens.length !== 2 ||
+    title?.type !== "heading" ||
+    title.depth !== 1 ||
+    map?.type !== "list" ||
+    map.ordered
+  )
+    return [...failures, "AGENTS.md holds more than a title and a map"];
+  if (
+    !localLinks(
+      root,
+      "AGENTS.md",
+      interpretMarkdown(map.raw).content.elements,
+    ).some(
+      ({ path, broken }) => path === ".agents/skills/work/SKILL.md" && !broken,
+    )
+  )
+    failures.push("AGENTS.md doesn't point to the front door");
+  for (const item of map.items) {
+    const links = localLinks(
+      root,
+      "AGENTS.md",
+      interpretMarkdown(item.text).content.elements,
     );
+    if (
+      !links.some(({ path, broken }) => {
+        if (!path || path === "AGENTS.md") return false;
+        // Self-adoption can lag this source. Resolve installed-rule
+        // targets through the declarations every map adopter installs.
+        if (path.startsWith(".repo-standards/rules/"))
+          return mapProfiles().every((entries) =>
+            entries.some(
+              ({ rules, optional }) =>
+                rules &&
+                !optional &&
+                path === `.repo-standards/${rules}` &&
+                existsSync(join(root, rules)),
+            ),
+          );
+        return !broken;
+      })
+    )
+      failures.push("AGENTS.md entry needs a local path link");
+    if (item.tokens.some(({ type }) => !["text", "space"].includes(type)))
+      failures.push("AGENTS.md entry must be one paragraph");
+    if (!oneMapSentence(item.text))
+      failures.push("AGENTS.md entry must be one sentence");
   }
   return failures;
 }
 
-test("AGENTS.md is a stable map with one routing sentence", () => {
+test("AGENTS.md is only a map that reaches the front door", () => {
   assert.deepEqual(agentMapFailures(read("AGENTS.md")), []);
-  assert.ok(
-    mapProfiles().length > 0,
-    "adoption installs the checked map exactly",
-  );
+  assert.equal(mapProfiles().length, 2);
 });
 
-test("AGENTS.md map check accepts reworded entries and routing", () => {
-  assert.deepEqual(
-    agentMapFailures(`# Agent guidance
-
-- Before a change: [contribution guide](CONTRIBUTING.md).
-
-## Agent skills
-
-Choose the appropriate skill from the installed stages.
-
-- Before delegating: [method](.agents/skills/implement/DELEGATION.md).
-`),
-    [],
-  );
-});
-
-test("AGENTS.md map check resolves declared installed rules from source inputs", () => {
-  assert.deepEqual(
-    agentMapFailures(
-      "# Contributor map\n\n- Before planning: [planning rules](.repo-standards/rules/planning.md).\n",
-    ),
-    [],
-  );
-});
-
-test("AGENTS.md map check rejects rule prose, missing path links and excess lines", () => {
-  const map =
-    "# Agent guidance\n\n- Before changing: [guide](CONTRIBUTING.md).\n";
+test("AGENTS.md accepts reworded routes and resolves installed rules from source inputs", () => {
+  const door =
+    "# Instructions\n\n- For requests: [start](.agents/skills/work/SKILL.md).\n";
+  const map = door + "- Read [policy](.repo-standards/rules/planning.md).\n";
+  assert.deepEqual(agentMapFailures(map), []);
   for (const invalid of [
-    `${map}\nAlways run validation.\n`,
-    "# Agent guidance\n\n- Before changing: [guide](CONTRIBUTING.md). Always run validation before pushing.\n",
-    `${map}\n## Always rebase before you push\n`,
-    `${map}\n# Always rebase before you push\n`,
-    `${map}\n### Always rebase before you push\n`,
-    "# Agent guidance\n\n- Before changing: read the guide.\n",
-    "# Agent guidance\n\n- Before changing: [guide](https://example.com/guide).\n",
-    `${map}\n## Agent skills\n\nRoute by outcome. Also run validation.\n`,
-    `${map}\n## Agent skills\n\nRoute by outcome.\n\nAlways run validation.\n`,
-    `${map}\n## Other section\n\nRoute by outcome.\n`,
-    `${map}\n> Always run validation.\n`,
-    "# Agent guidance\n\n- Before changing: [missing](missing-file.md).\n",
-    "# Agent guidance\n\n- Before planning: [missing](.repo-standards/rules/missing.md).\n",
-    "# Agent guidance\n\n- Before factory work: [factory rules](.repo-standards/rules/factory-workflow.md).\n",
-    "# Agent guidance\n\n- Before Node work: [stack rules](.repo-standards/rules/typescript-node-stack.md).\n",
+    map.replace("work/SKILL.md", "unknown/SKILL.md"),
+    map.replace(/- For requests.*\n/, ""),
+    map + "\n| Message | Action |\n| --- | --- |\n| Asks | Answer. |\n",
+    map + "\nAlways run validation.\n",
+    map + "\n## Extra\n",
+    door + "- Read [policy](CONTRIBUTING.md). Then validate.\n",
+    door + "- Read the guide.\n",
+    ...[
+      "https://example.com/guide",
+      "missing-file.md",
+      ...["missing", "factory-workflow", "typescript-node-stack"].map(
+        (name) => `.repo-standards/rules/${name}.md`,
+      ),
+    ].map((path) => door + `- Read [guide](${path}).\n`),
   ])
     assert.ok(agentMapFailures(invalid).length > 0, invalid);
-  assert.deepEqual(agentMapFailures(map, 3), []);
-  assert.match(agentMapFailures(map, 2).join("\n"), /3 lines, limit 2/);
+  const lines = map.trimEnd().split("\n").length;
+  assert.deepEqual(agentMapFailures(map, lines), []);
+  assert.ok(agentMapFailures(map, lines - 1).length > 0);
+});
+
+test("every method the front door names is installed with it", () => {
+  const text = read(".agents/skills/work/SKILL.md");
+  const methods = [...text.matchAll(/`([\w-]+)`/g)].map(([, name]) => name);
+  assert.ok(methods.length > 0);
+  for (const [profile, entries] of Object.entries(declarations(root)))
+    for (const method of methods)
+      assert.ok(
+        entries.some(({ kind, name }) => kind === "skill" && name === method),
+        `${profile} needs ${method}`,
+      );
 });
 
 test("standards.yaml declares no repository-owned optional policy file", () => {
@@ -1062,6 +1039,7 @@ const workflowSkills = [
   "to-tickets",
   "triage",
   "wayfinder",
+  "work",
   "writing-for-agents",
 ];
 
@@ -1541,7 +1519,7 @@ test("adoption installs Repo Canon's own triage, with its retained files", () =>
   );
 });
 
-test("only workbench installs its owner-facing skills, while Canon retains the complete orchestrate source", () => {
+test("all profiles install orchestrate and only workbench adds creation skills and retro", () => {
   for (const [profile, selected] of Object.entries(declarations(root))) {
     assert.deepEqual(
       selected
@@ -1551,12 +1529,9 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
       workflowSkills.filter((name) =>
         profile === "workbench"
           ? name !== "factory"
-          : ![
-              "create-adopted-repo",
-              "create-repository",
-              "orchestrate",
-              "retro",
-            ].includes(name) &&
+          : !["create-adopted-repo", "create-repository", "retro"].includes(
+              name,
+            ) &&
             (profile === "factory" || name !== "factory"),
       ),
       `${profile} skill membership`,
@@ -1595,7 +1570,7 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
     )?.[1] ?? "";
   assert.match(frontmatter, /^name: orchestrate$/m);
   assert.match(frontmatter, /^description: \S/m);
-  // Naming it in ordinary speech loads it, so both harnesses must list it.
+  // Both harnesses must discover it for ordinary requests.
   assert.match(frontmatter, /^disable-model-invocation: false$/m);
   assert.match(
     readFileSync(join(directory, "agents/openai.yaml"), "utf8"),
@@ -1603,8 +1578,7 @@ test("only workbench installs its owner-facing skills, while Canon retains the c
   );
 });
 
-// The entry runs requests through `scriptorium`. The previous Workbench procedure keeps
-// shipping for running plans, but the entry never routes a session to it.
+// Keep the previous procedure available only for running plans.
 test("orchestrate's entry links only its assignment format", () => {
   const path = ".agents/skills/orchestrate/SKILL.md";
   const core = read(path);
@@ -1714,14 +1688,23 @@ test("entry-point read sets resolve every member at its source", () => {
     ".agents/skills/orchestrate/references/assignments.md",
   ])
     assert.ok(orchestrate.includes(member), member);
-  // The entry reads no repository policy or companion skill.
-  assert.ok(
-    orchestrate.every((member) =>
-      member.startsWith(".agents/skills/orchestrate/"),
-    ),
-  );
+  // Every profile must supply the skills the orchestrator can call.
+  for (const [profile, selected] of Object.entries(declarations(root))) {
+    const installed = new Set(
+      selected.filter(({ kind }) => kind === "skill").map(({ name }) => name),
+    );
+    installed.add("repository-standards"); // Supplied by the CLI itself.
+    for (const member of orchestrate) {
+      const match = /^\.agents\/skills\/([^/]+)\//.exec(member);
+      if (match)
+        assert.ok(installed.has(match[1]), `${profile} needs ${member}`);
+    }
+  }
   for (const rule of ["factory-workflow", "github-repository-configuration"])
     assert.ok(sets.get("factory").members.includes(`rules/${rule}.md`));
+  assert.ok(
+    !sets.get("grilling").members.includes(".agents/skills/prototype/SKILL.md"),
+  );
   const requiredCompanions = {
     "create-adopted-repo": ["create-repository"],
     "grill-with-docs": ["grilling", "domain-modeling", "to-spec", "to-tickets"],

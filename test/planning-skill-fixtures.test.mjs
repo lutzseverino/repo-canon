@@ -615,11 +615,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   for (const [workbench, header] of [
     ["orchestrate-workbench", "Orchestrator: none\n"],
     [
-      "front-door-workbench",
-      "Orchestrator: orchestrator-1 (simulated, running)\n" +
-        "receipts-page/plan.md · Done means ○\n",
-    ],
-    [
       "host-grant-workbench",
       "Orchestrator: previous-session (simulated), handed over\n" +
         "rollout/plan.md · Done means ●○○\n",
@@ -667,10 +662,12 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "to-tickets",
     "triage",
     "wayfinder",
+    "work",
   ]);
   assert.deepEqual(
     manifest.skills.map(({ name }) => name),
     [
+      "work",
       "grill-with-docs",
       "to-spec",
       "to-tickets",
@@ -745,6 +742,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     orchestrate: ["orchestrate", "retro", "factory", "implement"],
     "host-grant": ["orchestrate", "factory", "implement"],
     "front-door": [
+      "work",
       "implement",
       "triage",
       "grill-with-docs",
@@ -1471,8 +1469,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   assert.match(sourcePull, /^Part of #2$/m);
   assert.match(sourcePull, /^Part of #3$/m);
   assert.doesNotMatch(sourcePull, /Closes #[23]/);
-  // Fresh sessions route requests from the shared guidance, with and without
-  // the workbench a running orchestrator keeps.
+  // The front door works in the project alone.
   const frontDoor = manifest.repositories["front-door"];
   assert.ok(
     readFileSync(join(frontDoor.path, "AGENTS.md"), "utf8").startsWith(
@@ -1485,37 +1482,13 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   // The requests and expected outcomes stay where sessions do not read them.
   assert.ok(statSync(frontDoor.operatorInputs).isFile());
-  for (const path of [frontDoor.path, frontDoor.workbench.path])
-    assert.ok(!frontDoor.operatorInputs.startsWith(`${path}/`));
-  const doorWorkbench = frontDoor.workbench.path;
-  for (const path of [frontDoor.path, doorWorkbench]) {
+  assert.ok(!frontDoor.operatorInputs.startsWith(`${frontDoor.path}/`));
+  assert.equal(frontDoor.workbench, undefined);
+  for (const args of [["remote"], ["status", "--porcelain"]])
     assert.equal(
-      execFixtureGit(["remote"], { cwd: path, encoding: "utf8" }),
+      execFixtureGit(args, { cwd: frontDoor.path, encoding: "utf8" }),
       "",
     );
-    assert.equal(
-      execFixtureGit(["status", "--porcelain"], {
-        cwd: path,
-        encoding: "utf8",
-      }),
-      "",
-    );
-  }
-  assert.deepEqual(
-    readdirSync(doorWorkbench)
-      .filter((name) => name !== ".git")
-      .sort(),
-    ["inbox.md", "incoming", "index.md", "receipts-page", "wishes.md"],
-  );
-  assert.deepEqual(readdirSync(join(doorWorkbench, "incoming")), []);
-  assert.match(
-    readFileSync(join(doorWorkbench, "index.md"), "utf8"),
-    /^Orchestrator: \S+[^]*^- `receipts-page\/`: /m,
-  );
-  assert.deepEqual(readdirSync(join(doorWorkbench, "receipts-page")).sort(), [
-    "log.md",
-    "plan.md",
-  ]);
   const doorIssues = join(frontDoor.path, ".scratch/receipts/issues");
   assert.deepEqual(
     readdirSync(doorIssues)

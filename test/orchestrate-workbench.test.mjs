@@ -5181,6 +5181,22 @@ test("brief refuses a stage without a hand skill, an unknown stage, a file witho
   );
 });
 
+test("brief launches Intake and Grill from the source rules without choosing a skill", async (t) => {
+  const bench = workbench(t);
+  const plan = bench.path("review");
+  const source = {
+    "--stages": fileURLToPath(
+      new URL("../rules/factory-workflow.md", import.meta.url),
+    ),
+  };
+  for (const stage of ["Intake", "Grill"]) {
+    const { code, stderr } = await runBrief(
+      briefArgs(plan, stage, "routing", source),
+    );
+    assert.equal(code, 0, `${stage}: ${stderr}`);
+  }
+});
+
 test("brief requires each argument and refuses a malformed model or reason", async (t) => {
   const bench = workbench(t);
   const plan = bench.path("review");

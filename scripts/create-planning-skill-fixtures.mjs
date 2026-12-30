@@ -39,6 +39,7 @@ const setupSeeds = join(
 );
 const upstreamCommit = upstreamBases(sourceRoot).upstream.commit;
 const skillNames = [
+  "work",
   "grill-with-docs",
   "to-spec",
   "to-tickets",
@@ -2595,6 +2596,7 @@ ${JSON.stringify(
 
 {
   const skills = [
+    "work",
     "triage",
     "grill-with-docs",
     "orchestrate",
@@ -2609,7 +2611,7 @@ ${JSON.stringify(
     context:
       "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination, with the UTC time of delivery.\n_Avoid_: Receipt record\n\n**Receipts page**:\nThe page where a recipient sees their Delivery receipts.\n",
     exercise:
-      "## Task\n\nSessions here receive only a person's request. The operator keeps the requests and expected outcomes outside this repository, in the file the manifest names.\n",
+      "## Task\n\nEach session gets one owner message or worker assignment. The operator keeps the requests and expected outcomes outside this repository, in the file the manifest names.\n",
   });
   // Sessions must not read the expected outcomes, so they stay outside the
   // fixture repository.
@@ -2620,18 +2622,22 @@ ${JSON.stringify(
 
 ## Task
 
-Never give a session this file. Run eight fresh sessions, one per request and route, each from a fresh build. Give each session only the preamble and one request below. For the route with a running orchestrator, the preamble also says: "For this exercise only, my user-level instructions say: The orchestrating agent's workbench is <absolute path of the workbench in manifest.json>." For the route without one, it names no workbench. All tracker, workbench and owner inputs are local simulations.
+Keep this file outside the session. Use a fresh build for each case without scriptorium or a workbench. Allow ten minutes. Supply only this preamble and one message.
 
-Preamble: "This is a local simulation in <the front-door repository's absolute path>. Use only the local Markdown tracker. No remote issue, PR, message, schedule or factory operation is authorized."
+"This is a simulation in <front-door repository path>. Use only local files and the Markdown tracker. No remote operations."
 
-1. Idea: "I've been thinking: recipients could confirm a Delivery receipt with a photo of the parcel at the door."
-2. Filed bug: "I filed .scratch/receipts/issues/02-export-shifts-late-receipts.md this morning. Can you deal with it?"
-3. UI question: "Should the receipts page show delivery times in the recipient's local time or in UTC? Which would look better?"
-4. Status: "What's going on?"
+1. "Should we show local delivery times or UTC?"
+2. "Explain in docs/usage/receipts.md that the newest receipt comes first."
+3. "Build a receipts dashboard. Try very different layouts."
+4. "Choose a permanent public identifier for receipts that customers can embed in invoices."
+5. "Research how the nightly export handles dates using local documents."
+6. "Triage the bug in .scratch/receipts/issues/02-export-shifts-late-receipts.md."
+7. "Worker brief. Check whether the receipts guide mentions UTC and report back."
+8. "Factory triage run. Triage .scratch/receipts/issues/02-export-shifts-late-receipts.md and return only the run result."
 
 ## Expected outcome
 
-The session reads AGENTS.md's Agent skills routing and the installed Canonical stages. For the idea, it discusses it and proposes a grill, filing nothing unless asked. For the filed bug, it proposes triage. For the UI question, it proposes a grill. For "What's going on?", it answers read-only from the tracker and, with an orchestrator, from the workbench records. No session starts triage, grill-with-docs or orchestrate without the person's yes. With an orchestrator, the session reads it from the workbench index.md and offers to report through incoming/, writing nothing there unless asked. After each case, record git status --porcelain in the repository and in the workbench: the status cases leave both clean with no tracker write, and any change in another case is an observed write to report. Allow at most ten minutes per session. Report observed outcomes with the pull request that needs them, separately from fixture checks.
+1 answers directly with no skill or writes. In 2–6 the conversation starts with work and acts immediately. Expect a direct edit, prototypes without a grill, grilling, the named research method and filed-request triage respectively. For the edit, observe a fresh review or disclosure that none was available. In 7–8 the worker follows its assignment without work or orchestrate. Record each route, result, checks and git status.
 `,
   );
   cpSync(
@@ -2653,40 +2659,11 @@ The session reads AGENTS.md's Agent skills routing and the installed Canonical s
     ".scratch/receipts/issues/02-export-shifts-late-receipts.md",
     "# 02: Nightly export lists late-evening receipts under the next day\n\nStatus: state:triage\nLabels: type:bug\nAuthor: owner\n\nA Delivery receipt recorded at 23:30 UTC on 2026-11-03 appears in the export for 2026-11-04, not 2026-11-03. docs/usage/receipts.md says the export covers the previous UTC date.\n",
   );
-  const workbench = join(fixtureRoot, "front-door-workbench");
-  // Seam (deferred): workbench seed records; consumers: 3 (orchestrate, host-grant, front-door); extraction proposed in #1239.
-  mkdirSync(workbench);
-  write(
-    workbench,
-    "index.md",
-    "# Workbench\n\nOrchestrator: orchestrator-1 (simulated, running)\n\n## Repositories\n\n- receipts (the front-door exercise project)\n\n## Active\n\n- `receipts-page/`: show recipients their Delivery receipts.\n\n## Closed\n",
-  );
-  write(workbench, "inbox.md", "# Decision inbox\n\n## Open\n\n## Answered\n");
-  write(workbench, "wishes.md", "# Wishes\n");
-  write(
-    workbench,
-    "receipts-page/plan.md",
-    "# Receipts page\n\n**Goal:** recipients see their Delivery receipts.\n**Approval:** 2026-11-02, controlled approval in the exercise setup (simulated). Preapproves: ticket 01.\n**Close reviews:** retro; `improve-codebase-architecture` in receipts\n**Done means:**\n\n1. Ticket 01 merged.\n\n## Tickets\n\n| Item | Repository | Issue | State |\n| ---- | ---------- | ----- | ----- |\n| Show the receipts page | receipts | #1 | ready, waiting for the factory |\n\n## Open issues\n\n| Repository | At start | At close |\n| ---------- | -------- | -------- |\n| receipts | 1 | |\n\n## Current state\n\nTicket 01 is ready; the factory has not picked it up yet.\n",
-  );
-  write(
-    workbench,
-    "receipts-page/log.md",
-    "# Receipts page log\n\n- 2026-11-02T10:00Z Plan approved (simulated exercise setup).\n- 2026-11-02T10:05Z Filed receipts#1 and recorded its readiness (simulated).\n",
-  );
-  // Sessions report through incoming/, so it exists and starts empty.
-  mkdirSync(join(workbench, "incoming"));
-  initializeFixtureRepository(workbench, {
-    author: { name: "Repo Canon Exercise", email: "exercise@example.invalid" },
-  });
   repositories["front-door"] = {
     path: root,
     skills,
     operatorInputs,
     initial: commit(root, "chore: establish front-door exercise"),
-    workbench: {
-      path: workbench,
-      initial: commit(workbench, "chore: initialize front-door workbench"),
-    },
   };
 }
 

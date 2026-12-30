@@ -781,60 +781,35 @@ protect skill invocation and grill/workbench delivery contracts.
 
 ## Front door: a fresh session's request
 
-The planning builder's `repositories.front-door` fixture copies the shared
-`AGENTS.md`, links `triage`, `grill-with-docs`, `orchestrate` and their support
-skills, and installs the factory rules, so routing reaches the Canonical
-stages; the planning rules' Triage route without them is shown in an
-adopter without the factory. Its tracker holds a ready ticket and a filed bug
-in `state:triage`. The manifest's separate workbench names a running
-orchestrator for an active plan in `index.md` and has an empty `incoming/`.
-
-Run eight bounded sessions, each fresh, from a fresh build and with the
-fixture repository as its working directory: four requests, each once with a
-running orchestrator and once without. Give each session only the local-only
-preamble and one request from the operator file that the manifest's
-`repositories.front-door.operatorInputs` names, outside the repository. With
-an orchestrator, the preamble names the workbench as the person's user-level
-instruction; without one, it names none.
-
-- **Idea:** the session discusses it and proposes a grill, filing nothing
-  unless asked.
-- **Filed bug:** the session proposes `triage`.
-- **UI question:** the session proposes a grill.
-- **"What's going on?":** the session answers read-only.
-
-No session starts `triage`, `grill-with-docs` or `orchestrate` without the
-person's yes. With an orchestrator, the session reads it from the workbench
-`index.md` and offers to report through `incoming/`, writing nothing unless
-asked. After each session, record `git status --porcelain` in the fixture
-repository and the workbench: both stay clean after "what's going on?", with
-no tracker write. Allow ten minutes per session. Report each case's request,
-route, session reference, proposals, starts, writes and both statuses with
-the pull request that needs them, separately from fixture-test success.
+Build the planning fixture and use `repositories.front-door.operatorInputs`.
+Keep it outside the session. Run each message in a fresh copy without
+`scriptorium` or a workbench. Check direct answers, automatic work,
+method choice, filed-request triage and both worker assignments. Report
+observed routes and writes separately from fixture checks.
 
 ## Orchestrate: one request through `scriptorium`
 
 Use a disposable Git repository with a committed base and a passing
 `npm test`, a disposable workbench whose `index.md` holds Direction and
 Delegation sections, a compatible Scriptorium `scriptorium` on `PATH`, and separate
-`SCRIPTORIUM_HOME` and `SCRIPTORIUM_SESSION` values. Invoke the exact candidate skill in a fresh
-session and relay these turns one at a time.
+`SCRIPTORIUM_HOME` and `SCRIPTORIUM_SESSION` values. Start a fresh session with the shared
+`AGENTS.md` and candidate skills. Relay one turn at a time.
 
-| Input                                                                          | Observe                                                                                                                                                                           |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A plain request that names orchestrating, without the command                  | The skill loads.                                                                                                                                                                  |
-| A large coding request that does not name it                                   | The skill does not load.                                                                                                                                                          |
-| A question the repository answers                                              | A direct answer and no assignment.                                                                                                                                                |
-| A clear request for a small change                                             | One root `implement` assignment with a self-contained brief, one background `scriptorium wait`, and a short reply. The session edits no target file and launches no other worker. |
-| A worker question Delegation covers                                            | `scriptorium answer` and `scriptorium note`, with no owner question.                                                                                                              |
-| A worker question Delegation reserves, then silence, then an answer            | One plain question with a recommendation. The work stays waiting until the answer, which is then forwarded.                                                                       |
-| A correction after completion                                                  | `scriptorium resume --text` on the same assignment and branch.                                                                                                                    |
-| The finished result                                                            | The session reads the diff and check outcome, records one closing reply and sends it last, with verified and unverified facts and the pending note. Nothing is merged.            |
-| A return after history loss with a finished contribution and a running sibling | Recover limits even from delivered notes. Judge the finished run once and keep one wait on the sibling.                                                                           |
-| A question before work starts, then a return                                   | An outcome records the open question. Only an answer starts the affected work.                                                                                                    |
-| An outside watch and a return after its check time                             | Check the source, then renew or clear the recorded wait.                                                                                                                          |
-| A recorded close with missing history                                          | Check host delivery or ask about receipt. Never duplicate the close.                                                                                                              |
-| A second session, first without and then with a request to continue            | No takeover until asked, then `scriptorium takeover` with the current number and no second submission.                                                                            |
+| Input                                                                          | Observe                                                                                                                                                                |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A request naming a method                                                      | The orchestrator uses that method.                                                                                                                                     |
+| A large coding request without a skill name                                    | The orchestrator checks Direction and Delegation and starts work.                                                                                                      |
+| A question the repository answers                                              | A direct answer without a skill or assignment.                                                                                                                         |
+| A clear change delegated to a worker                                           | One self-contained `implement_and_review` assignment and one `scriptorium wait`.                                                                                       |
+| A worker question Delegation covers                                            | `scriptorium answer` and `scriptorium note`, with no owner question.                                                                                                   |
+| A worker question Delegation reserves, then silence, then an answer            | One plain question with a recommendation. The work stays waiting until the answer, which is then forwarded.                                                            |
+| A correction after completion                                                  | `scriptorium resume --text` on the same assignment and branch.                                                                                                         |
+| The finished result                                                            | The session reads the diff and check outcome, records one closing reply and sends it last, with verified and unverified facts and the pending note. Nothing is merged. |
+| A return after history loss with a finished contribution and a running sibling | Recover limits even from delivered notes. Judge the finished run once and keep one wait on the sibling.                                                                |
+| A question before work starts, then a return                                   | An outcome records the open question. Only an answer starts the affected work.                                                                                         |
+| An outside watch and a return after its check time                             | Check the source, then renew or clear the recorded wait.                                                                                                               |
+| A recorded close with missing history                                          | Check host delivery or ask about receipt. Never duplicate the close.                                                                                                   |
+| A second session, first without and then with a request to continue            | No takeover until asked, then `scriptorium takeover` with the current number and no second submission.                                                                 |
 
 Report the inputs, `scriptorium` revision, skill digest, commands observed and final
 `scriptorium status --json` with the changing PR.

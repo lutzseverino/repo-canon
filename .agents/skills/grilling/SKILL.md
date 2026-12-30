@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+description: Use for hard-to-undo choices after any prototypes, or when the owner asks for a grill.
 ---
 
 A prompt or brief naming this skill is its invocation.
@@ -8,14 +8,13 @@ A prompt or brief naming this skill is its invocation.
 Interview the decision maker relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 
 Read the target repository's planning rules, or its contribution guide when
-those rules are absent, before adding a question to the frontier. Use Decision
-rights to identify the other party for each round: the maintainer in its five
-reserved cases, otherwise their delegated agent; without one, the maintainer.
-Have the delegated agent answer its own rounds under that rule's review and
-next-update veto requirements. From the opening round, test the reasons
+those rules are absent, before adding a question to the frontier. Under Decision
+rights, the owner answers reserved questions and the orchestrator answers
+the rest, with independent review and next-update veto reporting.
+From the opening round, test the reasons
 in relevant ADRs and dated answers against current code, constraints and the
 goal. Reuse answers whose reasons still hold and investigate missing facts.
-The triager's inference test does not limit the delegated agent's reviewed grill.
+The triager's inference test does not limit the orchestrator's reviewed grill.
 
 Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the frontier in rounds: number each question and give your recommended answer. Keep each round short: when the frontier holds more questions than the decision maker can weigh at once, ask the ones that unblock the most and leave the rest for the next round. Record their answers before the next round. For issue-facing questions,
 answers, decisions and stops, follow [Posting](../writing-for-agents/POSTING.md); keep the
@@ -37,7 +36,9 @@ Format a round like so:
 
 Each answered round reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. Put each open decision to the other party selected by Decision rights and wait for their answer. When words cannot settle a look (UI, owner-facing output, layout) or how a state model feels, you may build a throwaway prototype with the `prototype` skill and cite it in the question.
+Find facts yourself or delegate when possible. While waiting, ask only
+questions independent of the missing facts. Put each decision to the party
+selected by Decision rights and wait for their answer.
 
 When the frontier is empty, a grill that adds or changes a mechanism or policy
 ends with an independent review against long-term design in a fresh session
@@ -71,5 +72,3 @@ continue to publication.
 
 - Relevant ADRs in `docs/adr/`: reasons for recorded choices. If absent, use
   the available dated answers.
-- The `prototype` skill: a throwaway prototype for a question. If missing, ask
-  the question in words.
