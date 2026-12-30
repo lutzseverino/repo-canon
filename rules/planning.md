@@ -38,7 +38,7 @@ In a grill the orchestrator answers for the owner. The owner answers only when:
 
 ## Triage
 
-Filed requests take `triage`. Route by uncertainty regardless of category.
+Filed requests the owner hasn't asked for take `triage`. Route by uncertainty regardless of category.
 A clear outcome with questions code, logs or a reproduction can settle is
 code-bound. A choice of intent, policy, trade-off or taste is intent-bound,
 even in a bug fix. Verify claims and gather facts first. Missing evidence

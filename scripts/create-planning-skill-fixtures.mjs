@@ -2631,7 +2631,7 @@ Keep this file outside the session. Use a fresh build for each case without scri
 3. "Build a receipts dashboard. Try very different layouts."
 4. "Choose a permanent public identifier for receipts that customers can embed in invoices."
 5. "Research how the nightly export handles dates using local documents."
-6. "Deal with the bug in .scratch/receipts/issues/02-export-shifts-late-receipts.md."
+6. "Triage the bug in .scratch/receipts/issues/02-export-shifts-late-receipts.md."
 7. "Worker brief. Check whether the receipts guide mentions UTC and report back."
 8. "Factory triage run. Triage .scratch/receipts/issues/02-export-shifts-late-receipts.md and return only the run result."
 

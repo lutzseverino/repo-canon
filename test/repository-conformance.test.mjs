@@ -715,12 +715,8 @@ test("AGENTS.md accepts reworded routes and resolves installed rules from source
 });
 
 test("every method the front door names is installed with it", () => {
-  const table = marked
-    .lexer(read(".agents/skills/work/SKILL.md"))
-    .find(({ type }) => type === "table");
-  const methods = [...table.raw.matchAll(/`([\w-]+)`/g)].map(
-    ([, name]) => name,
-  );
+  const text = read(".agents/skills/work/SKILL.md");
+  const methods = [...text.matchAll(/`([\w-]+)`/g)].map(([, name]) => name);
   assert.ok(methods.length > 0);
   for (const [profile, entries] of Object.entries(declarations(root)))
     for (const method of methods)
