@@ -82,7 +82,7 @@ below, then `scriptorium handled <A> --if-current <run>` or send a correction.
 
 A rejected review comes back to you. Correct only what matters for the request.
 If a finding is wrong or immaterial, submit one new `review` of the same
-commits with the reason in `intent`. After a second rejection, have a fresh
+commits with the reason in `intent`. After two rejected versions, have a fresh
 `run` judge whether a different approach would work before trying again.
 
 Answer delegated questions with `scriptorium answer <Q> --text <reply>` and
@@ -104,8 +104,8 @@ them and record it with `scriptorium reply <root> --text <message>`.
    and head. It still counts after a conflict-free base update when
    `git patch-id --stable` gives the diff the same ID. Otherwise submit a new
    `review`. Never report a missing or pending review as approval.
-2. Write one plain closing reply covering outcome, location, verification,
-   uncertainties and every pending note.
+2. Write one plain closing reply: outcome, location, what the checks prove and
+   don't, and every pending note.
 3. Record `scriptorium reply <root> --closing --text <message>`. Send exactly
    that message last. Reconcile unconfirmed delivery [on entry](#on-entry).
 
@@ -127,5 +127,5 @@ inspect again. Repeat On entry. Existing workers continue. Submit nothing twice.
   consequential choice.
 - `scriptorium`: Scriptorium's command line. When it is missing, stop.
 
-Plans already running on the earlier Workbench procedure keep
-`references/previous-procedure.md`; new requests do not use it.
+Plans already on the earlier Workbench procedure keep
+`references/previous-procedure.md`; new requests don't.
