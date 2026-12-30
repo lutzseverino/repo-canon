@@ -3,9 +3,9 @@
 The owner should be able to ask for work without knowing skill names or
 approving a routing proposal. One small skill, [work](../../.agents/skills/work/SKILL.md),
 decides how to react and is the only place that does. Agents load it from its
-description, and [AGENTS.md](../../AGENTS.md) points to it. A question needs no
-skill. An assigned skill or brief already supplies the route, so workers and
-factory runs never use it.
+description, and [AGENTS.md](../../AGENTS.md) points to it. An idea the owner
+floats counts as a request. A question needs no skill. An assigned skill or
+brief already supplies the route, so workers and factory runs never use it.
 
 A table in `AGENTS.md` was tried first. It put rules in the map that
 [ADR 0042](0042-keep-agent-guidance-a-stable-map.md) keeps stable, and would

@@ -1,10 +1,10 @@
 ---
 name: work
-description: Start here whenever the owner asks for something to be done, big or small. It says how to react, so they never have to name a skill. Questions need no skill, just answer them. Workers with an assigned skill or brief, including factory runs, never use it.
+description: Start here whenever the owner asks for something, big or small, or floats an idea (“I'm thinking we should…”). It says how to react. Just answer questions. Workers with an assigned skill or brief, including factory runs, never use it.
 disable-model-invocation: false
 ---
 
-Act for the owner. Asking for something approves it, so start now. If the
+Act for the owner. Asking or floating an idea approves it, so start. If the
 evidence says their premise is wrong, tell them before acting. Ask before
 accepting legal terms they haven't already accepted.
 

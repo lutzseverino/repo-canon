@@ -356,11 +356,17 @@ Removing `state:carried` starts nothing.
 ## Skipped work
 
 Agent work the factory must not pick up gets `state:ready`, one `model:` label
-and `factory:skip`, applied together: work that edits `.github/workflows/`, or
-work whose live steps need host access the owner grants. A directly
-launched worker performs the agent work, including the source changes; host
-access gates only the live host steps and does not designate owner review of
-the source PR. In the contribution guide's split case, a live-acceptance
+and `factory:skip`, applied together: work that edits `.github/workflows/`,
+work whose live steps need host access the owner grants, or a ticket the
+owner asked a conversation to deliver. Before starting a ticket that is already
+ready, the conversation adds the label, then checks whether a factory run holds
+the ticket. If one does, or the conversation later drops the ticket, it removes
+a label it added only for this from the ticket and its PR and leaves both to
+the factory.
+
+A directly launched worker performs the agent work, including the source
+changes; host access gates only the live host steps and does not designate owner
+review of the source PR. In the contribution guide's split case, a live-acceptance
 ticket, blocked by its source ticket, takes this route and closes only on its
 recorded live acceptance; a merge never closes it. The orchestrator
 that asked the owner for a time-bounded host access grant owns it and

@@ -15,7 +15,7 @@ Name a release tag and the bundle path, and select each skill with `--skill`:
 
 ```sh
 npx skills@1.5.25 add https://github.com/lutzseverino/repo-canon/tree/<tag>/.agents/skills \
-  --skill grilling --skill prototype --agent codex --copy
+  --skill review --skill codebase-design --agent codex --copy
 ```
 
 Replace `<tag>` with a published release tag. Add `--global` to install at user scope, and select

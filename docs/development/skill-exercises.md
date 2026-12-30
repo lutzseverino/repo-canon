@@ -647,11 +647,10 @@ facts; withdraw each gate and observe that the affected deployment stays
 legacy. These participant facts exercise conditional policy, not production
 qualification or receipt. No host frame parser or factory state is needed.
 
-Exercise [embedded examples](../../rules/comments.md#embedded-examples)
-with supported readers and the link fallback when a reader or complete input
-is unavailable. Record commands,
-session roles, candidate digests and observed resource identities in the PR or
-release evidence. Keep real staffed-handoff/reporter-pointer receipt, fresh
+Observe that records link evidence instead of
+[embedding examples](../../rules/comments.md#embedded-examples). Record
+commands, session roles, candidate digests and observed resource identities in
+the PR or release evidence. Keep real staffed-handoff/reporter-pointer receipt, fresh
 reply pickup and pilot recovery explicitly unverified until their live ticket
 records them.
 
