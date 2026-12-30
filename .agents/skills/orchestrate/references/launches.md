@@ -4,12 +4,10 @@
 
 ## Starting a launch
 
-Name the installed skill that covers the work and pass only task context. For
-an existing PR, run `babysit`'s continuation gate first. Keep application
-mappings outside this skill. Name hand launches and threads, where supported,
+For an existing PR, run `babysit`'s continuation gate first. Name hand launches and threads, where supported,
 `<stage>: <item>` with the lowercase canonical stage; keep names outside task
 context. Verify self-contained contracts under [Workbench](previous-procedure.md#workbench).
-For heavy reads, use a covering skill or bounded tail; otherwise pass context only.
+Name the skill covering the work, or pass context only; bound heavy reads.
 
 Immediately before **every** launch, read validated Scriptorium status **once**
 from its host installation:
