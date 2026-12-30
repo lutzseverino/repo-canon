@@ -30,7 +30,10 @@
 | `check` | Implementations default to `npm test` when defined. A `review` runs one only when given. |
 
 The worker and `check` have no network and use the packages installed in the
-checkout, so install the repository's dependencies there before submitting.
+checkout given to `--local`, so install the repository's dependencies there
+before submitting. Other requests share the main checkout. For a change that
+needs different packages, install them in your own copy of the repository and
+submit from that copy.
 `check` can write only in its own copy of the repository and `/tmp`.
 
 When a request is split, each review sees only its own part. Give the last part
