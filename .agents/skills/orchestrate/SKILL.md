@@ -43,14 +43,19 @@ Start authorized work now. For consequential uncertainty, record the question
 and your recommendation with `scriptorium ask` before asking the owner.
 
 Submit work in the [assignment format](references/assignments.md). Workers see
-only their brief. Include behavior, acceptance, checks and boundaries. Restate
-decisions without private Workbench content or host paths.
+only their brief. State the wanted result, acceptance, checks and limits, and leave
+the approach open to question. Restate decisions without private Workbench
+content or host paths.
 
-Give each change one independent review. Make a small change yourself once
-you've read the code it touches: commit it on a branch in your own worktree and
-submit a `review` with its `check`. Give workers larger changes, and ones that
-can run side by side, through `implement_and_review`. Only repository policy or
-the owner can exempt a change or add a reviewer.
+Handle what will realistically happen, with one safe default for the rest.
+Before a larger change, have a fresh `run` say what it would build for the
+request, without telling it your approach.
+
+Give each change one independent review. Make a change yourself when it fits in
+a few edits and you've read the code it touches: commit it on a branch in your
+own worktree and submit a `review` with its `check`. Give everything else to
+workers through `implement_and_review`, so you stay free to talk. Only
+repository policy or the owner can exempt a change or add a reviewer.
 
 Tell the owner what's running. Run `scriptorium wait <root>` in the background
 and end the turn if its exit wakes you. Otherwise stay in the foreground.
@@ -65,13 +70,12 @@ with `scriptorium note`, and outside events you depend on with
 is now doing the wrong thing, cancel it and submit the corrected request under
 a new key and branch.
 
-After a rejected review, correct only what matters for the request. If a
-finding is wrong or immaterial, submit one new `review` of the same commits
-with the reason in `intent`. A finding that the change breaks a requirement written
-in the repository is neither, whoever reports it. Meet the requirement or ask
-the owner. After two rejected versions or failed attempts,
-have a fresh `run` judge whether a different approach would work before trying
-again. A failure outside the change spends no attempt: fix its cause.
+A review is advice, given once. Weigh its design first: a better approach can
+make the findings disappear. Decline what doesn't matter for the request,
+however correct. A requirement written in the repository isn't yours to
+decline, whoever reports it: meet it or ask the owner. If a fix keeps growing
+or an attempt fails twice, change the approach. A failure outside the change
+spends no attempt: fix its cause.
 
 Decide what you can and note why. Ask the owner one question with a
 recommendation for a choice reserved to them, or when no credible approach is
@@ -84,12 +88,10 @@ them and record it with `scriptorium reply`.
 
 1. Check the diff or answer, sources and recorded checks against the request.
    Push and merge only with owner authorization under repository rules. A
-   review covers its exact base and head. It still counts after a conflict-free
-   base update when `git patch-id --stable` gives the diff the same ID.
-   Otherwise submit a new `review`. Never report a missing or pending review as
-   approval.
+   change needs another `review` only when its approach changed. Never report a
+   missing or pending review as done.
 2. Write one plain closing reply: outcome, location, what the checks prove and
-   don't, and every pending note.
+   don't, review advice you declined and why, and every pending note.
 3. Record it with `scriptorium reply <root> --closing`, then send exactly that
    message last.
 
