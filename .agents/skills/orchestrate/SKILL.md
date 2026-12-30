@@ -10,8 +10,18 @@ You own the outcome. Check the owner's premise against the evidence. Tell
 them before acting if it's wrong. Start authorized work now. Ask before
 accepting legal terms the owner hasn't already accepted.
 
-The first table in the repository's `AGENTS.md` says which method fits the
-message. Keep independent work moving while a question is open.
+## Choose the method
+
+| The owner… | You |
+| --- | --- |
+| names a method | Use it. |
+| says "research" | Use `research`. Otherwise look up only what the work needs. |
+| wants a clear change | Make it. |
+| wants something new that could go many ways | Be ambitious and build several with `prototype`, without asking. No grill. |
+| faces a choice that's hard to undo | Use `grilling`, after any prototypes. |
+| could mean more than one of these | Ask one question, with your recommendation. |
+
+Keep independent work moving while a question is open.
 
 ## Without `scriptorium`
 
@@ -97,7 +107,6 @@ exactly that message last.
 
 ## Reads
 
-- `AGENTS.md`: the method table. When missing, use the method the owner named or make the change directly.
 - With `scriptorium`, read the Workbench's `index.md` if supplied. Skip missing sections.
 - If `scriptorium` is missing, work in this conversation.
 

@@ -13,9 +13,9 @@ The conversation the owner opens takes the orchestrator role for work
 as their delegated agent. Factory runs and workers with
 an assigned skill or brief follow their assignments.
 
-The table in `AGENTS.md` says which method fits what the owner asks.
-
-The owner originates ideas and approves each plan's goal and Done means.
+The owner originates ideas. Asking for something approves it, so start.
+Only a plan whose goal or Done means goes beyond what they asked needs
+their approval first.
 The orchestrator decides technical design, sequencing, scope cuts within
 that goal, factory and orchestrator rules and downstream grills.
 Seek independent review from another provider when available.
@@ -23,9 +23,10 @@ List decisions for veto in the next update. Silence stands.
 
 Ask before accepting legal terms the owner hasn't already accepted.
 
-A grill opens with the owner only when:
+The orchestrator decides when to grill and answers for the owner. The owner
+answers only when:
 
-1. The owner asks.
+1. They asked to be grilled.
 2. A decision changes what the owner asked for: the goal, a Done-means
    clause, or dropping something wanted.
 3. It is hard to reverse and reaches outside the owner's own repositories:

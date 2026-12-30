@@ -2,10 +2,10 @@
 
 The owner should be able to ask for work without knowing skill names or
 approving a routing proposal. Put that decision where every project
-conversation starts, in one table that opens [AGENTS.md](../../AGENTS.md).
-Each kind of message has one row that says exactly what to do, so an agent
-never has to look for its choices elsewhere. Skills and rules point there.
-An assigned skill or brief already supplies the route. Starting another
+conversation starts, in a table that opens [AGENTS.md](../../AGENTS.md).
+The table only picks the door: assigned work, a question or something to do.
+How to do it belongs to `orchestrate`, which holds the only method table, so
+`AGENTS.md` stays the same when a method is added. An assigned skill or brief already supplies the route. Starting another
 orchestrator there would turn a factory run or delegation into a new request.
 
 A default grill delays clear changes and asks the owner to choose among

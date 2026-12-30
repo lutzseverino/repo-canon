@@ -76,8 +76,8 @@ work. See the [planning rules](rules/planning.md).
 _Avoid_: Idea capture, backlog grooming
 
 **Front door**:
-The table that opens [AGENTS.md](AGENTS.md) and says what to do with each kind
-of message from the owner. Assigned workers skip it and follow their brief.
+The table that opens [AGENTS.md](AGENTS.md) and tells assigned work, a question
+and something to do apart. How to do it belongs to the orchestrator.
 _Avoid_: Start section, entry skill
 
 **Code-bound request**:

@@ -630,16 +630,15 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
   if (lines > limit)
     failures.push(`AGENTS.md has ${lines} lines, limit ${limit}`);
   const tokens = marked.lexer(text).filter(({ type }) => type !== "space");
-  const [title, entry, assignment, routes, map, token] = tokens;
+  const [title, entry, door, map, token] = tokens;
   if (
-    tokens.length !== 6 ||
+    tokens.length !== 5 ||
     title?.type !== "heading" ||
     title.depth !== 1 ||
     entry?.type !== "heading" ||
     entry.depth !== 2 ||
-    assignment?.type !== "paragraph" ||
-    routes?.type !== "table" ||
-    routes.header.length !== 2 ||
+    door?.type !== "table" ||
+    door.header.length !== 2 ||
     map?.type !== "heading" ||
     map.depth !== 2 ||
     token?.type !== "list" ||
@@ -649,7 +648,7 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
   const links = localLinks(
     root,
     "AGENTS.md",
-    interpretMarkdown(assignment.raw).content.elements,
+    interpretMarkdown(door.raw).content.elements,
   );
   if (
     !links.some(
@@ -658,14 +657,8 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
     )
   )
     failures.push("Missing link to the orchestrator");
-  // Every method the table names is installed wherever the table is.
-  for (const [, name] of routes.raw.matchAll(/`([\w-]+)`/g))
-    if (
-      !mapProfiles().every((entries) =>
-        entries.some((entry) => entry.kind === "skill" && entry.name === name),
-      )
-    )
-      failures.push(`The table names ${name}, which a profile lacks`);
+  // The door only picks a role. Methods belong to that role's skill.
+  if (/`[\w-]+`/.test(door.raw)) failures.push("The door names a method");
   for (const item of token.items) {
     const links = localLinks(
       root,
@@ -709,12 +702,10 @@ test("AGENTS.md accepts reworded routes and resolves installed rules from source
 
 ## Entry
 
-Follow assignments. Otherwise [act](.agents/skills/orchestrate/SKILL.md).
-
 | Message | Action |
 | --- | --- |
 | Asks | Answer. |
-| Names a method | Use \`prototype\`. |
+| Wants work | [Act](.agents/skills/orchestrate/SKILL.md). |
 
 ## Pointers
 
@@ -722,8 +713,8 @@ Follow assignments. Otherwise [act](.agents/skills/orchestrate/SKILL.md).
   const map = door + "- Read [policy](.repo-standards/rules/planning.md).\n";
   assert.deepEqual(agentMapFailures(map), []);
   for (const invalid of [
-    map.replace("Follow assignments.", "- Follow assignments."),
-    map.replace("`prototype`", "`unknown`"),
+    map.replace("| Message", "Follow assignments.\n\n| Message"),
+    map.replace("Answer.", "Use `prototype`."),
     map.replace("orchestrate/SKILL.md", "unknown/SKILL.md"),
     map + "\nAlways run validation.\n",
     map + "\n## Extra\n",
@@ -741,6 +732,22 @@ Follow assignments. Otherwise [act](.agents/skills/orchestrate/SKILL.md).
   const lines = map.trimEnd().split("\n").length;
   assert.deepEqual(agentMapFailures(map, lines), []);
   assert.ok(agentMapFailures(map, lines - 1).length > 0);
+});
+
+test("every method the orchestrator chooses is installed with it", () => {
+  const table = marked
+    .lexer(read(".agents/skills/orchestrate/SKILL.md"))
+    .find(({ type }) => type === "table");
+  const methods = [...table.raw.matchAll(/`([\w-]+)`/g)].map(
+    ([, name]) => name,
+  );
+  assert.ok(methods.length > 0);
+  for (const [profile, entries] of Object.entries(declarations(root)))
+    for (const method of methods)
+      assert.ok(
+        entries.some(({ kind, name }) => kind === "skill" && name === method),
+        `${profile} needs ${method}`,
+      );
 });
 
 test("standards.yaml declares no repository-owned optional policy file", () => {
