@@ -66,7 +66,9 @@ a new key and branch.
 
 After a rejected review, correct only what matters for the request. If a
 finding is wrong or immaterial, submit one new `review` of the same commits
-with the reason in `intent`. After two rejected versions or failed attempts,
+with the reason in `intent`. A finding that the change breaks a requirement written
+in the repository is neither, whoever reports it. Meet the requirement or ask
+the owner. After two rejected versions or failed attempts,
 have a fresh `run` judge whether a different approach would work before trying
 again. A failure outside the change spends no attempt: fix its cause.
 
