@@ -16,7 +16,7 @@
 | Field        | Use                                                                                                                                                                        |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key`        | Your name for the request in that repository. After a lost response, resend the same key and content to get the same assignment.                                           |
-| `operation` | `implement_and_review` returns a tested change on `branch` and a separate worker's verdict on it. `review` returns a verdict on existing commits. `implement` returns the tested change with no review. `run` returns an answer and writes nothing. `outcome` is a combined result. |
+| `operation` | `implement_and_review` returns a tested change on `branch` and a separate worker's advice on it. `review` returns advice on existing commits. `implement` returns the tested change with no review. `run` returns an answer and writes nothing. `outcome` is a combined result. |
 | `title`      | A short name for the task, shown in status.                                                                                                                                |
 | `branch` | A new local branch for `implement` or `implement_and_review`, which also need a clean checkout and a check command. |
 | `base` | A committed revision, or for an implementation an assignment such as `A2`. Implementations default to `HEAD`. `review` requires it. |
@@ -39,8 +39,3 @@ submit from that copy.
 When a request is split, each review sees only its own part. Give the last part
 the whole request's acceptance list and ask for a check of the parts together
 against it. This needs no extra review.
-
-A rejection returns the tested branch, verdict and findings to you. Nothing
-retries it automatically. `scriptorium resume <A> --text` corrects it on the
-same branch and gets a new review. When a review ends without a verdict it is still owed:
-`scriptorium resume <A>` asks for it again.
