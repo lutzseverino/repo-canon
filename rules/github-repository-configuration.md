@@ -14,25 +14,20 @@ Apart from `wontfix`, each label belongs to a family named by its prefix. The
 repository carries these canonical issue labels, with these colors and
 descriptions:
 
-| Label                 | Color    | Description                                                |
-| --------------------- | -------- | ---------------------------------------------------------- |
-| `state:triage`        | `fbca04` | Waits on triage to review it, or review it again           |
-| `state:reporter`      | `d4c5f9` | Waits on its outside reporter for a fact only they hold    |
-| `state:grill`         | `d876e3` | Waits on a grilling session for the owner's intent         |
-| `state:owner`         | `1d76db` | Waits on the owner's answer or work only the owner can do  |
-| `state:carried`       | `ededed` | Carried by another record or ticket; the factory leaves it |
-| `state:ready`         | `0e8a16` | Reviewed; waits on an agent to implement it                |
-| `type:bug`            | `d73a4a` | Something isn't working                                    |
-| `type:enhancement`    | `a2eeef` | New feature or request                                     |
-| `priority:high`       | `d93f0b` | Picked up before normal and low priority work              |
-| `priority:normal`     | `bfdadc` | Picked up in the usual order; no priority label means this |
-| `priority:low`        | `c2e0c6` | Picked up after high and normal priority work              |
-| `wontfix`             | `ffffff` | Will not be actioned                                       |
-| `wayfinder:map`       | `5319e7` | Planning map for related work                              |
-| `wayfinder:research`  | `bfd4f2` | Research question in a planning map                        |
-| `wayfinder:prototype` | `bfd4f2` | Prototype question in a planning map                       |
-| `wayfinder:grilling`  | `bfd4f2` | Design decision requiring discussion                       |
-| `wayfinder:task`      | `bfd4f2` | Task in a planning map                                     |
+| Label              | Color    | Description                                                |
+| ------------------ | -------- | ---------------------------------------------------------- |
+| `state:triage`     | `fbca04` | Waits on triage to review it, or review it again           |
+| `state:reporter`   | `d4c5f9` | Waits on its outside reporter for a fact only they hold    |
+| `state:grill`      | `d876e3` | Waits on a grilling session for the owner's intent         |
+| `state:owner`      | `1d76db` | Waits on the owner's answer or work only the owner can do  |
+| `state:carried`    | `ededed` | Carried by another record or ticket; the factory leaves it |
+| `state:ready`      | `0e8a16` | Reviewed; waits on an agent to implement it                |
+| `type:bug`         | `d73a4a` | Something isn't working                                    |
+| `type:enhancement` | `a2eeef` | New feature or request                                     |
+| `priority:high`    | `d93f0b` | Picked up before normal and low priority work              |
+| `priority:normal`  | `bfdadc` | Picked up in the usual order; no priority label means this |
+| `priority:low`     | `c2e0c6` | Picked up after high and normal priority work              |
+| `wontfix`          | `ffffff` | Will not be actioned                                       |
 
 A readiness application can coexist with a workflow stop. The live stops
 `state:triage`, `state:owner`, `state:grill`, `state:reporter`, `state:carried`
@@ -564,127 +559,77 @@ For example, with placeholder values:
 
 ## Internal Standards and Spec reviews
 
-When an applicable workflow calls for internal review, use the installed
-`code-review` workflow: Standards checks the change against the repository's
-documented standards; Spec checks it against its originating implementation
-contract, including the workflow's handling of a missing specification.
-Review the current head and post the actual outcomes of both axes as the review
-the `comments` rules' Reviews section describes. These reviews are distinct
-from the configured external reviewer.
-
-Policy-skipped pull requests require both reviews before merge. Nonmatching
-and absent-policy pull requests retain their existing applicable internal-review
-workflow and optionality in both profiles; this definition adds no blanket
-review requirement. A policy skip supplies neither internal nor external approval.
+Apply planning's Review rule. One independent `review` gives both conclusions
+on the current head. Standards covers documented rules and ownership. Spec
+covers the implementation contract, including its agreement with the issue
+and decisions. Without an issue use the PR body. An external policy skip
+requires this internal check and supplies no approval. Other PRs retain
+their applicable review requirements.
 
 ## Review of an implemented pull request
 
-An agent that wrote none of the change reviews an implemented PR through merge
-with the installed `review` skill. Each round uses the
-[internal reviews](#internal-standards-and-spec-reviews) on one head, checks the
-implementation contract against its issue on the Spec axis, and leaves exactly
-one review of that head under the `comments` rules' Reviews section. Without
-an issue, review against the PR's decision-bearing body.
+An agent who wrote none of the implementation runs `babysit` on the draft,
+decides what to accept and posts the [internal review](#internal-standards-and-spec-reviews)
+under the comment rules' Reviews section. Keep one complete assessment per
+head, updating it for reassessment. Keep open findings on the draft.
 
-From round 2 on, or when the PR already has a counted non-holding head, both
-axes check exactly three things on the new head:
+From round two, or with a counted non-holding head even after changing
+accounts, check only these three things, including on reassessment.
 
-1. Each open finding from earlier rounds is fixed.
-2. Nothing regressed in the diff since the last reviewed head.
-3. The acceptance criteria hold on realistic inputs: formats and values the
-   host or adopter actually produces, rather than adversarial review strings.
+1. Earlier open findings are fixed.
+2. The diff since the last reviewed head introduced no regression.
+3. Acceptance criteria hold on inputs the host or adopter actually produces.
 
-File every other observation as a follow-up under planning's Findings section,
-and list it as a Filed row in that round's review. It neither holds the PR nor
-makes the round hand back or fail. Reassessing a later round keeps this scope.
+Route other observations under planning's Findings. Compare each criterion
+with Open rows in the preceding reviewed head's latest complete assessment
+across accounts. A match is a contract finding regardless of size. Ask what
+gives way under that criterion. A missing criterion never matches. Fixed,
+Filed and nonconsecutive repeats do not count.
 
-Each finding names its acceptance criterion, or states `Criterion: none`.
-Before sorting by size, compare it with the **Open** findings in the latest complete
-assessment of the preceding reviewed head, regardless of reviewer account.
-A finding against the same acceptance criterion is a **contract**
-finding: ask what gives way under that criterion and take the contract-question
-route, leaving the PR draft and the issue in `state:grill`. A missing criterion
-is not a match. Fixed and Filed rows retain history only: neither makes a
-criterion active on that preceding head. A non-consecutive repeat after a
-holding assessment retains its ordinary sort, even when that assessment keeps
-a Fixed row for the criterion.
+- Wrong or ambiguous contracts go to `state:grill` under planning's Owner
+  questions. If a recorded resolution needs no code change, recheck both
+  conclusions against the settled contract and earlier findings after any
+  required acceptance. Keep the same head and round. Resolution alone
+  grants no pass.
+- A wrong approach, missing acceptance criterion or large rework goes back
+  once on the same draft. End the run with the review link. The orchestrator
+  or factory starts fresh implementation, then fresh independent delivery.
+  A later large finding stops for nonconvergence.
+- Only without either kind of finding, fix small findings and revalidate.
 
-Fix small findings and revalidate. Larger findings (wrong approach, missing
-acceptance criterion or large rework) may return once to implementation on the
-same draft PR, with its first round review as input. A later round with a
-larger finding stops without converging and leaves the PR draft. A hand-back ends the reviewing run with its review link. The operator or
-factory launches a fresh implementing session on that same PR, then a fresh
-independent reviewing session that wrote none of the implementation. A
-reviewer never implements by relaunching its own child and reviewing that
-child's result. These checkpoints retain the PR's hard limit of two
-implementation attempts. The opening implementation and its one hand-back
-share the allowance across hand and factory runs.
+The opening implementation and hand-back share two attempts across all
+accounts and runs. Before any continuation or launch on an existing PR,
+reread submitted reviews in order, including accepted former records.
+Stop if unreadable. Count distinct heads whose latest complete assessment
+did not hold on its own commit. Retries, rebases and reassessments add no
+attempt by themselves.
 
-Count distinct reviewed heads whose latest complete submitted review did not
-hold, using the current or accepted former Reviews record, in submission order
-and across accounts. A holding review or a record without a readable head adds
-nothing. Same-head reassessment adds no head. A retry or rebase before another
-complete review adds no attempt. Before every implementation continuation or
-launch on an existing PR, reread that PR's reviews. Unreadable reviews stop
-continuation. At two non-holding heads, retain the reviews, leave the PR draft
-and end implementation on it. If the second non-holding review has a
-repeated-criterion contract finding, put the stop card in its contract question
-and route it to `state:grill`. In other cases use the nonconvergence stop.
-Both routes publish the complete stop card durably through the existing issue
-handoff or owner-question route, using the PR for work without an issue. A
-session report or temporary file alone is insufficient. Retain the draft and
-both reviews. Both routes name the counted heads and recommend a **simplify pass**.
-Readiness, contract revision, account changes and resumed sessions grant no
-further attempt on that PR.
+At two such heads end implementation on that PR permanently, keeping the
+draft and reviews. A repeated criterion on the second goes to `state:grill`
+with the card in the question. Otherwise stop for nonconvergence. Publish
+the stop card in the issue handoff or question, on the PR without an issue.
+Every implementation or delivery stop card gives the reason, allowance,
+counted heads and change in authored additions by path from first reviewed
+to stopped head, each against its merge-base with the PR base. Exclude
+fixtures, vendor and generated files. Mark unavailable facts and recommend
+a simplify pass for the owner to decide.
 
-Before the allowance is exhausted, wrong or ambiguous contracts take the
-planning rules' Owner questions route in `state:grill`. Every review or
-implementation stop card reports why work stopped, the allowance and counted
-heads when readable, and what grew.
-Compare authored-code additions at the first reviewed and stopped heads against
-each head's merge-base with the PR base. Include the difference and contributing
-paths. Exclude fixture, vendored and generated files and report unavailable
-measurements explicitly. Recommend a **simplify pass** as the default owner
-disposition. It grants no automatic code work or further attempt.
+Before holding, simplify once at three implementation rounds or growth
+strictly over 30 percent. Count the initial implementation plus distinct
+earlier heads whose latest complete standing assessment did not hold across
+accounts. Compare Git text additions with rename detection from each head's
+merge-base with the same current base. Start at the first reviewed head or
+the current one if none. Growth from zero to positive is unbounded. Zero to zero is unchanged.
 
-After a recorded grill resolution requires no code change, an independent
-reviewer may reassess the unchanged head against the settled authoritative
-contract, including acceptance of revisions where required, and earlier
-findings. Recheck both Standards and Spec, including the contract against its
-issue. Resolution alone grants no holding result. Update the existing round's
-review under the `comments` rules, retaining the resolved finding and its
-decision source; create neither a duplicate review nor a cosmetic commit.
-This reassessment keeps the review head and round number. Unresolved
-findings retain their existing routes; a changed head follows the ordinary
-new-head review and validation path.
+Preserve behavior and acceptance coverage. Push real changes, repeat required
+checks and previously passing tests, justify any removed test and verify
+the final head. Record additions and tests before and after or explain a
+no-change pass. No extra attempt or gate exemption follows.
 
-Before a review would hold, simplify the current head when it has reached
-three implementation rounds or its added lines have grown strictly more than
-30 percent over the first reviewed head. Count the initial implementation
-plus distinct earlier reviewed heads whose latest complete standing assessment
-did not hold, across accounts; reassessments and holding heads add no round.
-Review posting and holding authority remain account-scoped. Measure each
-head's text additions, with Git rename detection, against its merge-base
-with the same current PR base commit. Without a reviewed head, use the current
-head as the first baseline;
-zero-to-positive growth is unbounded, and zero-to-zero is zero.
-
-Run the provider-independent simplify method in `review` only without a
-contract or larger finding. Preserve behavior and acceptance-criterion test
-coverage; every previously passing test must still pass or its removal must
-be justified in the review. Push actual simplifications, rerun required checks
-and review the resulting head before holding. Record added lines before and
-after, or explain a no-change pass. Below both triggers, retain the ordinary
-review path. Simplification grants no extra implementation attempt and never
-bypasses the existing nonconvergence or delivery gates.
-
-A round with no open finding holds: mark the PR ready and deliver under the
-guide's Merging section. The round's review lists its open, fixed and filed
-findings, and declines are answered in their threads. Only the reviewing
-account's complete standing reviews submitted on the head they name authorize
-review reassessment or readiness. Resume delivery, including after interruption,
-only while that account's latest complete review holds on the current head.
-Installed factory workflow rules govern owner-gate stops.
+Only the acting account's latest complete standing assessment on the live
+head permits reassessment if open, or readiness and resumed delivery if
+holding. When it holds, `babysit` marks ready and delivers under Delivery
+gates and the contribution guide's Merging section.
 
 ## Factory app-author review policy
 
@@ -719,9 +664,8 @@ classification, on every head, including fixes, rebases, retries and resumed
 runs. For a matching author, issue no external review request and impose no
 external response/review wait, regardless of opening-request settings or
 request bounds. Classify this outcome as a policy skip, separately from
-external approval, reviewer unavailability or a timeout. Complete the shared
-[internal reviews](#internal-standards-and-spec-reviews) and post their review
-of the current head before merge. Exit `6` from wait prints that review's
+external approval, reviewer unavailability or a timeout. Require the [internal review](#internal-standards-and-spec-reviews)
+on the current head before merge. Exit `6` from wait prints that review's
 template for the full current head; an unfilled template is not completed
 evidence.
 
@@ -736,7 +680,7 @@ write: post the completed current-head review, then rerun.
 That retry is distinct from owner handoff (`3`), head changed (`2`) and stale
 base (`4`); every other merge condition still applies.
 
-Required checks and their waits, internal Standards and Spec reviews, merge
+Required checks and their waits, internal review, merge
 authorization, and handling of findings that actually arrive remain enforced.
 Use only supplied credentials under the contribution guide's credential rules.
 Absent policy is supported: apply configured reviewer behavior without asking
@@ -939,25 +883,3 @@ marker alone never authorizes readiness. The validator verifies durable
 publication proof, the matching notice and the current ready event; authorized
 person review remains available. Retain cutoff, selection and retirement facts
 outside replaceable issue text/feedback across deletion, reopen and upgrades.
-
-## Wayfinder maps and children
-
-The issue-contract workflow enforces these labels, sections and parents for
-Wayfinder planning issues; the `wayfinder` skill is a method for charting and
-working a map.
-
-A map carries `wayfinder:map` and no Wayfinder child label. Its body has the
-sections Destination, Notes, Decisions so far, Not yet specified, and Out of
-scope. Each needs content that is not a placeholder, except Decisions so far,
-which may be empty. The map lists no open children: they are found by querying
-its open sub-issues. Decisions so far indexes closed children, one line each,
-by title and link. The workflow does not check these two index conventions.
-
-A child carries exactly one of `wayfinder:research`, `wayfinder:prototype`,
-`wayfinder:grilling`, and `wayfinder:task`, and never `wayfinder:map` with it.
-Its body has a non-placeholder Question section and a native parent labeled
-`wayfinder:map`. A failed relationship read fails validation before mutation.
-
-Maps and children carry no readiness and no workflow state label. Their
-eligibility uses open state, assignment and native blockers, and the workflow
-rejects readiness labels on them and never gives them a workflow state.

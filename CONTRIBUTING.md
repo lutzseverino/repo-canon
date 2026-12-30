@@ -116,8 +116,8 @@ links. The merging account already records who did the work.
 
 ## Pull requests
 
-Use `implement`, then separate `review` through merge; factories without review
-use `babysit` instead. Address review hand-backs on the same draft PR.
+Use `implement`, then `babysit` through merge. For drafts needing review,
+a separate agent runs `babysit`. Address hand-backs on the same draft.
 
 Keep each pull request focused. Describe the problem and resulting change,
 report the checks you ran and their outcomes, and link the relevant issue.
@@ -197,7 +197,7 @@ both retain review/merge ownership and gates.
 
 Self-reported success requires the independent review run, another agent and
 sandbox, to rerun the same command on the current head before merging, and on
-every head pushed during delivery, as the `review` skill does; only that run
+every head pushed during delivery, through `babysit`; only that run
 posts `Review rerun`. The worker report cannot replace that rerun or clear
 designated owner review.
 
@@ -263,16 +263,9 @@ byte for byte through a file or stdin. GitHub's default squash message must
 never apply, because it can add co-author trailers. Preserve issue references
 and breaking-change explanations in the final message.
 
-Fix a review finding about a defect in what the change is responsible for.
-Decline a finding that does not hold. A real finding may also be declined when
-it is outside the change's ticket or scope; when it guards a rule another layer
-owns, such as by duplicating that layer's validation; or when it guards against
-the owner misconfiguring files only the owner writes, or a component corrupting
-state it owns itself, which lie outside the threat model. Answer a decline with
-its reason in its review thread under the [comment rules](.repo-standards/rules/comments.md). Note real findings declined because they
-are outside the change's ticket or scope, or because another layer owns the
-rule they guard, under the [findings rule](#findings). Do not note findings
-declined because they do not hold or lie outside the threat model.
+Apply the [review principle](.repo-standards/rules/planning.md#review).
+Answer each thread there with the fix or reasoned decline. Route real
+out-of-scope observations under [Findings](#findings).
 
 ## Credentials
 

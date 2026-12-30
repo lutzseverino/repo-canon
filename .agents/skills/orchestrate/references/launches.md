@@ -4,7 +4,8 @@
 
 ## Starting a launch
 
-Before handoff, read `.agents/skills/implement/DELEGATION.md`. Keep application
+Name the installed skill that covers the work and pass only task context. For
+an existing PR, run `babysit`'s continuation gate first. Keep application
 mappings outside this skill. Name hand launches and threads, where supported,
 `<stage>: <item>` with the lowercase canonical stage; keep names outside task
 context. Verify self-contained contracts under [Workbench](previous-procedure.md#workbench).
@@ -53,12 +54,12 @@ output to the same worker with a fresh report. Seam (deferred): workstation comm
 ## Worker
 
 Supply the authoritative issue contract. Workers deliver under the contribution guide. When installed
-rules assign merge ownership to you, read the contract/PR handoff and resume `babysit`, including on
+rules assign merge ownership to you, read the contract/PR handoff and use `babysit`, including on
 takeover; after a resolved question use the installed continuation rules for that worker or the same
 open PR. Live steps need a time-bounded inbox grant: list its workers and bound in the plan's Current
 state, supply grant and bound in Recorded decisions, and launch only while it lasts. Workers never end it;
-remove each reporting worker, and at the last report or bound end it, log it and tell the maintainer. Ask
-again after expiry. In factory repositories use the installed `factory` skill's skip route.
+remove each reporting worker, and at the last report or bound end it, log it and tell the owner. Ask
+again after expiry. In factory repositories use `factory` for skips.
 
 ### Replacing a worker
 
@@ -88,7 +89,7 @@ repository delivery/review/merge rules. Complete the [decision sequence](templat
 first, its Answered entry stating the pause; inside a plan's goal add an expedited
 row and list it in the next update. Pause only launches and merges you own,
 except this change's; running sessions continue unless the owner stops them.
-Pause a serving factory through `factory`'s Pause and resume one repository.
+Pause a serving factory with the `factory` skill’s Pause and resume one repository.
 Deliver through [Worker](#worker) or yourself. At merge, resume the factory via
 that section and held launches/merges, add the PR outcome to its Answered or
 archived entry, ending the pause and the row.

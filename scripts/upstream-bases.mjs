@@ -113,10 +113,15 @@ export function basePaths(root) {
 
 function provenance(skill) {
   const { name, base, sharedEdits, edits } = skill;
+  // Renamed skills keep the exact upstream path in the base record.
+  const source = base.path.endsWith("/" + name)
+    ? base.path
+    : dirname(base.path);
+  const origin = source === base.path ? `the \`${name}\` skill in ` : "";
   const changes = [...sharedEdits, edits].filter(Boolean).join(" ");
   return `# Credits
 
-This skill is Repo Canon's own, taken from the \`${name}\` skill in [Matt Pocock's skills](${base.repository}). Its upstream base is tag \`${base.tag}\`, commit \`${base.commit}\`, at [\`${base.path}\`](${base.repository}/tree/${base.commit}/${base.path}). That material is used under its MIT License, whose notice follows at the end of this file; adoption also installs it beside the skills. The skill ${changes ? `differs from its upstream base: ${changes}` : "is identical to its upstream base."}`;
+This skill is Repo Canon's own, taken from ${origin}[Matt Pocock's skills](${base.repository}). Its upstream base is tag \`${base.tag}\`, commit \`${base.commit}\`, at [\`${source}\`](${base.repository}/tree/${base.commit}/${source}). That material is used under its MIT License, whose notice follows at the end of this file; adoption also installs it beside the skills. The skill ${changes ? `differs from its upstream base: ${changes}` : "is identical to its upstream base."}`;
 }
 
 export function writeUpstreamBases(root) {

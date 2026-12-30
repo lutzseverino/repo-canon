@@ -304,13 +304,6 @@ test("specification recognition and a direct wontfix body's kind ignore all cate
     const s = snapshot(ticketBody, [...labels, "wontfix"]);
     assert.equal(state(decideIssueContract(s)).kind, "implementation ticket");
   }
-  assert.equal(
-    isSpecification({
-      body: "## Problem Statement\n\nContext",
-      labels: ["wayfinder:map"],
-    }),
-    false,
-  );
 });
 
 test("recorded #920 and #1156 grants retain their literal unchanged-source revisions", () => {

@@ -15,9 +15,8 @@ through contextual work; this declaration has no deterministic fix or check.
    the counted files are the issue-contract source-selection,
    ledger and cutoff commands, the rendered-Markdown runtime, the factory
    label metadata, the canonical label metadata, the babysit and orchestrate skills' `.mjs`
-   files, the code-review skill's `ownership-facts.mjs`, the triage skill's
-   `ready.mjs`, the review skill's `round.mjs`, the writing-for-agents skill's
-   `check-posting.mjs`, and the diagnosing-bugs skill's shell template. Derive
+   files, the review skill's `ownership-facts.mjs`, the triage skill's
+   `ready.mjs`, and the diagnosing-bugs skill's shell template. Derive
    the inventory anew on each update from the resolved selection.
 3. Read any existing `.gitattributes` before editing. Preserve every
    repository-owned line byte for byte, including line-ending and other
@@ -37,11 +36,9 @@ through contextual work; this declaration has no deterministic fix or check.
    operations/lib/factory-labels.mjs linguist-vendored
    operations/lib/canonical-labels.mjs linguist-vendored
    .agents/skills/babysit/** linguist-vendored
-   .agents/skills/code-review/** linguist-vendored
    .agents/skills/orchestrate/** linguist-vendored
    .agents/skills/review/** linguist-vendored
    .agents/skills/triage/** linguist-vendored
-   .agents/skills/writing-for-agents/** linguist-vendored
    .agents/skills/diagnosing-bugs/** linguist-vendored
    # END Repo Canon linguist-vendored
    ```

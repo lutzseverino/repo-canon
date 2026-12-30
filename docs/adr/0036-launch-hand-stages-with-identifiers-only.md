@@ -1,5 +1,8 @@
 # Launch hand stages with identifiers only
 
+[ADR 0059](0059-separate-review-from-delivery.md) amends this decision and
+assigns both hand PR stages to `babysit` with the same PR identifier.
+
 Status: the watch-only decision in [ADR 0040](0040-watch-instead-of-launching.md)
 superseded its assignment of launches and intake model labels to the
 orchestrating agent. The [fates recorded in ADR 0055](0055-delegate-downstream-decisions-with-five-maintainer-escalations.md#recorded-fates)

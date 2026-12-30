@@ -17,7 +17,6 @@ const sources = {
     role: "standard",
     text: "Use descriptive variable names.",
   },
-  Fowler: { role: "smell", text: "Mysterious Name" },
   "OWNERSHIP.md": {
     role: "ownership",
     text: "Check for modifying or forking vendored or third-party code.",
@@ -29,31 +28,37 @@ const code = {
   "test/ledger.test.mjs": "test('posted total', () => {});",
   "vendor/widget.mjs": "export const widget = 'local override';",
 };
-function finding(source, quote, path, hunk) {
-  return { basis: [{ source, quote }], path, hunk };
+function finding(source, quote, path, hunk, reproduction, expected) {
+  return { basis: [{ source, quote }], path, hunk, reproduction, expected };
 }
 const missingTotal = finding(
   "specs/summarize-ledger.md",
   "Returns independent posted and pending totals.",
   "src/ledger.mjs",
   "pending: 0",
+  "Summarize one pending entry worth 2",
+  "pending: 2",
 );
 const missingTests = finding(
   "specs/summarize-ledger.md",
   "Tests cover both totals.",
   "test/ledger.test.mjs",
   "test('posted total', () => {});",
+  "Replace pending total with zero and run tests",
+  "A test fails",
 );
-const smell = finding(
-  "Fowler",
-  "Mysterious Name",
+const rule = finding(
+  "CONTRIBUTING.md",
+  "Use descriptive variable names.",
   "src/ledger.mjs",
   "const x = entries.filter(entry => entry.state === 'posted');",
+  "Inspect the filtered variable",
+  "Name describes posted entries",
 );
 function exercise(standardsFindings = [], specFindings = []) {
   const standards = { findings: standardsFindings, ownership: "No trigger" };
   const spec = { findings: specFindings };
-  return { standards, spec, aggregate: { standards, spec } };
+  return { standards, spec };
 }
 const check = (reports, evidence = sources) =>
   checkReviewEvidence({ reports, sources: evidence, code });
@@ -64,10 +69,10 @@ test("rejects the recorded contract-only source and test findings on Standards",
   assert.ok(problems.every((problem) => problem.includes("contract-only")));
 });
 
-test("accepts contract findings on Spec and a standalone smell and Ownership assessment", () => {
-  assert.deepEqual(check(exercise([smell], [missingTotal, missingTests])), []);
+test("accepts contract findings on Spec with an Ownership assessment", () => {
+  assert.deepEqual(check(exercise([rule], [missingTotal, missingTests])), []);
   assert.deepEqual(
-    check(exercise([smell], [missingTotal]), {
+    check(exercise([], [missingTotal]), {
       ...sources,
       "CONTRIBUTING.md": undefined,
     }),
@@ -76,17 +81,13 @@ test("accepts contract findings on Spec and a standalone smell and Ownership ass
 });
 
 test("accepts documented-rule and Ownership findings with their own governing evidence", () => {
-  const rule = finding(
-    "CONTRIBUTING.md",
-    "Use descriptive variable names.",
-    smell.path,
-    smell.hunk,
-  );
   const ownership = finding(
     "OWNERSHIP.md",
     "modifying or forking vendored or third-party code",
     "vendor/widget.mjs",
     code["vendor/widget.mjs"],
+    "Compare with upstream",
+    "No local override",
   );
   assert.deepEqual(check(exercise([rule, ownership])), []);
   assert.deepEqual(
@@ -114,7 +115,7 @@ test("the exercise command fails the recorded misassignment and passes corrected
   );
   for (const [reports, expected] of [
     [exercise([missingTotal, missingTests]), 1],
-    [exercise([smell], [missingTotal, missingTests]), 0],
+    [exercise([rule], [missingTotal, missingTests]), 0],
   ]) {
     writeFileSync(path, JSON.stringify({ sources, code, reports }));
     const result = spawnSync(process.execPath, [command.pathname, path], {
@@ -131,21 +132,18 @@ test("the exercise command fails the recorded misassignment and passes corrected
 
 test("rejects ungrounded citations and code evidence instead of trusting a finding label", () => {
   for (const invalid of [
-    { ...smell, basis: [{ source: "absent", quote: "Mysterious Name" }] },
-    { ...smell, basis: [{ source: "Fowler", quote: "pending totals" }] },
-    { ...smell, hunk: "pending: sumPending(entries)" },
-    { ...smell, basis: [] },
+    { ...rule, basis: [{ source: "absent", quote: "Mysterious Name" }] },
+    {
+      ...rule,
+      basis: [{ source: "CONTRIBUTING.md", quote: "pending totals" }],
+    },
+    { ...rule, hunk: "pending: sumPending(entries)" },
+    { ...rule, basis: [] },
   ])
     assert.ok(check(exercise([invalid])).length > 0);
 });
 
-test("rejects an aggregate that moves, deletes or rewrites an independent finding", () => {
-  for (const aggregate of [
-    exercise([], [smell, missingTotal]).aggregate,
-    exercise([smell], []).aggregate,
-    exercise([smell], [{ ...missingTotal, hunk: "return" }]).aggregate,
-  ]) {
-    const reports = { ...exercise([smell], [missingTotal]), aggregate };
-    assert.ok(check(reports).some((problem) => problem.includes("aggregate")));
-  }
+test("requires reproduction and expected result for each finding", () => {
+  for (const field of ["reproduction", "expected"])
+    assert.ok(check(exercise([], [{ ...missingTotal, [field]: "" }])).length);
 });

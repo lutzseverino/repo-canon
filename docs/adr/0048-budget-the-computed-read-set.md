@@ -8,11 +8,11 @@ module are superseded by
 word ceilings, and the byte ratchet for every owned skill instead of five entry
 points; the read-set ratchet stands.
 
-What an agent must read is measured in bytes over its **read set**, computed
-from an entry-point skill (`orchestrate`, `factory`, `triage`, `implement`,
-`review`) through each skill's own Reads section, over the skills and rules it
-names. A change may not grow an entry point's read set beyond the base
-branch's unless its pull request names why. This replaces the line caps on
+Amended by [ADR 0060](0060-share-skills-across-profiles.md). Skills target adopted repositories.
+A separate installation needs the skills it names. Count each skill's
+Markdown together, and each rule, `AGENTS.md` and `CONTRIBUTING.md` separately.
+A pull request must explain any increase over the base branch in bytes.
+This replaces the line caps on
 `orchestrate`'s files and the contribution guide's word budget; `AGENTS.md`
 keeps its own cap (ADR 0042), and `orchestrate`'s wait script keeps its size
 criterion. The orchestrating agent's records are checked by its own records

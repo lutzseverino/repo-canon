@@ -1935,7 +1935,8 @@ for (const { attempt, conclusion, status, diagnostic } of [
     );
     const result = fixture(t, {
       advance: "none",
-      maxDuration: 12,
+      // Only the refusal that settles may finish early. Leave it headroom.
+      maxDuration: status === 3 ? 40 : 12,
       setup: ({ reviews, head, reviewConfiguration }) => ({
         reviews: [
           ...reviews,

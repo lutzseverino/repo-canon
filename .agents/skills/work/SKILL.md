@@ -12,7 +12,7 @@ Several rows can fit one request. Combine them, in this order.
 
 | The owner… | You |
 | --- | --- |
-| names a method | Use that one. |
+| names a method, such as a council or the factory | Use that one. |
 | says "research" | Use `research`. Otherwise look up only what the work needs. |
 | wants something new that could go many ways | Be ambitious and build several with `prototype`, without asking first. No grill about the directions. |
 | faces a choice that's hard to undo | Use `grilling` for that choice, after any prototypes. |

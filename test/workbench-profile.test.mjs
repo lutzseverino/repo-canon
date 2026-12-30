@@ -25,16 +25,15 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-// The workflow skills, including the workbench-only creation entry points.
+// The workflow skills, including the workbench-only creation skill.
 const skills = [
   "babysit",
-  "code-review",
   "codebase-design",
-  "create-adopted-repo",
+  "council",
   "create-repository",
   "diagnosing-bugs",
   "domain-modeling",
-  "grill-with-docs",
+  "factory",
   "grilling",
   "implement",
   "improve-codebase-architecture",
@@ -49,7 +48,6 @@ const skills = [
   "to-spec",
   "to-tickets",
   "triage",
-  "wayfinder",
   "work",
   "writing-for-agents",
 ];
@@ -85,6 +83,7 @@ const support = {
 const commands = [
   "babysit/merge.mjs",
   "babysit/request.mjs",
+  "babysit/round.mjs",
   "babysit/wait.mjs",
   "orchestrate/workbench.mjs",
   "triage/ready.mjs",
@@ -113,8 +112,10 @@ const allowed = [
   ...skills.map((name) => `skill-${name}`),
   ...Object.keys(support),
 ].sort();
-const workbenchOnly = ["create-adopted-repo", "create-repository", "retro"];
-const additions = workbenchOnly.map((name) => `skill-${name}`).sort();
+const workbenchOnly = ["create-repository", "retro"];
+const additions = [...workbenchOnly, "factory"]
+  .map((name) => `skill-${name}`)
+  .sort();
 
 test("the workbench profile excludes every default but the workflow skills, their support files and license notices", () => {
   const { defaults, excluded, added } = workbenchSelection();
@@ -164,22 +165,19 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
       assert.ok(declaration.exact, declaration.id);
     }
   }
-  for (const profile of Object.values(validation.profiles))
-    for (const skill of ["skill-work", "skill-orchestrate"])
-      assert.ok(
-        profile.declarations.some(({ id }) => id === skill),
-        skill,
-      );
-  for (const name of workbenchOnly) {
-    for (const profile of ["standard", "factory"])
-      assert.ok(
-        !validation.profiles[profile].declarations.some(
-          (declaration) => declaration.name === name,
-        ),
-        `${profile} excludes ${name}`,
-      );
-  }
-
+  // The creation skill and retro remain workbench-only.
+  for (const profile of ["standard", "factory"])
+    assert.deepEqual(
+      validation.profiles[profile].declarations
+        .filter(({ kind }) => kind === "skill")
+        .map(({ name }) => name)
+        .sort(),
+      skills.filter(
+        (name) =>
+          !workbenchOnly.includes(name) &&
+          (profile === "factory" || name !== "factory"),
+      ),
+    );
   const { source, env, git, publish } = fixtureSource(directory, validation);
   // A release missing the shared skill cannot validate.
   const skillPath = ".agents/skills/orchestrate";
@@ -223,7 +221,7 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
       `standalone release retains ${path}`,
     );
 
-  const project = join(directory, "workbench");
+  let project = join(directory, "workbench");
   mkdirSync(project);
   const commit = (message) => {
     git(project, "add", "--all");
@@ -293,12 +291,7 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
       .filter((name) => name !== "repository-standards"),
     skills,
   );
-  for (const path of [
-    ".github",
-    ".repo-standards/rules",
-    "AGENTS.md",
-    ".agents/skills/factory",
-  ])
+  for (const path of [".github", ".repo-standards/rules", "AGENTS.md"])
     assert.equal(existsSync(join(project, path)), false, path);
   for (const name of skills)
     for (const entry of readdirSync(join(source, ".agents/skills", name), {
@@ -354,4 +347,35 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
     readFileSync(join(project, ".agents/skills/orchestrate/SKILL.md")),
     readFileSync(join(source, ".agents/skills/orchestrate/SKILL.md")),
   );
+
+  // The workbench was the only profile that installed all three retired skills.
+  const previous = "v0.36.0";
+  const ref = `refs/tags/${previous}`;
+  git(
+    source,
+    "fetch",
+    "--quiet",
+    git(root, "tag", "--list", previous)
+      ? root
+      : "https://github.com/lutzseverino/repo-canon",
+    `${ref}:${ref}`,
+  );
+  publish(["v1.0.1", previous]);
+  project = join(directory, "previous-workbench");
+  mkdirSync(project);
+  git(project, "init", "--quiet", "--initial-branch=main");
+  commit("Create the workbench");
+  adopt(sourceUrl, "--standards-version", previous, "--profile", "workbench");
+  const retired = ["create-adopted-repo", "grill-with-docs", "wayfinder"];
+  for (const name of retired)
+    for (const base of [".agents/skills", ".claude/skills"])
+      assert.ok(existsSync(join(project, base, name, "SKILL.md")), name);
+  commit("Adopt previous release");
+  assert.equal(adopt().selection.standards.version, "v1.0.1");
+  for (const base of [".agents/skills", ".claude/skills"]) {
+    const installed = readdirSync(join(project, base));
+    for (const name of retired) assert.ok(!installed.includes(name), name);
+    for (const name of skills)
+      assert.ok(existsSync(join(project, base, name, "SKILL.md")), name);
+  }
 });

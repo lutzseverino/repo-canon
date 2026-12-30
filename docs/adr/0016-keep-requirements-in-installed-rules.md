@@ -1,5 +1,8 @@
 # Keep requirements in installed rules, and use skills as methods
 
+[ADR 0061](0061-unify-grilling-and-repository-creation.md)
+retires the planning map requirements and their tracker operations.
+
 Status: its consequences on overriding a pinned skill and on forking one are
 superseded by
 [ADR 0028](0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md);

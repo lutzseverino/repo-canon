@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { skillProblems } from "../scripts/owned-skill-reads.mjs";
+import { skillProblems } from "../scripts/skill-dependencies.mjs";
 import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -46,14 +46,15 @@ test("creates the engineering-skill repositories with the declared engineering s
   assert.equal(manifest.format, "repo-canon/engineering-skill-fixtures/v1");
   assert.equal(manifest.root, root);
   assert.deepEqual(Object.keys(manifest.skills).sort(), [
-    "code-review",
     "codebase-design",
+    "council",
     "diagnosing-bugs",
     "domain-modeling",
-    "implement",
     "improve-codebase-architecture",
     "research",
+    "review",
     "tdd",
+    "work",
   ]);
   assert.deepEqual(Object.keys(manifest.repositories).sort(), [
     "architecture",
@@ -71,12 +72,12 @@ test("creates the engineering-skill repositories with the declared engineering s
       ]),
     ),
     {
-      review: ["code-review", "codebase-design"],
+      review: ["review", "codebase-design", "council"],
       architecture: ["codebase-design", "improve-codebase-architecture"],
       debugging: ["diagnosing-bugs"],
       "modeling-research": ["domain-modeling", "research"],
       tdd: ["tdd"],
-      standalone: ["code-review", "codebase-design"],
+      standalone: ["review", "codebase-design"],
     },
   );
 
@@ -85,14 +86,14 @@ test("creates the engineering-skill repositories with the declared engineering s
       readdirSync(join(repository.path, ".agents/skills")).sort(),
       [
         ...repository.skills,
-        ...(name === "standalone" ? [] : ["implement", "repository-standards"]),
+        ...(name === "standalone" ? [] : ["work", "repository-standards"]),
       ].sort(),
       `${name} installs exactly its selected skills`,
     );
     if (name === "standalone") continue;
     for (const path of [
       ".agents/skills/repository-standards/SKILL.md",
-      ".agents/skills/implement/DELEGATION.md",
+      ".agents/skills/work/SKILL.md",
       ".repo-standards/rules/planning.md",
     ])
       assert.ok(
@@ -133,7 +134,7 @@ test("creates the engineering-skill repositories with the declared engineering s
     assert.ok(existsSync(join(manifest.repositories.review.path, path)));
 
   const review = manifest.repositories.review;
-  assert.deepEqual(review.skills, ["code-review", "codebase-design"]);
+  assert.deepEqual(review.skills, ["review", "codebase-design", "council"]);
   assert.equal(
     readFileSync(
       join(review.path, ".agents/skills/codebase-design/SKILL.md"),
@@ -157,7 +158,7 @@ test("the standalone repository has no Repo Canon adoption and copied skills", (
   const { manifest } = build(t);
   const standalone = manifest.repositories.standalone;
   assert.equal(standalone.installation, "copy");
-  assert.deepEqual(standalone.skills, ["code-review", "codebase-design"]);
+  assert.deepEqual(standalone.skills, ["review", "codebase-design"]);
   for (const path of [
     "AGENTS.md",
     "CONTRIBUTING.md",

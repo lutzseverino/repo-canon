@@ -68,9 +68,8 @@ full adoption, preserving its own pre-commit evidence and ordinary gates.
 For local-only project adoption, commit the completed run on its adoption
 branch and leave it ready to push and open its adoption PR once a remote
 exists. Report that branch, saved pre-commit evidence, remaining review/merge
-steps and the later `adopt` continuation. Keep the adopted tree for vision
-work on a separate deliverable branch if needed; a remote PR waits for a
-remote.
+steps and the later `adopt` continuation. Branch any follow-up work from the
+completed adoption. Open the pull request once a remote exists.
 
 A workbench commits each completed adoption directly on its default branch,
 including local-only adoption. It installs no project remote setup.

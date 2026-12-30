@@ -4,12 +4,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readsSection } from "./owned-skill-reads.mjs";
 import { files, snapshotPath, upstreamBasesPath } from "./upstream-bases.mjs";
 import { interpretMarkdown } from "../operations/lib/rendered-markdown.mjs";
 import { isMeaningful } from "../.github/scripts/validate-pr-metadata.mjs";
 
-// The entry documents a reached Reads item can name as members.
 const entryDocuments = ["CONTRIBUTING.md", "AGENTS.md"];
 const skillDirectory = ".agents/skills/";
 const exceptionsPath = "scripts/skill-word-exceptions.json";
@@ -92,49 +90,32 @@ export function gitTree(root, ref) {
   };
 }
 
-/**
- * Compute one entry point's Markdown and named source rules, once per member.
- * Value owner: Repo Canon (ADR 0048, amended by ADR 0056); consumers: this comparison and the conformance suite.
+/** Measure each skill at its source, including every reference (ADR 0060).
  * @param {Tree} tree
  * @param {string} entryPoint
  */
 export function readSet(tree, entryPoint) {
-  const available = new Set(tree.paths);
-  const members = new Set();
-  const reached = new Set();
-  function requireMember(path, namingSkill) {
-    if (!available.has(path))
-      throw new Error(
-        `${entryPoint}: ${namingSkill} names missing member ${path}`,
-      );
-    members.add(path);
-  }
-  function visit(name, namingSkill) {
-    const directory = `${skillDirectory}${name}/`;
-    const skillPath = `${directory}SKILL.md`;
-    requireMember(skillPath, namingSkill);
-    if (reached.has(name)) return;
-    reached.add(name);
-    for (const path of tree.paths) {
-      if (path.startsWith(directory) && skillMarkdown(path)) members.add(path);
-    }
-    for (const item of readsSection(tree.read(skillPath).toString("utf8")) ??
-      []) {
-      for (const skill of item.skills) visit(skill, name);
-      for (const rule of item.rules) requireMember(`rules/${rule}.md`, name);
-      for (const path of item.paths) {
-        const rule = /^\.repo-standards\/rules\/([\w-]+)\.md$/.exec(path);
-        if (rule) requireMember(`rules/${rule[1]}.md`, name);
-        else if (entryDocuments.includes(path)) requireMember(path, name);
-      }
-    }
-  }
-  visit(entryPoint, entryPoint);
-  const sorted = [...members].sort();
+  const directory = `${skillDirectory}${entryPoint}/`;
+  if (!tree.paths.includes(`${directory}SKILL.md`))
+    throw new Error(`${entryPoint}: missing member ${directory}SKILL.md`);
+  const members = tree.paths
+    .filter((path) => path.startsWith(directory) && skillMarkdown(path))
+    .sort();
   return {
-    members: sorted,
-    bytes: sorted.reduce((sum, path) => sum + tree.read(path).length, 0),
+    members,
+    bytes: members.reduce((sum, path) => sum + tree.read(path).length, 0),
   };
+}
+
+// Budget policy at its source too, so moving prose out of a skill cannot hide growth.
+function budgets(tree) {
+  const sizes = new Map(
+    entryPoints(tree).map((name) => [name, readSet(tree, name).bytes]),
+  );
+  for (const path of tree.paths)
+    if (entryDocuments.includes(path) || /^rules\/.*\.md$/.test(path))
+      sizes.set(path, tree.read(path).length);
+  return sizes;
 }
 
 function wordCount(content) {
@@ -296,17 +277,13 @@ function hasRaiseReason(description) {
  */
 export function compareReadSets(baseTree, headTree, description = "") {
   const allowed = hasRaiseReason(description);
-  const baseSkills = new Set(entryPoints(baseTree));
-  const headSkills = new Set(entryPoints(headTree));
-  const rows = [...new Set([...baseSkills, ...headSkills])]
+  const before = budgets(baseTree);
+  const after = budgets(headTree);
+  const rows = [...new Set([...before.keys(), ...after.keys()])]
     .sort()
     .map((entryPoint) => {
-      const base = baseSkills.has(entryPoint)
-        ? readSet(baseTree, entryPoint).bytes
-        : 0;
-      const head = headSkills.has(entryPoint)
-        ? readSet(headTree, entryPoint).bytes
-        : 0;
+      const base = before.get(entryPoint) ?? 0;
+      const head = after.get(entryPoint) ?? 0;
       return { entryPoint, base, head, difference: head - base };
     });
   const failures = allowed

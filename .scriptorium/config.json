@@ -32,7 +32,7 @@
       "arguments": "#{issue}"
     },
     "review": {
-      "skill": "review",
+      "skill": "babysit",
       "arguments": "#{pullRequest}",
       "differentProvider": true
     }

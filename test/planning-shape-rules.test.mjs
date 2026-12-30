@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { marked } from "../vendor/marked/marked.esm.js";
+import { contractFootprint } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import { featureBody, repository } from "./helpers/issue-contracts.mjs";
 
@@ -17,20 +20,6 @@ const briefFields = [
   "Seams",
 ];
 const placeholders = ["_No response_", "TBD", "TODO", "[describe the bug]"];
-const mapSections = [
-  "Destination",
-  "Notes",
-  "Decisions so far",
-  "Not yet specified",
-  "Out of scope",
-];
-const childLabels = [
-  "wayfinder:research",
-  "wayfinder:prototype",
-  "wayfinder:grilling",
-  "wayfinder:task",
-];
-
 const fieldValue = (name) => `${name} for the fixture.`;
 const brief = ({
   start = briefStart,
@@ -84,6 +73,39 @@ const rejected = (decision, error) => {
 
 test("a complete Agent Brief passes", () => {
   accepted(decideBrief(brief()), "triaged Agent Brief");
+});
+
+test("the planning skills' hosted templates produce recognized contracts", () => {
+  const template = (path) => {
+    const source = readFileSync(
+      new URL(`../.agents/skills/${path}`, import.meta.url),
+      "utf8",
+    );
+    return marked
+      .lexer(source)
+      .find((token) => token.type === "code" && token.lang === "markdown").text;
+  };
+  accepted(
+    decideBrief(template("triage/AGENT-BRIEF.md"), ["type:bug"]),
+    "triaged Agent Brief",
+  );
+  for (const [skill, kind] of [
+    ["to-spec", "specification"],
+    ["to-tickets", "implementation ticket"],
+  ]) {
+    const body = template(`${skill}/SKILL.md`);
+    const footprint = contractFootprint(body, repository);
+    assert.deepEqual(footprint.missing, [], skill);
+    assert.deepEqual(footprint.errors, [], skill);
+    accepted(
+      decide({
+        body,
+        labels: ["state:triage"],
+        bodyRevision: { id: "ISSUE_42", lastEditedAt: null },
+      }),
+      kind,
+    );
+  }
 });
 
 test("an Agent Brief missing any required field, or holding a placeholder, is rejected", () => {
@@ -277,119 +299,4 @@ test("the latest Agent Brief comment, by comment ID, is the contract", () => {
     briefs(12, 13),
     "Complete the Agent Brief `Current behavior` field.",
   );
-});
-
-const map = (sections = mapSections, empty = "Decisions so far") =>
-  sections
-    .map((name) => `## ${name}\n\n${name === empty ? "" : `${name} text.`}`)
-    .join("\n\n");
-const mapIssue = {
-  number: 7,
-  state: "open",
-  labels: [{ name: "wayfinder:map" }],
-};
-
-test("a map with empty Decisions so far passes and its required sections are enforced", () => {
-  const decision = decide({ body: map(), labels: ["wayfinder:map"] });
-  accepted(decision, "Wayfinder map");
-  assert.deepEqual(decision.addLabels, []);
-  for (const name of mapSections.filter((n) => n !== "Decisions so far")) {
-    rejected(
-      decide({
-        body: map(mapSections.filter((n) => n !== name)),
-        labels: ["wayfinder:map"],
-      }),
-      `Add the \`${name}\` section.`,
-    );
-    rejected(
-      decide({ body: map(mapSections, name), labels: ["wayfinder:map"] }),
-      `Replace the placeholder under \`${name}\` with the required information.`,
-    );
-  }
-  rejected(
-    decide({ body: map(), labels: ["wayfinder:map", childLabels[0]] }),
-    "Keep `wayfinder:map` separate from Wayfinder child labels.",
-  );
-});
-
-test("a Wayfinder child carries exactly one child label, a Question, and a map parent", () => {
-  const body = "## Question\n\nWhich cache fits?";
-  for (const label of childLabels)
-    accepted(
-      decide({ body, labels: [label], parent: mapIssue }),
-      "Wayfinder child",
-    );
-  rejected(
-    decide({ body, labels: childLabels.slice(0, 2), parent: mapIssue }),
-    "Apply exactly one Wayfinder child label and do not combine it with `wayfinder:map`.",
-  );
-  rejected(
-    decide({
-      body: "## Question\n\nTBD",
-      labels: [childLabels[0]],
-      parent: mapIssue,
-    }),
-    "Replace the placeholder under `Question` with the required information.",
-  );
-  rejected(
-    decide({ body, labels: [childLabels[0]] }),
-    "Link the Wayfinder child to its parent map using the native parent relationship.",
-  );
-  rejected(
-    decide({
-      body,
-      labels: [childLabels[0]],
-      parent: { number: 8, state: "open", labels: [] },
-    }),
-    "Link the Wayfinder child to an issue labeled `wayfinder:map`.",
-  );
-});
-
-test("only a native parent supplies a GitHub relationship; body references remain content", () => {
-  const question = "## Question\n\nWhich cache fits?";
-  rejected(
-    decide({
-      body: `## Parent\n\n#7\n\n${question}`,
-      labels: [childLabels[0]],
-      relatedIssues: { "/repos/example/repository/issues/7": mapIssue },
-    }),
-    "Link the Wayfinder child to its parent map",
-  );
-  rejected(
-    decide({
-      body: `## Parent\n\n#7\n\n${question}`,
-      labels: [childLabels[0]],
-      parent: { number: 8, state: "open", labels: [] },
-      relatedIssues: { "/repos/example/repository/issues/7": mapIssue },
-    }),
-    "Link the Wayfinder child to an issue labeled `wayfinder:map`.",
-  );
-  rejected(
-    decide({
-      body: `Part of #7\n\n${question}`,
-      labels: [childLabels[0]],
-      relatedIssues: { "/repos/example/repository/issues/7": mapIssue },
-    }),
-    "Link the Wayfinder child to its parent map",
-  );
-});
-
-test("Wayfinder maps and children reject readiness and never gain a workflow state", () => {
-  const readiness =
-    "Remove readiness labels from Wayfinder planning issues; their eligibility uses open state, assignment, and blockers.";
-  for (const ready of ["state:ready"]) {
-    const mapDecision = decide({
-      body: map(),
-      labels: ["wayfinder:map", ready],
-    });
-    rejected(mapDecision, readiness);
-    assert.deepEqual(mapDecision.addLabels, []);
-    const childDecision = decide({
-      body: "## Question\n\nWhich cache fits?",
-      labels: [childLabels[0], ready],
-      parent: mapIssue,
-    });
-    rejected(childDecision, readiness);
-    assert.deepEqual(childDecision.addLabels, []);
-  }
 });

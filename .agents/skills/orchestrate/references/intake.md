@@ -8,7 +8,7 @@ and Owner questions, with its contribution guide only when those rules are
 absent. Settle facts from code, logs and records. Conduct downstream grills
 with independent review by a different provider and list each decision for
 veto in the next update as those rules require. Route a reserved case to its
-maintainer grill under [Grill queue](#grill-queue); put operational maintainer
+owner grill under [Grill queue](#grill-queue); put operational owner
 chores in the decision inbox with a recommendation. Only you write that inbox.
 An owner approval, including a plan's **Preapproves** line, names items ahead of time:
 a dated source the test may cite, covering what it names, with nothing inferred beyond it.
@@ -17,10 +17,10 @@ answers, including a new row listed there; never later discoveries. Record each 
 
 ## Facts
 
-Before a maintainer reply, repository record or brief evidence uses an ad hoc
+Before a owner reply, repository record or brief evidence uses an ad hoc
 factual claim from outside the workbench records and this turn's status read
 that you have not read, run one investigation delegate. A message needing no
-such claim needs no call; the maintainer's explicit "verify" forces one, even for
+such claim needs no call; the owner's explicit "verify" forces one, even for
 facts already read. Batch the reply's claims into one synchronous call; state
 its caller-chosen bound in that call before dispatch, and await its result.
 Choose its model under the installed Model selection rule. It
@@ -38,7 +38,7 @@ another claim shares the checkout: repeat the full revision rather than writing
 "the same revision" or citing another claim's entry. Before sending, check every
 supported claim's fields against its sheet entry; metadata in an unrelated
 missing-evidence paragraph does not count.
-State each contradiction, including one in the maintainer's message; mark other
+State each contradiction, including one in the owner's message; mark other
 unsupported claims unverified, also after timeout or refusal. Answer only as far
 as the evidence goes. Liveness, status,
 brief-generation and preflight reads keep their procedure. The call creates no
@@ -75,7 +75,7 @@ in filed issues under `Suggestions (not decisions)`, following installed comment
 Manually triaging with factory triage disabled logs `Gap | Intake | org/repo | triage run disabled`.
 Owner ideas through conversation/grill log no gap. Other uncovered stages retain gap accounting.
 Every retro, including session retros outside closure, routes lessons under
-[the `retro` skill](../../retro/SKILL.md#route-each-lesson). Intent-bound triage joins the grill queue.
+the `retro` skill. Intent-bound triage joins the grill queue.
 For architecture candidates, read the owner's current recorded delegation, pick
 within it and file each pick for triage. Without delegation, or for intent beyond it,
 use triage's normal intent-question route to `state:grill` and the queue.

@@ -1,7 +1,8 @@
 # Self-reported reruns
 
 `CONTRIBUTING.md`'s Worker handoff tells the check location from the pinned
-trusted default-branch `.github/required-checks.json`; read no selection. At
+trusted default-branch `.github/required-checks.json`; read no selection.
+Without that file, skip reruns and hold delivery for correction. At
 `self-reported`, merge needs `Review rerun` and `PR metadata` on the exact
 head, and only this skill posts `Review rerun`. In your own checkout of the
 head, from the repository root and with the run's supplied GitHub credential as

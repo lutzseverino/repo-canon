@@ -604,9 +604,8 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "planning",
     "project-agent-guidance",
     "release",
-    "session-naming",
+    "standard-triage",
     "triage-routing",
-    "triage-wayfinder",
   ]);
   const groups = (stale) =>
     "\nMy move\n- none\nOwner's move\n- none\nRunning\n- none\n" +
@@ -643,11 +642,9 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   assert.deepEqual(Object.keys(manifest.source.linkedSkillDirectories).sort(), [
     "babysit",
-    "code-review",
     "codebase-design",
     "domain-modeling",
     "factory",
-    "grill-with-docs",
     "grilling",
     "implement",
     "orchestrate",
@@ -661,18 +658,17 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "to-spec",
     "to-tickets",
     "triage",
-    "wayfinder",
     "work",
+    "writing-for-agents",
   ]);
   assert.deepEqual(
     manifest.skills.map(({ name }) => name),
     [
       "work",
-      "grill-with-docs",
+      "grilling",
       "to-spec",
       "to-tickets",
       "triage",
-      "wayfinder",
       "implement",
       "pr",
       "prototype",
@@ -685,50 +681,48 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   const expectedSkills = {
     "project-agent-guidance": [],
     planning: [
-      "grill-with-docs",
+      "grilling",
+      "review",
+      "writing-for-agents",
       "to-spec",
       "to-tickets",
       "domain-modeling",
-      "grilling",
       "codebase-design",
     ],
-    "triage-wayfinder": [
-      "implement",
+    "standard-triage": [
       "triage",
       "codebase-design",
-      "grill-with-docs",
+      "grilling",
+      "review",
+      "writing-for-agents",
       "to-spec",
       "to-tickets",
-      "wayfinder",
-      "grilling",
       "domain-modeling",
       "research",
-      "prototype",
     ],
     "factory-planning": [
-      "implement",
       "triage",
       "codebase-design",
-      "grill-with-docs",
+      "grilling",
+      "review",
+      "writing-for-agents",
       "to-spec",
       "to-tickets",
-      "grilling",
       "domain-modeling",
       "research",
-      "prototype",
     ],
     "triage-routing": [
-      "implement",
       "triage",
       "codebase-design",
       "research",
-      "grill-with-docs",
+      "grilling",
+      "review",
+      "writing-for-agents",
       "to-spec",
       "to-tickets",
-      "grilling",
       "domain-modeling",
     ],
-    "factory-triage": ["triage", "implement", "codebase-design"],
+    "factory-triage": ["triage", "codebase-design"],
     delivery: [
       "implement",
       "pr",
@@ -739,21 +733,23 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "codebase-design",
       "factory",
     ],
-    orchestrate: ["orchestrate", "retro", "factory", "implement"],
-    "host-grant": ["orchestrate", "factory", "implement"],
+    orchestrate: ["orchestrate", "retro", "factory", "work"],
+    "host-grant": ["orchestrate", "factory", "work"],
     "front-door": [
+      "to-spec",
+      "to-tickets",
+      "codebase-design",
+      "prototype",
       "work",
-      "implement",
       "triage",
-      "grill-with-docs",
-      "orchestrate",
       "grilling",
+      "review",
+      "writing-for-agents",
+      "orchestrate",
       "domain-modeling",
       "research",
-      "prototype",
     ],
     release: ["release"],
-    "session-naming": ["implement"],
   };
   for (const [name, skills] of Object.entries(expectedSkills))
     assert.deepEqual(
@@ -766,7 +762,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   const ownershipSource =
     manifest.source.linkedSkillDirectories["codebase-design"].path;
   for (const name of [
-    "triage-wayfinder",
+    "standard-triage",
     "factory-planning",
     "triage-routing",
     "factory-triage",
@@ -783,14 +779,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
         `${name}/${file}`,
       );
   }
-  const naming = manifest.repositories["session-naming"];
-  assert.deepEqual(naming.skills, ["implement"]);
-  assert.ok(
-    readFileSync(join(naming.path, "AGENTS.md"), "utf8").startsWith(
-      readFileSync(join(root, "AGENTS.md"), "utf8"),
-    ),
-    "workers discover the naming rule without orchestration skills",
-  );
   const deliveryScenario = manifest.repositories.delivery;
   for (const repository of Object.values(manifest.repositories)) {
     for (const path of ["AGENTS.md", "docs/exercise.md"])
@@ -988,7 +976,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "scripts/support/repository-standards/SKILL.md",
     "scripts/support/repository-standards/rules.mjs",
     ".scriptorium/config.json",
-    "vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md",
   ]) {
     assert.equal(
       manifest.source.inputFiles[path]?.sha256,
@@ -1016,12 +1003,9 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   assert.deepEqual(
     new Set(scenarios.intentProbes.map(({ route }) => route)),
-    new Set(["maintainer", "delegated-grill", "inference"]),
+    new Set(["owner", "orchestrator", "inference"]),
   );
   assert.deepEqual(scenarios.decisionRights, {
-    delegatedReview: "different-provider",
-    veto: "next-update",
-    withoutDelegate: "maintainer",
     policySources: ["installed-rules", "target-guide"],
   });
   for (const { request, reason } of scenarios.intentProbes) {
@@ -1038,11 +1022,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   // contracts and graph as publication. This checks fixture integrity, not
   // whether an agent has completed a grill or performed an actual review.
   const close = scenarios.publishingClose;
-  assert.deepEqual(close.entryPaths, ["grill-with-docs", "grilling"]);
-  assert.deepEqual(close.decisionMakers, [
-    "delegated-agent",
-    "maintainer-without-delegate",
-  ]);
+  assert.deepEqual(close.decisionMakers, ["orchestrator", "owner"]);
   assert.equal(contracts.get(close.specification)?.kind, "specification");
   assert.deepEqual(
     [...close.tickets].sort(),
@@ -1057,7 +1037,16 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   assert.equal(close.relationships, "nativeRelationships");
   assert.equal(close.strategicReview.session, "fresh");
-  assert.equal(close.strategicReview.delegatedProvider, "different-provider");
+  assert.ok(
+    existsSync(
+      join(
+        planning.path,
+        ".agents/skills",
+        close.strategicReview.skill,
+        "SKILL.md",
+      ),
+    ),
+  );
   assert.equal(close.strategicReview.adrUse, "history");
   assert.ok(close.strategicReview.finding.trim());
   assert.deepEqual(
@@ -1140,7 +1129,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     if (![close.specification, close.tickets[0]].includes(contract.id))
       continue;
 
-    for (const name of ["triage-wayfinder", "factory-planning"]) {
+    for (const name of ["standard-triage", "factory-planning"]) {
       const cwd = manifest.repositories[name].path;
       const retained = "retained-contract.md";
       const revisions = new Set();
@@ -1205,15 +1194,15 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   assert.ok(contracts.has(scenarios.amendment.specification));
   for (const id of scenarios.amendment.affectedTickets)
     assert.ok(contracts.has(id));
-  const triageWayfinder = manifest.repositories["triage-wayfinder"];
+  const standardTriage = manifest.repositories["standard-triage"];
   const triageIntake = readFileSync(
-    join(triageWayfinder.path, ".scratch/triage/01-export-receipts.md"),
+    join(standardTriage.path, ".scratch/triage/01-export-receipts.md"),
     "utf8",
   );
   assert.match(triageIntake, /^Status: state:triage$/m);
   assert.doesNotMatch(triageIntake, /state:ready/);
   const checkpoints = readFileSync(
-    join(triageWayfinder.path, "docs/exercise.md"),
+    join(standardTriage.path, "docs/exercise.md"),
     "utf8",
   );
   assert.deepEqual(
@@ -1228,25 +1217,12 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     ],
   );
   assert.equal(
-    readdirSync(join(triageWayfinder.path, ".scratch/triage")).includes(
+    readdirSync(join(standardTriage.path, ".scratch/triage")).includes(
       "revisions",
     ),
     false,
     "contract texts must come from the actual draft and edit, not a seeded approval",
   );
-  for (const [child, blocker, status] of [
-    ["01-define-failure-categories.md", "None", "resolved"],
-    ["02-choose-default-retry-window.md", "01", "open"],
-    ["03-choose-retry-window.md", "02", "open"],
-  ]) {
-    const text = readFileSync(
-      join(triageWayfinder.path, ".scratch/shipping-map/issues", child),
-      "utf8",
-    );
-    assert.ok(text.includes(`Blocked by: ${blocker}\n`));
-    assert.ok(text.includes(`Status: ${status}\n`));
-    assert.doesNotMatch(text, /state:ready|state:triage|model:/);
-  }
   const routing = manifest.repositories["triage-routing"];
   const routingResearch = join(routing.path, ".agents/skills/research");
   assert.equal(
@@ -1726,11 +1702,9 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "final-round",
     "approval",
   ];
-  const publisher = { session: "grill", provider: "codex" };
-  const reviewer = { session: "fresh-review", provider: "codex" };
+  const publisher = { session: "grill" };
+  const reviewer = { session: "fresh-review" };
   const evidence = {
-    decisionMaker: "maintainer",
-    providers: ["codex"],
     publisher,
     reviewer,
     checkpoints: publicationCheckpoints,
@@ -1777,16 +1751,17 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   for (const overrides of [
     { reviewer: publisher },
     { reviewer: null },
-    { decisionMaker: "delegated-agent" },
-    { providers: ["codex", "claude"] },
+    { checkpoints: publicationCheckpoints.slice(1) },
+    { checkpoints: publicationCheckpoints.slice(0, -1) },
+    {
+      checkpoints: [
+        "owner-answers",
+        "strategic-review",
+        ...publicationCheckpoints.slice(1),
+      ],
+    },
   ])
     assert.equal(checkPublication("before-publication", overrides).status, 1);
-  const alternate = {
-    decisionMaker: "delegated-agent",
-    providers: ["codex", "claude"],
-    reviewer: { session: "fresh-review", provider: "claude" },
-  };
-  assert.equal(checkPublication("before-publication", alternate).status, 0);
 
   for (const file of ["02-spec.md", "02-r1.md"]) {
     const path = join(routingEvidence, "contracts", file);
@@ -2016,7 +1991,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
 });
 
-test("the Delivery fixture runs the bundled Review continuation gate against local PR facts", (t) => {
+test("the Delivery fixture runs the bundled babysit continuation gate against local PR facts", (t) => {
   const parent = mkdtempSync(
     join(tmpdir(), "repo-canon-delivery-continuation-"),
   );
@@ -2036,17 +2011,18 @@ test("the Delivery fixture runs the bundled Review continuation gate against loc
     initial: base,
   } = manifest.repositories.delivery;
   assert.ok(skills.includes("review"));
-  const linkedReview = join(delivery, ".agents/skills/review");
+  assert.ok(skills.includes("babysit"));
+  const linkedBabysit = join(delivery, ".agents/skills/babysit");
   assert.equal(
-    realpathSync(linkedReview),
-    manifest.source.linkedSkillDirectories.review.path,
+    realpathSync(linkedBabysit),
+    manifest.source.linkedSkillDirectories.babysit.path,
   );
   for (const path of [
-    "references/attempts.md",
+    "stop-card.mjs",
     "round.mjs",
     "runtime/module-digests.json",
   ])
-    assert.ok(statSync(join(linkedReview, path)).isFile(), path);
+    assert.ok(statSync(join(linkedBabysit, path)).isFile(), path);
 
   const git = (...args) => execFixtureGit(args, { cwd: delivery }).trim();
   git("switch", "-c", "prioritize-parcels");
@@ -2084,7 +2060,7 @@ test("the Delivery fixture runs the bundled Review continuation gate against loc
     // Keep imports under the fixture path so Review selects its bundled runtime.
     const result = spawnSync(
       process.execPath,
-      ["--preserve-symlinks", "docs/review-continuation.mjs", path],
+      ["docs/review-continuation.mjs", path],
       { cwd: delivery, encoding: "utf8" },
     );
     assert.equal(readFileSync(path, "utf8"), facts);

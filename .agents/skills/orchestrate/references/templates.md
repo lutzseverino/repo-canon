@@ -4,7 +4,7 @@
 
 Create a local git repository outside projects, seeded with `index.md`, `inbox.md`
 and `wishes.md`. Tell the owner its path and global-instruction line:
-`The orchestrating agent's workbench is <path>.`
+`The orchestrator's workbench is <path>.`
 Offer Repo Canon's `workbench` profile (pinned workflow skills, no rules/CI/branch
 requirements). With the owner's yes, commit the seed and `adopt` using a tracked
 repository's adoption source (else `https://github.com/lutzseverino/repo-canon`).
@@ -68,8 +68,7 @@ rows tracked; log an owner drop and source before `dropped (owner)`. Invent no d
 Before other work on an owner message, apply this sequence only to decisions it
 answers (identify each in bulk replies); preserve every unanswered entry:
 
-1. Record each affected issue's decision through
-   [Posting](../../writing-for-agents/POSTING.md) under installed
+1. Record each affected issue's decision under
    `.repo-standards/rules/comments.md#hand-summaries`, with dated quotes and available
    repository citations; copy private decisions without a private
    reference.
@@ -98,7 +97,7 @@ file and commit under [Workbench](previous-procedure.md#workbench) before acting
 ## `plan.md` and `log.md`
 
 Before filing, record proposal and open-issue counts in its directory and index.
-Name Close reviews: retro always; `improve-codebase-architecture` for each
+Name Close reviews: always use `retro`. Use `improve-codebase-architecture` for each
 repository whose code changes. The owner may drop architecture reviews at approval.
 Record approval and approved Close reviews; propose changed repository reviews
 with amendments. Plan fields and tables:

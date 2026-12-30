@@ -17,7 +17,7 @@ After reconciliation, record the open-issue counts at close.
 [Launch](launches.md#starting-a-launch) each review separately with stage `Close`
 and row `Close reviews`. Use target `retro` with `--skill retro`, or the review's
 `<owner>/<name>` with `--skill improve-codebase-architecture`. The `retro` skill owns the retro record and
-[lesson routes](../../retro/SKILL.md#route-each-lesson); route an architecture
+lesson routes; route an architecture
 review's report through [intake](intake.md#filed-requests-and-reports).
 While a review or operator dispatch is pending, return through
 [plan updates](updates.md) for each handoff or progress reply.

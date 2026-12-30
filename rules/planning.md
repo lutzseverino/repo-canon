@@ -66,8 +66,8 @@ remain gates.
 
 ## Publication and amendments
 
-The brief writer publishes through `to-spec`, then `to-tickets`, for
-independent review. The owner or orchestrator decides the final
+When the owner asks for publication, the grill's writer publishes through
+`to-spec`, then `to-tickets`, for independent review. The owner or orchestrator decides the final
 split: merging, splitting, dropping or setting aside drafts. A reviewer who
 wrote none of a contract accepts it. Substantial split changes return to the
 writer; verify missing code facts independently.
@@ -101,9 +101,8 @@ Applying `state:ready` is the review action. Grantors and factory exceptions
 follow the GitHub rules' Readiness roles. Wait for the validator's notice of
 the exact revision after publication or a source edit. When granting, remove
 `state:triage` and apply `state:ready`. The validator publishes the grant
-verdict and makes zero label writes, including on close and reopen. Wayfinder
-maps and children stay outside workflow states. Without the matching notice or
-authority, leave readiness to the owner and report the missing
+verdict and makes zero label writes, including on close and reopen. Without the
+matching notice or authority, leave readiness to the owner and report the missing
 requirement under the comment rules.
 
 The grant survives stops and unrelated relabeling while its source and
@@ -113,6 +112,16 @@ text. Readers check live stops and factual freshness. A specification or ticket
 can carry a grant while its blockers are open. Parent readiness and other
 execution gates still apply independently.
 
+## Review
+
+An independent reviewer gives advice once, design first. The caller decides
+what to act on and names what it declined and why. Meet written requirements
+or take them to the owner. Everyone, including the orchestrator, limits
+correctness objections to faults someone will realistically encounter.
+
+Only the owner can start a council by naming it. The orchestrator may suggest
+one. Each round uses a fresh review.
+
 ## Findings
 
 Contributors note out-of-scope observations in the pull request body or the
@@ -120,13 +129,10 @@ run's result, not as issues. They open an issue only for one that blocks an acti
 harm (security, data loss, a broken default branch), after checking for an
 existing one, in the responsible repository with `state:triage`.
 
-Exception: from round 2 of an implemented-PR review, file observations outside
-the three-check scope in the `github-repository-configuration` rules' Review of
-an implemented pull request section as follow-up issues even when they neither
-block a goal nor cause harm. Search the responsible repository's open issues
-first and reuse an existing issue when one tracks the observation. Record each
-as a Filed row; it neither blocks the PR nor sends it back to implementation.
-In a factory run, return these findings to the host for filing.
+Outside the GitHub rules’ three checks for later PR rounds, file each
+observation as a follow-up even without harm or blockage. Reuse open issues.
+Factory runs return these findings to the host for filing. Record them as
+Filed and keep them out of the merge decision.
 
 Park a person's idea as an issue only when they ask. Search the responsible
 repository's tracker first and reuse an existing issue. File it with

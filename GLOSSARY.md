@@ -362,6 +362,17 @@ A proposed branch change submitted for review and merge into a repository;
 GitLab calls it a merge request.
 _Avoid_: Change request
 
+**Review**:
+One independent assessment of a proposal or change. The reviewer advises
+on design and correctness. The caller decides what to do. The factory's
+review run also owns delivery through `babysit`.
+_Avoid_: Approval, merge permission
+
+**Council**:
+A series of scored reviews the owner requests by name. Fresh reviewers
+judge the current work until every category reaches the target.
+_Avoid_: Factory review, panel vote
+
 **Pull request reviewer**:
 An external account, named by the repository, whose review of a pull request's
 latest head the merge waits for. Its [reviewer file](rules/github-repository-configuration.md#pull-request-reviewer-file)

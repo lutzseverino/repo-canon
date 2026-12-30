@@ -69,17 +69,18 @@ repeated.
   [ADR 0018](docs/adr/0018-install-only-workflow-skills.md); current selection
   and bases live in [standards.yaml](standards.yaml) and
   [upstream-bases.json](upstream-bases.json).
-  `implement-spec` is absent
+  [ADR 0061](docs/adr/0061-unify-grilling-and-repository-creation.md) records
+  the interview and repository creation changes. `implement-spec` is absent
   because factory tickets are direct runs under
   [ADR 0012](docs/adr/0012-run-each-ticket-as-its-own-factory-run.md).
 - [ADR 0028](docs/adr/0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md)
   records skill and setup-file ownership. The
   [upstream compatibility record](docs/development/upstream-compatibility.md)
   owns base records, credits and reconciliation.
-  The owner chose standalone skill use on 2026-10-31 in
-  [#787](https://github.com/lutzseverino/repo-canon/issues/787);
+  [ADR 0060](docs/adr/0060-share-skills-across-profiles.md) narrows the
+  separate installation promise from [#787](https://github.com/lutzseverino/repo-canon/issues/787).
   [owned-skill validation](docs/development/upstream-compatibility.md#checking-owned-skills)
-  documents the declared-read and application-independence checks.
+  documents the dependency and host independence checks.
 - Triage and inference decisions are recorded in
   [ADR 0021](docs/adr/0021-route-triage-by-where-its-uncertainty-lies.md),
   [ADR 0025](docs/adr/0025-infer-cited-intent-and-route-owner-questions-through-one-inbox.md)
@@ -125,7 +126,7 @@ repeated.
     an adopter cannot edit Canon's skills to fix a Canon-owned lesson.
   - [#790](https://github.com/lutzseverino/repo-canon/issues/790): the
     2026-10-31 short-core/reference split, keeping factory method in
-    [factory](.agents/skills/factory/SKILL.md) because workbenches install none.
+    [factory](.agents/skills/factory/SKILL.md) for factory work.
   - [#792](https://github.com/lutzseverino/repo-canon/issues/792): the
     2026-10-31 incoming-message decision; the
     [incoming template](.agents/skills/orchestrate/references/templates.md#incoming)

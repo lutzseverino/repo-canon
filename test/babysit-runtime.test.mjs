@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   cpSync,
   mkdirSync,
   mkdtempSync,
@@ -30,8 +31,10 @@ import {
   runtimeCheckouts,
   runtimeCommands,
 } from "./helpers/runtime-checkout.mjs";
-import { skillProblems } from "../scripts/owned-skill-reads.mjs";
+import { skillProblems } from "../scripts/skill-dependencies.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { declarations } from "../scripts/standards-declarations.mjs";
 
 const root = new URL("../", import.meta.url);
 
@@ -74,7 +77,13 @@ function runNode(directory, args, env = {}) {
 }
 
 function assertCommandUsage(directory, skill) {
-  for (const command of ["request", "wait", "merge", "branch-update"]) {
+  for (const command of [
+    "request",
+    "wait",
+    "merge",
+    "branch-update",
+    "round",
+  ]) {
     const result = runNode(directory, [join(skill, `${command}.mjs`)]);
     assert.equal(result.status, 1, `${command}: ${result.stderr}`);
     assert.match(result.stderr, /usage:/i, `${command}: ${result.stderr}`);
@@ -96,7 +105,6 @@ test("a standalone babysit release starts every command without adoption or npm"
 
 for (const [name, command] of [
   ["triage", "ready"],
-  ["review", "round"],
   ["orchestrate", "workbench"],
 ]) {
   test(`a standalone ${name} copy starts ${command} without adoption or npm`, (t) => {
@@ -109,12 +117,7 @@ for (const [name, command] of [
 
 function runCopiedCommand(directory, skill, command, script) {
   const entry = pathToFileURL(join(skill, `${command}.mjs`));
-  const bundle = new URL(
-    command === "ready"
-      ? "../../../vendor/postern/postern.mjs"
-      : "runtime/vendor/postern/postern.mjs",
-    entry,
-  );
+  const bundle = new URL("../../../vendor/postern/postern.mjs", entry);
   return runNode(directory, [
     "--input-type=module",
     "-e",
@@ -160,8 +163,28 @@ test("copied readiness stops before any label write when it cannot read the dest
   assert.match(result.stderr, /^Could not establish factory applicability/);
 });
 
-test("copied review reports the current head and a closing issue's owner gate", (t) => {
-  const { directory, skill } = copiedInstallation(t, "review");
+test("the installed factory review route reads a draft and its owner gate", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "factory-review-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { factory } = declarations(fileURLToPath(root));
+  for (const { kind, name, source, target, exact } of factory) {
+    if (kind === "skill")
+      cpSync(new URL(source, root), join(directory, ".agents/skills", name), {
+        recursive: true,
+      });
+    else if (exact) cpSync(new URL(exact, root), join(directory, target));
+  }
+  const { runKinds } = JSON.parse(
+    readFileSync(join(directory, ".scriptorium/config.json"), "utf8"),
+  );
+  const route = runKinds.review;
+  const skill = join(directory, ".agents/skills", route.skill);
+  assert.ok(existsSync(join(skill, "SKILL.md")));
+  assert.equal(
+    existsSync(join(directory, ".agents/skills/review/runtime")),
+    false,
+  );
+  const number = route.arguments.replace("#{pullRequest}", "12");
   const fixture = new URL(
     "./fixtures/postern-review-round.mjs",
     import.meta.url,
@@ -177,7 +200,7 @@ test("copied review reports the current head and a closing issue's owner gate", 
       pull: { number: 12, head: ${JSON.stringify(head)}, draft: true, closes: [5] },
       issues: { 5: ["gate:owner-review"] },
     };
-    process.exitCode = await main(["12"], roundConnection(state, connect), roundGit(state));
+    process.exitCode = await main([${JSON.stringify(number)}], roundConnection(state, connect), roundGit(state));
   `,
   );
   assert.equal(result.status, 0, result.stderr);
@@ -186,9 +209,9 @@ test("copied review reports the current head and a closing issue's owner gate", 
   assert.match(result.stdout, /^gates gate:owner-review on #5$/m);
 });
 
-test("copied review fails at startup when a required runtime module is missing", (t) => {
-  const { directory, skill } = copiedInstallation(t, "review");
-  rmSync(join(skill, "runtime/.agents/skills/babysit/owner-gates.mjs"));
+test("copied round fails at startup when a required runtime module is missing", (t) => {
+  const { directory, skill } = copiedInstallation(t);
+  rmSync(join(skill, "owner-gates.mjs"));
   const result = runCopiedCommand(
     directory,
     skill,
@@ -215,7 +238,7 @@ test("copied workbench status reads local records in an unadopted repository", (
 
 | Stage | Hand skill |
 | ----- | ---------- |
-| Grill | \`grill-with-docs\` |
+| Grill | \`grilling\` |
 `,
   );
   writeFileSync(
@@ -336,7 +359,7 @@ test("the standalone release uses its own shared Postern", (t) => {
 test("standalone runtime commands start in clean LF and CRLF clones", (t) => {
   const { directory, checkout } = copiedInstallation(t);
   execFixtureGit(["-C", checkout, "init", "--quiet"], { timeout: 15000 });
-  for (const name of ["triage", "review", "orchestrate"]) {
+  for (const name of ["triage", "orchestrate"]) {
     const path = `.agents/skills/${name}`;
     cpSync(new URL(path, root), join(checkout, path), { recursive: true });
   }
@@ -346,13 +369,11 @@ test("standalone runtime commands start in clean LF and CRLF clones", (t) => {
   for (const clone of [lf, crlf]) {
     assertRuntimeUsage(directory, clone, [
       ...runtimeCommands,
-      "review/round",
       "orchestrate/workbench",
     ]);
     const sharedPostern = join(clone, "vendor/postern/postern.mjs");
     for (const path of [
       ".agents/skills/babysit",
-      ".agents/skills/review/runtime/.agents/skills/babysit",
       ".agents/skills/orchestrate/runtime/.agents/skills/babysit",
     ]) {
       assertPlatformErrorIdentity(directory, join(clone, path), sharedPostern);
@@ -423,20 +444,17 @@ for (const [name, sources] of Object.entries(skillRuntimeFiles)) {
   });
 }
 
-test("an edited runtime copy still undergoes standalone path checking", (t) => {
+test("an edited runtime copy still undergoes host name checking", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "babysit-runtime-scan-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  cpSync(new URL(".agents/skills/review/", root), directory, {
+  cpSync(new URL(".agents/skills/orchestrate/", root), directory, {
     recursive: true,
   });
   const path = join(directory, "runtime/vendor/postern/postern.mjs");
-  writeFileSync(
-    path,
-    readFileSync(path, "utf8") + "\n// Read secret/location.json\n",
-  );
+  writeFileSync(path, readFileSync(path, "utf8") + "\n// Use Codex\n");
   assert.ok(
-    skillProblems(directory, "review").some((problem) =>
-      problem.includes("secret/location.json"),
+    skillProblems(directory, "orchestrate").some((problem) =>
+      problem.includes("Codex"),
     ),
   );
 });
@@ -480,10 +498,8 @@ test("standalone request and wait retain trusted checks through the shipped adap
 });
 
 test("standalone review readers reject Fixed prose and retain commit and former records", (t) => {
-  const { directory, skill } = copiedInstallation(t, "review");
-  const reader = pathToFileURL(
-    join(skill, "runtime/.agents/skills/babysit/review-outcome.mjs"),
-  );
+  const { directory, skill } = copiedInstallation(t);
+  const reader = pathToFileURL(join(skill, "review-outcome.mjs"));
   const result = runNode(directory, [
     "--input-type=module",
     "-e",

@@ -1,12 +1,10 @@
-# Install a skill without adoption
+# Install skills separately
 
-Every workflow skill Repo Canon installs is an owned skill, and each one also
-works on its own: you can install it without adopting Repo Canon and use it in
-a repository that has none of Repo Canon's files or rules. Each Repo Canon
-release publishes the skills as one bundle at the same path at its tag,
-`.agents/skills/`, one directory per skill, `.agents/skills/<name>`. The
-bundle directory also holds the `repository-standards` skill, which Repository
-Standards installs for Repo Canon's own adoption; it is not a Repo Canon skill.
+Repo Canon designs its skills for [adopted repositories](adopt-repo-canon.md).
+Adoption installs each profile's skills together. When installing a skill
+separately, include all the skills it names and those that own linked files
+or imported modules. Follow their dependencies in turn. The target still
+supplies the rules, configuration and authority the work needs.
 
 ## Install from a release
 
@@ -17,12 +15,10 @@ Name a release tag and the bundle path, and select each skill with `--skill`:
 
 ```sh
 npx skills@1.5.25 add https://github.com/lutzseverino/repo-canon/tree/<tag>/.agents/skills \
-  --skill grilling --agent codex --copy
+  --skill grilling --skill prototype --agent codex --copy
 ```
 
-Replace `<tag>` with a published release tag. Releases after `v0.21.0` carry
-the skills' Reads sections and license notices; an earlier tag installs the
-skills without them. Add `--global` to install at user scope, and select
+Replace `<tag>` with a published release tag. Add `--global` to install at user scope, and select
 your agent with `--agent`. Name the bundle path, not the repository: the
 repository also keeps the inputs of its own adoption under `.repo-standards/`,
 which hold a second copy of every skill.
@@ -37,21 +33,18 @@ skills CLI, copy `.agents/skills/<name>` from a checkout of the tag instead.
 
 ## What a skill needs on its own
 
-A skill's `SKILL.md` ends with a Reads section when the skill reads a
-repository file outside itself, such as `CONTRIBUTING.md`, `GLOSSARY.md` or
-`docs/agents/issue-tracker.md`. The section names each file and what the skill
-does when the file is missing, so the skill works in a repository that lacks
-it. A skill that invokes another names it, as `grill-with-docs` does
-`grilling` and `domain-modeling`; install the skills it names with it.
+Keep complete skill directories side by side from the same release.
+For example, `triage` imports commands from `babysit`.
+Repository Standards supplies `repository-standards` and
+`adopt-repository-standards` separately.
 
 For `babysit` and `triage`, keep a complete checkout of the release tag so both
 commands use its shared validator and schema. Link the skill directories from
 the checkout into your agent's skills directory. Run the linked scripts from
-the destination repository. `review` and `orchestrate` still carry their runtime
-and notices in each skill directory. These commands use Node.js 24 or 26 and
-Git 2.38 or newer and require neither adoption nor npm. For hosted operations,
-supply an authenticated GitHub CLI. Follow each
-skill's Reads section for the policy and authority its commands require.
+the destination repository. `orchestrate` carries its runtime and notices.
+Use `review` with `codebase-design` for advice. `council` repeats `review`
+until your target is reached. These commands use Node.js 24 or 26 and
+Git 2.38 or newer. For hosted operations, supply an authenticated GitHub CLI.
 
 If a command cannot start, stop and report the startup error, the untouched PR
 and head when applicable, and the remedy to repair the runtime and rerun. In a
@@ -64,5 +57,23 @@ notice in its `CREDITS.md`, and `pr` also keeps HumanLayer's, so a copy
 installed on its own carries them.
 
 To start outside any checkout, see [Create a repository](create-repository.md)
-for tagged user-scope installation of `create-repository`, its adoption wrapper,
-the chosen vision route's dependencies and the separately sourced adoption skill.
+for user-scope installation of `create-repository` and the separate
+`adopt-repository-standards` skill.
+
+## Migrate older installations
+
+Run the normal `repo-standards adopt` update. Review the removal of the
+managed skills and their links. Remove any separate user-level copies
+yourself and update saved prompts.
+
+- Use `review` for `code-review`. It now only gives advice. Use `babysit` where
+  you used `review` to deliver a pull request. The round command and stop card
+  moved there too, and `ownership-facts.mjs` moved to `review`.
+- Use `grilling` for `grill-with-docs`. Ask for publication when you want
+  a specification and tickets.
+- Bring work from `wayfinder` to the project's `AGENTS.md` with its recorded
+  decisions. Existing map and child labels remain on issues. The validator
+  still checks their sections and native parent and excludes them from
+  readiness. Setup no longer provisions these labels.
+- Use `create-repository` for `create-adopted-repo`. Install the separate
+  [adoption skill](create-repository.md#install-before-starting) first.

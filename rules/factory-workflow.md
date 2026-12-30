@@ -16,13 +16,13 @@ uncovered stages are factory gaps.
 | Stage                      | Configured factory coverage                                                                                                                                                                                                                                       | Hand skill                                                                            | Input                                 |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
 | Intake                     | The owner's conversation follows `work`. Only filed requests enter the triage run where enabled.                                                                                                                                                                  | `triage` for filed requests                                                           | Owner request or filed issue          |
-| Grill                      | No run kind conducts a grill. Triage gathers facts and questions. Decision rights determines who answers.                                                                                                                                                         | `grill-with-docs`                                                                     | Request, facts and recorded decisions |
+| Grill                      | No run kind conducts a grill. Triage gathers facts and questions. Decision rights determines who answers.                                                                                                                                                         | `grilling`                                                                            | Request, facts and recorded decisions |
 | Specification              | No run kind publishes a specification. Follow the planning rules.                                                                                                                                                                                                 | `to-spec`                                                                             | Recorded decisions                    |
 | Tickets                    | No run kind publishes the ticket split; retain native parent and blocking links.                                                                                                                                                                                  | `to-tickets`                                                                          | The specification issue               |
 | Brief review and readiness | Triage accepts its own brief or a direct contract it reviewed and did not write under Triage run's exception. Other direct contracts need independent authorized acceptance of exact revisions. Plan approval remains the owner's gate; Parent readiness applies. | `triage` in accept mode                                                               | The contract's issue                  |
 | Implement                  | Implement takes an eligible ready ticket through code and checks to a draft PR. Readiness never bypasses blockers.                                                                                                                                                | `implement`                                                                           | The ticket issue                      |
-| Review                     | Configured review independently reviews the implemented draft and handles findings under Run kinds.                                                                                                                                                               | `review`                                                                              | The pull request                      |
-| Merge                      | Configured review delivers through merge; otherwise implement follows Run kinds' delivery route. Skipped work retains separate merge ownership.                                                                                                                   | `babysit`                                                                             | The pull request                      |
+| Review                     | The review run takes the draft through the GitHub rules' internal review.                                                                                                                                                                                         | `babysit`                                                                             | The pull request                      |
+| Merge                      | The same run delivers. Without it, implement invokes delivery. Skipped work retains separate ownership.                                                                                                                                                           | `babysit`                                                                             | The pull request                      |
 | Release                    | No configured run kind supplies release; follow the repository's existing rules.                                                                                                                                                                                  | `release`                                                                             | The release's planning issue          |
 | Live acceptance            | No run kind supplies live access. In the contribution guide's split case, the separately blocked live-acceptance ticket closes only on recorded live evidence, as Skipped work says.                                                                              | `implement`, under a time-bounded grant                                               | The live-acceptance issue             |
 | Close                      | Issue closure follows the contract and Issue closure below. A merged source PR never closes its live-acceptance ticket. No run kind supplies plan closure.                                                                                                        | `improve-codebase-architecture` for architecture Close reviews; `retro` for the retro | The plan row; owner-facing            |
@@ -34,25 +34,20 @@ Consumers reference this definition.
 
 ## Run kinds
 
-`.scriptorium/config.json` enables run kinds under `runKinds`, mapping each to a
-skill and its arguments:
+`.scriptorium/config.json` maps run kinds to skills and arguments. Adopt
+configuration and skills together. The factory never runs a council.
 
-- **Triage** researches one issue and ends with its Agent Brief, acceptance of
-  a direct contract it reviewed, or the question that stops it, changing no
-  code, as Triage run says.
-- **Implement** takes a ready issue to a draft pull request.
-- **Review** reviews that draft pull request as an agent that wrote none of
-  it, under the `github-repository-configuration` rules' Review of an
-  implemented pull request section, and delivers it to its merge.
+- **Triage** is read-only and returns a brief, acceptance or a question
+  under Triage run. Without it, only a person grants readiness.
+- **Implement** is required. It takes a ready issue to a draft for review.
+  Without a review run it opens a ready PR and invokes `babysit` through merge.
+- **Review** invokes `babysit` on the draft with a different provider and
+  an agent who wrote none of the implementation. When configured, only
+  this run delivers through merge under the GitHub rules' Review of an
+  implemented pull request.
 
-Implement is the minimum; triage and review are optional. Without triage,
-readiness comes only from a person; without review, implement delivers and
-merges its own PR. Otherwise only review merges. Triage stays read-only, and
-every run ends with a result the factory posts and turns into labels.
-Configuration holds mechanics; execution choices follow Model selection below.
-
-Where the run's environment states it performs a named step, the run leaves
-that step to it.
+Leave steps the environment performs to it. Follow Model selection below.
+Return each result for the factory to post and translate into labels.
 
 ## Handoffs
 
@@ -70,7 +65,7 @@ Runs hand off through the issue's workflow state and pull request:
    the validator's grant matches the latest application and current observed
    source, and no workflow stop is present. The host checks these live facts;
    the validator judges grant authority under the GitHub rules' Readiness roles.
-4. **Implement** ends at a draft pull request, which starts review on it.
+4. **Implement** hands the draft to review when configured.
 5. **Review** ends in a merge, a hand-back to implement on the same pull
    request, a stop at an owner gate, or a `state:grill` stop for a wrong or
    ambiguous contract. When its rounds do not converge, the issue gets
@@ -324,7 +319,7 @@ stop nor answers the question. Owner-wait views include open gates on ready
 PRs and their issues alongside question stops.
 
 Skipped work whose live steps need host access stays gated on the
-maintainer's grant, as Skipped work says.
+owner's grant, as Skipped work says.
 
 ## State labels
 
@@ -362,13 +357,13 @@ Removing `state:carried` starts nothing.
 
 Agent work the factory must not pick up gets `state:ready`, one `model:` label
 and `factory:skip`, applied together: work that edits `.github/workflows/`, or
-work whose live steps need host access the maintainer grants. A directly
+work whose live steps need host access the owner grants. A directly
 launched worker performs the agent work, including the source changes; host
 access gates only the live host steps and does not designate owner review of
 the source PR. In the contribution guide's split case, a live-acceptance
 ticket, blocked by its source ticket, takes this route and closes only on its
 recorded live acceptance; a merge never closes it. The orchestrator
-that asked the maintainer for a time-bounded host access grant owns it and
+that asked the owner for a time-bounded host access grant owns it and
 records the workers using it. Workers never end a grant: it ends when the last
 of them reports back, or at its own time bound. Whoever applies `factory:skip`
 creates it if the repository lacks it, as for `model:` labels; the factory
@@ -450,24 +445,10 @@ merge. The check accepts configuration versions 1, 2 and 3.
 
 ## External review of factory pull requests
 
-Before requesting or waiting for external review, including after fixes,
-rebases, retries and resumed runs, apply optional repository-owned
-`.github/factory-review-policy.json` from the pinned destination default-branch
-commit under the `github-repository-configuration` rules' trusted review
-configuration. Installed `babysit` request/wait commands implement it. Absence
-keeps configured reviewer behavior without an owner question; the host never
-chooses the repository's reviewer policy.
-
-A policy skip preserves required checks and their waits, internal Standards and
-Spec reviews defined by the `github-repository-configuration` rules' Internal
-Standards and Spec reviews section, merge authorization, and handling of
-findings that arrive. Those rules hold the skip outcome, and the `comments`
-rules' Reviews section holds the internal review; the contribution guide's
-supplied-credential restrictions still apply.
-
-The factory merge gate requires a holding internal review submitted on the
-live head for every factory delivery. A later applicable hand-back supersedes
-an earlier holding review of that head.
+On every head `babysit` applies the GitHub rules' trusted reviewer and
+app-author policy before requesting or waiting. A skip affects only external
+requests and waits. Every factory merge requires the latest complete
+internal review submitted on the live head to hold.
 
 ## Questions and stops
 

@@ -8,20 +8,9 @@
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { stopCard } from "./stop-card.mjs";
-import { runtimeModule } from "./runtime/runtime-module.mjs";
-
-const { connectionFor, executedAsScript, requestData } =
-  /** @type {typeof import("../babysit/platform.mjs")} */ (
-    await import(runtimeModule(".agents/skills/babysit/platform.mjs"))
-  );
-const { completeReview, readReview, reviewsSection } =
-  /** @type {typeof import("../babysit/review-outcome.mjs")} */ (
-    await import(runtimeModule(".agents/skills/babysit/review-outcome.mjs"))
-  );
-const { ownerGates } =
-  /** @type {typeof import("../babysit/owner-gates.mjs")} */ (
-    await import(runtimeModule(".agents/skills/babysit/owner-gates.mjs"))
-  );
+import { connectionFor, executedAsScript, requestData } from "./platform.mjs";
+import { readReview, reviewsSection, reviewTemplate } from "./review-outcome.mjs";
+import { ownerGates } from "./owner-gates.mjs";
 
 const usage =
   "Usage: round.mjs <number> [--issue <number>]... [--post <file> | --reassess <file> | --ready | --continue | --stop <reason>] [--repo <owner/name>]";
@@ -235,6 +224,7 @@ async function round(
     reviewed: heads.has(head),
     held: latest?.head === head && latest.holds,
     latest,
+    previous: standing.findLast((entry) => entry.head !== head)?.head,
     issues,
     gates,
     ...simplifyFacts(pull, standing, git),
@@ -245,6 +235,47 @@ const reportAttempts = ({ attemptHeads }) => [
   `attempts ${attemptHeads.length}/${attemptLimit}`,
   `attempt-heads ${attemptHeads.join(" ") || "none"}`,
 ];
+
+function afterReview(holds) {
+  if (holds) return "Run --ready, then deliver. Recheck gates before merge.";
+  return [
+    "Keep the draft. Run --continue before hand-back.",
+    "At exit 4 publish the stop card. For a repeated criterion use --stop with the criterion and route the question to state:grill.",
+    "With allowance left, use --stop for a contract question (state:grill) or a later large finding (nonconvergence).",
+    "Hand back a first large finding once with the review link. End this run for fresh implementation and independent delivery.",
+  ].join("\n");
+}
+
+function nextSteps(facts) {
+  if (facts.held) return afterReview(true);
+  const steps = [];
+  if (facts.reviewed) {
+    steps.push(afterReview(false));
+    if (facts.latest?.head !== facts.head) return steps.join("\n");
+    steps.push(
+      "Only if a grill settled the contract without code changes, recheck both conclusions against the accepted revision and decision. Link the decision in the Spec note.",
+    );
+  }
+  if (facts.round > 1 || facts.attemptHeads.length) {
+    steps.push(
+      "Limit the check to prior Open findings, regressions since the last reviewed head and acceptance on real host or adopter inputs.",
+      "Compare criteria with Open rows in the preceding head's latest complete review across accounts. A repeat needs a contract decision. File other observations under planning's Findings.",
+    );
+    if (facts.previous) steps.push(`git diff ${facts.previous} ${facts.head}`);
+  }
+  if (facts.simplify) {
+    steps.push(
+      "Before holding, simplify the whole change once. Record additions against this base, tests and required checks before and after. Preserve behavior and coverage.",
+      "Remove unnecessary code, justify removed tests, push actual changes and verify the resulting diff, or explain why nothing could go. Keep original findings and evidence.",
+    );
+  }
+  steps.push(
+    `Record round ${facts.round} on ${facts.head} under ${reviewsSection}. Run --${facts.reviewed ? "reassess" : "post"} <file>. Replace every placeholder:`,
+    "",
+    ...reviewTemplate(facts.head),
+  );
+  return steps.join("\n");
+}
 
 const report = (facts) =>
   [
@@ -263,6 +294,8 @@ const report = (facts) =>
     `simplify ${facts.simplify ? "yes" : "no"}`,
     `issues ${facts.issues.map(({ number }) => `#${number}`).join(" ") || "none"}`,
     `gates ${facts.gates.join(", ") || "none"}`,
+    "",
+    nextSteps(facts),
   ].join("\n") + "\n";
 
 export const main = async (
@@ -338,7 +371,8 @@ export const main = async (
       return 0;
     }
     const body = readFileSync(parsed.argument, "utf8");
-    if (!completeReview(body, facts.head)) {
+    const assessment = readReview(body);
+    if (!assessment?.complete || assessment.head !== facts.head) {
       process.stderr.write(
         `round.mjs: the file is not a complete review of ${facts.head}; fill the template ${reviewsSection} gives, with that head.\n`,
       );
@@ -365,7 +399,7 @@ export const main = async (
         },
       });
       process.stdout.write(
-        `${facts.head}: reassessed round ${facts.round} review ${updated?.html_url ?? ""}\n`,
+        `${facts.head}: reassessed round ${facts.round} review ${updated?.html_url ?? ""}\n${afterReview(assessment.holds)}\n`,
       );
       return 0;
     }
@@ -381,7 +415,7 @@ export const main = async (
       body: { commit_id: facts.head, body, event: "COMMENT" },
     });
     process.stdout.write(
-      `${facts.head}: posted round ${facts.round} review ${posted?.html_url ?? ""}\n`,
+      `${facts.head}: posted round ${facts.round} review ${posted?.html_url ?? ""}\n${afterReview(assessment.holds)}\n`,
     );
     return 0;
   } catch (error) {

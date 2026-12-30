@@ -4424,7 +4424,7 @@ audit/plan.md · Done means ○
 
 My move
 - ${issue(1)} state:triage · review/intake, review/finished
-- ${issue(2)} start or resume its Grill session with \`grill-with-docs\` · review/grill
+- ${issue(2)} start or resume its Grill session with ${stageRows().find(({ stage }) => stage === "Grill").skill} · review/grill
 - ${issue(13)} no state the rules place · review/unlabeled
 - unavailable: ${issue(14)} (GitHub's GraphQL API answered: Could not resolve to an issue or pull request with the number of 14.) · review/broken
 - review/report-a.md finished; read the report · review/brief-a.md

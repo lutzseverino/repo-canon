@@ -1,5 +1,8 @@
 # Cap each skill file and ship its command runtime
 
+[ADR 0059](0059-separate-review-from-delivery.md) amends this decision and
+moves round commands into the shared delivery runtime.
+
 Status: accepted (2026-11-27); implementation is tracked by
 [skill-ceiling](https://github.com/lutzseverino/repo-canon/issues/1285) and its
 blocked trims. This amends [ADR 0048](0048-budget-the-computed-read-set.md) and
@@ -35,10 +38,9 @@ also reports the `orchestrate` read set against a plan's pinned base,
 replacing a manual retrospective comparison without dropping the requirement
 that it end smaller.
 
-ADR 0028's standalone promise, that an owned skill "can be installed and used
-without adopting Repo Canon", is amended to **installed with the runtime its
-commands need**. A standalone skill installation ships that runtime; the
-installation mechanism belongs to implementation. If its bundled commands
+Amended by [ADR 0060](0060-share-skills-across-profiles.md). Skills target adopted repositories.
+Install a skill separately with the skills it names, shared file owners
+and the runtime its commands need. Count bytes at each source. If its bundled commands
 still cannot start, the skill stops and reports the startup error, the PR and
 head it left untouched, and the remedy: repair the runtime, then rerun.
 There is no alternate merge path. Skills describe a bundled script only by

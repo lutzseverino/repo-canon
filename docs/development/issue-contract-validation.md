@@ -33,9 +33,8 @@ leave the previously recorded grant intact and return an error.
 
 ## Contract structure
 
-The validator recognizes these contracts, and the
-`github-repository-configuration` rules state the Agent Brief and Wayfinder
-shapes for adopters:
+The validator recognizes the following contracts. The GitHub repository
+configuration rules define the Agent Brief.
 
 - bug and feature request forms, including optional unanswered fields;
 - specification forms and native specifications;
@@ -46,10 +45,7 @@ shapes for adopters:
   brief. A lead line is one line holding a status marker from the comment
   rules' table, then bold text; the bare lead line carries no disclosure, and
   no host frame or footer is read. The two disclaimer shapes stay accepted for
-  one release, as ADR 0044 decides;
-- Wayfinder maps, whose initial `Decisions so far` section alone may be empty;
-  and
-- Wayfinder children with exactly one planning label and a parent map.
+  one release, as ADR 0044 decides.
 
 Heading levels and casing do not affect recognition. Required fields reject
 empty content, template comments, and GitHub's `_No response_` placeholder.
@@ -70,8 +66,7 @@ cutoff history permits it, or the exact unchanged legacy source inventoried at
 cutoff; it never selects a new comment. Prepared precedence cannot override
 protected legacy, migration or retirement states. The shared content
 recognizer supplies native kind to source selection and the readiness command's
-specification decisions. Wayfinder labels still select the Wayfinder contract
-before either form and keep their existing routing. Category labels never
+specification decisions. Category labels never
 select a source or kind. The validator alone identifies the contract; the
 factory reads no issue body. A content-recognized intake/triaged `wontfix`
 outcome without an Agent Brief needs no brief; category labels cannot turn a
@@ -98,8 +93,7 @@ not structural errors or readiness gates. Bug/feature forms, unrecognized
 triaged requests, body briefs and comment briefs all follow that distinction.
 A category change cannot change source, content-derived kind, revision,
 validity or readiness. Direct specifications and implementation tickets do not
-need intake categories or an Agent Brief. Wayfinder planning labels and routing
-remain separate.
+need intake categories or an Agent Brief.
 
 ## Source-change inventory
 
@@ -373,10 +367,6 @@ notice that has not named the attestation yet. A current grant records the attes
 and the refusal says so. Without a factory triage configuration no attestation
 is observed and nothing changes. A person's readiness is unchanged beside an
 attestation.
-
-Wayfinder maps and children reject readiness labels because their native
-eligibility uses open state, assignment, and blockers instead of the readiness
-workflow, and the validator never adds a workflow state to them.
 
 On open issues the validator publishes a [v5 verdict](issue-contract-v5.md).
 It reports invalid structure and refused, stale or withdrawn grants in the

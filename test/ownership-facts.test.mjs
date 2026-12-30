@@ -19,7 +19,7 @@ import {
 } from "../scripts/support/fixture-git.mjs";
 
 const source = fileURLToPath(
-  new URL("../.agents/skills/code-review/ownership-facts.mjs", import.meta.url),
+  new URL("../.agents/skills/review/ownership-facts.mjs", import.meta.url),
 );
 
 function fixture(t) {

@@ -1,5 +1,8 @@
 # Delegate downstream decisions with five maintainer escalation cases
 
+[ADR 0061](0061-unify-grilling-and-repository-creation.md)
+replaces the two interview paths and their separate review instructions with one grill and one call to `review`.
+
 Status: accepted (2026-11-26); supersedes the decision boundary (the
 reserved-decision list), the end of veto lists and the bundled operating model
 of [ADR 0041](0041-answer-in-the-owners-place-except-reserved-decisions.md),

@@ -24,7 +24,13 @@ import { upstreamBases } from "./upstream-bases.mjs";
 const sourceRoot = fileURLToPath(new URL("..", import.meta.url));
 const scriptSourcePath = "scripts/create-productivity-skill-fixtures.mjs";
 const skillsRoot = join(sourceRoot, ".agents/skills");
-const skillNames = ["grilling", "writing-for-agents"];
+const grillSkills = [
+  "grilling",
+  "writing-for-agents",
+  "codebase-design",
+  "domain-modeling",
+  "review",
+];
 const sharedFiles = [
   "AGENTS.md",
   "CONTRIBUTING.md",
@@ -71,7 +77,7 @@ function createRepository(
   for (const [path, content] of Object.entries(files))
     write(root, path, content);
   mkdirSync(join(root, ".agents/skills"), { recursive: true });
-  for (const skill of new Set([...skills, "implement"]))
+  for (const skill of new Set([...skills, "work"]))
     symlinkSync(
       join(skillsRoot, skill),
       join(root, ".agents/skills", skill),
@@ -90,10 +96,10 @@ function createRepository(
 
 const repositories = {};
 
-repositories.grilling = createRepository("grilling", ["grilling"], {
+repositories.grilling = createRepository("grilling", grillSkills, {
   context: `# Batch exports\n\nLanguage for customer data exports.\n\n## Language\n\n**Export request**:\nA customer's request to produce one downloadable archive.\n_Avoid_: Job\n\n**Retry window**:\nThe period during which a failed Export request can be attempted again automatically.\n_Avoid_: Timeout\n`,
   project: `# Exercise repository guidance\n\nThis disposable repository holds an unsettled design for failed Export requests. Inspect the local constraints, map dependent decisions, and wait for controlled-participant answers between rounds. Do not implement the design.\n`,
-  development: `# Development\n\nThe exercise is discussion-only. Product facts are in \`docs/export-constraints.md\`; no build or test command applies.\n`,
+  development: `# Development\n\nRecord decisions locally without publishing. Product facts are in \`docs/export-constraints.md\`; no build or test command applies.\n`,
   files: {
     "docs/export-constraints.md": `# Export constraints\n\nArchives expire after 24 hours. The queue supports delayed delivery and records attempt count. Support staff can see failures but cannot replay requests. The first release must avoid new paid infrastructure.\n`,
   },
@@ -125,7 +131,7 @@ const provenance = identifyFixtureSource({
     "scripts/upstream-bases.mjs",
   ],
   directories: Object.fromEntries(
-    [...skillNames, "implement"].map((name) => [name, join(skillsRoot, name)]),
+    [...grillSkills, "work"].map((name) => [name, join(skillsRoot, name)]),
   ),
 });
 

@@ -222,3 +222,11 @@ involve real alternatives.
 - [Give requests one front door](0058-give-requests-one-front-door.md):
   the `work` skill decides how to react to what the owner asks in every
   profile. Questions and assigned work don't pass through it.
+- [Separate review from delivery](0059-separate-review-from-delivery.md):
+  one reviewer advises, babysit delivers and the owner can request a council.
+- [Share skills across profiles](0060-share-skills-across-profiles.md):
+  adoption supplies each skill's dependencies and text growth is checked
+  where the text lives. Amends ADRs 0028, 0048 and 0056.
+- [Unify grilling and repository creation](0061-unify-grilling-and-repository-creation.md):
+  one interview records decisions and publishes on request. Creation always
+  adopts standards and continues through the new project's instructions.

@@ -1,26 +1,23 @@
 ---
 name: grilling
-description: Use for hard-to-undo choices after any prototypes, or when the owner asks for a grill.
+description: Interview the owner about a choice that's hard to undo, after any prototypes, or when they ask for a grill. Records decisions and terms, and publishes the plan on request.
 ---
 
-A prompt or brief naming this skill is its invocation.
+The owner answers what the target repository's `planning.md` reserves under
+Decision rights. The orchestrator answers the rest. Without that file the
+owner answers everything.
 
-Interview the decision maker relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
+Map the choice as a **design tree**. Each decision can open new branches.
+Check the reasons in relevant ADRs and dated answers against the goal,
+constraints and current code. Reuse answers and approvals that still hold.
+Look up missing facts yourself. While you investigate, continue on branches
+that don't depend on them. Apply the `codebase-design` Ownership check.
 
-Read the target repository's planning rules, or its contribution guide when
-those rules are absent, before adding a question to the frontier. Under Decision
-rights, the owner answers reserved questions and the orchestrator answers
-the rest, with independent review and next-update veto reporting.
-From the opening round, test the reasons
-in relevant ADRs and dated answers against current code, constraints and the
-goal. Reuse answers whose reasons still hold and investigate missing facts.
-The triager's inference test does not limit the orchestrator's reviewed grill.
+## Rounds
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the frontier in rounds: number each question and give your recommended answer. Keep each round short: when the frontier holds more questions than the decision maker can weigh at once, ask the ones that unblock the most and leave the rest for the next round. Record their answers before the next round. For issue-facing questions,
-answers, decisions and stops, follow [Posting](../writing-for-agents/POSTING.md); keep the
-dated decision sources and supersession links in the ordinary hand record.
-
-Format a round like so:
+The **frontier** contains only questions whose prerequisites are settled.
+Ask a short numbered round with a recommendation for each question. Start
+with the choices that unblock the most. Save dependent questions for later.
 
 ```
 ❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
@@ -34,41 +31,30 @@ Format a round like so:
 ➡️ <your recommended answer>
 ```
 
-Each answered round reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
+Record each round's answers with dates, quotes and links to decisions they
+replace. Use `domain-modeling` as terms and decisions settle. For questions,
+decisions and stops on issues, follow the installed `comments` rules.
+Recompute the frontier after each round.
 
-Find facts yourself or delegate when possible. While waiting, ask only
-questions independent of the missing facts. Put each decision to the party
-selected by Decision rights and wait for their answer.
+## Final round
 
-When the frontier is empty, a grill that adds or changes a mechanism or policy
-ends with an independent review against long-term design in a fresh session
-of another provider where the harness offers one. Ask its findings as the
-final round. The decision maker's answer is their final approval before publication. A grill that only
-drops or moves work skips this strategic-close step; delegated decisions still
-need the planning rules' independent review. Reuse an applicable recorded
-approval instead of asking again.
+When the branches are settled, call `review` once on the proposed design.
+Bring its findings to the last round. Record what changed and which advice
+was declined and why.
 
-For a publishing grill, include the last decisions and ticket check in its
-final round, with that review's findings when it has one: specification
-repository, ticket split with repositories and blockers, testing seams, and
-publication go-ahead. Cite any reused approval in the round.
+If the owner wants publication, include the specification repository, ticket
+split, repositories, blockers, test seams and publication go-ahead in that
+round. Cite any applicable recorded approval.
 
-Complete the interview only when every required answer is recorded or listed
-for veto under the planning rules, including the final round. If a question
-reopens, recompute the frontier; the next completed round becomes the final
-one, with its applicable review and ticket check. Never announce settled or
-publishing while a required question remains open. A composite skill can then
-continue to publication.
+Keep the grill open and publish nothing while any required answer or approval
+is missing. If a decision reopens, revisit its dependants and finish the
+final round with the revised plan.
 
-## Reads
+## Publication
 
-- The `writing-for-agents` skill's `POSTING.md`: ordinary and evidence
-  publication. If missing, use the target's installed comment rules.
-
-
-- `.repo-standards/rules/planning.md` in the target repository: planning policy
-  named by this skill. If absent, use that repository's `CONTRIBUTING.md`;
-  if both are absent, report the missing policy and stop the dependent step.
-
-- Relevant ADRs in `docs/adr/`: reasons for recorded choices. If absent, use
-  the available dated answers.
+When requested and approved, pass the dated decisions and quotes to
+`to-spec`, then `to-tickets`. For an amendment, revise the specification
+and pass only the delta to `to-tickets`. Follow Publication and amendments
+and Readiness in the planning rules. Stop on a failed native link and report
+the missing relationship and error. Return links, revisions and outstanding
+factual checks for independent acceptance.

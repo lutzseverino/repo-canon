@@ -46,14 +46,15 @@ initial decision, submit an `outcome` root with steps, limits and acceptance.
 Give each contribution its `root` and any `dependsOn`.
 
 Use the [assignment format](references/assignments.md). Workers see only
-their brief. Give them the result wanted, decisions, acceptance, checks and
+their brief. Name the installed skill that covers the task and leave the
+method to it. Give them the result wanted, decisions, acceptance, checks and
 limits. Leave the approach open to challenge. Omit private Workbench content
 and host paths.
 
-Use `run` for isolated investigation. Before a larger change, have a fresh
+Submit a `run` for isolated investigation. Before a larger change, have a fresh
 `run` propose a design without seeing yours. For a few edits to code you've
 read, commit on a branch in your own worktree and submit a `review` with its
-`check`. Otherwise use `implement_and_review`. Only repository policy or the
+`check`. Otherwise submit `implement_and_review`. Only repository policy or the
 owner can exempt a change or add a reviewer.
 
 ### While work runs
@@ -91,11 +92,6 @@ Give one plain closing reply covering the outcome, location, what checks
 proved or left open, advice declined and why, and any pending notes. With
 `scriptorium`, record it with `scriptorium reply <root> --closing` and send
 exactly that message last.
-
-## Reads
-
-- With `scriptorium`, read the Workbench's `index.md` if supplied. Skip missing sections.
-- If `scriptorium` is missing, work in this conversation.
 
 Plans already on the earlier Workbench procedure keep
 `references/previous-procedure.md`. New requests use this entry.

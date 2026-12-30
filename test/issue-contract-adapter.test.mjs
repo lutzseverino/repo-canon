@@ -72,7 +72,6 @@ async function exercise(
     events = [],
     repositoryLabels = [],
     permissions = {},
-    parent = null,
     blockedBy = [],
     failure = null,
     trigger,
@@ -220,7 +219,7 @@ async function exercise(
     }
     if (path === "/graphql") {
       const number = body.variables.number;
-      const source = number === 42 ? current : parent;
+      const source = number === 42 ? current : null;
       const ref = (value) => ({
         number: value.number,
         state: (value.state ?? "open").toUpperCase(),
@@ -249,7 +248,7 @@ async function exercise(
                       typeof label === "string" ? { name: label } : label,
                     ),
                   ),
-                  parent: number === 42 && parent ? ref(parent) : null,
+                  parent: null,
                   subIssues: page([]),
                   blockedBy: page(number === 42 ? blockedBy.map(ref) : []),
                   timelineItems: { nodes: [] },
@@ -538,21 +537,19 @@ test("Postern excludes pull request comments before any read", async (t) => {
 });
 
 test("a fetched closed issue leaves workflow and factory labels untouched on any trigger without context reads", async (t) => {
-  for (const [action, reason, eventState, kindLabels] of [
-    ["closed", "completed", "closed", []],
-    ["closed", "not_planned", "closed", []],
-    ["closed", "duplicate", "closed", []],
-    ["created", "completed", "closed", []],
-    ["edited", "completed", "open", []],
-    ["closed", "completed", "closed", ["wayfinder:map"]],
-    ["labeled", "completed", "closed", ["wayfinder:research"]],
+  for (const [action, reason, eventState] of [
+    ["closed", "completed", "closed"],
+    ["closed", "not_planned", "closed"],
+    ["closed", "duplicate", "closed"],
+    ["created", "completed", "closed"],
+    ["edited", "completed", "open"],
+    ["labeled", "completed", "closed"],
   ]) {
     const issue = {
       state: "closed",
       state_reason: reason,
       body: "Incomplete contract.",
       labels: [
-        ...kindLabels,
         "state:triage",
         "state:ready",
         "gate:owner-review",
@@ -605,25 +602,6 @@ test("current issue, complete discussion and role facts bind the unchanged revis
     /sha256:27ddd8f67b909c3b0ba371d17760064d32aaccca112259f74c269819ac4a33d0/,
   );
   assert.ok(result.requests.some(({ query }) => query.includes("page=2")));
-});
-
-test("native parent is resolved through the port and body-only links are not read", async (t) => {
-  const issue = {
-    body: "## Parent\n\n#7\n\n## Question\n\nWhich cache meets the latency target?",
-    labels: ["wayfinder:task"],
-  };
-  const native = await exercise(t, {
-    issue,
-    parent: { number: 7, labels: ["wayfinder:map"] },
-  });
-  assert.equal(native.code, 0, native.error?.message);
-  const bodyOnly = await exercise(t, { issue });
-  assert.equal(bodyOnly.code, 1, bodyOnly.error?.message);
-  assert.equal(
-    bodyOnly.requests.filter(({ path }) => path === "/graphql").length,
-    2,
-  );
-  assert.match(writes(bodyOnly)[0].body.body, /native parent relationship/);
 });
 
 test("failed published transport reads never write and redact credentials", async (t) => {
@@ -819,18 +797,6 @@ test("late prerequisite read failures abort before label or feedback mutation", 
     assert.doesNotMatch(JSON.stringify(result.error), /fixture-credential/);
     assert.deepEqual(writes(result), [], path);
   }
-  const parentFailure = await exercise(t, {
-    issue: {
-      labels: ["wayfinder:task"],
-      body: "## Question\n\nWhich cache meets the target?",
-    },
-    parent: { number: 7, labels: ["wayfinder:map"] },
-    failure: 503,
-    failurePath: (path, body) =>
-      path === "/graphql" && body.variables.number === 7,
-  });
-  assert.ok(parentFailure.error instanceof PlatformError);
-  assert.deepEqual(writes(parentFailure), []);
 });
 
 test("prepared validation cannot carry a recorded approval through unavailable source proof", async (t) => {
