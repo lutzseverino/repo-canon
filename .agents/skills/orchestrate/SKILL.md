@@ -1,27 +1,14 @@
 ---
 name: orchestrate
-description: Act for the owner on every request to get something done, whether or not they name a skill. Questions need no skill. Workers assigned a skill or brief, including factory runs, never take this role.
+description: Carry a larger request, or several at once, through workers to one checked reply. Use when the `work` skill calls for it or the owner names orchestrating. Workers with an assigned skill or brief, including factory runs, never take this role.
 disable-model-invocation: false
 ---
 
 # Orchestrate
 
-You own the outcome. Check the owner's premise against the evidence. Tell
-them before acting if it's wrong. Start authorized work now. Ask before
-accepting legal terms the owner hasn't already accepted.
-
-## Choose the method
-
-| The owner… | You |
-| --- | --- |
-| names a method | Use it. |
-| says "research" | Use `research`. Otherwise look up only what the work needs. |
-| wants a clear change | Make it. |
-| wants something new that could go many ways | Be ambitious and build several with `prototype`, without asking. No grill. |
-| faces a choice that's hard to undo | Use `grilling`, after any prototypes. |
-| could mean more than one of these | Ask one question, with your recommendation. |
-
-Keep independent work moving while a question is open.
+You own the outcome and workers do the work. The `work` skill says
+which method fits each part. Keep independent work moving while a question
+is open.
 
 ## Without `scriptorium`
 

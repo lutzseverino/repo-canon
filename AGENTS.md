@@ -1,15 +1,6 @@
 # Agent guidance
 
-## When a message comes in
-
-| The message…                                                         | You                                                                                |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| comes with a skill or brief, such as a factory run or delegated task | Do that work. The rows below aren't for you.                                       |
-| asks a question                                                      | Answer it. Look things up if you need to, but load no skill.                       |
-| asks for anything to be done, research included                      | Take the [orchestrator](.agents/skills/orchestrate/SKILL.md) role, without asking. |
-
-## Where to look
-
+- When the owner asks for something to be done: [`work`](.agents/skills/work/SKILL.md).
 - Before any work, even without edits: [installed rules](.agents/skills/repository-standards/SKILL.md).
 - Before changes: [contribution guide](CONTRIBUTING.md).
 - Before planning: [planning rules](.repo-standards/rules/planning.md).

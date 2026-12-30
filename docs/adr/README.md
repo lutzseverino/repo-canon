@@ -162,8 +162,8 @@ involve real alternatives.
   and approval reuse, and `state:owner` for what only the maintainer can decide,
   still hold.
 - [Keep agent guidance a stable map](0042-keep-agent-guidance-a-stable-map.md):
-  `AGENTS.md` opens with the front door under ADR 0058 and keeps a short map
-  to installed rules and other guidance.
+  `AGENTS.md` stays a short map to the files that govern work, including
+  installed rules. Under ADR 0058 one entry points to the `work` skill.
 - [Keep the contribution guide for contributors, and process in planning and delivery rules](0043-keep-the-contribution-guide-for-contributors.md):
   the guide is role-worded contribution help; planning and delivery rules hold
   the process; amends ADR 0016.
@@ -219,6 +219,6 @@ involve real alternatives.
   the validator publishes a revision-bound grant with zero label writes.
   Live stops hold work while the grant stays current. Supersedes ADR 0050
   and amends ADRs 0014, 0029 and 0031.
-- [Make agent guidance the front door](0058-make-agent-guidance-the-front-door.md):
-  answer questions directly, orchestrate owner requests in every profile and
-  leave assigned work with its worker.
+- [Give requests one front door](0058-give-requests-one-front-door.md):
+  the `work` skill decides how to react to what the owner asks in every
+  profile. Questions and assigned work don't pass through it.

@@ -602,7 +602,7 @@ test("neither the GitHub rules nor babysit names a particular reviewer", () => {
 
 // #1041 lands after #1042, adding the planning pointer and its reviewed cap edit.
 // Later growth needs a reviewed edit.
-const agentMapLineLimit = 30;
+const agentMapLineLimit = 24;
 
 function mapProfiles() {
   return Object.values(declarations(root)).filter((entries) =>
@@ -630,36 +630,26 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
   if (lines > limit)
     failures.push(`AGENTS.md has ${lines} lines, limit ${limit}`);
   const tokens = marked.lexer(text).filter(({ type }) => type !== "space");
-  const [title, entry, door, map, token] = tokens;
+  const [title, map] = tokens;
   if (
-    tokens.length !== 5 ||
+    tokens.length !== 2 ||
     title?.type !== "heading" ||
     title.depth !== 1 ||
-    entry?.type !== "heading" ||
-    entry.depth !== 2 ||
-    door?.type !== "table" ||
-    door.header.length !== 2 ||
-    map?.type !== "heading" ||
-    map.depth !== 2 ||
-    token?.type !== "list" ||
-    token.ordered
+    map?.type !== "list" ||
+    map.ordered
   )
-    return [...failures, "Expected a front door table followed by a map"];
-  const links = localLinks(
-    root,
-    "AGENTS.md",
-    interpretMarkdown(door.raw).content.elements,
-  );
+    return [...failures, "AGENTS.md holds more than a title and a map"];
   if (
-    !links.some(
-      ({ path, broken }) =>
-        path === ".agents/skills/orchestrate/SKILL.md" && !broken,
+    !localLinks(
+      root,
+      "AGENTS.md",
+      interpretMarkdown(map.raw).content.elements,
+    ).some(
+      ({ path, broken }) => path === ".agents/skills/work/SKILL.md" && !broken,
     )
   )
-    failures.push("Missing link to the orchestrator");
-  // The door only picks a role. Methods belong to that role's skill.
-  if (/`[\w-]+`/.test(door.raw)) failures.push("The door names a method");
-  for (const item of token.items) {
+    failures.push("AGENTS.md doesn't point to the front door");
+  for (const item of map.items) {
     const links = localLinks(
       root,
       "AGENTS.md",
@@ -692,30 +682,20 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
   return failures;
 }
 
-test("AGENTS.md opens with a table of messages and a short map", () => {
+test("AGENTS.md is only a map that reaches the front door", () => {
   assert.deepEqual(agentMapFailures(read("AGENTS.md")), []);
   assert.equal(mapProfiles().length, 2);
 });
 
 test("AGENTS.md accepts reworded routes and resolves installed rules from source inputs", () => {
-  const door = `# Instructions
-
-## Entry
-
-| Message | Action |
-| --- | --- |
-| Asks | Answer. |
-| Wants work | [Act](.agents/skills/orchestrate/SKILL.md). |
-
-## Pointers
-
-`;
+  const door =
+    "# Instructions\n\n- For requests: [start](.agents/skills/work/SKILL.md).\n";
   const map = door + "- Read [policy](.repo-standards/rules/planning.md).\n";
   assert.deepEqual(agentMapFailures(map), []);
   for (const invalid of [
-    map.replace("| Message", "Follow assignments.\n\n| Message"),
-    map.replace("Answer.", "Use `prototype`."),
-    map.replace("orchestrate/SKILL.md", "unknown/SKILL.md"),
+    map.replace("work/SKILL.md", "unknown/SKILL.md"),
+    map.replace(/- For requests.*\n/, ""),
+    map + "\n| Message | Action |\n| --- | --- |\n| Asks | Answer. |\n",
     map + "\nAlways run validation.\n",
     map + "\n## Extra\n",
     door + "- Read [policy](CONTRIBUTING.md). Then validate.\n",
@@ -734,9 +714,9 @@ test("AGENTS.md accepts reworded routes and resolves installed rules from source
   assert.ok(agentMapFailures(map, lines - 1).length > 0);
 });
 
-test("every method the orchestrator chooses is installed with it", () => {
+test("every method the front door names is installed with it", () => {
   const table = marked
-    .lexer(read(".agents/skills/orchestrate/SKILL.md"))
+    .lexer(read(".agents/skills/work/SKILL.md"))
     .find(({ type }) => type === "table");
   const methods = [...table.raw.matchAll(/`([\w-]+)`/g)].map(
     ([, name]) => name,
@@ -1063,6 +1043,7 @@ const workflowSkills = [
   "to-tickets",
   "triage",
   "wayfinder",
+  "work",
   "writing-for-agents",
 ];
 

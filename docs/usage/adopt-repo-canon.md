@@ -3,7 +3,7 @@
 The [Repository README](../../README.md#installation) gives the one-line `adopt`
 command that adopts Repo Canon and every later update. `adopt` asks each
 question adoption needs; this guide covers profiles, check locations, caller compatibility,
-stacks, remote setup, opting into automated updates, orchestrating plans, and
+stacks, remote setup, opting into automated updates, asking for work, and
 the personal skills adoption leaves to you. The
 CLI's
 [adoption guide](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/guides/adopt.md)
@@ -27,7 +27,7 @@ Repo Canon supplies three profiles:
 - `workbench`: only the workflow skills, with the files their scripts import
   and their license notices, for the owner's optional workbench. It installs no rules, CI workflows, labels,
   branch requirements or remote setup; see
-  [Orchestrate requests](#orchestrate-requests).
+  [Ask for work](#ask-for-work).
 
 Every update offers the profiles again, so a repository switches profile by
 answering differently when a factory starts or stops serving it.
@@ -505,12 +505,12 @@ from a clean, dedicated checkout of your default branch with
 The `repository-standards` skill names the command when an update is
 available. The runner or maintainer schedules any recurring runs.
 
-## Orchestrate requests
+## Ask for work
 
-Every profile installs `orchestrate`. Ask a question for a direct answer.
-Ask for work in plain language and the conversation acts for you. Name a
-method if you want one. Say "research" to request research. Assigned workers
-and factory runs follow their instructions.
+Ask for work in plain language. The `work` skill, installed in every profile,
+chooses the method and `orchestrate` runs the larger requests. Name a method if
+you want one. Say "research" to request research. A question gets a direct
+answer. Assigned workers and factory runs follow their instructions.
 
 Without `scriptorium`, work stays in the conversation. The agent delegates
 when it can, checks the result and tells you if no fresh reviewer was

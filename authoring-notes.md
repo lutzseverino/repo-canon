@@ -99,7 +99,7 @@ repeated.
   [Publication and amendments](rules/planning.md#publication-and-amendments)
   and the factory rules'
   [Canonical stages](rules/factory-workflow.md#canonical-stages).
-- [ADR 0058](docs/adr/0058-make-agent-guidance-the-front-door.md) assigns
+- [ADR 0058](docs/adr/0058-give-requests-one-front-door.md) assigns
   owner requests to the [orchestrator](.agents/skills/orchestrate/SKILL.md)
   in all profiles. The following decisions concern the
   [previous procedure](.agents/skills/orchestrate/references/previous-procedure.md)

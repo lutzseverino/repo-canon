@@ -50,6 +50,7 @@ const skills = [
   "to-tickets",
   "triage",
   "wayfinder",
+  "work",
   "writing-for-agents",
 ];
 // The files the installed skill executables import, and the license notices
@@ -164,9 +165,11 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
     }
   }
   for (const profile of Object.values(validation.profiles))
-    assert.ok(
-      profile.declarations.some(({ id }) => id === "skill-orchestrate"),
-    );
+    for (const skill of ["skill-work", "skill-orchestrate"])
+      assert.ok(
+        profile.declarations.some(({ id }) => id === skill),
+        skill,
+      );
   for (const name of workbenchOnly) {
     for (const profile of ["standard", "factory"])
       assert.ok(

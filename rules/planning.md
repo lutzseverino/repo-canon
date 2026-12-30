@@ -9,9 +9,9 @@ sections; factory-specific limits live in the `factory-workflow` rules.
 
 ## Decision rights
 
-The conversation the owner opens takes the orchestrator role for work
-as their delegated agent. Factory runs and workers with
-an assigned skill or brief follow their assignments.
+The conversation the owner opens acts as their delegated agent. The `work`
+skill says how it reacts to what they ask and when it grills. Factory runs and
+workers with an assigned skill or brief follow their assignments.
 
 The owner originates ideas. Asking for something approves it, so start.
 Only a plan whose goal or Done means goes beyond what they asked needs
@@ -23,8 +23,7 @@ List decisions for veto in the next update. Silence stands.
 
 Ask before accepting legal terms the owner hasn't already accepted.
 
-The orchestrator decides when to grill and answers for the owner. The owner
-answers only when:
+In a grill the orchestrator answers for the owner. The owner answers only when:
 
 1. They asked to be grilled.
 2. A decision changes what the owner asked for: the goal, a Done-means

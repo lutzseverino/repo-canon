@@ -140,13 +140,13 @@ the file remains under `project-agent-guidance`.
 Sources: [inspection](https://github.com/lutzseverino/repo-standards/blob/v10.0.0/docs/usage/inspection.md),
 [adoption sequence](https://github.com/lutzseverino/repo-standards/blob/v10.0.0/src/adoption.ts).
 
-## Installing orchestrate
+## Installing work and orchestrate
 
-All three profiles select `skill-orchestrate`, including its previous
-procedure, scripts and runtime. A normal update adds it to projects that
-lacked it. Review local edits during inspection as for any installed skill.
+All three profiles select `skill-work` and `skill-orchestrate`, including the
+latter's previous procedure, scripts and runtime. A normal update adds them to
+projects that lacked them. Review local edits during inspection as for any installed skill.
 Only `standard` and `factory` install the shared `AGENTS.md`. See
-[Orchestrate requests](../usage/adopt-repo-canon.md#orchestrate-requests).
+[Ask for work](../usage/adopt-repo-canon.md#ask-for-work).
 
 ## Scriptorium canonical input migration
 

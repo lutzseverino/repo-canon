@@ -567,6 +567,11 @@ defaults:
       name: wayfinder
       source: .agents/skills/wayfinder
 
+    skill-work:
+      kind: skill
+      name: work
+      source: .agents/skills/work
+
     skill-writing-for-agents:
       kind: skill
       name: writing-for-agents

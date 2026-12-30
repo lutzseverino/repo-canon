@@ -1,20 +1,24 @@
-# Make agent guidance the front door
+# Give requests one front door
 
 The owner should be able to ask for work without knowing skill names or
-approving a routing proposal. Put that decision where every project
-conversation starts, in a table that opens [AGENTS.md](../../AGENTS.md).
-The table only picks the door: assigned work, a question or something to do.
-How to do it belongs to `orchestrate`, which holds the only method table, so
-`AGENTS.md` stays the same when a method is added. An assigned skill or brief already supplies the route. Starting another
-orchestrator there would turn a factory run or delegation into a new request.
+approving a routing proposal. One small skill, [work](../../.agents/skills/work/SKILL.md),
+decides how to react and is the only place that does. Agents load it from its
+description, and [AGENTS.md](../../AGENTS.md) points to it. A question needs no
+skill. An assigned skill or brief already supplies the route, so workers and
+factory runs never use it.
+
+A table in `AGENTS.md` was tried first. It put rules in the map that
+[ADR 0042](0042-keep-agent-guidance-a-stable-map.md) keeps stable, and would
+have changed with every new method. `orchestrate` couldn't own the choice
+either, because a small change shouldn't load it.
 
 A default grill delays clear changes and asks the owner to choose among
 possibilities they haven't seen. Build ambitious prototypes for new work
 with many directions. Grill hard-to-undo choices after any prototypes.
 Research requires the owner's word "research" or an assigned brief.
 
-All profiles install [orchestrate](../../.agents/skills/orchestrate/SKILL.md).
-It can work directly, so the owner needs neither a workbench nor
+All profiles install `work` and [orchestrate](../../.agents/skills/orchestrate/SKILL.md),
+which carries larger requests through workers. It can also work directly, so the owner needs neither a workbench nor
 Scriptorium. The workbench keeps its own guidance. Existing plans retain
 their earlier procedure.
 

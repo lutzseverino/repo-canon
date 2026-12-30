@@ -1,13 +1,12 @@
 # Keep agent guidance a stable map
 
 Status: amends the `AGENTS.md` line of
-[ADR 0010](0010-carry-delivery-rules-in-the-environment.md). [ADR 0058](0058-make-agent-guidance-the-front-door.md)
+[ADR 0010](0010-carry-delivery-rules-in-the-environment.md). [ADR 0058](0058-give-requests-one-front-door.md)
 replaces the routing sentence permitted by
-[#1215](https://github.com/lutzseverino/repo-canon/issues/1215) with the
-front door. The map and its line cap remain.
+[#1215](https://github.com/lutzseverino/repo-canon/issues/1215) with one
+entry that points to the `work` skill. The map and its line cap remain.
 
-After the opening section each entry names a moment of work and links the
-file to read then, including the installed rules for work without edits.
+Each entry names a moment of work and links the file to read then, including the installed rules for work without edits.
 Put each requirement in the first place that can hold it:
 a check, script or hook that refuses the wrong action; else the installed
 rules, skill or guide read at the moment it applies, reached from the map. This
@@ -31,7 +30,7 @@ installed-rules pointer is added to agent guidance".
 
 ## Consequences
 
-- Conformance checks the two routes, the orchestrator link, the map's
-  local links and the line cap.
+- Conformance checks that `AGENTS.md` holds only the map, that the map reaches
+  `work`, and that its links and line cap hold.
 - The delegation and session-naming paragraphs leave `AGENTS.md` for the files
   where they bind.

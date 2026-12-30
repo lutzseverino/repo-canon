@@ -6,8 +6,8 @@ with the files their executables import and the license notices, and no rules,
 CI workflows, labels, branch requirements or remote setup. An update works like
 any other adoption update, except that it lands as one direct commit to the
 workbench's default branch, as every workbench change does. Under
-[ADR 0058](0058-make-agent-guidance-the-front-door.md) every project also
-installs `orchestrate`. The workbench keeps its own `AGENTS.md` and gives
+[ADR 0058](0058-give-requests-one-front-door.md) every project also
+installs `work` and `orchestrate`. The workbench keeps its own `AGENTS.md` and gives
 sessions outside projects access to the released skills.
 
 Workflow skills are installed per repository, so a session outside every

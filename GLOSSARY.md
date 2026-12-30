@@ -76,8 +76,8 @@ work. See the [planning rules](rules/planning.md).
 _Avoid_: Idea capture, backlog grooming
 
 **Front door**:
-The table that opens [AGENTS.md](AGENTS.md) and tells assigned work, a question
-and something to do apart. How to do it belongs to the orchestrator.
+The [`work`](.agents/skills/work/SKILL.md) skill, which decides how to react to
+what the owner asks for. Questions and assigned work don't pass through it.
 _Avoid_: Start section, entry skill
 
 **Code-bound request**:
@@ -94,9 +94,9 @@ and takes reserved decisions to the owner.
 _Avoid_: Feature request, when meaning the triage path
 
 **Orchestrator**:
-The role the owner's conversation takes for work. As the owner's delegated
-agent it uses the named method or chooses one, checks the result and gives
-one closing reply. See [Decision rights](rules/planning.md#decision-rights).
+The owner's conversation while it acts as their delegated agent. It decides
+what the owner hasn't reserved, checks the result and gives one closing reply.
+See [Decision rights](rules/planning.md#decision-rights).
 _Avoid_: Factory, factory session, research run
 
 **Reserved decision**:
@@ -429,8 +429,8 @@ or delivery rules and holds no agent mechanics.
 _Avoid_: Process manual, agent instructions
 
 **Agent guidance**:
-The front door and short map in `AGENTS.md`. Each map entry points to the
-file to read at that point in the work.
+The short map in `AGENTS.md`. Each entry points to the file to read at that
+point in the work.
 _Avoid_: Agent rules, standing rules
 
 **Adoption guidance**:
@@ -488,7 +488,7 @@ _Avoid_: Factory add-on, factory overlay
 The profile of Repo Canon for a workbench: workflow skills and their runtime
 and license files, without repository rules or CI. See the
 [source profile](docs/development/source-profile.md) for its contents and the
-[adoption guide](docs/usage/adopt-repo-canon.md#orchestrate-requests) for updates.
+[adoption guide](docs/usage/adopt-repo-canon.md#ask-for-work) for updates.
 _Avoid_: Orchestrator profile
 
 **Adoption**:

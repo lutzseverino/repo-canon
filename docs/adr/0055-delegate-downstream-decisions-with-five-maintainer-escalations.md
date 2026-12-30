@@ -9,7 +9,7 @@ the owner can decide, still hold. The 2026-11-19 fates recorded here
 supersede [ADR 0040](0040-watch-instead-of-launching.md) and
 [ADR 0046](0046-start-owner-facing-work-and-bridge-factory-gaps.md).
 
-[ADR 0058](0058-make-agent-guidance-the-front-door.md) makes the owner's
+[ADR 0058](0058-give-requests-one-front-door.md) makes the owner's
 conversation the delegated agent for work. The orchestrator decides how
 to implement the approved goal and lists downstream decisions for veto
 in its next update. Seek independent review from another provider where
