@@ -1,16 +1,14 @@
 # Keep agent guidance a stable map
 
 Status: amends the `AGENTS.md` line of
-[ADR 0010](0010-carry-delivery-rules-in-the-environment.md). Partially superseded
-by [#1215](https://github.com/lutzseverino/repo-canon/issues/1215), approved by
-the owner on 2026-11-19: the map permits the one routing sentence in its
-Agent skills section; its map, pointer and line cap remain.
+[ADR 0010](0010-carry-delivery-rules-in-the-environment.md). [ADR 0058](0058-make-agent-guidance-the-front-door.md)
+replaces the routing sentence permitted by
+[#1215](https://github.com/lutzseverino/repo-canon/issues/1215) with the
+front door. The map and its line cap remain.
 
-`AGENTS.md` is a short, stable map: each line names a moment of work and the
-authoritative file to read then, including a start-of-work line that reaches
-the installed rules through the Repository Standards skill, for work that
-changes no file too. Its Agent skills section carries the one routing sentence
-approved in #1215. Put each requirement in the first place that can hold it:
+After the opening section each entry names a moment of work and links the
+file to read then, including the installed rules for work without edits.
+Put each requirement in the first place that can hold it:
 a check, script or hook that refuses the wrong action; else the installed
 rules, skill or guide read at the moment it applies, reached from the map. This
 keeps the map stable and short since every session loads it. Nothing relies on a file read once at the start of a long
@@ -33,8 +31,7 @@ installed-rules pointer is added to agent guidance".
 
 ## Consequences
 
-- A conformance check holds the installed `AGENTS.md` to a map: every entry
-  links a path, a line cap applies, and rule prose is limited to the one
-  routing sentence in Agent skills permitted by #1215.
+- Conformance checks the two routes, the orchestrator link, the map's
+  local links and the line cap.
 - The delegation and session-naming paragraphs leave `AGENTS.md` for the files
   where they bind.

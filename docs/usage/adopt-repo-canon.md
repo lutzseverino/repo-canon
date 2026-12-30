@@ -25,8 +25,7 @@ Repo Canon supplies three profiles:
   [the factory's usage documentation](https://github.com/lutzseverino/scriptorium/blob/5e7ecf2593cd534cfb9050a7385dbda71b5102f9/docs/usage/README.md)
   describes.
 - `workbench`: only the workflow skills, with the files their scripts import
-  and their license notices, for the orchestrating agent's workbench rather
-  than a project repository. It installs no rules, CI workflows, labels,
+  and their license notices, for the owner's optional workbench. It installs no rules, CI workflows, labels,
   branch requirements or remote setup; see
   [Orchestrate requests](#orchestrate-requests).
 
@@ -508,60 +507,40 @@ available. The runner or maintainer schedules any recurring runs.
 
 ## Orchestrate requests
 
-Only the `workbench` profile installs the `orchestrate` skill. Invoke it as a command,
-or name it in ordinary speech, such as "orchestrate the open PRs". A large task alone
-does not start it. With it, one conversation takes your requests, hands the work to isolated workers
-through [Scriptorium](https://github.com/lutzseverino/scriptorium)'s `scriptorium` command,
-checks each result and closes each request with one reply. You can keep talking,
-correct, pause or cancel while work runs. It merges and pushes nothing unless you
-ask. `scriptorium` keeps the state of the work.
+Every profile installs `orchestrate`. Ask a question for a direct answer.
+Ask for work in plain language and the conversation acts for you. Name a
+method if you want one. Say "research" to request research. Assigned workers
+and factory runs follow their instructions.
 
-The workbench is a private git repository of plain Markdown, outside every
-project repository. To set it up:
+Without `scriptorium`, work stays in the conversation. The agent delegates
+when it can, checks the result and tells you if no fresh reviewer was
+available. Your repository's pull request and merge rules apply.
 
-1. Install a Scriptorium release that provides `scriptorium` as an assignment command, with
-   the worker requirements its documentation lists, and put it on your `PATH`.
-   Set `SCRIPTORIUM_SESSION` to a stable name for each conversation, or let your
-   application set it. Without `scriptorium`, the skill says what is missing and starts
-   no work.
-2. Create the workbench and write two sections in its `index.md`: **Direction**,
-   the principles you want choices judged by, and **Delegation**, what the agent
-   may decide and what stays yours.
-3. Name the workbench's path in your application's configuration or your global
-   agent instructions, and clone it on each host that runs an orchestrating
-   session.
-4. Adopt the `workbench` profile there, from a clean committed tree:
+### Optional workers and workbench
+
+For isolated workers, install [Scriptorium](https://github.com/lutzseverino/scriptorium)
+with the `scriptorium` assignment command on your `PATH`. Give each
+conversation a stable `SCRIPTORIUM_SESSION`. You can correct, pause or cancel
+work while it runs. If your application resumes a conversation when a
+background command exits, `scriptorium wait` wakes it. Return manually after
+a host restart.
+
+For shared direction across projects, create a private Git repository and
+name its path in your global instructions. With `scriptorium`, the agent
+reads **Direction** and **Delegation** in its `index.md` when present.
+Write your own `AGENTS.md` there. To use the same routing outside a project,
+include the opening of [the shared file](../../AGENTS.md).
+
+From the clean workbench, install the skills without project rules or CI.
 
 ```sh
 npx @lutzseverino/repo-standards adopt https://github.com/lutzseverino/repo-canon --profile workbench
 ```
 
-Start orchestrating sessions in the workbench. The profile installs the workflow
-skills pinned to a Repo Canon release, like any adopting repository, without
-the rules, workflows and branch requirements a project repository carries.
-
-Update it like any adoption, by running `adopt` there without the URL. A
-workbench takes every change as a direct commit to its default branch, so
-commit the completed adoption or update there once `status` reports it ready
-to commit, rather than opening a pull request. Grilling sessions keep running
-in their target repository's checkout.
-
-The skill runs `scriptorium wait` in the background, so each finished or blocked assignment
-wakes the conversation if your application resumes it when a background command
-exits. A closing reply counts as delivered once `scriptorium delivered` runs. Your
-application can run it when a turn ends; otherwise the agent confirms on its next
-turn. Nothing watches for a host restart: interrupted work waits until you
-return to the conversation.
-
-The method works with the capabilities available in your session.
-Applications can enhance it without becoming dependencies; follow the
-application's own guidance for its tools. Keep application-specific details
-outside Repo Canon.
-
-Earlier versions of this guide had you link the skill directory from an
-adopted project checkout into your user-level skills directory. That link
-follows the checkout's working tree, including unreleased changes, so remove it
-once the workbench has adopted the profile.
+Update with `adopt` without the URL. Once `status` reports readiness,
+commit each adoption or update directly to the workbench's default branch.
+Remove any old user-level link to a project checkout, which could expose
+unreleased changes.
 
 ### Plans already running
 

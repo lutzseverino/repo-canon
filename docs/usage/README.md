@@ -14,7 +14,7 @@ describes running it.
 
 - [Adopt Repo Canon](adopt-repo-canon.md): choosing a profile, how adoption
   treats a Project's development tools, remote setup prerequisites and
-  deferral, linking the `orchestrate` skill for sessions outside a checkout,
+  deferral, asking an agent to do work,
   and recommended personal skills.
 - [Install a skill without adoption](install-skills.md): installing a
   Repo Canon skill from a release tag through the skills CLI, whether the listing

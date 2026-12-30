@@ -105,7 +105,7 @@ involve real alternatives.
   Sites use Astro and Apps use Vite with React, as two stacks over shared web
   rules with oxlint, Prettier, pnpm and shadcn, amending ADR 0024.
 - [Give the workbench its own profile](0027-give-the-workbench-its-own-profile.md):
-  the orchestrating agent's workbench adopts only the workflow skills and the
+  the owner's workbench adopts only the workflow skills and the
   files they need to run, with no rules, CI or branch requirements, and
   commits its updates directly.
 - [Own every workflow skill, reconciled with its upstream base](0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md):
@@ -162,8 +162,8 @@ involve real alternatives.
   and approval reuse, and `state:owner` for what only the maintainer can decide,
   still hold.
 - [Keep agent guidance a stable map](0042-keep-agent-guidance-a-stable-map.md):
-  `AGENTS.md` stays a short map to the files that govern work, including
-  installed rules. #1215 permits one routing sentence.
+  `AGENTS.md` opens with the front door under ADR 0058 and keeps a short map
+  to installed rules and other guidance.
 - [Keep the contribution guide for contributors, and process in planning and delivery rules](0043-keep-the-contribution-guide-for-contributors.md):
   the guide is role-worded contribution help; planning and delivery rules hold
   the process; amends ADR 0016.
@@ -209,12 +209,8 @@ involve real alternatives.
   `accounts.runner` now names the account whose results count at `runner`.
   Readiness at `self-reported` stays with the owner. Amends ADR 0034.
 - [Delegate downstream decisions with five maintainer escalation cases](0055-delegate-downstream-decisions-with-five-maintainer-escalations.md):
-  the maintainer approves goals and Done means; their agent decides downstream
-  with different-provider review and next-update veto reporting; supersedes
-  ADR 0041's decision boundary, end of veto lists and bundled operating model,
-  and #1039 GO-D3. Plan approval and approval reuse, and `state:owner` for what
-  only the maintainer can decide, still hold; its recorded 2026-11-19 fates
-  supersede ADRs 0040 and 0046.
+  the owner approves goals and Done means. Under ADR 0058 the orchestrator
+  handles downstream decisions. Retains the recorded fates of ADRs 0040 and 0046.
 - [Cap each skill file and ship its command runtime](0056-cap-each-skill-file-and-ship-its-command-runtime.md):
   a per-file word guard supplements the all-skills byte ratchet; standalone
   installations ship command runtime and startup failures stop; amends
@@ -223,3 +219,6 @@ involve real alternatives.
   the validator publishes a revision-bound grant with zero label writes.
   Live stops hold work while the grant stays current. Supersedes ADR 0050
   and amends ADRs 0014, 0029 and 0031.
+- [Make agent guidance the front door](0058-make-agent-guidance-the-front-door.md):
+  answer questions directly, orchestrate owner requests in every profile and
+  leave assigned work with its worker.

@@ -40,13 +40,13 @@ agent, it prints an answers file to fill in with you and its next steps.
 - Validate issue contracts (a change's agreed scope and acceptance criteria) and pull request metadata in GitHub workflows.
 - Offer opt-in daily adoption updates through one rolling pull request or issue.
 - Ship the workflow skills as Repo Canon's own into `.agents/skills/`, sixteen of them taken from [Matt Pocock's skills](https://github.com/mattpocock/skills), those the shared workflow relies on, each crediting the upstream release it was reconciled with and saying whether and how it differs.
-- Ship a `triage` skill, taken from his and reworked, that routes each request by where its uncertainty lies: an independent review of its researched issue contract, or the owner's answers before one is written.
+- Ship a `triage` skill, taken from his and reworked, that routes each filed request by where its uncertainty lies: an independent review of its researched issue contract, or the owner's answers before one is written.
 - Ship a `babysit` skill that takes an opened pull request through review to its merge.
 - Ship a `review` skill with which an agent that did not write a pull request reviews it, fixes or hands it back, and takes it to its merge.
 - Ship a `release` skill that runs a release from its planning issue by the repository's own release procedure, holding while a blocker is open and stopping if the default branch moves before its release pull request merges or, without one, before publication.
-- Ship an `orchestrate` skill that takes the owner's requests, runs the work in isolated workers through [Scriptorium](https://github.com/lutzseverino/scriptorium)'s `scriptorium` command, checks each result and closes each request with one reply.
+- Answer questions directly and use `orchestrate` for work in every profile, in the conversation or through [Scriptorium](https://github.com/lutzseverino/scriptorium).
 - Offer a `factory` profile that adds factory workflow rules, configuration and the toolchain image a host-installed factory, an unattended ticket-running service, needs to serve the repository.
-- Offer a `workbench` profile that installs only the workflow skills into the orchestrating agent's private workbench, with no rules, CI or branch requirements.
+- Offer a `workbench` profile that installs only the workflow skills into the owner's private workbench, with no rules, CI or branch requirements.
 - Set up triage labels, squash-only merging, and a required `PR metadata` check where GitHub's plan offers one.
 - Check the repository introduction, component introductions, and documentation navigation.
 - Offer optional Node.js, Astro and Vite tool conventions for matching code, leaving existing differing code for separate migrations.
@@ -66,7 +66,7 @@ remote setup can be deferred when GitHub access is missing, so adoption
 completes locally. Review the changes `adopt` leaves and commit them.
 
 Pick the `standard` profile, `factory` for a repository a factory serves, or
-`workbench` for the orchestrating agent's workbench; the
+`workbench` for the owner's workbench; the
 [adoption guide](docs/usage/adopt-repo-canon.md) explains the choice and what
 remote setup needs. To update, read the
 [release notes](https://github.com/lutzseverino/repo-canon/releases) since your

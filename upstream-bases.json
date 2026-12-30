@@ -41,7 +41,7 @@
     },
     "grilling": {
       "path": "skills/productivity/grilling",
-      "edits": "It also asks the frontier in rounds and keeps each round short, asking the frontier questions that unblock the most first when the frontier holds more than the user can weigh at once. It reuses recorded dated answers, selects each round’s decision maker through the planning rules, and retains grill-answer and plan-approval gates without an extra quiz. It may build a throwaway prototype with the `prototype` skill when words cannot settle a look or how a state model feels, and a grill that adds or changes a mechanism or policy ends with an independent review against long-term design, asked as its final round. A composite skill continues to publication after the interview; its Reads section supplies the contribution-guide fallback. Planning policy is read from the target repository’s installed planning rules, with its contribution guide only as the non-adopter fallback. Both standalone and composite grills identify the maintainer or delegated agent as their other party. Its publishing final round combines the existing strategic review with the specification repository, ticket split, repositories, blockers, testing seams and publication go-ahead, reuses applicable recorded approval and reopens when required questions return. It routes ordinary issue records through the shared hand-summary posting method, keeping contract and exact-revision evidence separate under the installed comment policy. The opening round tests the reasons behind recorded choices against current code, constraints and the goal."
+      "edits": "It covers hard-to-undo choices after any prototypes and explicit grills. It asks short rounds, checks dated decisions against current facts and follows planning rules for decision rights and approval. A publishing grill combines strategic review with the ticket split, blockers, test seams and publication approval. It declares its reads and fallbacks and uses shared posting guidance."
     },
     "implement": {
       "path": "skills/engineering/implement",
@@ -58,12 +58,12 @@
     },
     "prototype": {
       "path": "skills/engineering/prototype",
-      "edits": null
+      "edits": "Its description calls for alternatives before any grill on new work with many directions."
     },
     "release": null,
     "research": {
       "path": "skills/engineering/research",
-      "edits": "Its description covers assigned artifacts and delegated triage research. The current run performs the investigation directly, including when delegated, instead of starting another background researcher. It publishes an assigned artifact at its destination with source citations; an issue artifact needs no repository findings file or index edit. Without an assigned artifact, it defaults to a single Markdown findings file where the repository's documentation rules or convention put such notes, such as beside the usage or development topic they serve, and adds it to that directory's index, creating it when those rules require one. It retains the missing-rules placement fallback. An issue or pull request artifact is posted as the installed comment rules' section it names says."
+      "edits": "Its description limits research to explicit owner requests and assigned briefs. The current run performs the investigation directly, including when delegated, instead of starting another background researcher. It publishes an assigned artifact at its destination with source citations; an issue artifact needs no repository findings file or index edit. Without an assigned artifact, it defaults to a single Markdown findings file where the repository's documentation rules or convention put such notes, such as beside the usage or development topic they serve, and adds it to that directory's index, creating it when those rules require one. It retains the missing-rules placement fallback. An issue or pull request artifact is posted as the installed comment rules' section it names says."
     },
     "retro": null,
     "review": null,

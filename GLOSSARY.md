@@ -72,17 +72,13 @@ _Avoid_: Deployed, merged, done
 
 **Intake**:
 The first pipeline stage, in which an owner's idea or a filed request becomes
-work. Its entry paths are defined by [Triage](rules/planning.md#triage).
+work. See the [planning rules](rules/planning.md).
 _Avoid_: Idea capture, backlog grooming
 
 **Front door**:
-Any agent session a person opens in an adopted repository, with or without a
-factory, which routes what they ask for: to its stage's hand skill in the
-[Canonical stages](rules/factory-workflow.md#canonical-stages), or by
-[Triage](rules/planning.md#triage) where that table is not installed; to the
-running orchestrating agent if there is one; or to a parked idea when they ask
-for one. It answers a status question read-only and starts a full workflow
-only on the person's yes.
+The opening of [AGENTS.md](AGENTS.md). Assigned workers follow their brief
+or skill. The owner's questions get direct answers. Requests for work make
+the conversation the orchestrator, even when the owner names a method.
 _Avoid_: Start section, entry skill
 
 **Code-bound request**:
@@ -94,39 +90,24 @@ _Avoid_: Bug, when meaning the triage path
 **Intent-bound request**:
 An intake request whose missing answer concerns intent, policy or a trade-off,
 whatever its category label, so its Agent Brief relies on recorded decisions
-and qualifying inferred intent. Reserved decisions require the maintainer;
-other downstream choices belong to their delegated agent. Without a delegated
-agent, the maintainer decides.
+and qualifying inferred intent. The orchestrator settles downstream choices
+and takes reserved decisions to the owner.
 _Avoid_: Feature request, when meaning the triage path
 
-**Orchestrating agent**:
-An agent the maintainer runs to take approved goals through strategic
-implementation and an evidenced close; it can hold the role of the maintainer's
-delegated agent. That role decides downstream with independent review by a
-different provider and lists decisions for veto in its next update, with silence
-standing and reserved decisions going to the maintainer; it does not require an
-orchestrating agent.
+**Orchestrator**:
+The role the owner's conversation takes for work. As the owner's delegated
+agent it uses the named method or chooses one, checks the result and gives
+one closing reply. See [Decision rights](rules/planning.md#decision-rights).
 _Avoid_: Factory, factory session, research run
 
 **Reserved decision**:
-One of five cases requiring a grill with the maintainer:
-
-1. The maintainer asks.
-2. A decision changes what the maintainer asked for: the goal, a Done-means
-   clause, or dropping something wanted.
-3. It is hard to reverse and reaches outside the maintainer's own repositories:
-   names or formats others' code depends on, a breaking release for outside
-   users, deleting repositories or data, money or new accounts, or a security
-   trade-off adopters live with.
-4. It needs the maintainer's taste, credential, device or presence.
-5. Two recorded maintainer decisions conflict and neither code nor records
-   settle which wins.
-
+A choice the [planning rules](rules/planning.md#decision-rights) keep
+with the owner, even when the orchestrator runs the work.
 _Avoid_: Every grill question; every persistent implementation choice
 
 **Owner values**:
 A historical term for the validated settings store in the dropped bundled
-operating model. The surviving design uses recorded maintainer decisions,
+operating model. The surviving design uses recorded owner decisions,
 without that engine.
 _Avoid_: Current configuration contract, standing rules
 
@@ -137,19 +118,17 @@ limits the triager, while remaining questions follow the decision-rights rule.
 _Avoid_: Assumption, every delegated agent decision
 
 **Decision inbox**:
-The single list of decisions open for the owner, kept by the orchestrating
-agent.
+The orchestrator's list of decisions awaiting the owner.
 _Avoid_: Owner questions comment, needs-input queue
 
 **Plan**:
-An owner-approved goal, with what Done means, that the orchestrating agent
-runs across tickets, kept in the workbench. Its
-[plan record](.agents/skills/orchestrate/references/templates.md#planmd-and-logmd)
+An owner-approved goal and Done means across tickets. For earlier plans the
+Workbench's [plan record](.agents/skills/orchestrate/references/templates.md#planmd-and-logmd)
 defines how its rows end and when it closes.
 _Avoid_: Roadmap, specification
 
 **Specification**:
-The issue a grill's decisions become, in the repository most of its work
+The issue recording decisions, in the repository most of its work
 touches, parent of the tickets that deliver it; a plan groups specifications.
 A specification spanning repositories holds only what crosses them: the
 interfaces between its tickets, their order and the shared decisions; each
@@ -164,17 +143,15 @@ for amendment requirements.
 _Avoid_: Conversational amendment
 
 **Factory gap**:
-A pipeline stage the factory cannot perform for a repository, which the
-maintainer or their delegated agent arranges through that stage's hand skill
-to the same contract. Intake and the grill, which need the maintainer or their
-delegated agent, are never factory gaps; a gap does not require a separate
-factory session.
+A stage the factory cannot perform for a repository. The owner or orchestrator
+uses the stage's hand skill under the same contract. Owner intake and grills
+stay outside factory coverage.
 _Avoid_: Manual override, workaround
 
 **Factory session**:
 The historical bridge that performed factory gaps from tracker state and
 factory status; it was dropped with the watch-only operating model.
-_Avoid_: Current executor, orchestrating agent
+_Avoid_: Current executor, orchestrator
 
 **Launch report**:
 The workbench record of a launched stage whose output is a workbench record,
@@ -187,7 +164,7 @@ _Avoid_: Hand-back message, nudge, worker report
 **Generated brief**:
 A launch brief whose mechanical fields a command derives from the
 [Canonical stages](rules/factory-workflow.md#canonical-stages) table and the
-orchestrating agent's arguments; only its Context section is written by hand.
+orchestrator's arguments; only its Context section is written by hand.
 _Avoid_: Launch template, hand-written brief
 
 **Stage input**:
@@ -212,9 +189,8 @@ the Done check is a gate before Close, never a Close review.
 _Avoid_: Done gate, completion audit, closing check
 
 **Owner-facing work**:
-Work grounded in the maintainer's ideas or private plans, such as a grill,
-retro, Done check or architecture review. A reserved decision determines when
-the maintainer must answer; downstream grills can be answered by their agent.
+Work grounded in the owner's ideas or private plans. The orchestrator can
+answer downstream grills within its delegation.
 _Avoid_: Every grill, factory gap
 
 **Fate**:
@@ -236,18 +212,15 @@ measured in bytes.
 _Avoid_: Context, line count
 
 **Workbench**:
-The private git repository of plain Markdown outside project checkouts in
-which the owner's direction and delegation, plans, decisions and wishes live.
-Repository ideas live in their trackers under
-[Findings](rules/planning.md#findings), not in the workbench.
-Its `index.md` holds the Direction and Delegation that
-[Orchestrate](.agents/skills/orchestrate/SKILL.md) reads; the
-[previous procedure](.agents/skills/orchestrate/references/previous-procedure.md#workbench)
-owns the layout of plans already running on it.
+An optional private Git repository outside project checkouts. With
+`scriptorium`, the [orchestrator](.agents/skills/orchestrate/SKILL.md) reads
+Direction and Delegation in its `index.md` when present. Its own `AGENTS.md`
+governs entry. The [previous procedure](.agents/skills/orchestrate/references/previous-procedure.md#workbench)
+defines the layout for plans already using it.
 _Avoid_: Notes, memory
 
 **Wish**:
-An idea about the orchestrating agent's own procedure, recorded in the
+An idea about the orchestrator's own procedure, recorded in the
 workbench with its date and source. A repository idea is no wish:
 [Findings](rules/planning.md#findings) owns when it is parked as an issue.
 _Avoid_: Backlog item, suggestion
@@ -259,11 +232,11 @@ policy lives in
 [Publication and amendments](rules/planning.md#publication-and-amendments)
 and the
 [factory triage rules](rules/factory-workflow.md#triage-run).
-_Avoid_: Orchestrating agent, reviewer
+_Avoid_: Orchestrator, reviewer
 
 **Investigation delegate**:
-The one bounded, synchronous call through which the orchestrating agent checks
-the unread ad hoc facts a maintainer reply, repository record or brief evidence
+The previous procedure’s bounded call through which the orchestrator checks
+the unread ad hoc facts an owner reply, repository record or brief evidence
 would use. It returns a fact sheet giving each claim's source, read time and
 result: verified, contradicted or not found. It is no launch and settles no
 general investigation route; see
@@ -457,10 +430,8 @@ or delivery rules and holds no agent mechanics.
 _Avoid_: Process manual, agent instructions
 
 **Agent guidance**:
-The always-loaded `AGENTS.md`: a short, stable map whose lines each name a
-moment of work and the authoritative file to read then. It holds no rule text
-apart from the one routing sentence in its Agent skills section (ADR 0042) and
-changes only when a path moves.
+The front door and short map in `AGENTS.md`. Each map entry points to the
+file to read at that point in the work.
 _Avoid_: Agent rules, standing rules
 
 **Adoption guidance**:

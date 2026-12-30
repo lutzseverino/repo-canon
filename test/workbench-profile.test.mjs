@@ -112,12 +112,7 @@ const allowed = [
   ...skills.map((name) => `skill-${name}`),
   ...Object.keys(support),
 ].sort();
-const workbenchOnly = [
-  "create-adopted-repo",
-  "create-repository",
-  "orchestrate",
-  "retro",
-];
+const workbenchOnly = ["create-adopted-repo", "create-repository", "retro"];
 const additions = workbenchOnly.map((name) => `skill-${name}`).sort();
 
 test("the workbench profile excludes every default but the workflow skills, their support files and license notices", () => {
@@ -132,6 +127,7 @@ test("the workbench profile excludes every default but the workflow skills, thei
     allowed.filter((id) => !additions.includes(id)),
   );
   for (const id of [
+    "agent-guidance",
     "issue-contract-workflow",
     "pr-metadata-workflow",
     "standards-update-workflow",
@@ -167,9 +163,10 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
       assert.ok(declaration.exact, declaration.id);
     }
   }
-  // The creation entry points, orchestrate and retro remain workbench-only.
-  assert.equal(validation.profiles.standard.declarations.length, 69);
-  assert.equal(validation.profiles.factory.declarations.length, 75);
+  for (const profile of Object.values(validation.profiles))
+    assert.ok(
+      profile.declarations.some(({ id }) => id === "skill-orchestrate"),
+    );
   for (const name of workbenchOnly) {
     for (const profile of ["standard", "factory"])
       assert.ok(
@@ -181,8 +178,7 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
   }
 
   const { source, env, git, publish } = fixtureSource(directory, validation);
-  // Source validation covers every profile, even when Canon itself adopts
-  // factory. A missed source restore after self-update cannot validate.
+  // A release missing the shared skill cannot validate.
   const skillPath = ".agents/skills/orchestrate";
   const saved = join(directory, "authoring-source");
   renameSync(join(source, skillPath), saved);

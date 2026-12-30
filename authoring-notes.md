@@ -69,7 +69,7 @@ repeated.
   [ADR 0018](docs/adr/0018-install-only-workflow-skills.md); current selection
   and bases live in [standards.yaml](standards.yaml) and
   [upstream-bases.json](upstream-bases.json).
-  `prototype` stays because `wayfinder` calls it; `implement-spec` is absent
+  `implement-spec` is absent
   because factory tickets are direct runs under
   [ADR 0012](docs/adr/0012-run-each-ticket-as-its-own-factory-run.md).
 - [ADR 0028](docs/adr/0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md)
@@ -99,8 +99,11 @@ repeated.
   [Publication and amendments](rules/planning.md#publication-and-amendments)
   and the factory rules'
   [Canonical stages](rules/factory-workflow.md#canonical-stages).
-- Orchestration is a workflow method under ADRs 0016 and 0018, implemented by
-  [orchestrate](.agents/skills/orchestrate/SKILL.md). Its decision records are:
+- [ADR 0058](docs/adr/0058-make-agent-guidance-the-front-door.md) assigns
+  owner requests to the [orchestrator](.agents/skills/orchestrate/SKILL.md)
+  in all profiles. The following decisions concern the
+  [previous procedure](.agents/skills/orchestrate/references/previous-procedure.md)
+  retained for running plans and `retro`.
   - [#731](https://github.com/lutzseverino/repo-canon/issues/731#issuecomment-6532507498):
     the owner's 2026-10-29 workbench and current-state decisions, and the
     2026-10-30 inferred plan/history separation and draft disposition, open
@@ -132,13 +135,6 @@ repeated.
     [Expedited change](.agents/skills/orchestrate/references/launches.md#expedited-change).
     Application independence keeps shared methods usable across hosts; the
     skill's credits name the compared `chief-of-staff` source.
-  - 2026-12-29: the skill's entry became a short method over Scriptorium's `scriptorium`
-    command, which owns work state, so the entry keeps only judgment: intake,
-    briefs, questions, checking and one closing reply. The decisions above
-    describe the
-    [previous procedure](.agents/skills/orchestrate/references/previous-procedure.md),
-    which ships with its scripts for running plans and for the `retro` skill
-    until a later release retires it. The entry does not route to it.
 - Personal skills, such as `teach` and HumanLayer's `show-me`, are left to each
   maintainer to install from upstream at user scope; the
   [adoption guide](docs/usage/adopt-repo-canon.md#recommended-personal-skills)

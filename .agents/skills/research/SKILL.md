@@ -1,6 +1,6 @@
 ---
 name: research
-description: Investigate a question against high-trust primary sources and publish the assigned artifact, defaulting to a Markdown findings file in the repo. Use for topic research, docs or API facts, and delegated investigation, including triage research runs.
+description: Investigate primary sources only when the owner says "research" or a brief assigns research. Publish the assigned artifact.
 ---
 
 A prompt or brief naming this skill is its invocation.

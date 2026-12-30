@@ -16,29 +16,11 @@ Source authoring, publication, and adoption are separate stages:
 
 ## Canon's self-adoption
 
-Canon authors skills at the same paths that adoption installs. Its edited
-orchestrate files and newer source files differ from the recorded adoption.
-When its non-workbench update retires that installation, the CLI's normal
-ownership policy keeps the whole locally edited skill directory, including
-files that still match their installed baseline. Verify that inspection
-reports the source as kept and that the completed run is ready to commit.
-The new lock no longer owns orchestrate; later updates leave it alone, like
-the workbench-only creation skills. No special restore or CLI state edit is
-needed or permitted within the adoption pull request.
+Canon authors skills at their installed paths. Its factory profile now
+selects `orchestrate` too. Inspect proposed replacements against the working
+source and preserve unpublished changes. Never edit CLI state by hand.
 
-Before committing, run the pre-review local checks that the
-[development guide](README.md#setup-and-validation) lists and all-profile
-source validation as described in the
-[source profile](source-profile.md#executable-prerequisites); the hosted
-required `Test` check runs the full suite. Repository conformance requires the
-complete orchestrate source and credits even under Canon's factory adoption;
-missing or incomplete source fails `test/repository-conformance.test.mjs`, so
-run that file among those checks. If an update proposes source removal or
-loses a source file, stop for a supported transition rather than committing
-that deletion.
-Downstream standard/factory adopters receive the normal removal of unchanged
-installations described in
-[adoption compatibility](adoption-compatibility.md#workbench-only-orchestrate-migration).
-If later documentation discovery asks about the now-unselected skill's
-Markdown files, exclude them as source authoring, like the creation skills'
-source; do not move or delete them as repository documentation.
+Before committing, run the [pre-review checks](README.md#setup-and-validation),
+`node --test test/repository-conformance.test.mjs` and
+[all-profile source validation](source-profile.md#executable-prerequisites).
+Verify that the complete skill, credits, runtime and earlier procedure remain.

@@ -3,9 +3,7 @@ import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
-  cpSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -18,12 +16,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import {
-  declarations,
-  parseStandards,
-} from "../scripts/standards-declarations.mjs";
+import { declarations } from "../scripts/standards-declarations.mjs";
 import { interpretMarkdown } from "../operations/lib/rendered-markdown.mjs";
-import { stringify } from "yaml";
 import {
   ownedSetupFiles,
   ownedSkills,
@@ -203,6 +197,7 @@ for (const [name, attributes] of [
     ];
     for (const path of [
       ".agents/skills/code-review/ownership-facts.mjs",
+      ".agents/skills/orchestrate/workbench.mjs",
       "operations/lib/factory-labels.mjs",
     ])
       assert.ok(installed.includes(path), `both profiles install ${path}`);
@@ -346,48 +341,29 @@ for (const [
     const directory = mkdtempSync(join(tmpdir(), "repo-canon-workflow-"));
     t.after(() => rmSync(directory, { recursive: true, force: true }));
     const { source, env, git, publish } = fixtureSource(directory, validation);
-    // A preceding local release selects today's complete orchestrate from
-    // defaults, so removal exercises its executable and reference inventory.
-    const candidateManifest = readFileSync(
-      join(source, "standards.yaml"),
-      "utf8",
+    // The local baseline differs only in the installed skill, so the CLI
+    // can reuse its Git attributes assessment during the update.
+    const entry = join(source, ".agents/skills/orchestrate/SKILL.md");
+    const candidate = readFileSync(entry);
+    const tagRevision = (content, message, tag) => {
+      writeFileSync(entry, content);
+      git(
+        source,
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "--quiet",
+        "-am",
+        message,
+      );
+      git(source, "-c", "tag.gpgsign=false", "tag", tag);
+    };
+    tagRevision(
+      Buffer.concat([candidate, Buffer.from("\nFixture baseline.\n")]),
+      "Baseline",
+      orchestrateVersion,
     );
-    const legacy = parseStandards(candidateManifest);
-    const attributesPath = join(source, "guidance/git-attributes.md");
-    const candidateAttributes = readFileSync(attributesPath, "utf8");
-    writeFileSync(
-      attributesPath,
-      candidateAttributes.replace(
-        "   .agents/skills/babysit/** linguist-vendored\n",
-        "   .agents/skills/babysit/** linguist-vendored\n   .agents/skills/orchestrate/** linguist-vendored\n",
-      ),
-    );
-    legacy.defaults.declarations["skill-orchestrate"] =
-      legacy.profiles.workbench.declarations["skill-orchestrate"];
-    delete legacy.profiles.workbench.declarations["skill-orchestrate"];
-    writeFileSync(join(source, "standards.yaml"), stringify(legacy));
-    git(
-      source,
-      "-c",
-      "commit.gpgsign=false",
-      "commit",
-      "--quiet",
-      "-am",
-      "Legacy selection",
-    );
-    git(source, "-c", "tag.gpgsign=false", "tag", orchestrateVersion);
-    writeFileSync(join(source, "standards.yaml"), candidateManifest);
-    writeFileSync(attributesPath, candidateAttributes);
-    git(
-      source,
-      "-c",
-      "commit.gpgsign=false",
-      "commit",
-      "--quiet",
-      "-am",
-      "Workbench-only selection",
-    );
-    git(source, "-c", "tag.gpgsign=false", "tag", version);
+    tagRevision(candidate, "Candidate", version);
     // Fetch the actual previous release even in a shallow CI checkout, then
     // serve its objects alongside the candidate through the local fixture.
     git(
@@ -426,7 +402,6 @@ for (const [
     const node = label === "node";
     const selectedStack = web ?? (node ? "node" : null);
     const authoring = label.startsWith("source-");
-    let unchangedInstallation;
     const edited = label === "edited-update";
     const baselineVersion = authoring
       ? sourceVersion
@@ -516,7 +491,7 @@ for (const [
           }
         }
         if (
-          selectedVersion === version &&
+          [version, orchestrateVersion].includes(selectedVersion) &&
           report.missing.includes("assessment:factory-sandbox-image")
         ) {
           const entry = report.contextual.find(
@@ -577,48 +552,6 @@ for (const [
             if (/^typescript-(?:node|astro|vite)-stack$/.test(name))
               answer = question.details?.draft ?? answer;
             answer ??= scopes[name];
-            if (
-              (authoring || edited) &&
-              name === "documentation" &&
-              selectedVersion === version
-            ) {
-              const draft = question.details?.draft;
-              if (
-                draft?.unresolved.some((question) =>
-                  question.includes(".agents/skills/orchestrate/"),
-                )
-              ) {
-                const source = ".agents/skills/orchestrate";
-                const draftedPaths = new Set(
-                  draft.candidates.map(({ path }) => path),
-                );
-                answer = {
-                  ...draft,
-                  unresolved: [],
-                  candidates: [
-                    ...draft.candidates,
-                    ...readdirSync(join(project, source), {
-                      recursive: true,
-                      withFileTypes: true,
-                    })
-                      .filter(
-                        (entry) => entry.isFile() && entry.name.endsWith(".md"),
-                      )
-                      .map((entry) =>
-                        relative(project, join(entry.parentPath, entry.name)),
-                      )
-                      .filter((path) => !draftedPaths.has(path))
-                      .map((path) => ({
-                        path,
-                        decision: "exclude",
-                        reason:
-                          "Authoritative skill source, outside repository documentation.",
-                        evidence: [path],
-                      })),
-                  ],
-                };
-              }
-            }
           }
           if (kind === "assessment" && report.missing.includes(question.id))
             answer =
@@ -774,7 +707,7 @@ for (const [
         "-m",
         `Adopt ${baselineVersion}`,
       );
-      if (profile === "factory") {
+      if (profile === "factory" && baselineVersion !== orchestrateVersion) {
         const distinctive = Buffer.from(
           "FROM node:24-bookworm\r\n# repository-owned old-only toolchain\r\n",
         );
@@ -808,90 +741,16 @@ for (const [
           "Repository-owned toolchain and migration inputs",
         );
       }
-      // v0.18.0 predates orchestrate and the latest release selects it only
-      // in the workbench profile; those cases exercise no removal.
-      if (![previousVersion, latestRelease].includes(baselineVersion)) {
-        const skill = ".agents/skills/orchestrate";
-        assert.ok(existsSync(join(project, skill, "SKILL.md")));
-        if (baselineVersion === orchestrateVersion)
-          assert.ok(existsSync(join(project, skill, "workbench.mjs")));
-        if (authoring || edited) {
-          if (authoring) {
-            for (const file of ["SKILL.md", "CREDITS.md"])
-              assert.notDeepEqual(
-                readFileSync(join(project, skill, file)),
-                readFileSync(join(root, skill, file)),
-                `Canon has authored ${file} since its recorded baseline`,
-              );
-            const unchanged = join(project, skill, "agents/openai.yaml");
-            unchangedInstallation = readFileSync(unchanged);
-            for (const file of [
-              "workbench.mjs",
-              "references/close.md",
-              "references/intake.md",
-              "references/launches.md",
-              "references/templates.md",
-            ])
-              assert.equal(
-                existsSync(join(project, skill, file)),
-                false,
-                `${file} is newer authoring source`,
-              );
-            cpSync(join(root, skill), join(project, skill), {
-              recursive: true,
-            });
-            // One file still matches its installed baseline.
-            writeFileSync(unchanged, unchangedInstallation);
-          } else
-            writeFileSync(
-              join(project, skill, "SKILL.md"),
-              "# Local skill edits\n",
-            );
-          git(project, "add", skill);
-          git(
-            project,
-            "-c",
-            "commit.gpgsign=false",
-            "commit",
-            "--quiet",
-            "-m",
-            "Author the skill",
-          );
-        }
-        const { report: inspection } = invoke(
-          "inspect",
-          "--source",
-          sourceUrl,
-          "--standards-version",
-          version,
-          "--profile",
-          profile,
-          "--checks",
-          "github",
-        );
-        const removal = inspection.removed.find(
-          ({ target }) => target === skill,
-        );
-        if (authoring || edited) {
-          assert.equal(removal, undefined);
-          assert.ok(inspection.kept.some(({ target }) => target === skill));
-        } else {
-          assert.ok(removal, `${label} records the selected removal`);
-          assert.deepEqual(
-            removal.files.map(({ path }) => path).sort(),
-            readdirSync(join(project, skill), {
-              recursive: true,
-              withFileTypes: true,
-            })
-              .filter((entry) => entry.isFile())
-              .map((entry) =>
-                relative(project, join(entry.parentPath, entry.name)),
-              )
-              .sort(),
-            `${label} records the whole skill's selected removal`,
-          );
-        }
-        assert.equal(inspection.confirmation.required, false);
+      const entryPath = ".agents/skills/orchestrate/SKILL.md";
+      assert.equal(
+        existsSync(join(project, entryPath)),
+        [sourceVersion, orchestrateVersion].includes(baselineVersion),
+        `${label} starts from the expected skill selection`,
+      );
+      if (edited) {
+        writeFileSync(join(project, entryPath), "# Local skill edits\n");
+        git(project, "add", entryPath);
+        git(project, "commit", "--quiet", "-m", "Edit installed skill");
       }
     }
     if (label === "source-unknown-update") {
@@ -909,69 +768,14 @@ for (const [
       !label.endsWith("-update") || baselineVersion !== orchestrateVersion,
       `${label} preserves the CLI's contextual assessment reuse`,
     );
-    for (const path of [
-      ".agents/skills/orchestrate",
-      ".claude/skills/orchestrate",
-    ])
-      assert.equal(
-        !!lstatSync(join(project, path), { throwIfNoEntry: false }),
-        authoring || edited,
-        `${label} removes unchanged installations and keeps local edits at ${path}`,
+    for (const folder of [".agents", ".claude"])
+      assert.deepEqual(
+        readFileSync(join(project, folder, "skills/orchestrate/SKILL.md")),
+        candidate,
+        `${label} installs the current orchestrator through ${folder}`,
       );
-    assert.equal(
-      existsSync(
-        join(
-          project,
-          ".repo-standards/inputs/source/.agents/skills/orchestrate",
-        ),
-      ),
-      false,
-    );
-    if (edited)
-      assert.equal(
-        readFileSync(
-          join(project, ".agents/skills/orchestrate/SKILL.md"),
-          "utf8",
-        ),
-        "# Local skill edits\n",
-      );
-    if (authoring) {
-      // Canon's real source differs from its recorded adoption. Normal
-      // retirement keeps the whole edited tree, including unchanged files.
-      for (const entry of readdirSync(
-        join(root, ".agents/skills/orchestrate"),
-        {
-          recursive: true,
-          withFileTypes: true,
-        },
-      ).filter((entry) => entry.isFile())) {
-        const path = relative(root, join(entry.parentPath, entry.name));
-        assert.deepEqual(
-          readFileSync(join(project, path)),
-          path === ".agents/skills/orchestrate/agents/openai.yaml"
-            ? unchangedInstallation
-            : readFileSync(join(root, path)),
-          path,
-        );
-      }
-      assert.ok(
-        !JSON.parse(
-          readFileSync(
-            join(project, ".repo-standards/inputs/resolved.json"),
-            "utf8",
-          ),
-        ).declarations.some(({ id }) => id === "skill-orchestrate"),
-      );
-      assert.equal(invoke("status").report.readyToCommit, true);
-      const lock = JSON.parse(
-        readFileSync(join(project, ".repo-standards/lock.json"), "utf8"),
-      );
-      assert.ok(
-        !Object.keys(lock.files).some((path) =>
-          path.startsWith(".agents/skills/orchestrate/"),
-        ),
-      );
-    }
+    if (["standard", "factory"].includes(label))
+      assertRuntimeUsage(directory, project, ["orchestrate/workbench"]);
     if (profile === "factory") {
       assert.equal(
         existsSync(join(project, ".factory")),
@@ -979,7 +783,7 @@ for (const [
         `${label} deletes legacy inputs within the run`,
       );
       const dockerfile = readFileSync(join(project, ".scriptorium/Dockerfile"));
-      if (label.endsWith("-update")) {
+      if (label.endsWith("-update") && baselineVersion !== orchestrateVersion) {
         assert.deepEqual(
           dockerfile,
           Buffer.from(
@@ -1173,7 +977,7 @@ for (const [
       if (!selected) {
         assert.equal(
           existsSync(join(project, source)),
-          (authoring || edited) && name === "orchestrate",
+          false,
           `${profile} excludes ${name}`,
         );
         continue;
@@ -1233,7 +1037,7 @@ for (const [
         "commit",
         "--quiet",
         "-m",
-        "Update while retaining authoring source",
+        "Update installed skills",
       );
       adopt(version);
       assert.ok(
@@ -1242,7 +1046,7 @@ for (const [
       assert.equal(
         git(project, "diff", "--", ".agents/skills/orchestrate"),
         "",
-        "a later self-update leaves the now-unowned authoring source unchanged",
+        "a repeated update preserves the installed skill",
       );
     }
     for (const { path, base, edits } of ownedSetupFiles(root))
@@ -1302,6 +1106,7 @@ for (const [
         assertRuntimeUsage(checkout, checkout, [
           ...runtimeCommands,
           "review/round",
+          "orchestrate/workbench",
         ]);
       }
     }

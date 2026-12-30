@@ -512,6 +512,11 @@ defaults:
       name: improve-codebase-architecture
       source: .agents/skills/improve-codebase-architecture
 
+    skill-orchestrate:
+      kind: skill
+      name: orchestrate
+      source: .agents/skills/orchestrate
+
     skill-pr:
       kind: skill
       name: pr
@@ -749,7 +754,7 @@ profiles:
         exact: .github/workflows/sandbox-image.yml
 
   workbench:
-    description: Only the workflow skills, with the files they need to run and their license notices, for the orchestrating agent's workbench
+    description: Only the workflow skills, with the files they need to run and their license notices, for the owner's workbench
     declarations:
       skill-create-repository:
         kind: skill
@@ -759,10 +764,6 @@ profiles:
         kind: skill
         name: create-adopted-repo
         source: .agents/skills/create-adopted-repo
-      skill-orchestrate:
-        kind: skill
-        name: orchestrate
-        source: .agents/skills/orchestrate
       skill-retro:
         kind: skill
         name: retro
