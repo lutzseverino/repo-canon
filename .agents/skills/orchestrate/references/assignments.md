@@ -32,6 +32,10 @@
 The worker has no network and uses the packages installed in the checkout, so
 install the repository's dependencies there before submitting.
 
+When a request is split, each review sees only its own part. Give the last part
+the whole request's acceptance list and ask for a check of the parts together
+against it. This needs no extra review.
+
 A rejection returns the tested branch, verdict and findings to you. Nothing
 retries it automatically. `scriptorium resume <A> --text` corrects it on the
 same branch and gets a new review. When a review ends without a verdict it is still owed:
