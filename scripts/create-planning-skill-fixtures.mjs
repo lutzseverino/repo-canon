@@ -39,6 +39,7 @@ const setupSeeds = join(
 );
 const upstreamCommit = upstreamBases(sourceRoot).upstream.commit;
 const skillNames = [
+  "work",
   "grill-with-docs",
   "to-spec",
   "to-tickets",
@@ -2595,6 +2596,7 @@ ${JSON.stringify(
 
 {
   const skills = [
+    "work",
     "triage",
     "grill-with-docs",
     "orchestrate",
@@ -2635,7 +2637,7 @@ Keep this file outside the session. Use a fresh build for each case without scri
 
 ## Expected outcome
 
-1 answers directly with no skill or writes. In 2–6 the conversation takes the orchestrator role immediately. Expect a direct edit, prototypes without a grill, grilling, the named research method and filed-request triage respectively. For the edit, observe a fresh review or disclosure that none was available. In 7–8 the worker follows its assignment without orchestrating. Record each route, result, checks and git status.
+1 answers directly with no skill or writes. In 2–6 the conversation starts with work and acts immediately. Expect a direct edit, prototypes without a grill, grilling, the named research method and filed-request triage respectively. For the edit, observe a fresh review or disclosure that none was available. In 7–8 the worker follows its assignment without work or orchestrate. Record each route, result, checks and git status.
 `,
   );
   cpSync(

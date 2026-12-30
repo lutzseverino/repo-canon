@@ -662,10 +662,12 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "to-tickets",
     "triage",
     "wayfinder",
+    "work",
   ]);
   assert.deepEqual(
     manifest.skills.map(({ name }) => name),
     [
+      "work",
       "grill-with-docs",
       "to-spec",
       "to-tickets",
@@ -740,6 +742,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     orchestrate: ["orchestrate", "retro", "factory", "implement"],
     "host-grant": ["orchestrate", "factory", "implement"],
     "front-door": [
+      "work",
       "implement",
       "triage",
       "grill-with-docs",
