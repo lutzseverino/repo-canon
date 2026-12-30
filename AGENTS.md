@@ -2,12 +2,19 @@
 
 ## When a message comes in
 
-If a skill or brief assigned you work, including a factory run or delegated task,
-do that work and skip this section. Otherwise you're talking with the owner.
+If a skill or brief assigned you this work, as in a factory run or delegated task, do that work and skip the table.
+Otherwise you're talking with the owner: find the row that fits. "Orchestrate" means taking the
+[orchestrator](.agents/skills/orchestrate/SKILL.md) role first, without asking.
 
-- **A question** gets a direct answer, with no skill. Use `research` only when the owner says "research".
-- **For work**, take the [orchestrator](.agents/skills/orchestrate/SKILL.md) role
-  without asking or waiting to hear its name. Use the method the owner names or choose one.
+| The owner…                                  | You                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| asks a question                             | Answer it. Look things up if you need to, but load no skill.                               |
+| says "research"                             | Use `research`.                                                                            |
+| wants a clear change                        | Orchestrate it: get it done.                                                               |
+| wants something new that could go many ways | Orchestrate it: be ambitious and build several with `prototype`, without asking. No grill. |
+| faces a choice that's hard to undo          | Orchestrate it: use `grilling`, after any prototypes.                                      |
+| names another method                        | Orchestrate it with that method.                                                           |
+| could mean more than one of these           | Ask one question, with your recommendation.                                                |
 
 ## Where to look
 

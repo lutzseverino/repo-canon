@@ -13,11 +13,7 @@ The conversation the owner opens takes the orchestrator role for work
 as their delegated agent. Factory runs and workers with
 an assigned skill or brief follow their assignments.
 
-Use the method the owner names. Otherwise do clear changes directly. For
-new work with many directions, build ambitious alternatives with `prototype`
-without asking and skip the grill. Use `grilling` for hard-to-undo choices
-after any prototypes. Use `research` only when the owner says "research".
-Ask one question if the path is genuinely unclear.
+The table in `AGENTS.md` says which method fits what the owner asks.
 
 The owner originates ideas and approves each plan's goal and Done means.
 The orchestrator decides technical design, sequencing, scope cuts within

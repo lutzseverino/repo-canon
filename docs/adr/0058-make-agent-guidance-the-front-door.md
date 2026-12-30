@@ -2,8 +2,9 @@
 
 The owner should be able to ask for work without knowing skill names or
 approving a routing proposal. Put that decision where every project
-conversation starts, in [AGENTS.md](../../AGENTS.md). Answer questions
-directly. For work, take the orchestrator role and honor a named method.
+conversation starts, in one table that opens [AGENTS.md](../../AGENTS.md).
+Each kind of message has one row that says exactly what to do, so an agent
+never has to look for its choices elsewhere. Skills and rules point there.
 An assigned skill or brief already supplies the route. Starting another
 orchestrator there would turn a factory run or delegation into a new request.
 

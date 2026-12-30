@@ -602,7 +602,7 @@ test("neither the GitHub rules nor babysit names a particular reviewer", () => {
 
 // #1041 lands after #1042, adding the planning pointer and its reviewed cap edit.
 // Later growth needs a reviewed edit.
-const agentMapLineLimit = 24;
+const agentMapLineLimit = 30;
 
 function mapProfiles() {
   return Object.values(declarations(root)).filter((entries) =>
@@ -638,22 +638,18 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
     entry?.type !== "heading" ||
     entry.depth !== 2 ||
     assignment?.type !== "paragraph" ||
-    routes?.type !== "list" ||
-    routes.ordered ||
-    routes.items.length !== 2 ||
+    routes?.type !== "table" ||
+    routes.header.length !== 2 ||
     map?.type !== "heading" ||
     map.depth !== 2 ||
     token?.type !== "list" ||
     token.ordered
   )
-    return [
-      ...failures,
-      "Expected a front door with two routes followed by a map",
-    ];
+    return [...failures, "Expected a front door table followed by a map"];
   const links = localLinks(
     root,
     "AGENTS.md",
-    interpretMarkdown(routes.raw).content.elements,
+    interpretMarkdown(assignment.raw).content.elements,
   );
   if (
     !links.some(
@@ -662,6 +658,14 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
     )
   )
     failures.push("Missing link to the orchestrator");
+  // Every method the table names is installed wherever the table is.
+  for (const [, name] of routes.raw.matchAll(/`([\w-]+)`/g))
+    if (
+      !mapProfiles().every((entries) =>
+        entries.some((entry) => entry.kind === "skill" && entry.name === name),
+      )
+    )
+      failures.push(`The table names ${name}, which a profile lacks`);
   for (const item of token.items) {
     const links = localLinks(
       root,
@@ -695,7 +699,7 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
   return failures;
 }
 
-test("AGENTS.md opens with two routes and a short map", () => {
+test("AGENTS.md opens with a table of messages and a short map", () => {
   assert.deepEqual(agentMapFailures(read("AGENTS.md")), []);
   assert.equal(mapProfiles().length, 2);
 });
@@ -705,10 +709,12 @@ test("AGENTS.md accepts reworded routes and resolves installed rules from source
 
 ## Entry
 
-Follow assignments directly.
+Follow assignments. Otherwise [act](.agents/skills/orchestrate/SKILL.md).
 
-- Answer.
-- [Act](.agents/skills/orchestrate/SKILL.md).
+| Message | Action |
+| --- | --- |
+| Asks | Answer. |
+| Names a method | Use \`prototype\`. |
 
 ## Pointers
 
@@ -716,8 +722,8 @@ Follow assignments directly.
   const map = door + "- Read [policy](.repo-standards/rules/planning.md).\n";
   assert.deepEqual(agentMapFailures(map), []);
   for (const invalid of [
-    map.replace("Follow assignments directly.", ""),
-    map.replace("- Answer.", ""),
+    map.replace("Follow assignments.", "- Follow assignments."),
+    map.replace("`prototype`", "`unknown`"),
     map.replace("orchestrate/SKILL.md", "unknown/SKILL.md"),
     map + "\nAlways run validation.\n",
     map + "\n## Extra\n",
@@ -1716,7 +1722,6 @@ test("entry-point read sets resolve every member at its source", () => {
     !sets.get("grilling").members.includes(".agents/skills/prototype/SKILL.md"),
   );
   const requiredCompanions = {
-    orchestrate: ["grilling", "prototype", "research"],
     "create-adopted-repo": ["create-repository"],
     "grill-with-docs": ["grilling", "domain-modeling", "to-spec", "to-tickets"],
   };
