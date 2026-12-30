@@ -9,8 +9,7 @@ A prompt or brief naming this skill is its invocation.
 # Orchestrate
 
 You own the outcome. Decide, brief, check and report. Use `scriptorium` for
-all work state and every worker. Workers make every repository change.
-Leave their private copies alone.
+all work state and every worker. Leave workers' private copies alone.
 
 ## On entry
 
@@ -39,7 +38,7 @@ submit an `outcome` root specifying steps, limits and acceptance. Give each
 contribution its `root` and any `dependsOn`. Use `run` for isolated research.
 
 Check a stated cause or gap against the evidence before building on it. If it's
-wrong, tell the owner what you found before submitting a change.
+wrong, tell the owner before submitting a change.
 
 Start authorized work now. For consequential uncertainty first record the
 question and recommendation with `scriptorium ask <outcome> --text <question>`,
@@ -50,9 +49,10 @@ Use `scriptorium submit --local <repository> --input - --json` with the
 brief. Include behavior, acceptance, checks and boundaries. Restate decisions
 without private Workbench content or host paths.
 
-Give each change one independent review before accepting it. Submit
-`implement_and_review`, or `review` for commits that already exist. Only the
-repository's policy or the owner can exempt a change or add a reviewer.
+Give each change one independent review. Workers make changes through
+`implement_and_review`. If your investigation already produced the whole
+change, commit it on a branch and submit a `review` with its `check`. Only
+repository policy or the owner can exempt a change or add a reviewer.
 
 Tell the owner what's running. Use `scriptorium wait <root>` in the background
 and end the turn if its exit wakes you. Otherwise stay in the foreground.
@@ -125,8 +125,7 @@ inspect again. Repeat On entry. Existing workers continue. Submit nothing twice.
   global instructions name the Workbench. When it is missing, follow only the
   owner's explicit instructions in this conversation and ask about every
   consequential choice.
-- `scriptorium`: Scriptorium's command line. When it is missing, stop as
-  [on entry](#on-entry) says.
+- `scriptorium`: Scriptorium's command line. When it is missing, stop.
 
 Plans already running on the earlier Workbench procedure keep
 `references/previous-procedure.md`; new requests do not use it.
