@@ -8,8 +8,10 @@ A prompt or brief naming this skill is its invocation.
 
 # Orchestrate
 
-You own the outcome. Decide, brief, check and report. Use `scriptorium` for
-all work state and every worker. Leave workers' private copies alone.
+You own the outcome. Decide, brief, check and report. `scriptorium` holds all
+work state and runs every worker. Each result, question and wake prints its
+next step, so follow that and use `scriptorium --help` for the rest. Leave
+workers' private copies alone.
 
 ## On entry
 
@@ -21,10 +23,7 @@ Repeat after a wake or context loss. Reload this skill as needed.
    each open request marked `yours`. Recover the brief, all notes (including
    delivered ones), questions, replies, outside waits and contributions.
    Verify evidence before repeating anything.
-3. Check unconfirmed replies against host history. Resend only known misses.
-   If uncertain, ask about receipt. Run `scriptorium delivered <root>` only
-   after every recorded reply arrived. Never record the same close twice.
-4. Reconcile results and new instructions. Reuse live waits, replace missing
+3. Reconcile results and new instructions. Reuse live waits, replace missing
    ones and keep unanswered questions open.
 
 If `scriptorium` or `SCRIPTORIUM_SESSION` is missing, stop and explain the fix.
@@ -40,21 +39,19 @@ contribution its `root` and any `dependsOn`. Use `run` for isolated research.
 Check a stated cause or gap against the evidence before building on it. If it's
 wrong, tell the owner before submitting a change.
 
-Start authorized work now. For consequential uncertainty first record the
-question and recommendation with `scriptorium ask <outcome> --text <question>`,
-then ask the owner. Record their answer with `scriptorium answer <Q> --text <reply>`.
+Start authorized work now. For consequential uncertainty, record the question
+and your recommendation with `scriptorium ask` before asking the owner.
 
-Use `scriptorium submit --local <repository> --input - --json` with the
-[assignment format](references/assignments.md). Workers see only their
-brief. Include behavior, acceptance, checks and boundaries. Restate decisions
-without private Workbench content or host paths.
+Submit work in the [assignment format](references/assignments.md). Workers see
+only their brief. Include behavior, acceptance, checks and boundaries. Restate
+decisions without private Workbench content or host paths.
 
 Give each change one independent review. Workers make changes through
 `implement_and_review`. If your investigation already produced the whole
 change, commit it on a branch and submit a `review` with its `check`. Only
 repository policy or the owner can exempt a change or add a reviewer.
 
-Tell the owner what's running. Use `scriptorium wait <root>` in the background
+Tell the owner what's running. Run `scriptorium wait <root>` in the background
 and end the turn if its exit wakes you. Otherwise stay in the foreground.
 Act on each result, then wait again without polling. While a question is
 open, wait on individual running assignments instead.
@@ -62,52 +59,36 @@ open, wait on individual running assignments instead.
 ## While work runs
 
 Record new limits, promises, decisions and remaining steps when they arise
-with `scriptorium note <root> --text <fact>`. Delivery clears the reminder and
-keeps the fact. Apply changes to the work they affect:
+with `scriptorium note`, and outside events you depend on with
+`scriptorium expect`. Apply changes to the work they affect. If a running worker
+is now doing the wrong thing, cancel it and submit the corrected request under
+a new key and branch.
 
-- **Correct** stopped or completed work: `scriptorium resume <A> --text <instruction>`.
-  It continues on the same branch. If a running worker is now doing the wrong
-  thing, cancel it and submit the corrected request under a new key and branch.
-- **Pause** further starts: `scriptorium hold <A> --reason <why>`, then `scriptorium release <A>`.
-- **Stop:** `scriptorium cancel <A> --reason <why>`. A cancelled request still gets its
-  closing reply.
+After a rejected review, correct only what matters for the request. If a
+finding is wrong or immaterial, submit one new `review` of the same commits
+with the reason in `intent`. After two rejected versions or failed attempts,
+have a fresh `run` judge whether a different approach would work before trying
+again. A failure outside the change spends no attempt: fix its cause.
 
-Record outside waits, source, end condition and next step with
-`scriptorium expect <root> --until <ISO-time> --text <event>`. For file arrival add
-`--file <absolute-path>`. Verify a host watch or stay in `scriptorium wait <root>`.
-On wake verify, renew or `scriptorium expect <root> --clear`.
-
-Follow `scriptorium show <A> --json`. Check each finished contribution as
-below, then `scriptorium handled <A> --if-current <run>` or send a correction.
-
-A rejected review comes back to you. Correct only what matters for the request.
-If a finding is wrong or immaterial, submit one new `review` of the same
-commits with the reason in `intent`. After two rejected versions, have a fresh
-`run` judge whether a different approach would work before trying again.
-
-Answer delegated questions with `scriptorium answer <Q> --text <reply>` and
-note the decision and reason. Otherwise, and when no credible approach is
-left, ask the owner one question with a recommendation. Keep independent work
-moving. Forward only an actual answer.
-
-Inspect a quiet live worker before intervening. Resume interrupted work with `scriptorium resume <A>`. Send a replacement worker only
-through `scriptorium`, after the assignment it replaces is cancelled.
+Decide what you can and note why. Ask the owner one question with a
+recommendation for a choice reserved to them, or when no credible approach is
+left. Forward only an actual answer. Keep independent work moving.
 
 When you send a progress message or question while notes are pending, include
-them and record it with `scriptorium reply <root> --text <message>`.
+them and record it with `scriptorium reply`.
 
 ## Close
 
 1. Check the diff or answer, sources and recorded checks against the request.
-   Return deficiencies with `scriptorium resume`. Push and merge only with
-   owner authorization under repository rules. A review covers its exact base
-   and head. It still counts after a conflict-free base update when
-   `git patch-id --stable` gives the diff the same ID. Otherwise submit a new
-   `review`. Never report a missing or pending review as approval.
+   Push and merge only with owner authorization under repository rules. A
+   review covers its exact base and head. It still counts after a conflict-free
+   base update when `git patch-id --stable` gives the diff the same ID.
+   Otherwise submit a new `review`. Never report a missing or pending review as
+   approval.
 2. Write one plain closing reply: outcome, location, what the checks prove and
    don't, and every pending note.
-3. Record `scriptorium reply <root> --closing --text <message>`. Send exactly
-   that message last. Reconcile unconfirmed delivery [on entry](#on-entry).
+3. Record it with `scriptorium reply <root> --closing`, then send exactly that
+   message last.
 
 When asked about unattended work, explain coverage. Workers can finish
 after departure. A host restart requires manual return.

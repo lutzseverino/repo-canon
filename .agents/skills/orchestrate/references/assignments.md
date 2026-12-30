@@ -29,8 +29,9 @@
 | `group`      | A label that `scriptorium hold` and `scriptorium release` accept, for pausing related work together.                                                                                         |
 | `check` | Implementations default to `npm test` when defined. A `review` runs one only when given. |
 
-The worker has no network and uses the packages installed in the checkout, so
-install the repository's dependencies there before submitting.
+The worker and `check` have no network and use the packages installed in the
+checkout, so install the repository's dependencies there before submitting.
+`check` can write only in its own copy of the repository and `/tmp`.
 
 When a request is split, each review sees only its own part. Give the last part
 the whole request's acceptance list and ask for a check of the parts together
