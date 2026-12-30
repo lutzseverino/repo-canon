@@ -41,8 +41,9 @@ agent, it prints an answers file to fill in with you and its next steps.
 - Offer opt-in daily adoption updates through one rolling pull request or issue.
 - Ship the workflow skills as Repo Canon's own into `.agents/skills/`, sixteen of them taken from [Matt Pocock's skills](https://github.com/mattpocock/skills), those the shared workflow relies on, each crediting the upstream release it was reconciled with and saying whether and how it differs.
 - Ship a `triage` skill, taken from his and reworked, that routes each filed request by where its uncertainty lies: an independent review of its researched issue contract, or the owner's answers before one is written.
-- Ship a `babysit` skill that takes an opened pull request through review to its merge.
-- Ship a `review` skill with which an agent that did not write a pull request reviews it, fixes or hands it back, and takes it to its merge.
+- Get independent advice on design and correctness with `review`.
+- Request repeated scored assessments with `council` until the work meets your target.
+- Take draft or ready pull requests through fixes, checks and merge with `babysit`.
 - Ship a `release` skill that runs a release from its planning issue by the repository's own release procedure, holding while a blocker is open and stopping if the default branch moves before its release pull request merges or, without one, before publication.
 - Ask for work in plain language: the `work` skill chooses the method, and `orchestrate` runs larger requests in the conversation or through [Scriptorium](https://github.com/lutzseverino/scriptorium).
 - Offer a `factory` profile that adds factory workflow rules, configuration and the toolchain image a host-installed factory, an unattended ticket-running service, needs to serve the repository.
@@ -55,8 +56,8 @@ agent, it prints an answers file to fill in with you and its next steps.
 ## Usage
 
 For a new repository, [Create a repository](docs/usage/create-repository.md)
-shows how to install the creation skills at user scope, interview the
-maintainer, offer adoption and route the vision.
+shows how to install the creation skill, settle the basics, adopt standards
+and continue with your idea.
 
 Adoption installs Repo Canon's files, skills, and rules, then has you or your
 agent bring the README, license, documentation, and agent instructions in line

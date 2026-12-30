@@ -12,7 +12,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { main } from "../.agents/skills/review/round.mjs";
+import { reviewTemplate } from "../.agents/skills/babysit/review-outcome.mjs";
+import { main } from "../.agents/skills/babysit/round.mjs";
 import { roundConnection, roundGit } from "./fixtures/postern-review-round.mjs";
 import { installedValidator } from "./helpers/installed-validator.mjs";
 
@@ -76,6 +77,7 @@ function file(t, body) {
 const facts = (stdout) =>
   Object.fromEntries(
     stdout
+      .split("\n\n")[0]
       .trim()
       .split("\n")
       .map((line) => [
@@ -105,6 +107,35 @@ test("a fresh draft is round 1, unreviewed, with its closing issue and no gate",
     issues: "#5",
     gates: "none",
   });
+  // A repository without installed comment rules gets the shape from here.
+  assert.ok(result.stdout.includes(reviewTemplate(head).join("\n")));
+});
+
+test("round instructions follow the current head even after a reviewer change", async (t) => {
+  const prior = restReview(handBack(earlier), {
+    commit_id: earlier,
+    user: { login: "previous", type: "User" },
+  });
+  const state = pullState({}, { reviews: [prior] });
+  const read = async () => {
+    const result = await run(t, ["12"], state);
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.split("\n\n")[1];
+  };
+  const initial = await read();
+  assert.ok(initial.includes(`git diff ${earlier} ${head}`));
+  assert.match(initial, /--post /);
+  state.reviews.push(restReview(handBack(head)));
+  const open = await read();
+  assert.match(open, /--continue/);
+  assert.match(open, /--reassess /);
+  assert.doesNotMatch(open, /--ready/);
+  state.reviews.push(restReview(reviewBody(head)));
+  const held = await read();
+  assert.match(held, /--ready/);
+  assert.doesNotMatch(held, /--post|--reassess|--continue/);
+  assert.equal(state.posted, undefined);
+  assert.equal(state.readied, undefined);
 });
 
 test("owner gates on the PR, its closing issues and named issues are reported", async (t) => {
@@ -268,7 +299,7 @@ test("ready needs this account's held review and marks only a draft", async (t) 
 });
 
 test("a reply-only review leaves the completed assessment holding", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   for (const entry of [main, installed.main]) {
     const state = pullState(
@@ -368,7 +399,7 @@ test("an incomplete reassessment or a resolution alone cannot clear the review",
 });
 
 test("reassessment needs this account's latest complete standing review of the exact head", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   const original = restReview(handBack(head));
   const cases = [
@@ -404,7 +435,7 @@ test("reassessment needs this account's latest complete standing review of the e
 });
 
 test("an unfinished later review leaves the complete assessment to reassess", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   const reassessment = file(t, reviewBody(head));
   for (const entry of [main, installed.main]) {
@@ -432,7 +463,7 @@ test("an unfinished later review leaves the complete assessment to reassess", as
 });
 
 test("installed reassessment retains later round counts, App identity and owner gates", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const { main: entry } = await import(pathToFileURL(target).href);
   const author = { login: "factory-app[bot]", type: "Bot" };
   const reply = restReview("", { id: 13, user: author });
@@ -478,7 +509,7 @@ test("installed reassessment retains later round counts, App identity and owner 
 });
 
 test("source and installed rounds post and track reviews with separate verification material", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   const fields = reviewBody(head).split("\n\n")[1];
   const inlineExamples = [
@@ -569,7 +600,7 @@ test("source and installed rounds post and track reviews with separate verificat
 });
 
 test("the latest applicable assessment determines whether the current head holds", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   const other = { user: { login: "implementer", type: "User" } };
   const holdEarlier = restReview(reviewBody(earlier), { commit_id: earlier });
@@ -680,7 +711,7 @@ test("invocation and platform errors exit 1 without writes", async (t) => {
 });
 
 test("the installed command imports only what adoption installs", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   const result = await run(t, ["12"], pullState(), installed.main);
   assert.equal(result.status, 0, result.stderr);
@@ -688,7 +719,7 @@ test("the installed command imports only what adoption installs", async (t) => {
 });
 
 test("source and installed review refuse incomplete gate facts before any review write", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const { main: installed } = await import(pathToFileURL(target).href);
   const connection = (nodes) => ({ nodes, pageInfo: { hasNextPage: false } });
   const pull = {
@@ -753,7 +784,7 @@ const leadLineReview = (sha, { round = 1, open = true } = {}) =>
   ].join("\n\n");
 
 test("source and installed rounds count both review shapes and hold a lead-line round exactly when no row is Open", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   for (const entry of [main, installed.main]) {
     // The five-line record of an earlier head is still round 1.
@@ -808,7 +839,8 @@ test("source and installed rounds count both review shapes and hold a lead-line 
 
 test("simplify uses strict growth and implementation-round boundaries in source and installed readers", async (t) => {
   const installed = await import(
-    pathToFileURL(installedValidator(t, ".agents/skills/review/round.mjs")).href
+    pathToFileURL(installedValidator(t, ".agents/skills/babysit/round.mjs"))
+      .href
   );
   const oldest = "c".repeat(40);
   for (const entry of [main, installed.main]) {
@@ -928,7 +960,7 @@ test("missing base, Git history or malformed statistics stop before review write
 });
 
 test("installed simplify rehearsal measures merge-bases and holds only the simplified second attempt within the cap", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const installed = await import(pathToFileURL(target).href);
   const directory = mkdtempSync(join(tmpdir(), "review-simplify-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -1071,7 +1103,7 @@ test("added-line statistics handle binary entries and filenames containing tabs 
 });
 
 test("the continuation gate shares the PR allowance across accounts and readiness changes", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const { main: installed } = await import(pathToFileURL(target).href);
   const factory = { login: "factory-app[bot]", type: "Bot" };
   const rebased = "c".repeat(40);
@@ -1142,7 +1174,7 @@ test("the continuation gate shares the PR allowance across accounts and readines
 });
 
 test("a closed unmerged PR keeps its attempt history without permitting review writes", async (t) => {
-  const target = installedValidator(t, ".agents/skills/review/round.mjs");
+  const target = installedValidator(t, ".agents/skills/babysit/round.mjs");
   const { main: installed } = await import(pathToFileURL(target).href);
   for (const entry of [main, installed]) {
     const state = pullState(
@@ -1218,7 +1250,7 @@ test("the stop card compares authored additions across each head's base merge-ba
     "vendor",
     "generated",
     "bin",
-    ".agents/skills/review/runtime/.agents/skills/babysit",
+    ".agents/skills/orchestrate/runtime/.agents/skills/babysit",
   ])
     mkdirSync(join(repository, dir), { recursive: true });
   write(
@@ -1239,7 +1271,7 @@ test("the stop card compares authored additions across each head's base merge-ba
     "test/fixtures/mock.js",
     "vendor/vendor.js",
     "generated/runtime.js",
-    ".agents/skills/review/runtime/.agents/skills/babysit/platform.mjs",
+    ".agents/skills/orchestrate/runtime/.agents/skills/babysit/platform.mjs",
     "src/bundle.js",
     "src/copied.js",
     "README.md",

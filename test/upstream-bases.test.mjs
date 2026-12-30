@@ -150,7 +150,12 @@ test("shared and own edits render from the record, retaining all notices", (t) =
   );
   changeRecord(copy, (record) => {
     record.skills.pr.edits = "Own edit from the record.";
-    record.sharedSkillEdits[0].edits = "Shared edit from the record.";
+    record.sharedSkillEdits = [
+      {
+        edits: "Shared edit from the record.",
+        except: Object.keys(record.skills).filter((name) => name !== "pr"),
+      },
+    ];
   });
   write(copy);
   const after = readFileSync(
@@ -186,25 +191,28 @@ test("updating the shared upstream identity renders every derived base and tree 
     JSON.stringify(identity),
   );
   write(copy);
-  for (const { base, credits } of ownedSkills(copy).filter(
+  for (const { name, base, credits } of ownedSkills(copy).filter(
     ({ base }) => base,
   )) {
     assert.ok(credits.includes(identity.tag));
     assert.ok(
       credits.includes(
-        `${identity.repository}/tree/${identity.commit}/${base.path}`,
+        `${identity.repository}/tree/${identity.commit}/${name === "review" ? "skills/engineering" : base.path}`,
       ),
     );
   }
   assert.deepEqual(checkUpstreamBases(copy), []);
 });
 
+function restoreTddBase(copy) {
+  cpSync(join(copy, engineering, "tdd"), join(copy, ".agents/skills/tdd"), {
+    recursive: true,
+  });
+}
+
 test("an owned file identical to its base that claims edits fails", (t) => {
   const copy = fixtureWithUneditedDomainGuide(t);
-  cpSync(
-    join(copy, engineering, "tdd/SKILL.md"),
-    join(copy, ".agents/skills/tdd/SKILL.md"),
-  );
+  restoreTddBase(copy);
   changeRecord(copy, (record) => {
     record.files["docs/agents/domain.md"].edits = "Renames a heading.";
   });
@@ -227,10 +235,7 @@ test("a record with no edits only permits an identical skill", (t) => {
         problem.startsWith("tdd ") && problem.includes("claims no edits"),
     ),
   );
-  cpSync(
-    join(copy, engineering, "tdd/SKILL.md"),
-    join(copy, ".agents/skills/tdd/SKILL.md"),
-  );
+  restoreTddBase(copy);
   assert.ok(
     !checkUpstreamBases(copy).some((problem) => problem.startsWith("tdd ")),
   );
@@ -334,12 +339,12 @@ test("reconciliation three-way merges upstream changes into the owned files", (t
   const next = nextSnapshot(copy);
   const skill = (name, path) => `skills/engineering/${name}/${path}`;
   const originalSkill = readFileSync(
-    join(copy, ".agents/skills/grill-with-docs/SKILL.md"),
+    join(copy, ".agents/skills/domain-modeling/SKILL.md"),
     "utf8",
   );
 
   // A nonconflicting owned skill takes the upstream change.
-  edit(next, skill("grill-with-docs", "SKILL.md"), (text) =>
+  edit(next, skill("domain-modeling", "SKILL.md"), (text) =>
     text.replace(/\n/, "\nUpstream addition.\n"),
   );
   // A line Repo Canon rewrote in triage, changed upstream too, conflicts.
@@ -359,6 +364,10 @@ test("reconciliation three-way merges upstream changes into the owned files", (t
   );
   // Files added and removed upstream, upstream credits, and a setup seed.
   writeFileSync(join(next, skill("tdd", "NEW.md")), "New upstream file.\n");
+  cpSync(
+    join(next, skill("prototype", "UI.md")),
+    join(copy, ".agents/skills/prototype/UI.md"),
+  );
   rmSync(join(next, skill("prototype", "UI.md")));
   rmSync(join(next, skill("codebase-design", "agents")), { recursive: true });
   appendFileSync(join(next, skill("pr", "CREDITS.md")), "\nMore credits.\n");
@@ -367,18 +376,18 @@ test("reconciliation three-way merges upstream changes into the owned files", (t
     "\nUpstream setup change.\n",
   );
   // A skill whose base path disappears upstream.
-  rmSync(join(next, skill("wayfinder", "")), { recursive: true });
+  rmSync(join(next, skill("to-tickets", "")), { recursive: true });
 
   const outcomes = (entries) =>
     entries.map(({ path, outcome }) => `${outcome} ${path}`);
   const expected = [
     "removed .agents/skills/codebase-design/agents/openai.yaml",
-    "merged .agents/skills/grill-with-docs/SKILL.md",
+    "merged .agents/skills/domain-modeling/SKILL.md",
     "conflict .agents/skills/pr/CREDITS.md",
     "removed .agents/skills/prototype/UI.md",
     "added .agents/skills/tdd/NEW.md",
+    "conflict .agents/skills/to-tickets",
     "conflict .agents/skills/triage/SKILL.md",
-    "conflict .agents/skills/wayfinder",
     "merged docs/agents/domain.md",
   ];
   const sorted = (entries) =>
@@ -408,7 +417,7 @@ test("reconciliation three-way merges upstream changes into the owned files", (t
   assert.equal(rerun.status, 2, rerun.stderr);
 
   const mergedSkill = readFileSync(
-    join(copy, ".agents/skills/grill-with-docs/SKILL.md"),
+    join(copy, ".agents/skills/domain-modeling/SKILL.md"),
     "utf8",
   );
   assert.equal(

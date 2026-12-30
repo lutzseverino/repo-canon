@@ -26,8 +26,9 @@ const sourceRoot = fileURLToPath(new URL("..", import.meta.url));
 const scriptSourcePath = "scripts/create-engineering-skill-fixtures.mjs";
 const skillsRoot = join(sourceRoot, ".agents/skills");
 const skillNames = [
-  "code-review",
   "codebase-design",
+  "council",
+  "review",
   "diagnosing-bugs",
   "domain-modeling",
   "improve-codebase-architecture",
@@ -99,7 +100,7 @@ function createRepository(name, skills, { context, development }) {
     )}\n`,
   );
   mkdirSync(join(root, ".agents/skills"), { recursive: true });
-  for (const skill of new Set([...skills, "implement"]))
+  for (const skill of new Set([...skills, "work"]))
     symlinkSync(
       join(skillsRoot, skill),
       join(root, ".agents/skills", skill),
@@ -115,7 +116,7 @@ function createRepository(name, skills, { context, development }) {
 const repositories = {};
 
 {
-  const skills = ["code-review", "codebase-design"];
+  const skills = ["review", "codebase-design", "council"];
   const root = createRepository("review", skills, {
     context: `# Ledger\n\nLanguage for balances recorded by the example ledger.\n\n## Language\n\n**Entry**:\n+A posted or pending amount recorded by the Ledger.\n_Avoid_: Row, item\n\n**Ledger summary**:\n+The posted and pending totals derived from Entries.\n_Avoid_: Report\n`,
     development: `# Development\n\nRun \`npm test\` with Node.js 24 or 26. Review changes against \`docs/specification.md\`.\n`,
@@ -282,7 +283,7 @@ const repositories = {};
 // glossary, rules or Repository Standards state. Its skills are copies, as an
 // installation from a release tag leaves them.
 {
-  const skills = ["code-review", "codebase-design"];
+  const skills = ["review", "codebase-design"];
   const root = join(fixtureRoot, "standalone");
   write(
     root,
@@ -351,7 +352,7 @@ const provenance = identifyFixtureSource({
     "scripts/upstream-bases.mjs",
   ],
   directories: Object.fromEntries(
-    [...skillNames, "implement"].map((name) => [name, join(skillsRoot, name)]),
+    [...skillNames, "work"].map((name) => [name, join(skillsRoot, name)]),
   ),
 });
 const skills = provenance.directories;

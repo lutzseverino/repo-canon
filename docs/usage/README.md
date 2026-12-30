@@ -7,7 +7,7 @@ Applying these conventions installs contribution and agent instructions, skills,
 templates, and validation workflows; this process is called adoption.
 Repository Standards is the tool that performs it. The factory is an unattended
 service, installed on a host, that takes ready tickets through implementation
-and pull request review to merge. It is a product of its own: the factory
+and checks to merge. It is a product of its own: the factory
 profile installs the repository files and workflow rules a repository it serves needs, and
 [the factory's usage documentation](https://github.com/lutzseverino/scriptorium/blob/5e7ecf2593cd534cfb9050a7385dbda71b5102f9/docs/usage/README.md)
 describes running it.
@@ -16,12 +16,11 @@ describes running it.
   treats a Project's development tools, remote setup prerequisites and
   deferral, asking an agent to do work,
   and recommended personal skills.
-- [Install a skill without adoption](install-skills.md): installing a
+- [Install skills separately](install-skills.md): installing a
   Repo Canon skill from a release tag through the skills CLI, whether the listing
-  pins a release, and what a skill needs on its own.
+  pins a release, and which dependencies to include.
 - [Create a repository](create-repository.md): user-scope skill installation,
-  the founding interview, optional adoption, vision routing and local-only
-  continuation.
+  the founding interview, adoption and continuing locally.
 - [Release versioning](versioning.md): version increments, breaking standards
   changes, and selecting an adoptable release.
 - [Recommended stacks](stacks.md): a stack is a named set of development tools;

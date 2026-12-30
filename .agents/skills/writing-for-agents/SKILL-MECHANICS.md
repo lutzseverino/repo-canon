@@ -1,21 +1,39 @@
 # Skill mechanics
 
-The skill-specific branch of [`writing-for-agents`](SKILL.md): what changes when the document is a skill (frontmatter, the invocation choice, and router skills). Everything else about writing it is the universal reference in `SKILL.md`.
+Give a method its own skill when someone needs to start it independently.
+
+## Sharing
+
+- Give a shared method its own skill. Write “the `<name>` skill”, “use
+  `<name>`” or “call `<name>`”. No slash commands or links to another
+  skill's `SKILL.md`.
+- Put shared requirements in installed rules. Have the command print the
+  shared next step.
+- Share a file only as an exception. Keep it with the skill that owns it
+  and link it relatively. Every profile installing a skill must install
+  the skills it calls and the owners of files it links.
+- Use **owner** for the person, **orchestrator** for the role and **review**
+  for advice on work.
+
+Name files where you use them. If a missing file changes the next step in
+a way that isn't obvious, say how there.
 
 ## Invocation
 
-Choose which requests should reach the skill.
+Put `name` and `description` in the frontmatter. Describe the request or
+assignment that should start the skill. For a method the owner can request,
+say so. For a router, say how to choose and call each method.
 
-- **By command only.** Set `disable-model-invocation: true` and `policy.allow_implicit_invocation: false` in `agents/openai.yaml`. The harness can hide the skill from the model. A name in a sentence, brief or router instruction cannot reliably load it. Use the harness command.
-- **By command or name.** Keep discovery enabled in both formats. Start the description with “Use only when the request names <skill-name>.” Describe the work briefly. A matching task alone should leave the skill idle.
-- **By task.** Keep discovery enabled and describe the requests that should trigger the skill even when nobody names it.
+For `triage`, `to-spec` and `to-tickets`, say that a request, assignment
+or call from another skill starts the work. These methods act on the
+tracker. A nearby discussion of issues is easy to mistake for a request.
 
-For discovery, omit `disable-model-invocation` or set it to `false`, and set `policy.allow_implicit_invocation: true`. Test the command, an ordinary request naming the skill, and a nearby request that should leave it idle.
+Keep discovery enabled for skills reached through a request, brief or
+another skill. Omit `disable-model-invocation` or set it to `false`. In
+`agents/openai.yaml`, set `policy.allow_implicit_invocation` to `true`.
+For a command-only skill, reverse those settings. A harness can hide
+that skill from the agent, so even a brief that names it may fail to
+load it.
 
-## Splitting by invocation
-
-Give a method its own entry when people need to reach it independently. Each discoverable description costs context. Link a shared reference directly when several skills only need the same instructions.
-
-## Router skills
-
-A router can give people one command to remember. Describe how it selects a method and how to load it. For a command-only destination, give the explicit command or link the required instructions directly.
+Try the command, an ordinary request that should reach the skill and a
+nearby request that should leave it idle.

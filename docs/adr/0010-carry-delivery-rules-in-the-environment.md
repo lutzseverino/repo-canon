@@ -1,5 +1,8 @@
 # Carry delivery rules in the environment and keep skills short
 
+[ADR 0059](0059-separate-review-from-delivery.md) amends this decision and
+extends `babysit` to draft delivery and keeps review advisory.
+
 Status: its `AGENTS.md` line is amended by [ADR 0042](0042-keep-agent-guidance-a-stable-map.md), and its contribution guide as the delivery home is superseded by [ADR 0043](0043-keep-the-contribution-guide-for-contributors.md).
 
 Every adopting repository carries its delivery rules in its installed

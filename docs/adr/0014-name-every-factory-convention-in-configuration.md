@@ -1,5 +1,8 @@
 # Name every factory convention in configuration
 
+[ADR 0059](0059-separate-review-from-delivery.md) amends this decision and
+maps the review run to `babysit` in the exact configuration.
+
 The repository's ownership of values in the exact factory configuration,
 including its ready label, is superseded by
 [ADR 0033](0033-give-every-value-one-value-owner.md): those values belong to

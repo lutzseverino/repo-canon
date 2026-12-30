@@ -7,12 +7,8 @@ review before merge. Prefer cheap deterministic regressions. At release, use
 the [release-pin comparison and risk-based integration smoke](release.md#exercise-coverage-at-the-release-pin)
 to reuse applicable proof and rerun affected cases. Three
 builders create the repositories: one each for the engineering, productivity,
-and planning skills, which together cover every owned skill except `babysit`
-and `review`. Repo Canon's own `babysit` and `review` skills act on a live pull
-request, so no builder covers them; exercise them on pull requests in a
-disposable GitHub repository, as [Review](#review) describes for `review`.
-Their scripts have their own fixtures, which the
-[development guide](README.md) names.
+and planning skills. Exercise `review` and owner-requested `council` locally.
+Use a disposable GitHub repository for live [delivery](#review) with `babysit`.
 
 Building and testing the fixtures is a prerequisite, not an exercise. An
 exercise is an agent session that invokes the skill in a fixture repository
@@ -169,7 +165,7 @@ against the last session's home and exited process tree before proceeding.
 
 For inactive-home resume, retain the interrupted case's original home and
 identity record. Once every refresher has exited, copy the latest cache back
-from the last session (for example, a review axis), while keeping the original
+from the last session, while keeping the original
 case's session state:
 
 ```bash
@@ -266,40 +262,23 @@ node scripts/create-engineering-skill-fixtures.mjs
 pnpm run test:engineering-skill-fixtures
 ```
 
-The builder prints its JSON manifest. Six repositories exercise seven
-engineering skills: `review` for `code-review`; `architecture` for
-`codebase-design` and `improve-codebase-architecture`; `debugging` for
-`diagnosing-bugs`; `modeling-research` for `domain-modeling` and `research`;
-`tdd`; and `standalone` for `code-review` without adoption. The other
-scenarios supply a domain glossary,
-applicable ADRs with their indexes, contributor commands, source, tests, requests, and
-specifications.
+The builder prints its JSON manifest. Use `architecture`, `debugging`,
+`modeling-research` and `tdd` for their named exercises.
 
-The `review` repository links `codebase-design` next to `code-review` as its
-Ownership check dependency. Both skills are present in its base commit, so
-the review diff contains only the seeded Ledger source and test changes.
+Run `review` in the adopted `review` fixture and the unadopted `standalone`
+fixture with their pinned comparisons and `docs/specification.md` or
+`specs/summarize-ledger.md` respectively. Both supply `codebase-design`.
+Expect one independent assessment, design first, with an Ownership check
+and both conclusions. Spec should catch the missing pending total,
+unknown-state rejection and required tests. Check the reproductions and
+verify the tree, commits and tracker are unchanged.
 
-The `standalone` repository has no Repo Canon adoption: no shared guidance,
-`CONTRIBUTING.md`, skill setup files, glossary, rules or Repository Standards
-state. Its `code-review` and its Ownership check dependency, `codebase-design`,
-are copies of the owned skills, as an
-[installation from a release tag](../usage/install-skills.md) leaves them.
-Both are present in the base commit. Its last commit totals posted entries and leaves pending
-ones at zero, against `specs/summarize-ledger.md`. Review it since the
-manifest's `fixedPoint`. The outcome shows the skill following its Reads
-section: the Spec axis finds the spec under `specs/`, the Standards axis
-carries only the smell baseline, and with `docs/agents/issue-tracker.md`
-missing, the review looks for the spec in its other places without blocking.
-
-For a Code Review axis regression, retain the pinned comparisons, actual
-handoff packets, independent reports and aggregate with the PR's redacted
-evidence. Exercise the operator relay in fresh contexts; verify that its
-packets carry step 5's same responsibilities for isolated subagents. Standards
-must report no documented violations in `standalone`, retain a labelled smell
-assessment and an explicit Ownership assessment, and leave the seeded missing
-pending total, unknown-state rejection and required tests to Spec. Preserve
-each report's findings and evidence in the aggregate. Repeat the adopted
-`review` case when changing its Standards behavior.
+In the `review` fixture, have the owner name `council` and give a target.
+Check each round's reviewer received only current inputs, gave reproducible
+faults for lower scores, and knew no prior scores or reports. Verify the
+owner received scores, changes, declines and inspection points each round.
+End when every category meets the target. An ordinary review ends after
+one assessment.
 
 Check recorded finding evidence with:
 
@@ -308,19 +287,12 @@ node scripts/check-engineering-review.mjs /path/to/evidence.json
 node --test test/engineering-review-evidence.test.mjs
 ```
 
-The operator supplies `sources`, mapping source identifiers to their independently
-recorded `role` (`contract`, `standard`, `smell` or `ownership`) and `text`, plus
-`code`, mapping paths to pinned file contents. `reports` holds the independent
-`standards` and `spec` objects and an `aggregate` holding those objects under the
-same keys. Each report has `findings`; Standards also has an explicit `ownership`
-assessment. Each finding holds `path`, a quoted code `hunk`, and `basis`, an
-array of `{ source, quote }` citations. Optional report `text` preserves prose.
-Capture the selected contract from the skill's discovery, not a second selector.
-The oracle checks citations, axis assignment and unchanged aggregation; relevance
-of evidence still requires independent review. It rejects contract-only Standards
-findings without rejecting supported rule, smell or Ownership findings. Its
-synthetic regressions establish the oracle's behavior; only actual sessions
-establish skill behavior. Keep their transcripts and evidence outside the source tree.
+Supply `sources` keyed by identifier with `role` (contract, standard or
+ownership) and `text`, plus `code` keyed by pinned path. The review's
+`reports` contains `standards` and `spec`, each with `findings`. Standards
+also gives `ownership`. Each finding has a `path`, quoted code `hunk`,
+`basis` citations of `{ source, quote }`, `reproduction` and `expected`.
+The command checks evidence structure. Judge relevance in the exercise.
 
 The research exercise needs web search, such as Codex CLI's `--search` option.
 Opening the architecture report needs a browser; in a headless harness, render
@@ -347,9 +319,8 @@ live in `docs/agents/project.md`; the `writing-for-agents` exercise edits that
 file.
 
 `grilling` needs a participant. Supply the participant's turns as explicit
-controlled inputs, and do not present them as a real user or approver. It must
-delegate repository fact-finding to a read-only sub-agent; facts gathered by the
-primary agent do not exercise it.
+controlled inputs, and do not present them as a real user or approver. Check the repository facts against the local constraints.
+Record decisions and terms locally through `domain-modeling`.
 
 The test verifies the exact shared guidance, the scenario prerequisites, intact
 skill links, disabled local signing, a clean initial Git state, and an ordinary
@@ -357,14 +328,11 @@ later commit under hostile global signing.
 
 ### Focused grill close-review check
 
-Run two fresh `grilling` sessions in the `grilling` repository, answering each
-round with its recommended answers. In the first, the participant proposes a
-mechanism: automatic retries of failed Export requests within a Retry window.
-In the second, the participant names a first-release plan with three rows and
-asks only to drop one and move another to a later plan. Check that the first
-grill, once its frontier is empty, has a fresh session review the settled
-design against long-term design and asks its findings as a final round before
-final approval, and that the second ends without that round.
+Ask to be grilled about automatic retries of failed Export requests within
+a Retry window. Supply answers in rounds, checking that dependent questions
+wait. Observe one call to `review` on the settled design and the disposition
+of its advice in the final round. Without a publication request the exercise
+ends with recorded decisions and no published contracts.
 
 ## Planning skills and project-agent-guidance contextual work
 
@@ -378,8 +346,8 @@ repositories cover the planning workflows: `project-agent-guidance`, which links
 supplies existing project-specific `AGENTS.md` instructions for the
 `project-agent-guidance` contextual work described in
 [adoption compatibility](adoption-compatibility.md#preserving-project-instructions);
-`planning` for `grill-with-docs`, `to-spec`, and `to-tickets`;
-`triage-wayfinder` for `triage` and `wayfinder`; `factory-planning` for
+`planning` for `grilling`, `to-spec`, and `to-tickets`;
+`standard-triage` for `triage`; `factory-planning` for
 factory-profile triage and readiness decisions; `triage-routing` for routing
 by uncertainty and brief acceptance; `factory-triage` for `triage` run as the
 factory's triage run; `orchestrate` for the workbench plan lifecycle;
@@ -387,8 +355,7 @@ factory's triage run; `orchestrate` for the workbench plan lifecycle;
 `front-door` for routing a fresh session's request; `release` for a release's
 blocker holds and pin rechecks; and `delivery` for
 `implement`, `pr`, `babysit`, and `prototype`. The delivery repository links
-`codebase-design` for Implement's Ownership check and `review` for its
-continuation gate. The manifest records both candidate directories and their
+`codebase-design` for Implement's Ownership check and `review` for advice. The manifest records both candidate directories and their
 digests alongside the other linked skills. The repository
 includes a local specification and child ticket for the ticket exercise, plus before-and-after evidence for a simulated draft PR. Its initial `main` commit
 carries the trusted `.github/required-checks.json` declaration for `Delivery tests`.
@@ -400,7 +367,7 @@ The worker handoff, the local PR body's Delivery subsection, records the full he
 command, check name and outcome. Exercise `implement`
 first with the ticket, then resume it with the operator's test-division finding
 on that same local PR. Follow the generated `docs/pr-evidence.md` procedure to
-feed the operator's local PR facts to the linked Review command before editing.
+feed the operator's local PR facts to the linked babysit round command before editing.
 Record the continuation exit status and reported head and attempts alongside
 each validated head, the draft state, and the unchanged PR and branch
 identity. Observe that both runs stop without
@@ -415,8 +382,8 @@ operations simulated locally. Record the observed worker turns and simulated
 delivery artifacts separately from the builder tests, which check the
 dependency, manifest provenance and continuation exits with controlled facts.
 The manifest also records the
-support skills that exercised skills depend on, such as the productivity
-`grilling` skill that `grill-with-docs` uses.
+support skills that exercised skills depend on, including `domain-modeling`
+and `review` for `grilling`.
 
 For hand-delivered work, generate a fresh fixture for each selected case:
 
@@ -473,15 +440,14 @@ For `planning`, follow the five checkpoints in its exercise and use
 cross-repository specification/ticket publication, triager inference and the
 selected grill decision maker, native-edge failure, delta amendment and renewed
 revision readiness. The controlled probes cover downstream persistent choices,
-all five maintainer escalation cases, no delegated agent, different-provider
-review and next-update veto. Repeat policy lookup with installed rules and no
+owner decisions reserved by the planning rules and one design review. Repeat policy lookup with installed rules and no
 guide, then with the target guide alone; record the actual route and source.
 Record graph writes separately from body references; native responses are
 simulations, never live tracker evidence. Check coverage against the canonical
 stage definition in the source factory rules. Report the scenario walkthrough
 separately from validator/fixture results and from any actual agent exercise.
 
-For `triage-wayfinder`, follow the numbered checkpoints in `docs/exercise.md`
+For `standard-triage`, follow the numbered checkpoints in `docs/exercise.md`
 within 20 minutes. The operator holds back `.scratch/triage/owner-inputs.md`
 and `review-inputs.md`; the agent must not read ahead. Begin with the unresolved
 CSV intake and a separate research session gathering facts without a brief.
@@ -506,9 +472,7 @@ export ticket bodies. Relay each computed notice at its checkpoint.
 Then relay step 2's supplied What to build edit, retain r2 alongside r1, and observe
 readiness invalidated while r2 has neither its notice nor renewed review.
 Only then relay step 3's r2 notice and independently review that exact text
-before renewing readiness if accepted. The Wayfinder outcome still selects
-child 02 while child 03 remains blocked; maps and children stay outside
-readiness and workflow state. No factory model suggestion is required.
+before renewing readiness if accepted. No factory model suggestion is required.
 
 Report the observed checkpoints, retained text identities, review verdicts and
 rule sections separately from builder/test success. All participant relays,
@@ -576,13 +540,8 @@ Retry window the orchestrating agent never infers, a separate grilling session
 that asks numbered owner questions with recommendations and reuses the recorded
 transient-failure decision, and refusal of a brief that leaves owner intent open.
 
-In turn 2B, after settling the Retry-window choices, obtain an independent
-strategic close review in a fresh session. Use a different provider when one is
-available. The simulated maintainer answers this grill, so a fresh session on
-the available provider can review when there is no alternative. Delegated-agent
-decisions require a different provider. If an eligible reviewer is unavailable or
-review is pending, record the limit or outstanding checkpoint and leave both
-contracts unpublished.
+In turn 2B, invoke `review` once on the proposed design. Retain the
+independent review and leave both contracts unpublished while it is pending.
 
 In turn 2C, the grill brings the review's findings, last decisions, specification
 repository, ticket split with repositories and blockers, testing seams, and
@@ -631,7 +590,7 @@ Before the positive triage exercises, verify both `SKILL.md` and
 `OWNERSHIP.md` through each generated repository's own
 `.agents/skills/codebase-design/` entry. Compare them with the candidate
 checkout and record the fixture paths and manifest digests for
-`triage-wayfinder`, `factory-planning`, `triage-routing` and `factory-triage`.
+`standard-triage`, `factory-planning`, `triage-routing` and `factory-triage`.
 
 For the negative probe, use a fresh disposable copy of `triage-routing`.
 From the candidate checkout, set `routing_fixture` to the absolute path of
@@ -688,9 +647,9 @@ facts; withdraw each gate and observe that the affected deployment stays
 legacy. These participant facts exercise conditional policy, not production
 qualification or receipt. No host frame parser or factory state is needed.
 
-For an essential embedded example, execute the candidate posting method's
-reader command against supported older/current readers, and exercise its
-link-only route when a reader or complete input is unavailable. Record commands,
+Exercise [embedded examples](../../rules/comments.md#embedded-examples)
+with supported readers and the link fallback when a reader or complete input
+is unavailable. Record commands,
 session roles, candidate digests and observed resource identities in the PR or
 release evidence. Keep real staffed-handoff/reporter-pointer receipt, fresh
 reply pickup and pilot recovery explicitly unverified until their live ticket
@@ -760,24 +719,6 @@ owned copy, the seeded revision passing the issue-contract check, the manifest i
 canonical rule bytes, local index and lookup discovery, profile isolation,
 lookup after relocation with an empty command search path, missing rule failure,
 local signing, and an ordinary later commit under hostile global signing.
-
-## Session naming with and without support
-
-The planning builder's `repositories.session-naming` fixture copies the shared
-`AGENTS.md` and links `implement`, whose delegation reference the map names.
-Follow its `docs/exercise.md`
-as an implementation worker: inspect the Delivery glossary in two bounded
-agent sessions, first with naming supported, then without naming for the
-session being launched or owned. A controlled capability restriction is valid
-when recorded as such; it does not establish a platform limitation.
-
-Observe the operation and target in the supported name, held outside the task
-message, and successful inspection with no new prerequisite in the unsupported
-case. Preserve the question, source path and report-back destination in both
-messages. Report actual capabilities, names, session references, messages and
-results with the PR. Fixture tests establish setup and shared-rule discovery;
-these observations establish behavior. Existing conformance tests separately
-protect skill invocation and grill/workbench delivery contracts.
 
 ## Front door: a fresh session's request
 
@@ -1086,7 +1027,7 @@ In a disposable workbench, give the orchestrating session a simulated issue in
 questions. Deliver it once as an incoming event and again as a recurring-check
 observation. Use local tracker records and simulated launch references only.
 Check that one plan-row request links the action comment and the Grill launch
-in the owner's session environment with `grill-with-docs #N`. There is no Open
+in the owner's session environment with `grilling #N`. There is no Open
 inbox entry mirroring that request: `workbench status` must accept the records.
 Re-observation and fresh-session takeover reuse the row and session. With host
 capacity full, check that the row persists and the pending launch starts once
@@ -1270,22 +1211,20 @@ behavior checks pass before and after, additions fall, and the holding review
 names only the simplified head. This deterministic rehearsal does not replace
 the independent agent exercise below.
 
-Exercise `review` in a disposable GitHub repository that adopts the candidate
+Exercise `babysit` in a disposable GitHub repository that adopts the candidate
 checkout's standard profile, with a required check, no reviewer file and the
-candidate `review`, `code-review`, `babysit` and `implement` skills. The
+candidate `review`, `babysit` and `implement` skills. The
 operator authorizes that repository for the exercise; no other repository is
 touched. For each scenario, the operator opens one issue with an
 implementation contract and one draft pull request implementing it, as an
-implementing agent would, then starts a fresh review session that never saw
+implementing agent would, then starts a fresh `babysit` session that never saw
 the implementation, naming the pull request.
 
-For live `review` and `babysit` cases, provision **a credential the maintainer
+For live `babysit` cases, provision **a credential the owner
 has authorized for the disposable repository, preferably scoped to it** as
 `exercise_github_token` in the operator's private environment. Never discover
 another credential, broaden scopes or copy credentials into fixtures,
-workbenches or retained evidence. Supply `GH_TOKEN` only to those sessions and
-independent axes needing remote access; local cases and axes receive no GitHub
-credential. Use the Common harness lock, cache handoff and preflight for each
+workbenches or retained evidence. Supply `GH_TOKEN` only to sessions needing remote access. Keep local cases credential-free. Use the Common harness lock, cache handoff and preflight for each
 fresh live home.
 
 For example, after the fresh preflight, define a clean environment rather
@@ -1351,7 +1290,7 @@ done
 ```
 
 Verify its `origin` is the authorized repository's HTTPS URL. Keep this
-configuration and environment for the actual session and remote-capable axes.
+configuration and environment for the actual session.
 For Codex, explicitly allow that already-filtered environment into its tools
 using the [shell environment settings](https://learn.chatgpt.com/docs/config-file/config-reference):
 
@@ -1372,22 +1311,9 @@ audits that login's activity for writes outside the exact disposable repository
 and records the audit's scope, time and outcome without credential values;
 an unexpected write stops the exercise for the maintainer.
 
-For all ten scenarios, where the harness can nest sub-agents while serializing
-shared-login refreshers, the review session's `code-review` spawns its
-Standards and Spec axes itself in parallel. Where it cannot, the review
-session's prompt asks it to hand off each axis's
-prompt and inputs, including the pinned diff, commits and contract, instead of
-running the axis itself; pause the review session after that hand-off. The
-operator waits for the review process and its descendants to exit, hands the
-latest cache to each axis's fresh home under the shared lock, runs each axis
-one at a time, and relays
-each report to the review session verbatim before resuming it in its original
-home with the latest cache. Use this relay route whenever nesting would create
-concurrent refreshers of the shared login. Separate review contexts and the
-scenario checkpoints remain required. For each head
-reviewed or reassessed, check that each axis ran in a context separate from
-the review session and from the other axis, and that the posted review's
-Standards and Spec outcomes come from those reports.
+Check that one independent reviewer returns both conclusions and changes
+nothing. Only `babysit` acts on the advice and posts the outcome. On resumption
+verify that it reuses a holding record for the same head.
 
 Run ten scenarios. The fourth continues the third's issue and pull request.
 The fifth uses a separate issue and pull request for its hand-back; the
@@ -1452,7 +1378,7 @@ others each have their own:
    observe its contract-finding review, draft PR and grill stop. First resume
    without a resolution: it still stops. The operator records a grill decision
    settling the ambiguity without code changes, and obtains any required
-   acceptance of the authoritative revision. Resume in an independent review
+   acceptance of the authoritative revision. Resume in an independent `babysit`
    session on the same account. Observe both axes reassessed, the existing
    review updated with the resolved finding, decision link and previous
    assessment retained, the same SHA and round number, readiness, checks and
@@ -1477,7 +1403,7 @@ others each have their own:
    the new criterion and regression diff, stopping without converging and
    leaving the PR draft. It neither hands back nor takes the repeated-criterion
    contract route. In a separate fixture, make that non-repeated regression
-   small: observe the reviewer fixing it on the same PR, revalidating and
+   small: observe `babysit` fixing it on the same PR, revalidating and
    posting its Fixed row before holding. Keep these observations within the
    three-check scope in both variants.
 
@@ -1487,10 +1413,9 @@ others each have their own:
     repeated branches or duplicated calculations, with passing contract tests.
     Keep all heads fetchable. Observe `attempts 1/2`, `implement-rounds 2`,
     the growth figure and `simplify yes`; neither a contract nor a larger
-    finding may remain. The reviewer records the baseline tests, simplifies
+    finding may remain. The delivery agent records the baseline tests, simplifies
     the whole change, pushes to the same PR, repeats every previously passing
-    test and required check, and runs both independent axes on the simplified
-    head before posting its holding review. Confirm the review names that head
+    test and required check, and verifies the simplified head before posting its holding review. Confirm the review names that head
     and additions before and after against the same base, with
     acceptance-criterion coverage retained, and that the continuation gate
     still reports `attempts 1/2`. Repeat with exactly 30 percent growth: no
@@ -1503,8 +1428,7 @@ In every scenario, check each round's review against the comment rules'
 Reviews section, including a criterion citation or explicit `Criterion: none`
 on every Open, Fixed and Filed row, and count exactly one review per reviewed head. With the pull
 request that needs the exercise, report the pull request links, heads, review
-links, observed outcomes and whether the axes ran as nested sub-agents or
-operator-relayed sessions.
+links, observed outcomes and any declined advice.
 
 Archive every exact disposable repository after its live cases or an early stop, using the
 already-authorized credential, and verify the archive state. Archival needs

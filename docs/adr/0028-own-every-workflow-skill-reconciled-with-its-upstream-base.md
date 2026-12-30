@@ -53,6 +53,6 @@ counting overrides measures the cost in the wrong place.
 - [ADR 0001](0001-manage-shared-skills-through-standards-releases.md) still
   governs the reviewed upstream snapshot; that snapshot is now the base for
   reconciliation, not the installed copy.
-- An owned skill names the repository files it reads and what it does when
-  they are missing, so it can be installed and used without adopting Repo
-  Canon.
+- Amended by [ADR 0060](0060-share-skills-across-profiles.md). Skills target adopted repositories.
+  Separate installations need the named skills and shared file owners.
+  Credits identify the upstream base and summarize edits. Git holds the history.

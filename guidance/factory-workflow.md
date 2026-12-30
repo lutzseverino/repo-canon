@@ -16,7 +16,7 @@ carried role.
 
 Version 3 replaces version 2's single `skill` and `arguments` with
 `runKinds`, which turns on `triage`, `implement` and `review` and maps each to
-the skill of the same name. Each kind's `arguments` names its work: `#{issue}`
+a skill: `triage`, `implement` and, for review, `babysit`. Each kind's `arguments` names its work: `#{issue}`
 for triage and implement, and `#{pullRequest}` for review. Triage declares
 `resultLabels`: `["type:", "model:", "priority:", "factory:skip"]`, allowing its
 result to request those label families or the exact `factory:skip` label

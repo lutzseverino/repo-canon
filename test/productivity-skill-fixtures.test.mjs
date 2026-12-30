@@ -40,10 +40,13 @@ test("builds scenario-specific repositories using every declared productivity sk
   assert.deepEqual(Object.keys(manifest.source.skills), [
     "grilling",
     "writing-for-agents",
-    "implement",
+    "codebase-design",
+    "domain-modeling",
+    "review",
+    "work",
   ]);
 
-  const installed = new Set(["implement"]);
+  const installed = new Set(["work"]);
   for (const repository of Object.values(manifest.repositories)) {
     assert.equal(
       execFixtureGit(["status", "--short"], {
@@ -58,7 +61,7 @@ test("builds scenario-specific repositories using every declared productivity sk
     );
     for (const path of [
       ".agents/skills/repository-standards/SKILL.md",
-      ".agents/skills/implement/DELEGATION.md",
+      ".agents/skills/work/SKILL.md",
       ".repo-standards/rules/planning.md",
     ])
       assert.ok(existsSync(join(repository.path, path)), `map reaches ${path}`);

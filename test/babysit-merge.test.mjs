@@ -17,7 +17,7 @@ import { renderedAdoptionRecord } from "./fixtures/adoption-record.mjs";
 import { main as wait } from "../.agents/skills/babysit/wait.mjs";
 import { connect } from "../vendor/postern/postern.mjs";
 import { fixtureFetch } from "./fixtures/postern-babysit.mjs";
-import { main as reviewRound } from "../.agents/skills/review/round.mjs";
+import { main as reviewRound } from "../.agents/skills/babysit/round.mjs";
 import { roundConnection, roundGit } from "./fixtures/postern-review-round.mjs";
 
 const head = "a".repeat(40);

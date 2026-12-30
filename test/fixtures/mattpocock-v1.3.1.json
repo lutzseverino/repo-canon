@@ -1,6 +1,10 @@
 {
   "tag": "v1.3.1",
   "commit": "24fe0ef7737efae15c87225755e9f6f5965e4888",
+  "retiredBases": [
+    "skills/engineering/grill-with-docs",
+    "skills/engineering/wayfinder"
+  ],
   "files": {
     "LICENSE": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
     ".claude-plugin/plugin.json": "15a5a7227915917856ea019ad82584ee877309b5bc3cabfb86b83b7e2cc6e238",

@@ -1,5 +1,11 @@
 # Install only workflow skills
 
+[ADR 0059](0059-separate-review-from-delivery.md) amends this decision and
+adds the owner-requested council to the shared workflow.
+
+[ADR 0061](0061-unify-grilling-and-repository-creation.md)
+retires the map skill and combines the two interview entry points. Prototyping and research remain independent methods.
+
 Repo Canon installs a skill only when it is a workflow skill: the shared
 workflow keeps its output, as committed artifacts or issue tracker items that
 others rely on, or the rules, a check, or another workflow skill rely on the

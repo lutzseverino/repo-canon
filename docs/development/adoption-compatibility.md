@@ -188,6 +188,15 @@ until supported self-adoption. Repo-canon pickup remains paused from merge until
 the separately owned live v4 switch; this source work does not deploy a host,
 update adopters or publish a release.
 
+## Pull request delivery migration
+
+Adopt the factory configuration and skills together. The `review` run kind
+keeps its PR argument and provider separation but invokes `babysit`. Change
+hand launches for draft delivery to `babysit` too. Point round and stop-card
+callers at that directory. Use `review` for advice and its directory for
+ownership facts. Check for locally edited retired files that adoption kept.
+The posted record and host reader stay compatible.
+
 ## Factory direct-contract acceptance support
 
 Factory triage's acceptance of a reviewed direct specification or implementation

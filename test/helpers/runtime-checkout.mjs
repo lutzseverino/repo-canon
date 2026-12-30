@@ -69,6 +69,7 @@ export function assertRuntimeUsage(directory, checkout, commands) {
 }
 
 export const runtimeCommands = [
+  "babysit/round",
   "babysit/request",
   "babysit/wait",
   "babysit/merge",

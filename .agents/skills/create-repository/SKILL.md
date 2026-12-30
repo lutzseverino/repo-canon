@@ -1,127 +1,49 @@
 ---
 name: create-repository
-description: Interview the maintainer and create a repository, optionally adopt repository standards, then route its vision to a small design interview or a planning map.
+description: Create a repository, adopt standards and continue with the owner's idea in the new repository.
 disable-model-invocation: false
 ---
 
-A prompt or brief naming this skill is its invocation.
+Check that the separately installed `adopt-repository-standards` skill is
+available before creating anything. If missing, pause for installation.
 
-Own the founding interview and creation. Delegate adoption to the separately
-installed `adopt-repository-standards` skill; delegate vision to `grill-with-docs`
-or `wayfinder`. Check the chosen route's dependencies before invoking it. The
-small route needs `grill-with-docs`, `grilling` and `domain-modeling`; Wayfinder
-also needs `research` and `prototype`. If a required skill is missing, report
-its name and pause that step for installation, retaining the completed work.
+## Settle the basics
 
-## Interview
+Reuse supplied answers. Ask one question at a time about what remains.
 
-Ask one question at a time, proposing an answer from what the person has said
-and waiting for confirmation. Where there is no basis for a proposal, ask for
-the value; invent no namespace, visibility, location or license. Reuse supplied
-answers. If the interview shows the work belongs in an existing repository or
-needs no repository, stop before creating anything.
+1. Confirm the name and one-line purpose. Stop if the work belongs elsewhere.
+2. Settle the parent directory and, for a remote, the hosting namespace and
+   visibility. If hosting access is unavailable, explain the local option.
+3. Confirm the license, including “none for now”, for adoption. Ask before
+   accepting legal terms.
 
-Settle these in order:
+## Create
 
-1. Repository name and one-line purpose.
-2. Hosting namespace and visibility, unless the person chose local-only. If no
-   authenticated hosting-platform tool or credential is supplied, explain the
-   local fallback and skip remote questions that cannot be used.
-3. Parent directory. Resolve the proposed destination and check it and its
-   existing ancestors with Git, including linked worktrees and bare repositories.
-   Refuse a destination inside an existing Git work tree. Propose the current
-   directory as the parent only when it is outside every Git work tree, and
-   have the person confirm it. Use a new empty destination; preserve existing
-   content.
-4. License, including “none for now.” Keep the answer for adoption's contextual
-   work; this skill never chooses one or creates a license on the non-adoption
-   path.
-5. Whether to adopt repository standards. When invoked with adoption on (as
-   `create-adopted-repo` does), keep it on and skip this question.
-6. Vision size: propose the small interview if it fits one agent session, or
-   Wayfinder if it needs more than one agent session. Ask the person to confirm
-   that route, or to skip vision entirely.
+Resolve the destination. Check it and its ancestors with Git for existing
+repositories, including linked worktrees and bare repositories. Use a new
+empty directory outside them. Preserve existing content.
 
-## Found
+Initialize the configured default branch, asking if unknown. Commit only
+`README.md` with the confirmed name and purpose. For remote hosting, use the
+supplied authenticated tool to create an empty remote with the agreed
+visibility. Connect it and push the founding commit.
 
-Initialize the local repository on its default branch, using the supplied
-platform or Git configuration; ask if the branch cannot be established.
-Make the founding commit directly there with **only `README.md`, containing
-the confirmed name and one-line purpose**. Verify the tree is clean.
+## Adopt
 
-For remote creation, use the hosting platform's own supplied authenticated
-tool with the confirmed namespace, name and visibility, then connect the local
-repository and push the founding commit. Use an empty remote so it introduces
-no extra founding files. This step needs no repository-creation abstraction.
-When the tool or credential is absent, or local-only was chosen, finish this
-step locally. Report the path and explain the later steps: create an empty
-remote with the intended namespace/visibility, add its URL as a Git remote,
-then push the default branch and any deliverable branches.
+For a remote GitHub project, meet the selected source's Required checks
+prerequisite first. From the clean default branch invoke
+`adopt-repository-standards`. Pass a source only if the owner named one.
+Let the command ask its profile questions and carry the license answer into
+contextual work.
 
-## Adopt, when enabled
+Follow the printed steps and the source's Adoption delivery guidance,
+including remote setup continuation. For local projects, keep the completed
+adoption on its branch ready for a later pull request. Report the path,
+remote if created, branches, pull requests and any deferred steps.
 
-Before remote GitHub project adoption, satisfy the **Required checks**
-prerequisite in the selected source's `guidance/github-repository-configuration.md`.
-Repo Canon's
-[copy](https://github.com/lutzseverino/repo-canon/blob/29e4c3dad10973694ff3456b300a0102915400d3/guidance/github-repository-configuration.md)
-needs no checkout, including when workbench adoption prints none.
+## Continue
 
-In the new repository, invoke `adopt-repository-standards` from the clean
-default branch after any prerequisite policy change. Pass a source only when
-the person named one; otherwise keep that skill's Repo Canon default. Let
-`adopt` supply its profile descriptions
-and questions: standard for a repository no factory serves, factory only for
-one served by a host-installed factory, workbench for a workbench. Add no
-source or profile selector of your own. Pass the interview's license answer
-into contextual work, resolving any remaining license requirement there.
-
-Follow the CLI's printed guidance and that file's **Adoption delivery**
-section for project, first-remote, local-only or workbench delivery and
-continuation.
-
-## Vision and handoff
-
-Run the confirmed route in the new repository after creation/adoption:
-
-- **Small:** invoke `grill-with-docs`, composing `grilling` and `domain-modeling`.
-  Create domain documents only when the method warrants them. Before editing,
-  use an owned branch in an owned checkout; deliver under `CONTRIBUTING.md`.
-  Without that guide, leave edits on the method's own branch. For adopted
-  local-only work, leave the deliverable branch and report push/PR steps and
-  its dependency on the pending adoption branch.
-- **Large:** invoke `wayfinder` in **chart the map** mode with the repository's
-  tracker. Use local-markdown for local-only work or when none is supplied.
-  Preserve Wayfinder's earlier no-fog stop when no map is warranted. Stop after
-  charting, including its research launches; report the map's name/link and how
-  to resume it with Wayfinder. Do not work through the map.
-- **Skip:** finish with the repository path and remaining work.
-
-Always report local path, remote URL when created, delivered or pending branches
-and PRs, adoption/remote-setup deferrals and their continuation, and the vision
-outcome. Keep the founding, adoption and vision deliverables distinct.
-
-## Reads
-
-Paths are relative to the new repository root.
-
-- `README.md`: the founding name and purpose. When missing in the new empty
-  repository, create it for the founding commit.
-- `CONTRIBUTING.md`: adoption and domain-document delivery. When missing before
-  adoption, let adoption install it; without adoption, leave vision edits on
-  their own branch as `domain-modeling` directs.
-- The selected source's `guidance/github-repository-configuration.md`:
-  prerequisites before remote GitHub project adoption; delivery and continuation
-  for every adoption branch. When missing, use Repo Canon's linked copy.
-- The pinned CLI runtime and adoption state under `.repo-standards/`, including
-  the `status --summary` adoption record: completion, recovery and pre-commit
-  evidence. When missing before adoption, let `adopt-repository-standards` start
-  the run; when a runtime needs restoring, follow the CLI's recovery guidance.
-- `docs/agents/issue-tracker.md`: the tracker for Wayfinder. When missing and
-  none is supplied, use local-markdown; local-only work always uses it.
-
-Dependencies are installed skills, not files copied from another checkout:
-`adopt-repository-standards` only for adoption; `grill-with-docs`, `grilling` and
-`domain-modeling` for small vision; `wayfinder`, those small-route skills,
-`research` and `prototype` for large vision. Each method owns its further Reads
-and missing-input fallbacks. Hosting tools and tracker/subagent capabilities
-are supplied by the session; honor each invoked command's standalone limits.
+In the adopted project, read `AGENTS.md` and take the owner's original idea
+through `work` as any other request. A skills-only workbench already
+has `work` and skips the project instructions. Keep subsequent
+changes separate from adoption. Branch local work from the completed adoption.

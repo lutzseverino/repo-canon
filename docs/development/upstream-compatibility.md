@@ -20,7 +20,8 @@ Shared edits apply to upstream-derived skills outside each edit's `except` list.
 
 `node scripts/upstream-bases.mjs write` renders each upstream-derived skill's
 `CREDITS.md` provenance paragraph: its source, tag, commit, tree link, and
-shared and own edits. Every file except `CREDITS.md` is compared with the base
+shared and own edits. For a renamed skill the link points to its upstream
+category. The base record keeps the exact source path. Every file except `CREDITS.md` is compared with the base
 to check whether the recorded edits agree with the owned bytes.
 License notices stay in each `CREDITS.md`, and upstream's own credits, such as
 `pr`'s HumanLayer credits, stay word for word. A skill installed without
@@ -41,32 +42,18 @@ notice preservation and reconciliation on disposable copies.
 ## Checking owned skills
 
 Run `node --test test/upstream-bases.test.mjs` for the upstream record and
-reconciliation. Run `node scripts/owned-skill-reads.mjs check` for the skills'
-declared external reads and `node --test test/owned-skill-reads.test.mjs` to
-exercise the checker. For a changed command dependency, follow the
-[standalone installation and runtime repair procedure](../usage/install-skills.md#what-a-skill-needs-on-its-own)
-to regenerate and test the shipped runtimes. Hosted commands and workbench
-tracker reads require an authenticated GitHub CLI.
+reconciliation. Run `node scripts/skill-dependencies.mjs check` and
+`node --test test/skill-dependencies.test.mjs` for skill calls, shared
+links and imports, profile coverage and host independence. Follow
+[skill mechanics](../../.agents/skills/writing-for-agents/SKILL-MECHANICS.md#sharing)
+when adding a dependency. For command changes, follow the
+[runtime repair procedure](../usage/install-skills.md#what-a-skill-needs-on-its-own).
+Hosted commands and workbench tracker reads require an authenticated GitHub CLI.
 
-The checker counts paths in Markdown outside fenced code blocks and
-double-quoted text. In scripts it reads the whole text, including imports.
-Paths inside the skill are allowed. Declare external paths under `## Reads`
-in `SKILL.md`, using literal paths, `<placeholder>` segments, `*` globs or
-directories ending in `/`. Each entry says what to do if the file is missing.
-A relative import from a sibling skill requires a Reads entry naming that
-skill. The checker rejects agent host application names.
-
-The read-set budget ([ADR 0048](../adr/0048-budget-the-computed-read-set.md),
-amended by ADR 0056) measures bytes for every owned skill as an entry point. It
-follows the skills named in each reached skill's Reads section and
-counts their Markdown (except credits and licenses), named rules at their
-`rules/` source, and named `CONTRIBUTING.md` and `AGENTS.md`. It excludes
-scripts, configuration, domain and tracker records, workbench records and
-Scriptorium status. Shared members count once, and a missing skill or rule
-fails, naming the entry point and the naming skill. The comparison table prints
-even when growth fails.
-
-The PR's `Read set` check compares every owned skill's transitive read set
+Under [ADR 0060](../adr/0060-share-skills-across-profiles.md), each owned
+skill's byte count covers all its Markdown except credits and licenses.
+Each source rule, `CONTRIBUTING.md` and `AGENTS.md` gets its own comparison.
+The PR's `Read set` check compares these totals
 against the base using the head's computation. To inspect the byte totals, supply
 a Git ref. To test a PR's reason for growth, also supply its description:
 
@@ -94,7 +81,7 @@ check enforces exception history against the PR's base commit.
 ## Vendored skills
 
 The record inventories the upstream bases used by owned files. The snapshot
-also retains the GitLab and local tracker setup seeds.
+also retains retired bases and the GitLab and local tracker setup seeds.
 
 The undeclared promoted skills are left out: `ask-matt`, `grill-me`, and
 `setup-matt-pocock-skills` only set up or route the others, `implement-spec`
@@ -123,7 +110,7 @@ retained `LICENSE`, and the plugin manifest at
 scripts, agent metadata, and supporting Markdown, matches the base commit.
 
 Concrete local links from `SKILL.md` files resolve within their complete skill
-directories. The owned skills invoke only other declared skills. References to
+directories. Repository creation also requires the separately installed adoption skill. References to
 subagents, context controls, browsers, issue-tracker clients, and similar
 harness facilities describe runtime prerequisites; they are not missing source
 dependencies. This inventory and content review does not exercise any skill; the
@@ -139,13 +126,12 @@ git clone https://github.com/mattpocock/skills.git "$upstream_checkout"
 git -C "$upstream_checkout" checkout --detach \
   24fe0ef7737efae15c87225755e9f6f5965e4888
 
-skills='engineering/code-review engineering/codebase-design
-engineering/diagnosing-bugs engineering/domain-modeling engineering/grill-with-docs
-engineering/implement engineering/improve-codebase-architecture engineering/pr
-engineering/prototype engineering/research engineering/tdd engineering/to-spec
-engineering/to-tickets engineering/triage engineering/wayfinder
-productivity/grilling
-productivity/writing-for-agents'
+skills="$(node -e '
+  const bases = require("./upstream-bases.json").skills
+  const { retiredBases } = require("./test/fixtures/mattpocock-v1.3.1.json")
+  const paths = Object.values(bases).filter(Boolean).map(base => base.path)
+  for (const path of paths.concat(retiredBases)) console.log(path.slice("skills/".length))
+')"
 seeds='domain.md issue-tracker-github.md issue-tracker-gitlab.md
 issue-tracker-local.md triage-labels.md'
 setup=skills/engineering/setup-matt-pocock-skills
@@ -284,12 +270,9 @@ formats. Validation must recognize the applicable contract and workflow.
 | Native specification         | Problem Statement, Solution, User Stories, Implementation Decisions, Testing Decisions, Out of Scope, Further Notes. A reviewed specification can be `state:ready` without intake triage or a brief.              |
 | Native implementation ticket | Optional Parent, What to build, Acceptance criteria, Blocked by. A reviewed ticket can be `state:ready` even when blockers remain open.                                                                           |
 | Triaged request              | Agent Brief with the seven required fields; prepared mode keeps comments, active body mode selects the body or exact unchanged inventoried legacy source. Body migration preserves one verbatim Original request. |
-| Wayfinder map                | Destination, Notes, Decisions so far, Not yet specified, Out of scope. An initially empty decisions section is valid; label wayfinder:map.                                                                        |
-| Wayfinder child              | Question; one wayfinder research/prototype/grilling/task label. Eligibility uses open state, assignment, and blockers rather than requiring intake labels or a brief.                                             |
 
-The `github-repository-configuration` rules state the Agent Brief and
-Wayfinder shapes the validator enforces, citing `triage` and `wayfinder` as
-methods. Recognize GitHub form heading levels and harmless casing differences. Optional
+The `github-repository-configuration` rules define the Agent Brief.
+Recognize GitHub form heading levels and harmless casing differences. Optional
 unanswered fields are not missing required content. Native parent/dependency
 relationships can carry information outside the body.
 
@@ -300,8 +283,7 @@ validation as proof of human approval or authorization.
 
 Sources: [to-spec](https://github.com/mattpocock/skills/blob/24fe0ef7737efae15c87225755e9f6f5965e4888/skills/engineering/to-spec/SKILL.md),
 [to-tickets](https://github.com/mattpocock/skills/blob/24fe0ef7737efae15c87225755e9f6f5965e4888/skills/engineering/to-tickets/SKILL.md),
-[triage](https://github.com/mattpocock/skills/blob/24fe0ef7737efae15c87225755e9f6f5965e4888/skills/engineering/triage/SKILL.md),
-[wayfinder](https://github.com/mattpocock/skills/blob/24fe0ef7737efae15c87225755e9f6f5965e4888/skills/engineering/wayfinder/SKILL.md).
+[triage](https://github.com/mattpocock/skills/blob/24fe0ef7737efae15c87225755e9f6f5965e4888/skills/engineering/triage/SKILL.md).
 
 ## Shared instructions and configuration
 
@@ -314,8 +296,7 @@ instructions. The author's whole-file ownership choice therefore relies on the
 The GitHub seed infers repository identity from remotes. Domain conventions
 support lazy glossaries and ADRs, including multiple contexts. Triage supplies
 five canonical states, which Repo Canon maps to its `state:` labels, while the
-complete workflow also uses `type:`, `priority:` and five Wayfinder planning
-labels. Writing these configuration files does not
+complete workflow also uses `type:` and `priority:` labels. Writing these configuration files does not
 provision those labels on GitHub.
 
 Source: [setup](https://github.com/mattpocock/skills/blob/24fe0ef7737efae15c87225755e9f6f5965e4888/skills/engineering/setup-matt-pocock-skills/SKILL.md).

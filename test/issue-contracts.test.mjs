@@ -8,7 +8,6 @@ import {
   bugBody,
   completeAgentBrief,
   featureBody,
-  mapBody,
   neutralEvent,
   readinessReview,
   repository,
@@ -271,89 +270,6 @@ decisionTable("issue structure decides the contract and its corrections", [
     },
   },
   {
-    name: "a Wayfinder map accepts an empty initial Decisions so far section",
-    snapshot: {
-      issue: {
-        number: 42,
-        body: "## Destination\n\nChoose a cache.\n\n## Notes\n\nUse the domain model.\n\n## Decisions so far\n\n<!-- none yet -->\n\n## Not yet specified\n\nEviction policy.\n\n## Out of scope\n\nNone.",
-        labels: [{ name: "wayfinder:map" }],
-        state: "open",
-      },
-    },
-    expected: { exitCode: 0, message: /valid Wayfinder map/i },
-  },
-  {
-    name: "a Wayfinder child reads its parent map from native relationships",
-    snapshot: {
-      issue: {
-        number: 42,
-        body: "## Question\n\nWhich cache meets the latency target?",
-        labels: [{ name: "wayfinder:research" }],
-        state: "open",
-      },
-      blockedBy: [{ number: 41, state: "open" }],
-      parent: {
-        number: 7,
-        state: "open",
-        labels: [{ name: "wayfinder:map" }],
-      },
-    },
-    expected: { exitCode: 0, message: /valid Wayfinder child/i },
-  },
-  {
-    name: "a Wayfinder map only permits its initial decisions section to be empty",
-    snapshot: {
-      issue: {
-        number: 42,
-        body: "## Destination\n\nChoose a cache.\n\n## Notes\n\n<!-- none -->\n\n## Decisions so far\n\n<!-- none yet -->\n\n## Not yet specified\n\n_No response_\n\n## Out of scope\n\n",
-        labels: [{ name: "wayfinder:map" }],
-        state: "open",
-      },
-    },
-    expected: {
-      exitCode: 1,
-      feedback: "create",
-      message: [/Notes/, /Not yet specified/, /Out of scope/],
-      notMessage: /Decisions so far/,
-    },
-  },
-  {
-    name: "Wayfinder planning labels cannot preserve an unreviewed readiness state",
-    snapshot: {
-      issue: {
-        number: 42,
-        body: mapBody,
-        labels: [{ name: "wayfinder:map" }, { name: "state:ready" }],
-        state: "open",
-      },
-      event: {
-        action: "labeled",
-        issue: { number: 42 },
-        label: { name: "state:ready" },
-        sender: { login: "reporter" },
-      },
-    },
-    expected: {
-      exitCode: 1,
-
-      feedback: "create",
-      message: /Wayfinder planning issues/i,
-      feedbackBody: /eligibility uses open state, assignment, and blockers/i,
-    },
-  },
-  {
-    name: "a Wayfinder child rejects an empty parent fallback",
-    snapshot: {
-      issue: {
-        number: 42,
-        body: "## Parent\n\n_No response_\n\n## Question\n\nWhich cache meets the latency target?",
-        labels: [{ name: "wayfinder:research" }],
-        state: "open",
-      },
-    },
-    expected: { exitCode: 1, feedback: "create", message: /parent map/i },
-  },
-  {
     name: "a native specification missing one of its seven headings is incomplete",
     snapshot: {
       issue: {
@@ -491,12 +407,6 @@ decisionTable("issue structure decides the contract and its corrections", [
       feedback: "create",
     },
     {
-      name: "Wayfinder map",
-      body: `${mapBody}\n\n## Solution\n\nA misleading native heading.`,
-      labels: [{ name: "wayfinder:map" }],
-      feedback: null,
-    },
-    {
       name: "triaged wontfix request",
       body: "Free-form request declined with an explanation.",
       labels: [{ name: "type:enhancement" }, { name: "wontfix" }],
@@ -504,7 +414,7 @@ decisionTable("issue structure decides the contract and its corrections", [
       feedback: null,
     },
   ].map((example) => ({
-    name: `contract authority follows the planning, native-body, and triaged-brief decision matrix: ${example.name}`,
+    name: `contract authority follows the native-body and triaged-brief decision matrix: ${example.name}`,
     snapshot: {
       issue: {
         number: 42,
@@ -864,29 +774,6 @@ decisionTable("parent and blocker relationships come only from the port", [
       exitCode: 0,
       feedback: 13,
       message: /valid implementation ticket/i,
-    },
-  },
-  {
-    name: "body-only parent and blocker links do not become GitHub relationships",
-    snapshot: {
-      issue: {
-        number: 42,
-        body: "## Parent\n\n#7\n\n## Question\n\nWhich cache meets the latency target?",
-        labels: [{ name: "wayfinder:task" }],
-        state: "open",
-      },
-      relatedIssues: {
-        "/repos/example/repository/issues/7": {
-          number: 7,
-          state: "open",
-          labels: [{ name: "wayfinder:map" }],
-        },
-      },
-    },
-    expected: {
-      exitCode: 1,
-      feedback: "create",
-      message: /native parent relationship/,
     },
   },
   {

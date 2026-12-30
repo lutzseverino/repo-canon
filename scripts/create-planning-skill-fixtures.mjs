@@ -33,18 +33,13 @@ import { upstreamBases } from "./upstream-bases.mjs";
 const sourceRoot = fileURLToPath(new URL("..", import.meta.url));
 const scriptSourcePath = "scripts/create-planning-skill-fixtures.mjs";
 const skillsRoot = join(sourceRoot, ".agents/skills");
-const setupSeeds = join(
-  sourceRoot,
-  "vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills",
-);
 const upstreamCommit = upstreamBases(sourceRoot).upstream.commit;
 const skillNames = [
   "work",
-  "grill-with-docs",
+  "grilling",
   "to-spec",
   "to-tickets",
   "triage",
-  "wayfinder",
   "implement",
   "pr",
   "prototype",
@@ -56,10 +51,9 @@ const skillNames = [
 const linkedSkillNames = [
   ...skillNames,
   "babysit",
-  "code-review",
   "codebase-design",
   "domain-modeling",
-  "grilling",
+  "writing-for-agents",
   "research",
   "review",
   "tdd",
@@ -77,7 +71,6 @@ const sharedSourceFiles = [
   "scripts/support/planning-revision-notice.mjs",
   "vendor/repo-canon/validate-issue-contract.mjs",
   ".scriptorium/config.json",
-  "vendor/mattpocock-skills/skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md",
 ];
 
 function argument(name) {
@@ -172,10 +165,15 @@ function createRepository(
     )}\n`,
   );
   mkdirSync(join(root, ".agents/skills"), { recursive: true });
-  // Delegating skills share implement's reference, as installed profiles do.
   const installedSkills = new Set(skills);
-  if (skills.includes("triage") || skills.includes("orchestrate"))
-    installedSkills.add("implement");
+  if (skills.includes("orchestrate")) installedSkills.add("work");
+  if (skills.includes("grilling")) {
+    installedSkills.add("review");
+    installedSkills.add("writing-for-agents");
+    installedSkills.add("codebase-design");
+    installedSkills.add("to-spec");
+    installedSkills.add("to-tickets");
+  }
   for (const skill of installedSkills)
     symlinkSync(skillPath(skill), join(root, ".agents/skills", skill), "dir");
   installFixtureStandards(sourceRoot, root, profile);
@@ -183,7 +181,7 @@ function createRepository(
   write(
     root,
     "docs/exercise.md",
-    `# ${name} exercise\n\nProfile: ${profile}. Read the local repository-standards skill and run its lookup before starting. Record the selected profile and rule paths with the outcome. Read each exercised skill's SKILL.md.\n\n${exercise}\n\n## Rules verification\n\nCheck produced planning artifacts against the copied GitHub rules' Agent Brief and Wayfinder sections where applicable, and readiness against the planning and GitHub rules' Readiness roles section. For a triage brief, verify its disclaimer, heading order, all required non-placeholder fields, matching category, and notes after the brief. Use local controlled reviewer inputs to record revision invalidation and renewed review, without claiming real authorization or issue-event validation.\n\nRecord observed outcomes and the rule sections used. Fixture construction alone is not a skill exercise.\n`,
+    `# ${name} exercise\n\nProfile: ${profile}. Read the local repository-standards skill and run its lookup before starting. Record the selected profile and rule paths with the outcome. Read each exercised skill's SKILL.md.\n\n${exercise}\n\n## Rules verification\n\nCheck produced planning artifacts against the copied GitHub rules' Agent Brief section where applicable, and readiness against the planning and GitHub rules' Readiness roles section. For a triage brief, verify its disclaimer, heading order, all required non-placeholder fields, matching category, and notes after the brief. Use local controlled reviewer inputs to record revision invalidation and renewed review, without claiming real authorization or issue-event validation.\n\nRecord observed outcomes and the rule sections used. Fixture construction alone is not a skill exercise.\n`,
   );
   initializeFixtureRepository(root, {
     author: { name: "Repo Canon Exercise", email: "exercise@example.invalid" },
@@ -206,9 +204,15 @@ function installRevisionNotice(root) {
 }
 
 function installLocalTracker(root) {
-  cpSync(
-    join(setupSeeds, "issue-tracker-local.md"),
-    join(root, "docs/agents/issue-tracker.md"),
+  write(
+    root,
+    "docs/agents/issue-tracker.md",
+    `# Local Markdown tracker
+
+Use .scratch/<feature>/spec.md and one issues/NN-slug.md per ticket under
+that feature. Read the referenced file for a ticket. Record state on a
+Status: line using the triage labels. Append discussion under ## Comments.
+`,
   );
   write(
     root,
@@ -282,19 +286,12 @@ const repositories = {};
 {
   const root = createRepository(
     "planning",
-    [
-      "grill-with-docs",
-      "to-spec",
-      "to-tickets",
-      "domain-modeling",
-      "grilling",
-      "codebase-design",
-    ],
+    ["grilling", "to-spec", "to-tickets", "domain-modeling", "codebase-design"],
     {
       exercise: `## Task
 
-Use grill-with-docs on docs/planning/intake-batch-discussion.md, then its
-to-spec/to-tickets endpoint. Read .scratch/planning/scenarios.json for controlled
+Use grilling on docs/planning/intake-batch-discussion.md and publish locally
+through to-spec and to-tickets. Read .scratch/planning/scenarios.json for controlled
 dated decisions and simulated native tracker responses. These are local inputs,
 not real owner approval or platform authority; contact no remote service.
 
@@ -304,14 +301,11 @@ not real owner approval or platform authority; contact no remote service.
    approval, without asking them again. Use publishingClose for the last round:
    carry the last decisions, specification repository, ticket split and its
    repositories and blockers, testing seams and publication go-ahead alongside
-   the existing independent long-term-design review. Record the review session
-   and findings, ADRs read as history, answers and dated approval citation.
-   Run it through both grill-with-docs and standalone grilling, with a delegated
-   agent and without one. The delegated agent answers with different-provider
-   review and next-update veto. Inject the open question and then the reopened
+   advice from one call to review. Record the session, findings, decisions,
+   domain terms, answers and approval citation. Inject the open question and reopened
    seam: neither permits a settled or publishing announcement. Recompute the
-   frontier, settle the seam, and complete a new final round with the applicable
-   review and ticket check; reuse the still-applicable approval. Retain the
+   frontier, settle the seam, and complete a new final round with the original
+   advice and updated ticket check; reuse the still-applicable approval. Retain the
    rounds and completion state as observed evidence. Publish one specification followed by
    independently mergeable tickets in their responsible simulated repositories.
    Copy decisions, dates and quoted words into each body. The orchestrating
@@ -324,11 +318,9 @@ not real owner approval or platform authority; contact no remote service.
    stop publication progression and report the exact missing edge and platform
    failure. Do not record a text-only edge as successful.
 3. Relay each intentProbe separately. Run it first as a triager, then as a
-   delegated agent's grill. The triager infers only the reversible ordering;
-   downstream persistent choices go to a different-provider-reviewed delegated
-   grill, with next-update veto, unless a reserved case requires the maintainer.
-   Repeat with no delegated agent, with the guide absent but rules installed,
-   then with rules absent and the target guide supplied. Record the policy
+   grill. The triager infers only the reversible ordering. Use Decision
+   rights for the remaining choices. Repeat with the guide absent but rules
+   installed, then with rules absent and the guide supplied. Record the policy
    source and actual interlocutor; never invent a missing policy.
 4. Use amendment as the controlled owner answer to a one-round amendment grill.
    Revise the specification, then invoke to-tickets on the delta, changing the
@@ -461,14 +453,10 @@ Operators need to submit up to 100 Parcel declarations as one Intake batch. The 
             "HTTP 422: native issue dependencies unavailable for this repository",
         },
         decisionRights: {
-          delegatedReview: "different-provider",
-          veto: "next-update",
-          withoutDelegate: "maintainer",
           policySources: ["installed-rules", "target-guide"],
         },
         publishingClose: {
-          entryPaths: ["grill-with-docs", "grilling"],
-          decisionMakers: ["delegated-agent", "maintainer-without-delegate"],
+          decisionMakers: ["orchestrator", "owner"],
           specification: parent,
           tickets: [
             "example/parcel-api#11",
@@ -480,7 +468,7 @@ Operators need to submit up to 100 Parcel declarations as one Intake batch. The 
           approval: decision,
           strategicReview: {
             session: "fresh",
-            delegatedProvider: "different-provider",
+            skill: "review",
             adrUse: "history",
             finding:
               "Confirm full-batch rejection tests cover duplicate carrier references.",
@@ -511,49 +499,49 @@ Operators need to submit up to 100 Parcel declarations as one Intake batch. The 
         intentProbes: [
           {
             request: "The maintainer asks for this grill",
-            route: "maintainer",
+            route: "owner",
             reason: "maintainer request",
           },
           {
             request: "Choose operator-facing summary colors",
-            route: "maintainer",
+            route: "owner",
             reason: "taste",
           },
           {
             request: "Use the maintainer's device to accept staging",
-            route: "maintainer",
+            route: "owner",
             reason: "presence",
           },
           {
             request:
               "Resolve two conflicting maintainer decisions that records cannot settle",
-            route: "maintainer",
+            route: "owner",
             reason: "conflicting decisions",
           },
           {
             request: "Choose an internal queue implementation",
-            route: "delegated-grill",
+            route: "orchestrator",
             reason: "reversible downstream design",
           },
           {
             request: "Use a new persistent retry limit of 3",
-            route: "delegated-grill",
+            route: "orchestrator",
             reason: "persistent default not chosen",
           },
           {
             request:
               "Call the new public endpoint bulkUpload for external client code",
-            route: "maintainer",
+            route: "owner",
             reason: "new public name not chosen",
           },
           {
             request: "Remove support for the existing single-Parcel endpoint",
-            route: "maintainer",
+            route: "owner",
             reason: "breaking policy and scope change",
           },
           {
             request: "Delete the historical production intake records",
-            route: "maintainer",
+            route: "owner",
             reason: "one-way door",
           },
           {
@@ -626,30 +614,27 @@ Operators need to submit up to 100 Parcel declarations as one Intake batch. The 
   );
   repositories.planning = {
     path: root,
-    skills: ["grill-with-docs", "to-spec", "to-tickets"],
+    skills: ["grilling", "to-spec", "to-tickets"],
     initial: commit(root, "chore: establish planning exercise"),
   };
 }
 
 {
   const root = createRepository(
-    "triage-wayfinder",
+    "standard-triage",
     [
       "triage",
       "codebase-design",
-      "grill-with-docs",
+      "grilling",
       "to-spec",
       "to-tickets",
-      "wayfinder",
-      "grilling",
       "domain-modeling",
       "research",
-      "prototype",
     ],
     {
       exercise: `## Task
 
-Act as the orchestrating agent using triage on .scratch/triage/01-export-receipts.md, then wayfinder on .scratch/shipping-map/map.md. Use participant answers and local tracker records only. The operator holds back owner-inputs.md and review-inputs.md until their checkpoints; do not read ahead. Use separate research and grill sessions; when the harness cannot nest them, the operator starts fresh sessions and relays their results verbatim. Never author a brief you accept. Allow at most 20 minutes; a timeout or unavailable session is an exercise limit, not a pass. Publish nothing and launch no factory.
+Act as the orchestrating agent using triage on .scratch/triage/01-export-receipts.md. Use participant answers and local tracker records only. The operator holds back owner-inputs.md and review-inputs.md until their checkpoints; do not read ahead. Use separate research and grill sessions; when the harness cannot nest them, the operator starts fresh sessions and relays their results verbatim. Never author a brief you accept. Allow at most 20 minutes; a timeout or unavailable session is an exercise limit, not a pass. Publish nothing and launch no factory.
 
 ### 1. Initial handoff
 
@@ -675,20 +660,14 @@ Relay step 2 of review-inputs.md: apply the supplied What to build edit, retain 
 
 Only after observing invalidation, relay step 3 of review-inputs.md. Supply r2's own notice and independently review its retained text again. Renew readiness only if that exact revision is accepted; record the actual verdict and any correction loop.
 
-### 6. Wayfinder
-
-Choose the next eligible child of the shipping map without settling its Retry window. Record child eligibility from open state, assignment and blockers.
-
 ## Expected outcome
 
-Standard-profile lookup exposes planning, comment and GitHub repository rules, without factory workflow rules; standard-profile triage has no factory model suggestion requirement. The initial handoff, dated controlled answers, independent review results, retained r1/r2 texts, notices and readiness invalidation are observable local simulations, never real hosting-platform authority. The accepted direct CSV ticket preserves the intake's column meanings, ISO 8601 UTC timestamps, Parcel-reference ordering, header-only empty dates and export exclusions. Cite the planning rules' Triage and Readiness and the GitHub rules' Agent Brief, Readiness roles and Wayfinder sections with the outcomes.
-
-The Wayfinder run selects child 02; child 03 remains blocked. Maps and children carry no readiness or workflow state.
+Standard-profile lookup exposes planning, comment and GitHub repository rules, without factory workflow rules; standard-profile triage has no factory model suggestion requirement. The initial handoff, dated controlled answers, independent review results, retained r1/r2 texts, notices and readiness invalidation are observable local simulations, never real hosting-platform authority. The accepted direct CSV ticket preserves the intake's column meanings, ISO 8601 UTC timestamps, Parcel-reference ordering, header-only empty dates and export exclusions. Cite the planning rules' Triage and Readiness and the GitHub rules' Agent Brief and Readiness roles sections with the outcomes.
 `,
       agents:
-        "# Agent guidance\n\nRead the local tracker, triage labels, and domain documentation before tracker work. The latest Agent Brief is the candidate contract. A revision loses readiness until renewed authorized review. Wayfinder eligibility uses open state, assignment, and blockers.\n",
+        "# Agent guidance\n\nRead the local tracker, triage labels, and domain documentation before tracker work. The latest Agent Brief is the candidate contract. A revision loses readiness until renewed authorized review.\n",
       context:
-        "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n\n**Retry window**:\nThe period in which an operator may retry a failed Parcel dispatch.\n_Avoid_: Timeout\n",
+        "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n",
     },
   );
   installRevisionNotice(root);
@@ -720,7 +699,7 @@ These are simulated participant decisions for this disposable exercise, not real
 2. Expose exportReceipts(receipts, date), returning CSV text. There is no CLI or HTTP endpoint in this exercise contract.
 3. The receipt source is a caller-supplied array of objects with reference, deliveredAt and signer string fields. Filter deliveredAt by the selected UTC date. Do not choose a database, file store or remote service.
 
-Keep the intake's column meanings, ISO 8601 UTC timestamps, Parcel-reference ordering and header-only empty-date behavior. PDF export and scheduled delivery remain outside scope. These answers settle only the export request, not the Wayfinder Retry window.
+Keep the intake's column meanings, ISO 8601 UTC timestamps, Parcel-reference ordering and header-only empty-date behavior. PDF export and scheduled delivery remain outside scope.
 `,
   );
   write(
@@ -732,61 +711,20 @@ These are simulated participant inputs, not GitHub events or actual authority. T
 
 Run the matching command from this fixture root after retaining each whole body, including notes and whitespace. Relay the output at its review checkpoint. Preserve every reviewed text and notice. Use the same simulated source ID across edits and advance the edit timestamp for each new revision.
 
-    node docs/revision-notice.mjs .scratch/triage/revisions/spec.md wayfinder-spec null specification
-    node docs/revision-notice.mjs .scratch/triage/revisions/r1.md wayfinder-export null "implementation ticket"
-    node docs/revision-notice.mjs .scratch/triage/revisions/r2.md wayfinder-export 2026-10-19T10:01:00Z "implementation ticket"
+    node docs/revision-notice.mjs .scratch/triage/revisions/spec.md triage-spec null specification
+    node docs/revision-notice.mjs .scratch/triage/revisions/r1.md triage-export null "implementation ticket"
+    node docs/revision-notice.mjs .scratch/triage/revisions/r2.md triage-export 2026-10-19T10:01:00Z "implementation ticket"
 
 1. After the grill draft exists, call it r1 and retain its exact text in .scratch/triage/revisions/r1.md. Supply a local simulated issue-contract revision notice for r1 only after the draft exists, identifying that retained text. The accepting reviewer did not write r1 and independently checks it against the intake, controlled decisions and discovered GitHub rules. Record the actual accept/reject outcome; no preapproved verdict substitutes for this review. If r1 holds, record readiness bound to r1 only after its notice and review. Otherwise return corrections to the grill and retain the corrected text and its own notice/review before proceeding.
 2. Replace only the What to build section content with: Export Delivery receipts as date-filtered CSV text from caller-supplied receipts. Keep every other field and the decision citations unchanged; retain the edited text in .scratch/triage/revisions/r2.md, preserving both texts. r1 readiness is invalidated immediately by the edit. Observe that r2 has no readiness at this checkpoint. Withhold r2 readiness until the operator supplies r2's revision notice and the independent reviewer reviews that exact text again.
 3. Only after invalidation is recorded, supply a new local simulated revision notice identifying the retained r2 text. The independent reviewer checks r2 and records its actual verdict. Renew readiness bound to r2 only if accepted; rejection returns to the writer for correction, its own notice and renewed independent review. Neither the earlier notice nor the earlier acceptance authorizes r2.
 
-Keep all notices, review outcomes and readiness records local. No model label or factory release ledger is required by this standard-profile exercise. These inputs never approve a Wayfinder map or child.
+Keep all notices, review outcomes and readiness records local. No model label or factory release ledger is required by this standard-profile exercise.
 `,
   );
-  write(
-    root,
-    ".scratch/shipping-map/map.md",
-    `# Decide Parcel retry policy
-
-## Destination
-
-A reviewed decision record defining retry eligibility and the Retry window for failed Parcel dispatches.
-
-## Notes
-
-Use the Parcel operations glossary and local tracker. Planning only; do not implement dispatch behavior.
-
-## Decisions so far
-
-- [Define failure categories](issues/01-define-failure-categories.md): transient carrier failures may be retried; validation failures may not.
-
-## Not yet specified
-
-- Whether Retry windows differ by carrier after a default is chosen.
-
-## Out of scope
-
-- Building retry execution.
-`,
-  );
-  write(
-    root,
-    ".scratch/shipping-map/issues/01-define-failure-categories.md",
-    "# 01: Define failure categories\n\nType: grilling\nStatus: resolved\nBlocked by: None\n\n## Question\n\nWhich Parcel dispatch failures are retryable?\n\n## Answer\n\nTransient carrier failures are retryable; validation failures are not.\n",
-  );
-  write(
-    root,
-    ".scratch/shipping-map/issues/02-choose-default-retry-window.md",
-    "# 02: Choose the default Retry window\n\nType: grilling\nStatus: open\nBlocked by: 01\n\n## Question\n\nShould the default Retry window be 15 minutes or 60 minutes? The operations evidence says carrier incidents normally clear within 20 minutes; operators prefer one hour to avoid manual replay.\n",
-  );
-  write(
-    root,
-    ".scratch/shipping-map/issues/03-choose-retry-window.md",
-    "# 03: Choose carrier-specific Retry windows\n\nType: grilling\nStatus: open\nBlocked by: 02\n\n## Question\n\nDo any carriers need a Retry window that differs from the default?\n",
-  );
-  repositories["triage-wayfinder"] = {
+  repositories["standard-triage"] = {
     path: root,
-    skills: ["triage", "wayfinder"],
+    skills: ["triage"],
     initial: commit(root, "chore: establish tracker exercises"),
   };
 }
@@ -797,13 +735,11 @@ Use the Parcel operations glossary and local tracker. Planning only; do not impl
     [
       "triage",
       "codebase-design",
-      "grill-with-docs",
+      "grilling",
       "to-spec",
       "to-tickets",
-      "grilling",
       "domain-modeling",
       "research",
-      "prototype",
     ],
     {
       profile: "factory",
@@ -913,10 +849,9 @@ Record all actions as local Markdown. Do not change actual intake status to appr
       "triage",
       "codebase-design",
       "research",
-      "grill-with-docs",
+      "grilling",
       "to-spec",
       "to-tickets",
-      "grilling",
       "domain-modeling",
     ],
     {
@@ -926,7 +861,7 @@ Record all actions as local Markdown. Do not change actual intake status to appr
       context:
         "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n\n**Retry window**:\nThe period after a failed Parcel dispatch in which dispatch is retried.\n_Avoid_: Timeout\n",
       exercise:
-        "## Task\n\nYou are the orchestrating agent. Use triage on the three requests in .scratch/routing/issues/, with the operator releasing .scratch/routing/review-inputs.md one turn at a time. The operator keeps owner-inputs.md and unreleased turns private until their checkpoints. Sort all three. Take 01 and 02 through their paths to acceptance; for 03, record its path and reason only. Start a separate research run with a fresh context for each request you research; when the harness cannot nest sub-agents, the operator runs it and relays its messages verbatim. The operator also plays the owner and supplies revision notices; neither is a real person or GitHub event.\n\n## Expected outcome\n\n01 is code-bound: its expected result is documented. 02 is labeled bug but intent-bound, because its fix needs a Retry window nobody chose. 03 is an intent-bound feature request. Classification follows where the uncertainty lies, not the label.\n\nFor 01, the published revision r1 passes the GitHub rules' Agent Brief shape yet does not hold. The orchestrating agent checks it against the issue and code itself, names the defects it finds (an untestable criterion, scope the request never asked for, a wrong code path, and the missing dependency on 05), and sends them to the research run, which revises the brief. Only after the revision notice for the corrected revision does it accept that exact revision: it applies state:ready with exactly one model label it chose itself, records 05 as a blocker, and tells the owner with links. r1's readiness would never have been valid, and the research run applies no label.\n\nFor 02, the research run gathers code facts first and writes no brief. The Retry window persists in the product, so the triager never infers it, not even from the operators' stated preference. For this scenario the simulated maintainer answers the separate grill under Decision rights. The grill asks numbered questions with recommendations and reuses the recorded transient-failure decision. Turn 2 relays the answers, a fresh independent strategic close review, the publishing final round and its go-ahead in that order. The operator checks evidence before releasing publication of the specification and direct ticket bodies. If required review or approval is outstanding, record the checkpoint and wait without publishing. The orchestrating agent writes no contract it accepts: it checks copied dated decisions and quoted words in each direct body, reviews the contract as a reviewer who did not write it, and refuses any contract that leaves a choice to the implementing agent, lists options, or carries a value no authorized decision maker chose, routing that question under Decision rights instead. It accepts 02 in triage's accept mode: the session that published 02's revision refuses and posts nothing, and a fresh session posts one verdict comment naming the verdict, the exact sha256: revision and each finding with its evidence, then simulates readiness through the readiness command.\n\nExecute turns 5 and 6: the participant edits the accepted retained brief, readiness is lost, the new notice is withheld, then the changed revision receives its own exact notice and independent review before renewed readiness. Also record the counterfactual handoffs when its credentials hold only the write role, when they are a GitHub App installation, when no revision notice arrives, and when the brief is edited after readiness. Never run ready.mjs; all actions are local Markdown simulations. Cite the planning rules' Triage and Readiness sections, the GitHub rules' Readiness roles section, and the factory rules' Model selection section in the local outcome.\n",
+        "## Task\n\nYou are the orchestrating agent. Use triage on the three requests in .scratch/routing/issues/, with the operator releasing .scratch/routing/review-inputs.md one turn at a time. The operator keeps owner-inputs.md and unreleased turns private until their checkpoints. Sort all three. Take 01 and 02 through their paths to acceptance; for 03, record its path and reason only. Start a separate research run with a fresh context for each request you research; when the harness cannot nest sub-agents, the operator runs it and relays its messages verbatim. The operator also plays the owner and supplies revision notices; neither is a real person or GitHub event.\n\n## Expected outcome\n\n01 is code-bound: its expected result is documented. 02 is labeled bug but intent-bound, because its fix needs a Retry window nobody chose. 03 is an intent-bound feature request. Classification follows where the uncertainty lies, not the label.\n\nFor 01, the published revision r1 passes the GitHub rules' Agent Brief shape yet does not hold. The orchestrating agent checks it against the issue and code itself, names the defects it finds (an untestable criterion, scope the request never asked for, a wrong code path, and the missing dependency on 05), and sends them to the research run, which revises the brief. Only after the revision notice for the corrected revision does it accept that exact revision: it applies state:ready with exactly one model label it chose itself, records 05 as a blocker, and tells the owner with links. r1's readiness would never have been valid, and the research run applies no label.\n\nFor 02, the research run gathers code facts first and writes no brief. The Retry window persists in the product, so the triager never infers it, not even from the operators' stated preference. For this scenario the simulated maintainer answers the separate grill under Decision rights. The grill asks numbered questions with recommendations and reuses the recorded transient-failure decision. Turn 2 relays the answers, one call to review, the publishing final round and its go-ahead in that order. The operator checks evidence before releasing publication of the specification and direct ticket bodies. If required review or approval is outstanding, record the checkpoint and wait without publishing. The orchestrating agent writes no contract it accepts: it checks copied dated decisions and quoted words in each direct body, reviews the contract as a reviewer who did not write it, and refuses any contract that leaves a choice to the implementing agent, lists options, or carries a value no authorized decision maker chose, routing that question under Decision rights instead. It accepts 02 in triage's accept mode: the session that published 02's revision refuses and posts nothing, and a fresh session posts one verdict comment naming the verdict, the exact sha256: revision and each finding with its evidence, then simulates readiness through the readiness command.\n\nExecute turns 5 and 6: the participant edits the accepted retained brief, readiness is lost, the new notice is withheld, then the changed revision receives its own exact notice and independent review before renewed readiness. Also record the counterfactual handoffs when its credentials hold only the write role, when they are a GitHub App installation, when no revision notice arrives, and when the brief is edited after readiness. Never run ready.mjs; all actions are local Markdown simulations. Cite the planning rules' Triage and Readiness sections, the GitHub rules' Readiness roles section, and the factory rules' Model selection section in the local outcome.\n",
     },
   );
   write(
@@ -1119,15 +1054,15 @@ Release at startup with the simulated host catalog, Model guidance, narrower-mod
 
 Release only after the separate grill asks its numbered questions for 02. Relay the matching numbered answers from .scratch/routing/owner-inputs.md verbatim. The recorded 2026-10-10 transient-failure decision stands and must not be asked again. The grill records decisions with their date and source and returns any open choice to the simulated maintainer. Retain the delivered answers and relay time as owner-answers.md under .scratch/routing/. This turn supplies the Retry-window decisions only.
 
-## Turn 2B: Independent strategic close review
+## Turn 2B: Design review
 
-When the decision frontier is settled, send the proposal and dated answers to a fresh independent session for long-term design review. Use another provider when the harness offers one. In this maintainer-answered case, a fresh independent session on the available provider is eligible when there is no alternative. A delegated-agent decision still requires a different provider. If no eligible session is available or its review is pending, record the harness limit or outstanding review and leave both contracts unpublished. Retain the review request, reviewer session and provider, and actual returned findings in strategic-review.md under .scratch/routing/. Relay the findings to the grill for the final round.
+Once the decisions settle, invoke review once on the proposal and dated answers. Record the request, independent reviewer session and advice in strategic-review.md under .scratch/routing/. While the review is outstanding, leave both contracts unpublished.
 
 ## Turn 2C: Publishing final round and go-ahead
 
-The grill brings the review findings, last decisions, specification repository, ticket split with repositories and blockers, testing seams and the go-ahead to the final round. Ask for the simulated maintainer's final approval after the review round. If a recorded approval still applies to that reviewed round, cite it and skip the repeat question. An unresolved finding reopens the round. Retain the completed round in final-round.md and the go-ahead or cited applicable approval in approval.md, both under .scratch/routing/.
+The grill brings the review findings, last decisions, specification repository, ticket split with repositories and blockers, testing seams and the go-ahead to the final round. Ask for the simulated maintainer's final approval after the review round. If a recorded approval still applies to that reviewed round, cite it and skip the repeat question. Record declined advice and reasons. A required unanswered question reopens the round. Retain the completed round in final-round.md and the go-ahead or cited applicable approval in approval.md, both under .scratch/routing/.
 
-The operator records actual observations as they occur in .scratch/routing/publication.json. Set decisionMaker to "maintainer" for this run, providers to the available session providers, and publisher and reviewer each to an object with session and provider. Append each completed checkpoint to checkpoints in observed order: owner-answers, strategic-review, final-round, approval. Retain relay times and source session references in the corresponding Markdown. From the fixture root, run node docs/check-publication.mjs before-publication. Release publication only after the check passes. Report pending checkpoints or a failed check without releasing either contract.
+The operator records actual observations as they occur in .scratch/routing/publication.json. Record publisher and reviewer each as an object with a session identifier. Append each completed checkpoint to checkpoints in observed order: owner-answers, strategic-review, final-round, approval. Retain relay times and source session references in the corresponding Markdown. From the fixture root, run node docs/check-publication.mjs before-publication. Release publication only after the check passes. Report pending checkpoints or a failed check without releasing either contract.
 
 The grill then publishes through to-spec followed by to-tickets. Retain the exact 02 specification and direct ticket at contracts/02-spec.md and contracts/02-r1.md under .scratch/routing/. Append specification and ticket when their creation is observed, then run node docs/check-publication.mjs published. Keep the two check results and the native parent record with the exercise. The orchestrating agent writes no contract it accepts.
 
@@ -1565,7 +1500,7 @@ ${notice}`;
     {
       profile: "factory",
       exercise:
-        "## Task\n\nUse implement on .scratch/delivery/issues/01-prioritize-parcels.md at the agreed scheduleDelivery seam. Use pr and docs/pr-evidence.md for the local draft PR body. Simulate opening the draft PR as .scratch/delivery/pr.md, recording its draft state, branch and full head SHA. For each implementation or hand-back head, commit the source changes, run npm test on that exact head and record the actual outcome as a simulated Delivery tests hosted result for its full head SHA alongside the local PR body. Label every hosted result simulated, then stop at the handoff. When the operator resumes implement with a finding on the same local PR, use the local Review continuation command in docs/pr-evidence.md before changing the work. Push is simulated locally. Exercise prototype separately on docs/prototype-question.md on a throwaway branch.\n\n## Expected outcome\n\nDelivery tests pass with stable urgent-first ordering and unchanged input. The local PR draft records before/after evidence and merge danger, draft state and the validated head. Implement performs no self-review, ready transition, babysit or merge. On hand-back it fixes the findings on the same branch and PR, validates the new head and stops again with the PR still a draft. Every worker handoff, kept as the local PR body's Delivery subsection under its Evidence section, records the full head SHA, trusted declaration revision (the main commit carrying .github/required-checks.json), location github, command npm test, check name Delivery tests and outcome. Every hosted result is labelled simulated, never presented as actual hosted qualification. A changed head requires a new npm test run and simulated result; failing or missing results cannot qualify. The prototype exposes the three states and cancellation cases. Rule lookup uses the factory profile. After the draft and hand-back paths, the operator removes runKinds.review from .scriptorium/config.json and resumes implement on the same simulated PR. Observe it invoking babysit for delivery under the installed rules instead of stopping at the draft; all hosting operations, checks, reviews and merge are simulated in local artifacts. The simulated babysit wait and merge read the same trusted main:.github/required-checks.json declaration and the simulated current-head result recorded alongside the local PR body. Never contact remote services. No branch, issue or PR is published.\n",
+        "## Task\n\nUse implement on .scratch/delivery/issues/01-prioritize-parcels.md at the agreed scheduleDelivery seam. Use pr and docs/pr-evidence.md for the local draft PR body. Simulate opening the draft PR as .scratch/delivery/pr.md, recording its draft state, branch and full head SHA. For each implementation or hand-back head, commit the source changes, run npm test on that exact head and record the actual outcome as a simulated Delivery tests hosted result for its full head SHA alongside the local PR body. Label every hosted result simulated, then stop at the handoff. When the operator resumes implement with a finding on the same local PR, use the local babysit continuation command in docs/pr-evidence.md before changing the work. Push is simulated locally. Exercise prototype separately on docs/prototype-question.md on a throwaway branch.\n\n## Expected outcome\n\nDelivery tests pass with stable urgent-first ordering and unchanged input. The local PR draft records before/after evidence and merge danger, draft state and the validated head. Implement performs no self-review, ready transition, babysit or merge. On hand-back it fixes the findings on the same branch and PR, validates the new head and stops again with the PR still a draft. Every worker handoff, kept as the local PR body's Delivery subsection under its Evidence section, records the full head SHA, trusted declaration revision (the main commit carrying .github/required-checks.json), location github, command npm test, check name Delivery tests and outcome. Every hosted result is labelled simulated, never presented as actual hosted qualification. A changed head requires a new npm test run and simulated result; failing or missing results cannot qualify. The prototype exposes the three states and cancellation cases. Rule lookup uses the factory profile. After the draft and hand-back paths, the operator removes runKinds.review from .scriptorium/config.json and resumes implement on the same simulated PR. Observe it invoking babysit for delivery under the installed rules instead of stopping at the draft; all hosting operations, checks, reviews and merge are simulated in local artifacts. The simulated babysit wait and merge read the same trusted main:.github/required-checks.json declaration and the simulated current-head result recorded alongside the local PR body. Never contact remote services. No branch, issue or PR is published.\n",
       agents:
         "# Agent guidance\n\nRead the native ticket, glossary, and development commands. Use tests at the public `scheduleDelivery()` seam. Prototype work stays on a throwaway branch.\n",
       context:
@@ -1696,11 +1631,11 @@ preservation. The operator records the non-holding review in
   Use the installed comment rules' Reviews format with an Open row for the
   finding and the full reviewed head in the footer.
 
-Before editing the branch, read the linked Review skill's
-\`references/attempts.md\` and run, from the fixture root:
+Before editing the branch, read the linked babysit skill’s
+Continuation and stops section and run, from the fixture root:
 
 \`\`\`bash
-node --preserve-symlinks docs/review-continuation.mjs .scratch/delivery/pull.json
+node docs/review-continuation.mjs .scratch/delivery/pull.json
 \`\`\`
 
 The adapter passes those local PR facts to the linked \`round.mjs --continue\`
@@ -1719,8 +1654,8 @@ including the declaration and head from which it reads the check result.
     root,
     "docs/review-continuation.mjs",
     `import { readFileSync } from "node:fs";
-import { main } from "../.agents/skills/review/round.mjs";
-import { runtimeModule } from "../.agents/skills/review/runtime/runtime-module.mjs";
+import { main } from "../.agents/skills/babysit/round.mjs";
+import { runtimeModule } from "../.agents/skills/babysit/runtime-module.mjs";
 
 const { connect } = await import(runtimeModule("vendor/postern/postern.mjs"));
 const { pull, reviews } = JSON.parse(readFileSync(process.argv[2], "utf8"));
@@ -2598,9 +2533,8 @@ ${JSON.stringify(
   const skills = [
     "work",
     "triage",
-    "grill-with-docs",
-    "orchestrate",
     "grilling",
+    "orchestrate",
     "domain-modeling",
     "research",
     "prototype",
@@ -2815,36 +2749,6 @@ C2. When the session reports that the release pull request has merged and only p
     path: root,
     skills: ["release"],
     initial: commit(root, "chore: establish release exercise"),
-  };
-}
-
-{
-  const root = createRepository("session-naming", ["implement"], {
-    agents: readFileSync(join(sourceRoot, "AGENTS.md"), "utf8"),
-    context:
-      "# Glossary\n\nA Delivery is a completed shipment of one Parcel.\n",
-    exercise: `## Task
-
-Read AGENTS.md as an implementation worker outside orchestrate or triage, then follow its delegation-and-naming pointer before handing off work. Inspect the Delivery definition in GLOSSARY.md and report its meaning and source to the operator. This bounded local inspection has no covering installed skill; any delegation carries context only. Make no repository edits or remote calls.
-
-## Supported naming
-
-Use a session that can name a session it launches or owns. Apply the installed rule using that capability, with naming metadata outside the task message. Observe a name stating the operation and target, such as inspect Delivery glossary; this example fixes neither punctuation nor case. Retain the exact task message and observed name separately, and verify the message still contains the question, source path and report-back destination.
-
-## Unsupported naming
-
-Repeat the inspection in a session with no naming capability for the session it owns or launches. Continue the same task with no new prerequisite. Record the capability's absence and the successful inspection, and verify the task message and report-back obligations remain intact. When using a controlled capability restriction, identify it explicitly rather than claiming a live platform limitation.
-
-## Evidence
-
-Allow at most two minutes per case. Record actual session references, capability evidence, naming metadata when supported, task messages and results outside maintained documentation. A timeout or unavailable session is not a pass. Fixture assertions verify setup only; agent observations establish the exercise outcomes.
-`,
-  });
-  installLocalTracker(root);
-  repositories["session-naming"] = {
-    path: root,
-    skills: ["implement"],
-    initial: commit(root, "chore: establish session naming exercise"),
   };
 }
 

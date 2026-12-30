@@ -1,5 +1,10 @@
 # Babysit merge script
 
+The factory's `review` run invokes `babysit`. Its
+[round command](../../.agents/skills/babysit/SKILL.md#round) reports the
+head, shared attempts, growth, gates and next steps. Test the installed
+route with `node --test test/babysit-runtime.test.mjs test/review-round.test.mjs`.
+
 The `babysit` skill runs `.agents/skills/babysit/merge.mjs` after its wait and
 review steps establish the merge conditions in
 [the contribution guide](../../CONTRIBUTING.md#merging) and the
@@ -37,13 +42,12 @@ open for authorized hand delivery. A linked issue's labels still inform
 owner gates.
 
 Every invocation also reads owner gates independently through `owner-gates.mjs`,
-the internal interface shared with review's round reporting. Access reads the
+also used by `round.mjs`. Access reads the
 current PR labels and platform closing-issue relationships with each issue's
 labels. Any `gate:` label returns the existing owner-needed exit `3`, naming
 the label and whether it belongs to the PR or a closing issue. This applies to
 issue-less PRs, absent factory configuration and every author/reviewer policy.
-Gates on unrelated issues and unrelated labels do not block delivery. Review
-retains its explicitly named issue reporting; merge adds no issue flag.
+Gates on unrelated issues and unrelated labels do not block delivery. Only `round.mjs` accepts additional issue numbers.
 
 The reader requires complete, well-formed GraphQL connections and labels. It
 explicitly refuses a result needing another page (more than 50 closing issues

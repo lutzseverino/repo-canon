@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // Generate the standalone installation from the canonical runtime owners.
-// Seam (deferred): runtime packaging and canonical module digests; consumers: 4 (babysit, triage, review, orchestrate); extract at 3.
+// Seam (deferred): runtime packaging and canonical module digests; consumers: 3 (babysit, triage, orchestrate); extract at 3.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -47,15 +47,6 @@ export const skillRuntimeFiles = {
     "operations/lib/rendered-markdown.mjs",
     ...marked,
     ...parse5,
-  ],
-  review: [
-    "LICENSE",
-    ...postern,
-    ...marked,
-    platform,
-    `${babysit}/review-outcome.mjs`,
-    `${babysit}/owner-gates.mjs`,
-    resolver,
   ],
   orchestrate: [
     "LICENSE",

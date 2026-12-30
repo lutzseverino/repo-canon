@@ -1,37 +1,34 @@
 #!/usr/bin/env node
 
-import { isDeepStrictEqual } from "node:util";
 import { readFileSync } from "node:fs";
 import { executedAsScript } from "../vendor/repo-canon/validate.mjs";
 
 /**
  * Exercise oracle, not a reviewer: the operator records source roles and
  * pinned code independently of the reports. Relevance still needs review.
- * @typedef {{ basis: { source: string, quote: string }[], path: string, hunk: string }} Finding
+ * @typedef {{ basis: { source: string, quote: string }[], path: string, hunk: string, reproduction: string, expected: string }} Finding
  * @typedef {{ findings: Finding[], ownership?: string, text?: string }} Report
- * @param {{ sources: Record<string, { role: string, text: string }>, code: Record<string, string>, reports: { standards: Report, spec: Report, aggregate: { standards: Report, spec: Report } } }} evidence
+ * @param {{ sources: Record<string, { role: string, text: string }>, code: Record<string, string>, reports: { standards: Report, spec: Report } }} evidence
  */
 export function checkReviewEvidence({ sources, code, reports }) {
   const problems = [];
   for (const axis of ["standards", "spec"]) {
     const report = reports[axis];
-    if (!isDeepStrictEqual(report, reports.aggregate[axis]))
-      problems.push(`${axis}: aggregate changed the independent report`);
     if (axis === "standards" && !report.ownership?.trim())
       problems.push("standards: missing Ownership assessment");
     for (const [index, finding] of report.findings.entries()) {
       const label = `${axis} finding ${index + 1}`;
       if (!finding.hunk?.trim() || !code[finding.path]?.includes(finding.hunk))
         problems.push(`${label}: missing pinned code evidence`);
+      if (!finding.reproduction?.trim() || !finding.expected?.trim())
+        problems.push(`${label}: missing reproduction or expected result`);
       if (finding.basis.length === 0)
         problems.push(`${label}: missing governing evidence`);
       const roles = [];
       for (const { source, quote } of finding.basis) {
         const evidence = sources[source];
         if (
-          !["contract", "standard", "smell", "ownership"].includes(
-            evidence?.role,
-          ) ||
+          !["contract", "standard", "ownership"].includes(evidence?.role) ||
           !quote.trim() ||
           !evidence.text.includes(quote)
         )

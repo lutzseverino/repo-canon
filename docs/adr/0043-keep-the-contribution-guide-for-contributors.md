@@ -1,5 +1,8 @@
 # Keep the contribution guide for contributors, and process in planning and delivery rules
 
+[ADR 0061](0061-unify-grilling-and-repository-creation.md)
+makes grill publication conditional on a request to publish.
+
 Status: supersedes the guide-as-delivery-home part of
 [ADR 0010](0010-carry-delivery-rules-in-the-environment.md) and amends
 [ADR 0016](0016-keep-requirements-in-installed-rules.md). It supersedes the

@@ -1,5 +1,8 @@
 # Lead every message with its outcome
 
+[ADR 0059](0059-separate-review-from-delivery.md) amends this decision and
+assigns the posted round to `babysit`. Its format stands.
+
 Every message an agent posts under Repo Canon's rules (an Agent Brief, a review,
 a pull-request body's delivery record, an owner question, a findings note) and
 the issue-contract workflow's own feedback start with a **lead line**: a status

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Council"
+  short_description: "Run scored reviews when the owner names council"
+policy:
+  allow_implicit_invocation: true

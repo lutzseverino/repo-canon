@@ -12,7 +12,7 @@ import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
@@ -411,8 +411,7 @@ test("self-adoption leaves Repo Canon's own installed source unvendored", () => 
     "operations/lib/canonical-labels.mjs",
     ".agents/skills/triage/ready.mjs",
     ".agents/skills/orchestrate/workbench.mjs",
-    ".agents/skills/review/round.mjs",
-    ".agents/skills/code-review/ownership-facts.mjs",
+    ".agents/skills/review/ownership-facts.mjs",
     ...readdirSync(join(root, ".agents/skills/babysit"), {
       recursive: true,
       encoding: "utf8",
@@ -454,7 +453,7 @@ test("each declaration with rules or adoption guidance has its decided outcome",
   assert.deepEqual(outcomes, requirementOutcomes);
 });
 
-test("planning policy has a declared home reached by guide pointers and entry points", () => {
+test("planning policy has a declared home reached by guide pointers", () => {
   for (const profile of ["standard", "factory"]) {
     const planning = declarations(root)[profile].find(
       ({ id }) => id === "planning",
@@ -491,9 +490,6 @@ test("planning policy has a declared home reached by guide pointers and entry po
       heading,
     );
   }
-  const tree = directoryTree(root);
-  for (const name of ["factory", "triage", "implement", "review"])
-    assert.ok(readSet(tree, name).members.includes("rules/planning.md"), name);
 });
 
 test("the contribution guide leaves documentation rules to their declaration", () => {
@@ -852,11 +848,12 @@ test("the factory configuration is version 3 with Repo Canon's three run kinds",
         skill,
       ]),
     ),
-    { triage: "triage", implement: "implement", review: "review" },
+    { triage: "triage", implement: "implement", review: "babysit" },
   );
-  for (const skill of runKindNames)
+  for (const { skill } of Object.values(configuration.runKinds))
     assert.ok(existsSync(join(root, ".agents/skills", skill, "SKILL.md")));
   assert.equal(configuration.runKinds.review.differentProvider, true);
+  assert.equal(configuration.runKinds.review.arguments, "#{pullRequest}");
   assert.deepEqual(configuration.runKinds.triage.resultLabels, [
     "type:",
     "model:",
@@ -919,7 +916,7 @@ test("the factory configuration check rejects version 2 and malformed version 3"
     },
     {
       ...shipped,
-      runKinds: { ...runKinds, review: { skill: "review", arguments: null } },
+      runKinds: { ...runKinds, review: { skill: "babysit", arguments: null } },
     },
     ...["triage", "review"].flatMap((kind) =>
       ["provider", "model", "effort"].map((field) => ({
@@ -1011,19 +1008,17 @@ function snapshotFiles(directory, prefix = "") {
 }
 
 // Adoption installs only workflow skills, as ADR 0018 decides, each an owned
-// skill (ADR 0028): 17 taken from upstream, triage among them (ADR 0021), and
-// the creation skills, babysit, factory, orchestrate, release, retro and review,
+// skill (ADR 0028): 15 taken from upstream, triage among them (ADR 0021), and
+// the creation skill, babysit, council, factory, orchestrate, release and retro,
 // written for Repo Canon.
 const workflowSkills = [
   "babysit",
-  "code-review",
   "codebase-design",
-  "create-adopted-repo",
+  "council",
   "create-repository",
   "diagnosing-bugs",
   "domain-modeling",
   "factory",
-  "grill-with-docs",
   "grilling",
   "implement",
   "improve-codebase-architecture",
@@ -1038,31 +1033,24 @@ const workflowSkills = [
   "to-spec",
   "to-tickets",
   "triage",
-  "wayfinder",
   "work",
   "writing-for-agents",
 ];
 
-test("named workflow skills are discoverable in both harnesses with a name-only trigger", () => {
+test("workflow skills with explicit discovery settings are discoverable in both harnesses", () => {
   for (const name of [
-    "grill-with-docs",
+    "council",
     "improve-codebase-architecture",
     "to-spec",
     "to-tickets",
     "triage",
-    "wayfinder",
   ]) {
     const directory = join(root, ".agents/skills", name);
     const frontmatter = readFileSync(join(directory, "SKILL.md"), "utf8").split(
       "---",
     )[1];
     assert.match(frontmatter, /^disable-model-invocation: false$/m, name);
-    assert.ok(
-      frontmatter.includes(
-        `description: Use only when the request names ${name}. `,
-      ),
-      name,
-    );
+    assert.match(frontmatter, /^description: \S/m, name);
     assert.match(
       readFileSync(join(directory, "agents/openai.yaml"), "utf8"),
       /^ {2}allow_implicit_invocation: true$/m,
@@ -1084,28 +1072,18 @@ test("implement allows model invocation in both harness formats", () => {
   );
 });
 
-test("creation entry points are discoverable standalone and allow model invocation", () => {
-  const bundled = readdirSync(join(root, ".agents/skills"), {
-    withFileTypes: true,
-  })
-    .filter((entry) => entry.isDirectory())
-    .filter((entry) =>
-      existsSync(join(root, ".agents/skills", entry.name, "SKILL.md")),
-    )
-    .map((entry) => entry.name);
-  for (const name of ["create-repository", "create-adopted-repo"]) {
-    assert.ok(bundled.includes(name), name);
-    const directory = join(root, ".agents/skills", name);
-    const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(
-      readFileSync(join(directory, "SKILL.md"), "utf8"),
-    )?.[1];
-    assert.ok(frontmatter);
-    assert.match(frontmatter, /^disable-model-invocation: false$/m);
-    assert.match(
-      readFileSync(join(directory, "agents/openai.yaml"), "utf8"),
-      /^ {2}allow_implicit_invocation: true$/m,
-    );
-  }
+test("create-repository allows standalone model invocation", () => {
+  const name = "create-repository";
+  const directory = join(root, ".agents/skills", name);
+  const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(
+    readFileSync(join(directory, "SKILL.md"), "utf8"),
+  )?.[1];
+  assert.ok(frontmatter);
+  assert.match(frontmatter, /^disable-model-invocation: false$/m);
+  assert.match(
+    readFileSync(join(directory, "agents/openai.yaml"), "utf8"),
+    /^ {2}allow_implicit_invocation: true$/m,
+  );
 });
 
 // The skill setup files take these seeds as their upstream bases (ADR 0028),
@@ -1271,7 +1249,7 @@ test("operations retaining third-party notices also retain every linked license"
     }
 });
 
-test("the vendored Matt Pocock tree holds only owned skills' upstream bases and setup seeds, matching v1.3.1", () => {
+test("the vendored Matt Pocock tree preserves the pinned v1.3.1 snapshot", () => {
   assert.equal(upstreamManifest.version, "1.3.1");
   assert.deepEqual(snapshotIdentity(root), {
     repository: "https://github.com/mattpocock/skills",
@@ -1291,7 +1269,9 @@ test("the vendored Matt Pocock tree holds only owned skills' upstream bases and 
     (path) =>
       !path.startsWith("skills/") ||
       setupSeeds.test(path) ||
-      sources.some((source) => path.startsWith(`${source}/`)),
+      [...sources, ...upstreamSnapshot.retiredBases].some((source) =>
+        path.startsWith(`${source}/`),
+      ),
   );
   // UPSTREAM.json is Repo Canon's provenance record, not an upstream file.
   assert.deepEqual(
@@ -1308,37 +1288,6 @@ test("the vendored Matt Pocock tree holds only owned skills' upstream bases and 
       upstreamSnapshot.files[path],
       `${path} matches ${upstreamSnapshot.tag} (${upstreamSnapshot.commit})`,
     );
-  }
-});
-
-// A route is a `/name` invocation or a Skill tool call naming the skill in the
-// same sentence, such as `call the Skill tool twice, for "a" and "b"`.
-function routesTo(content, target) {
-  const name = RegExp.escape(target);
-  return (
-    new RegExp(`/${name}(?![a-z0-9-])`).test(content) ||
-    new RegExp(`Skill tool\\b[^.\\n]*?["\`]${name}["\`]`).test(content)
-  );
-}
-
-// Owned skills are edited rather than overridden, so none routes to a skill
-// that adoption does not install.
-test("installed skills route to no uninstalled vendored skill", () => {
-  const installed = declaredSkills();
-  // An owned skill taken from upstream is installed under its upstream name.
-  const uninstalled = upstreamManifest.skills
-    .map((path) => basename(path))
-    .filter((name) => !installed.some((skill) => skill.name === name));
-  assert.ok(uninstalled.includes("setup-matt-pocock-skills"));
-  for (const { name, source } of installed) {
-    for (const path of snapshotFiles(join(root, source))) {
-      const content = readFileSync(join(root, source, path), "utf8");
-      for (const target of uninstalled)
-        assert.ok(
-          !routesTo(content, target),
-          `${name} (${source}/${path}) routes to uninstalled ${target}; edit the owned skill instead of overriding the route`,
-        );
-    }
   }
 });
 
@@ -1420,18 +1369,27 @@ test("the agent documentation index links the triage label mapping", () => {
   );
 });
 
-test("the pr skill has a Related issue section", () => {
+test("the pr skill's body format matches the pull request template", () => {
+  const skill = read(".agents/skills/pr/SKILL.md");
   assert.ok(
-    interpretMarkdown(read(".agents/skills/pr/SKILL.md")).headings.some(
+    interpretMarkdown(skill).headings.some(
       ({ name, level }) => name === "Related issue" && level === 3,
     ),
   );
-  assert.deepEqual(
-    interpretMarkdown(read(".github/PULL_REQUEST_TEMPLATE.md")).headings.map(
-      ({ name }) => name,
-    ),
-    ["Summary", "Evidence", "Merge Danger", "Related issue"],
-  );
+  const body = marked
+    .lexer(skill)
+    .find((token) => token.type === "code" && token.lang === "markdown");
+  assert.ok(body);
+  const sections = (text) =>
+    interpretMarkdown(text).headings.map(({ name, level }) => [name, level]);
+  const template = sections(read(".github/PULL_REQUEST_TEMPLATE.md"));
+  assert.deepEqual(template, [
+    ["Summary", 2],
+    ["Evidence", 2],
+    ["Merge Danger", 2],
+    ["Related issue", 2],
+  ]);
+  assert.deepEqual(sections(body.text), template);
 });
 
 test("adoption installs the model-invocable babysit skill in place of deliver", () => {
@@ -1451,6 +1409,7 @@ test("adoption installs the model-invocable babysit skill in place of deliver", 
     "BRANCH-UPDATE.md",
     "COMMANDS.md",
     "CREDITS.md",
+    "RERUN.md",
     "SKILL.md",
     "body-links.mjs",
     "branch-update.mjs",
@@ -1470,8 +1429,10 @@ test("adoption installs the model-invocable babysit skill in place of deliver", 
     "review-outcome.mjs",
     "review-policy.mjs",
     "reviewer.mjs",
+    "round.mjs",
     "runtime",
     "runtime-module.mjs",
+    "stop-card.mjs",
     "trusted-result-account.mjs",
     "trusted-review-config.mjs",
     "wait.mjs",
@@ -1493,9 +1454,6 @@ test("adoption installs Repo Canon's own triage, with its retained files", () =>
       "AGENT-BRIEF.md",
       "CREDITS.md",
       "FACTORY.md",
-      "ORCHESTRATING.md",
-      "OUT-OF-SCOPE.md",
-      "REVIEW.md",
       "SKILL.md",
       "agents/openai.yaml",
       "ready.mjs",
@@ -1526,13 +1484,11 @@ test("all profiles install orchestrate and only workbench adds creation skills a
         .filter(({ kind }) => kind === "skill")
         .map(({ name }) => name)
         .sort(),
-      workflowSkills.filter((name) =>
-        profile === "workbench"
-          ? name !== "factory"
-          : !["create-adopted-repo", "create-repository", "retro"].includes(
-              name,
-            ) &&
-            (profile === "factory" || name !== "factory"),
+      workflowSkills.filter(
+        (name) =>
+          profile === "workbench" ||
+          (!["create-repository", "retro"].includes(name) &&
+            (profile === "factory" || name !== "factory")),
       ),
       `${profile} skill membership`,
     );
@@ -1647,6 +1603,13 @@ test("hand launches use the generated brief, with no launch template left to cop
     assert.ok(named || /^none\b/i.test(skill.text), stage.text);
     assert.ok(input.text, stage.text);
   }
+  for (const stage of ["Review", "Merge"]) {
+    const [, , hand] = stages.rows.find(([cell]) => cell.text === stage);
+    assert.deepEqual(
+      hand.tokens.map((token) => token.text),
+      ["babysit"],
+    );
+  }
   // Brief review is triage's accept mode, not a gap.
   const [, , briefReview] = stages.rows.find(
     ([stage]) => stage.text === "Brief review and readiness",
@@ -1688,37 +1651,6 @@ test("entry-point read sets resolve every member at its source", () => {
     ".agents/skills/orchestrate/references/assignments.md",
   ])
     assert.ok(orchestrate.includes(member), member);
-  // Every profile must supply the skills the orchestrator can call.
-  for (const [profile, selected] of Object.entries(declarations(root))) {
-    const installed = new Set(
-      selected.filter(({ kind }) => kind === "skill").map(({ name }) => name),
-    );
-    installed.add("repository-standards"); // Supplied by the CLI itself.
-    for (const member of orchestrate) {
-      const match = /^\.agents\/skills\/([^/]+)\//.exec(member);
-      if (match)
-        assert.ok(installed.has(match[1]), `${profile} needs ${member}`);
-    }
-  }
-  for (const rule of ["factory-workflow", "github-repository-configuration"])
-    assert.ok(sets.get("factory").members.includes(`rules/${rule}.md`));
-  assert.ok(
-    !sets.get("grilling").members.includes(".agents/skills/prototype/SKILL.md"),
-  );
-  const requiredCompanions = {
-    "create-adopted-repo": ["create-repository"],
-    "grill-with-docs": ["grilling", "domain-modeling", "to-spec", "to-tickets"],
-  };
-  for (const [entry, companions] of Object.entries(requiredCompanions)) {
-    const { members } = sets.get(entry);
-    const unique = new Set(members);
-    for (const companion of companions)
-      for (const member of sets.get(companion).members)
-        assert.ok(
-          unique.has(member),
-          `${entry} must reach ${member} via ${companion}`,
-        );
-  }
   for (const { members } of sets.values()) {
     for (const member of members) {
       assert.match(member, /\.md$/);
@@ -1794,19 +1726,20 @@ test("babysit leaves merge eligibility to the GitHub rules", () => {
   );
 });
 
-test("review routes failed reruns to babysit's failing-check step", () => {
-  const failureStep = read(".agents/skills/babysit/SKILL.md").match(
-    /^(\d+)\. Verify failing checks\b/m,
-  );
-  assert.ok(failureStep, "babysit must number its failing-check step");
-
-  const failedRerun = read(".agents/skills/review/SKILL.md")
-    .replaceAll(/\s+/g, " ")
-    .match(/\bfailed check\b[^.]*/);
-  assert.deepEqual(failedRerun?.[0].match(/\bsteps?\b|\d+/g), [
-    "step",
-    failureStep[1],
-  ]);
+test("council ships in every profile and has no factory route", () => {
+  for (const profile of Object.values(declarations(root)))
+    assert.ok(
+      profile.some(({ kind, name }) => kind === "skill" && name === "council"),
+    );
+  const skill = ".agents/skills/council";
+  const { runKinds } = JSON.parse(read(".scriptorium/config.json"));
+  const tree = directoryTree(root);
+  for (const { skill: entry } of Object.values(runKinds))
+    assert.ok(!readSet(tree, entry).members.includes(skill + "/SKILL.md"));
+  for (const name of ["review", "council"])
+    assert.ok(
+      !readSet(tree, name).members.includes(".agents/skills/babysit/SKILL.md"),
+    );
 });
 
 test("readiness mechanics and brief syntax live only in the GitHub rules", () => {
@@ -1880,6 +1813,32 @@ const headingAnchor = (name) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s-]/gu, "")
     .replace(/\s/g, "-");
+
+test("skill references resolve to installed files and headings", () => {
+  const tree = directoryTree(root);
+  for (const name of entryPoints(tree)) {
+    for (const source of readSet(tree, name).members) {
+      const { elements } = interpretMarkdown(read(source)).content;
+      for (const { path, target, broken } of localLinks(
+        root,
+        source,
+        elements,
+      )) {
+        if (!path?.startsWith(".agents/skills/")) continue;
+        const label = `${source}: ${target}`;
+        assert.ok(!broken, label);
+        const anchor = target.split("#")[1];
+        if (anchor)
+          assert.ok(
+            interpretMarkdown(read(path)).headings.some(
+              ({ name }) => headingAnchor(name) === anchor,
+            ),
+            label,
+          );
+      }
+    }
+  }
+});
 
 test("every skill step's comment rules section exists", () => {
   const anchors = interpretMarkdown(read("rules/comments.md")).headings.map(

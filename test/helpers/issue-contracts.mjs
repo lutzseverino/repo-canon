@@ -18,8 +18,6 @@ export const ticketBody =
   "## What to build\n\nAdd caching.\n\n## Acceptance criteria\n\n- [ ] Search is fast.\n\n## Blocked by\n\nNone.";
 export const specificationBody =
   "## Problem Statement\n\nA problem.\n\n## Solution\n\nA solution.\n\n## User Stories\n\nA user gets a result.\n\n## Implementation Decisions\n\nNone.\n\n## Testing Decisions\n\nNone.\n\n## Out of Scope\n\nNone.\n\n## Further Notes\n\nNone.";
-export const mapBody =
-  "## Destination\n\nChoose a cache.\n\n## Notes\n\nUse the domain model.\n\n## Decisions so far\n\n## Not yet specified\n\nEviction policy.\n\n## Out of scope\n\nNone.";
 export const blockerLinksBody =
   '```md\n#999\n```\n\n    #998\n\n`#997`\n\n<code>#996</code>\n\n<kbd>#993</kbd>\n\n![#994](proof.png)\n\n<span hidden>#995 <a href="https://github.com/example/repository/issues/44">Hidden blocker</a></span>\n\n| Blocker |\n| --- |\n| [Issue](https://github.com/example/repository/issues/41) |\n\n<a href="https://github.com/example/repository/issues/43">Another blocker</a>';
 export const ignoredBlockerReferences = [999, 998, 997, 996, 995, 994, 44].map(
