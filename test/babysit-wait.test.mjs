@@ -2244,7 +2244,7 @@ test("policy-skip wait prints a copyable full-head outcome template with or with
       { version: 1, author: "app/factory-app" },
     );
     assert.equal(result.code, 6, result.stderr);
-    // The printed template is the comment rules' review, unfilled.
+    // The printed template is an unfilled review.
     const template = result.stdout.slice(result.stdout.indexOf("<✅ or 🔁>"));
     assert.ok(template.trimEnd().endsWith(`head ${head}</sub>`), template);
     assert.equal(completeReview(template, head), false);

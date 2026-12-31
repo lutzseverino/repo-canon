@@ -12,7 +12,7 @@ node <this skill's directory>/land.mjs <number> <reviewed SHA> <holding-review U
 
 For authorized hand delivery, point `origin` at the destination and supply
 trusted validation with its temporary-worktree setup. The duration bounds
-the entire attempt. Apply the review request rules before invoking Land.
+the entire attempt. Run request before invoking Land.
 An active wait returns `review-needed`. Land records permitted reviewer
 absence and its reason on the PR after squash.
 
@@ -75,10 +75,10 @@ update, use `--updated-from` from recovery.
 | --- | --- |
 | `0` | Checks passed; reviewer reviewed or none configured. Continue with findings. |
 | `2` | Listed checks failed. Continue with findings. |
-| `3`, `4` | Checks passed; reviewer did not review this head (`3`: unavailable; `4`: reason in output). Continue with findings; apply the rules for merging without review and record its absence under `.repo-standards/rules/comments.md#delivery-records`. |
+| `3`, `4` | Checks passed; reviewer did not review this head (`3`: unavailable; `4`: reason in output). Continue with findings, merge without it and comment its absence and reason on the PR. |
 | `5` | Still waiting; rerun wait. |
-| `6` | Checks passed and app-author policy skipped external review. Continue with findings. Use the Round step for missing internal evidence under `.repo-standards/rules/comments.md#reviews`. |
-| `7` | Invalid trusted configuration. Leave the PR open and stop. Under `.repo-standards/rules/comments.md#owner-questions`, name the repository, revision, declaration, diagnostic and correction. Resume under the installed Trusted review configuration and continuation rules once corrected. |
+| `6` | Checks passed and app-author policy skipped external review. Continue with findings. Use the Round step for a missing internal review. |
+| `7` | Invalid trusted configuration. Leave the PR open, ask the owner through `comment` with the printed repository, revision, file and problem, and stop. Only a correction merged to the default branch counts. Run again after it lands. |
 | `1` | For permission refusal, follow `CONTRIBUTING.md`'s Credentials section; otherwise fix the invocation or platform error and rerun. |
 
 ## Merge
@@ -88,9 +88,9 @@ Append `--hand` for every other merge, including without a factory.
 
 | Exit | Outcome and action |
 | --- | --- |
-| `0` | Merged. Record any installed-rule-required outcome under `.repo-standards/rules/comments.md#delivery-records`: delivered head, validation/review results and printed merge commit SHA. |
+| `0` | Merged. The printed merge commit is the delivery evidence. |
 | `2` | Head changed or current-head validation has not succeeded. Run request and wait again. |
-| `3` | Leave the PR open. For confirmed gates, retain ready and independent question stops; publish an action record naming each gate and location under the GitHub rules' Delivery gates, without a gate-induced workflow stop label. For any other exit-3 diagnostic, use the planning rules' owner-question handoff in `state:owner`, naming the issue (or PR without an issue) as the answer path, and end the attempt. |
+| `3` | Leave the PR open. For confirmed gates, retain ready and independent question stops; comment naming each gate and location, without a stop label. For any other exit-3 diagnostic, ask the owner through `comment` with `state:owner` and end the attempt. |
 | `4` | Stale base. Enter [branch-update recovery](BRANCH-UPDATE.md). |
 | `5` | Required internal review evidence is missing or fails the review gate. Outside a factory run, rerun with `--hand`. For a factory hand-back, follow the review handoff. Otherwise use the Round step and verify the other merge conditions. |
 | `6` | Configured-reviewer threads remain unresolved. Resolve them on the platform, verify the other gates and rerun merge. Replies alone do not resolve threads. |

@@ -6,8 +6,7 @@ control of the response, and separate Standards and Spec agents made the
 caller reconcile two assessments.
 
 One independent `review` judges design first, then correctness, and returns
-both conclusions. The [planning rule](../../rules/planning.md#review) governs
-the caller's decision. A `council` repeats that method with fresh reviewers
+both conclusions. The caller decides what to accept. A `council` repeats that method with fresh reviewers
 and a score target. Only the owner can start one. These methods ship in
 every profile.
 
@@ -18,7 +17,7 @@ It shares the delivery modules directly, removing a copied runtime.
 
 Keep the factory's three run kinds. Change the configured skill for review
 to `babysit` in the same adoption as the skills. Keeping the argument,
-provider separation and [posted record](../../rules/comments.md#reviews)
+provider separation and [posted record](../../.agents/skills/babysit/review-outcome.mjs)
 lets the serving host keep reading existing drafts, hand-backs and stops.
 A fourth run kind would put the owner's optional council in the factory.
 See [migration](../development/adoption-compatibility.md#pull-request-delivery-migration).

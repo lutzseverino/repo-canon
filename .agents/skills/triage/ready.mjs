@@ -42,17 +42,17 @@ const triageLabel = "state:triage";
 
 // Seam (deferred): Scriptorium configuration reads; consumers: 6; extraction proposed in https://github.com/lutzseverino/repo-canon/issues/967.
 // A single destination default-branch pin governs both result trust and the
-// factory's model label prefix. The prefix applies only where the installed
-// factory rules and configuration name this ready label.
+// factory's model label prefix. The prefix applies only where the repository
+// adopted the factory profile and its configuration names this ready label.
 async function readinessPolicy(connection) {
   try {
     const pinned = await pinnedFiles(connection, {
       ...issueContractAccountFiles,
-      rules: ".repo-standards/rules/factory-workflow.md",
       configuration: ".scriptorium/config.json",
     });
     const { files, evidence } = pinned;
-    if (files.rules === null) return { pinned, prefix: null };
+    if (!/^profile:\s*["']?factory["']?\s*$/m.test(files.selection ?? ""))
+      return { pinned, prefix: null };
     const { labels, modelLabelPrefix } =
       JSON.parse(files.configuration ?? "null") ?? {};
     if (typeof labels?.ready !== "string" || !modelLabelPrefix?.trim?.())

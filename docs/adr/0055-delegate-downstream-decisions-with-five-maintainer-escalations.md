@@ -18,8 +18,8 @@ to implement the approved goal and lists downstream decisions for veto
 in its next update. Seek independent review from another provider where
 available and disclose any missing review.
 
-The [planning rules](../../rules/planning.md#decision-rights) retain the
-five cases for a grill with the owner. Ask before accepting legal terms
+[`front-door`](../../.agents/skills/front-door/SKILL.md) states what to
+ask the owner first. Ask before accepting legal terms
 the owner hasn't accepted. Acting for the owner grants no new authority.
 
 The owner said on 2026-11-26T19:37Z: "So, I should grill and triage the things I

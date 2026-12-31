@@ -12,7 +12,7 @@ only. For `triage accept <issue>`, start at [Accept mode](ACCEPT.md).
 
 Resolve numbers and PR scope from `docs/agents/issue-tracker.md`. If missing,
 ask the orchestrator which tracker and limit triage to issues. Map labels
-through `docs/agents/triage-labels.md` and the installed GitHub rules' Labels.
+through `docs/agents/triage-labels.md`.
 
 Without a target, list open requests in three groups, oldest first, with
 counts and a line per item. Include external PRs where enabled, marking
@@ -51,25 +51,32 @@ two steps of the [Ownership check](../codebase-design/OWNERSHIP.md).
 
 ## Hand triage
 
-Follow the target's installed `planning` rules, falling back to its contribution
-guide, and `comments` for decisions, questions and separate evidence. Explain
-category, priority, path and state. Apply intake labels unless assigned only
-to gather facts or write. If verification fails or facts are missing, go to
+Post through `comment`. Explain category, priority, path and state. Apply
+intake labels unless assigned only to gather facts or write. Use
+`priority:high` for security, data loss or a broken default branch and
+`priority:low` for the rest. Keep a priority a person set. If verification fails or facts are missing, go to
 [Waiting and closing](#waiting-and-closing).
 
 - **Code-bound** means the expected result is clear and facts settle the
   rest. Once verified, publish an [Agent Brief](AGENT-BRIEF.md).
 - **Intent-bound** includes bugs whose fix would choose policy. Gather
   current behavior, constraints, dated decisions, options and costs before
-  writing. Apply the planning rules' Inference test. If that settles every
+  writing. Apply the [inference test](#inference-test). If that settles every
   choice, publish the brief. Otherwise record numbered questions with the
-  facts for the `grilling` skill under Decision rights. Once settled, publish
-  a brief unless the grill publishes direct contracts. For specifications and
-  tickets, check the split, copied decisions, native links and test evidence
-  under Publication and amendments.
+  facts for the `grilling` skill. Once settled, publish a brief unless the
+  grill publishes direct contracts. For specifications and tickets, check the
+  split, copied decisions, native links and test evidence.
 
 The writer stops after returning links and evidence for independent
 [acceptance](ACCEPT.md) of each revision, including amendments.
+
+### Inference test
+
+Infer an answer only from a dated approved goal, a recorded owner decision or
+the owner's quoted words, when it stays within the goal and scope and is
+reversible within the work. Never infer a lasting default, limit, timeout or
+fallback, a public name or a breaking change. List each inference with its
+citation under **Inferred intent**, for veto.
 
 ## Waiting and closing
 
@@ -106,9 +113,9 @@ or documented use.
 ## Publication mode
 
 Before publishing or accepting, check the validator's mode and selected
-source under the installed `github-repository-configuration` rules' Agent
-Brief section. Follow that route even if the selected contract is invalid.
-Recognize direct specifications and tickets by body, regardless of category.
+source. `.github/issue-contracts.json` on the default branch names the mode.
+If it's confirmed absent, the mode is `prepared` and the brief is a comment.
+Follow the selected source even if that contract is invalid. Recognize direct specifications and tickets by body, regardless of category.
 Hold publication and readiness for unknown mode, missing proof or missing
 or ambiguous original input. For body conversion capture proof first and
 preserve one verbatim `## Original request` at the end. Keep questions and

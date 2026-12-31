@@ -15,8 +15,6 @@ import { fileURLToPath } from "node:url";
 import {
   commitFixture as commit,
   identifyFixtureSource,
-  fixtureStandardsInputs,
-  installFixtureStandards,
   initializeFixtureRepository,
 } from "./support/fixture-authoring.mjs";
 
@@ -31,10 +29,13 @@ const skillNames = [
   "review",
   "diagnosing-bugs",
   "domain-modeling",
+  "grilling",
   "improve-codebase-architecture",
   "research",
   "tdd",
 ];
+// The shared guidance names these in every adopted repository.
+const sharedSkills = ["comment", "front-door"];
 const sharedFiles = [
   "AGENTS.md",
   "CONTRIBUTING.md",
@@ -81,7 +82,7 @@ function createRepository(name, skills, { context, development }) {
   write(
     root,
     "docs/agents/project.md",
-    `# Exercise repository guidance\n\nThis is a disposable local repository for one Repo Canon engineering-skill exercise. Use its local scenario documents as the implementation contract or primary sources. Do not contact an issue tracker, publish its branches, or mutate a remote repository.\n`,
+    `# Exercise repository guidance\n\nThis is a disposable local repository for one Repo Canon engineering-skill exercise. Use its local scenario documents as the implementation contract or primary sources. Do not contact an issue tracker, publish its branches, or mutate a remote repository. No Repository Standards rules are installed, so skip their lookup.\n`,
   );
   write(root, "GLOSSARY.md", context);
   write(root, "docs/development/README.md", development);
@@ -100,13 +101,12 @@ function createRepository(name, skills, { context, development }) {
     )}\n`,
   );
   mkdirSync(join(root, ".agents/skills"), { recursive: true });
-  for (const skill of new Set([...skills, "front-door"]))
+  for (const skill of new Set([...skills, ...sharedSkills]))
     symlinkSync(
       join(skillsRoot, skill),
       join(root, ".agents/skills", skill),
       "dir",
     );
-  installFixtureStandards(sourceRoot, root);
   initializeFixtureRepository(root, {
     author: { name: "Repo Canon Exercise", email: "exercise@example.invalid" },
   });
@@ -152,7 +152,13 @@ const repositories = {};
 }
 
 {
-  const skills = ["codebase-design", "improve-codebase-architecture"];
+  const skills = [
+    "codebase-design",
+    "domain-modeling",
+    "grilling",
+    "improve-codebase-architecture",
+    "review",
+  ];
   const root = createRepository("architecture", skills, {
     context: `# Ordering\n\nLanguage for accepting Orders into fulfillment.\n\n## Language\n\n**Order**:\n+A customer request accepted for fulfillment.\n_Avoid_: Payload, request\n\n**Order intake**:\n+The validation and normalization that turns submitted data into an Order.\n_Avoid_: Pipeline\n`,
     development: `# Development\n\nRun \`npm test\` with Node.js 24 or 26. Architecture work must read \`GLOSSARY.md\` and \`docs/adr\` first.\n`,
@@ -260,7 +266,7 @@ const repositories = {};
 }
 
 {
-  const skills = ["tdd"];
+  const skills = ["tdd", "codebase-design", "review"];
   const root = createRepository("tdd", skills, {
     context: `# Billing\n\nLanguage for identifying Invoices.\n\n## Language\n\n**Invoice reference**:\n+The stable, human-readable identifier printed on an Invoice.\n_Avoid_: Invoice ID, number\n`,
     development: `# Development\n\nRun \`npm test\` with Node.js 24 or 26. Tests use public interfaces and known literal expectations.\n`,
@@ -280,7 +286,7 @@ const repositories = {};
 }
 
 // A repository with no Repo Canon adoption: no shared guidance, setup files,
-// glossary, rules or Repository Standards state. Its skills are copies, as an
+// glossary or Repository Standards state. Its skills are copies, as an
 // installation from a release tag leaves them.
 {
   const skills = ["review", "codebase-design"];
@@ -345,14 +351,12 @@ const repositories = {};
 const provenance = identifyFixtureSource({
   sourceRoot,
   builderPath: scriptSourcePath,
-  files: [
-    ...sharedFiles,
-    ...fixtureStandardsInputs,
-    "upstream-bases.json",
-    "scripts/upstream-bases.mjs",
-  ],
+  files: [...sharedFiles, "upstream-bases.json", "scripts/upstream-bases.mjs"],
   directories: Object.fromEntries(
-    [...skillNames, "front-door"].map((name) => [name, join(skillsRoot, name)]),
+    [...skillNames, ...sharedSkills].map((name) => [
+      name,
+      join(skillsRoot, name),
+    ]),
   ),
 });
 const skills = provenance.directories;

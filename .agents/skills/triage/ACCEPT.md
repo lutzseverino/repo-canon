@@ -14,8 +14,7 @@ it, refuse without posting and return the link for another session.
    before correction or readiness. Lead with the verdict. Include
    `**Verdict:**` holds or does not hold, `**Revision:**` the exact `sha256:`,
    and `**Findings:**` one bullet per finding with evidence, including live
-   check results. End with the triage footer under
-   `.repo-standards/rules/comments.md#disclaimers`.
+   check results. End with the triage footer from `comment`.
 4. On failure, return settled corrections and their sources to the writer.
    Route questions under [Waiting and closing](SKILL.md#waiting-and-closing).
    Restart at step 1 after any revision change. Only grant a holding revision.
@@ -24,18 +23,17 @@ it, refuse without posting and return the link for another session.
 
 1. Recheck the notice and restart review if the revision changed. For
    owner-only work, apply `state:owner` through the tracker with a note
-   naming what's needed and stop. For agent work follow Readiness in the
-   planning rules and Readiness roles and Native blockers in the GitHub
-   rules. Add a native blocker for each open prerequisite and stop if a link
-   fails. Check that each open issue the specification supersedes has a fate.
-2. Where factory rules apply, check Skipped work and Parent readiness.
-   Include `factory:skip` where required. For work needing a model, weigh
-   the suggestion under Model selection and choose one label with a reason
-   citing the guidance.
-3. If credentials lack authority or factory rules exclude pickup on that
-   account, stop before granting. Give the owner or authorized person the
-   links, reviewed revision, proposed labels and blockers. Report that
-   factory work hasn't started.
+   naming what's needed and stop. Add a native blocker for each open
+   prerequisite and stop if a link fails. Check that each open issue the
+   specification supersedes has a fate. Add no gate the
+   owner didn't ask for.
+2. Where `.repo-standards/selection.yaml` says `profile: factory`, choose the
+   [factory labels](#factory-labels), and give a contract that asks for owner
+   review before merge `gate:owner-review`.
+3. Only a person with `admin`, `maintain` or `triage` on the repository can
+   grant, or an agent on their account. Otherwise stop. Give them the links,
+   reviewed revision, proposed labels and blockers, and report that factory
+   work hasn't started.
 4. Keep a matching model label or remove conflicts. Run the bundled command
    in the foreground with Node.js 24 or 26, the current `gh` credential and
    a caller timeout. Supply the issue number, reviewed revision and
@@ -55,3 +53,19 @@ it, refuse without posting and return the link for another session.
 
 5. Report accepted links, grants,
    labels, blockers and every inference for veto.
+
+Editing the contract ends its grant for good, even if the text comes back.
+Grant a parent only after its tickets are linked, and again after linking a
+later one. Its tickets each need their own grant.
+
+## Factory labels
+
+Give every ticket that isn't a parent one model label, with the prefix that
+`.scriptorium/config.json` names. Choose from the
+host's model guidance, taking the model that fits, then the narrower one, then
+the cheaper. If guidance doesn't settle it, use the host's default. Use an
+unguided model only when the owner names it. Give the reason in one line.
+
+Add `factory:skip` in the same step when the factory must leave the ticket to
+an agent you launch. That covers work that edits `.github/workflows/`, needs
+host access the owner grants, or that the owner asked a conversation to do.

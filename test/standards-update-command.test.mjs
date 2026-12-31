@@ -27,20 +27,17 @@ function workflowRelease() {
   return pin[1];
 }
 
-test("the declared update command, the rules and the workflow name one Repository Standards release", () => {
+test("the declared update command, its guide and the workflow name one Repository Standards release", () => {
   const { "update-command": command } = parseStandards(read("standards.yaml"));
   assert.equal(
     command,
     `npm exec --yes --package @lutzseverino/repo-standards@${workflowRelease()} -- repo-standards-update`,
   );
-  for (const path of [
-    "rules/github-repository-configuration.md",
-    "docs/development/standards-update-workflow.md",
-  ])
-    assert.ok(
-      read(path).includes(`\n${command}\n`),
-      `${path} shows the command`,
-    );
+  const guide = "docs/development/standards-update-workflow.md";
+  assert.ok(
+    read(guide).includes(`\n${command}\n`),
+    `${guide} shows the command`,
+  );
 });
 
 test("the declared update command launches the pinned executable in the adopter checkout with its token", () => {

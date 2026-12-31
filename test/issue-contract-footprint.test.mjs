@@ -409,7 +409,10 @@ test("the decision refuses a specification's readiness while a superseded issue 
     });
   const refused = decide({ unfated: [{ repository, number: 7 }] });
   assert.deepEqual(refused.removeLabels, []);
-  assert.match(publishedState(refused.feedback.body).rejectionReason, /#7\.$/);
+  assert.match(
+    publishedState(refused.feedback.body).rejectionReason,
+    /post one on #7\. Each comment links this specification and has a line `Fate: closed as superseded`, `Fate: rescoped` or `Fate: kept, <reason>`\.$/,
+  );
   const unread = decide({ error: "Issue #7 was not found." });
   assert.match(
     publishedState(unread.feedback.body).rejectionReason,
@@ -547,7 +550,7 @@ test("an issue citing a superseded ADR without a fate is refused", async (t) => 
       ],
     },
     (reason) => {
-      assert.match(reason, /#7, #8, #12\.$/);
+      assert.match(reason, /post one on #7, #8, #12\. /);
     },
   );
 });
@@ -695,7 +698,7 @@ test("short and long Supersedes prose lead to the same fates and readiness", asy
   configureReadToken(t);
   const readyPath = installedValidator(t, ".agents/skills/triage/ready.mjs");
   const { main: grantReadiness } = await import(pathToFileURL(readyPath).href);
-  const refusal = /Readiness waits for a fate .*#8, #10\.$/;
+  const refusal = /Readiness waits for a fate .*post one on #8, #10\. /;
   for (const length of [1, 32_000]) {
     const word = "a".repeat(length);
     const body = `${specificationBody}${fields(
@@ -792,7 +795,8 @@ test("the installed validator gives equivalent short and long issue lines the sa
       await entries.neutral();
       const state = stateOf(world);
       assert.equal(state.status, fated ? "approved" : "awaiting-review");
-      if (!fated) assert.match(state.rejectionReason, /#7, #8, #9\.$/);
+      if (!fated)
+        assert.match(state.rejectionReason, /post one on #7, #8, #9\. /);
       results.push({
         feedback: world.comments.find(({ author }) => author === bot.login)
           .body,
@@ -936,7 +940,10 @@ test("installed validator entry points use the read token for paginated source r
   world.label("state:ready", "maintainer");
   await entries.neutral();
   assert.equal(stateOf(world).status, "awaiting-review");
-  assert.match(stateOf(world).rejectionReason, /owner\/private#8\.$/);
+  assert.match(
+    stateOf(world).rejectionReason,
+    /post one on owner\/private#8\. /,
+  );
   assert.ok(
     world.requests.some(
       ({ body, login }) =>

@@ -2,9 +2,7 @@
 
 At the `github` check location, the standard and factory profiles install
 `.github/workflows/standards-update.yml` as exact content
-through `standards-update-workflow`; other locations install no caller. The installed
-[`github-repository-configuration` rules](../../rules/github-repository-configuration.md#automated-standards-updates)
-state its behavior; the [adoption guide](../usage/adopt-repo-canon.md#automated-updates)
+through `standards-update-workflow`; other locations install no caller. The [adoption guide](../usage/adopt-repo-canon.md#automated-updates)
 explains the repository settings that opt in.
 
 ## Caller behavior

@@ -7,7 +7,9 @@ Give a method its own skill when someone needs to start it independently.
 - Give a shared method its own skill. Write “the `<name>` skill”, “use
   `<name>`” or “call `<name>`”. No slash commands or links to another
   skill's `SKILL.md`.
-- Put shared requirements in installed rules. Have the command print the
+- Put how to do a job in the skill for that job. Give a shared part to one
+  skill and call it from the others. Rule files say only what a file must
+  look like. Have the command print the
   shared next step.
 - Share a file only as an exception. Keep it with the skill that owns it
   and link it relatively. Every profile installing a skill must install

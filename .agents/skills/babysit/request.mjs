@@ -3,7 +3,7 @@
 // Usage: node request.mjs <number> [--fixes-review] [--repo <owner/name>]
 //        [--updated-from <base>:<head>:<new base>]
 // Run before every wait, including resumed runs. --fixes-review says this
-// head fixes a finding requiring another request under the installed rules.
+// head fixes a finding the author couldn't decline.
 // Exit 0 means the request rule was applied (which may require no request);
 // exit 1 is an invocation or platform error; exit 7 requires an owner handoff
 // to correct invalid trusted review configuration on the default branch.

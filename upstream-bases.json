@@ -11,6 +11,7 @@
       "path": "skills/engineering/codebase-design",
       "edits": "Combines the design vocabulary, deepening and interface comparison. Adds the shared Ownership check and its decision routes."
     },
+    "comment": null,
     "council": null,
     "create-repository": null,
     "diagnosing-bugs": {
@@ -47,7 +48,7 @@
     "release": null,
     "research": {
       "path": "skills/engineering/research",
-      "edits": "Routes requested or assigned research to its destination under the installed comment and documentation rules."
+      "edits": "Routes requested or assigned research to its destination."
     },
     "review": {
       "path": "skills/engineering/code-review",
@@ -59,7 +60,7 @@
     },
     "to-spec": {
       "path": "skills/engineering/to-spec",
-      "edits": "Publishes specifications under the installed planning rules."
+      "edits": "Publishes specifications as issues, settles what they supersede and leaves acceptance to another agent."
     },
     "to-tickets": {
       "path": "skills/engineering/to-tickets",

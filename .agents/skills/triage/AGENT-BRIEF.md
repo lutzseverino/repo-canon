@@ -23,8 +23,7 @@ Name adjacent work under **Out of scope**. In **Seams**, record the
 override. If the check is missing, stop before writing or accepting.
 For live evidence follow Implementation contracts in
 the contribution guide. If split, block the live-acceptance ticket on the
-source, link it from the source PR without closing it and follow host-access
-rules. State any reserved owner review before merge in the contract and
+source and link it from the source PR without closing it. State any reserved owner review before merge in the contract and
 keep the dated source in notes.
 
 ## Design acceptance criteria
@@ -44,10 +43,10 @@ For UI, visual and icon work include these outcomes for PR review.
 Choose `bug` or `enhancement`. Follow this shape, replacing the example.
 Show questions and **Inferred intent** above the collapsed notes, each
 inference with its dated quote and citation for veto. Update the counts.
-A brief for acceptance has no open questions. Where Model selection applies,
-include the suggested label and guidance-based reason in notes. A factory
-run records its choice. Hand posts add the triage disclosure under
-`.repo-standards/rules/comments.md#disclaimers`. Keep progress in PRs,
+A brief for acceptance has no open questions. Where
+[factory labels](ACCEPT.md#factory-labels) apply, include the suggested label and guidance-based reason in notes. A factory
+run records its choice. Hand posts end with the triage footer from
+`comment`, which goes before `## Original request` in body mode. Keep progress in PRs,
 sub-issue states and comments after readiness.
 
 ```markdown

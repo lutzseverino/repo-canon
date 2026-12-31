@@ -44,7 +44,7 @@ test("adoption rejects a human-login policy with an actionable correction", (t) 
   assert.equal(outcome.status, "failed");
   assert.equal(
     outcome.message,
-    `Correct ${target} to match the github-repository-configuration rules: author must be an app identity: <slug>[bot] or app/<slug>`,
+    `Correct ${target}: author must be an app identity: <slug>[bot] or app/<slug>`,
   );
 });
 
@@ -68,7 +68,6 @@ for (const profile of ["standard", "factory"]) {
     const outcome = check(t, { [target]: "{" }, retained, profile);
     assert.equal(outcome.status, "failed");
     assert.equal(outcome.message.split(target).length - 1, 1, outcome.message);
-    assert.match(outcome.message, /github-repository-configuration rules/);
     assert.match(outcome.message, /JSON/);
   });
 }
@@ -126,14 +125,7 @@ for (const profile of ["standard", "factory"]) {
         const outcome = check(t, files, script, profile);
         assert.equal(outcome.status, "failed", name);
         assert.equal(outcome.message.split(target).length - 1, 1, name);
-        assert.equal(
-          outcome.message.replace(
-            `Correct ${target} to match the github-repository-configuration rules: `,
-            `${target}: `,
-          ),
-          runtimeError,
-          name,
-        );
+        assert.equal(outcome.message, `Correct ${runtimeError}`, name);
       }
     }
   });
@@ -147,10 +139,6 @@ for (const profile of ["standard", "factory"]) {
     assert.equal(outcome.status, 0, outcome.stderr);
     assert.equal(outcome.result.status, "failed");
     assert.equal(outcome.result.message.split(target).length - 1, 1);
-    assert.match(
-      outcome.result.message,
-      /github-repository-configuration rules/,
-    );
     assert.match(outcome.result.message, /EISDIR/);
     assert.deepEqual(snapshot(project.root), before);
   });

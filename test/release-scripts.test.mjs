@@ -10,6 +10,7 @@ import {
   assessments as adoptionAssessments,
   files as adoptionFixture,
 } from "../scripts/release/adoption-fixture.mjs";
+import { fixtureAnswer } from "../scripts/release/adoption.mjs";
 import { fileDeclarations } from "./helpers/documentation.mjs";
 import { exactFiles } from "./helpers/installed-validator.mjs";
 import { declaredOperations, invokeCheck } from "./helpers/operation.mjs";
@@ -727,6 +728,15 @@ test("the adoption fixture assesses every declaration with adoption guidance", (
   ];
   assert.ok(assessed.includes("project-agent-guidance"));
   assert.deepEqual(Object.keys(adoptionAssessments).sort(), assessed.sort());
+});
+
+test("the adoption fixture still answers an earlier release's declarations", () => {
+  for (const name of ["comments", "planning"]) {
+    const answer = (kind) =>
+      fixtureAnswer({ id: `${kind}:${name}` }, {}, "v0.36.0", "standard");
+    assert.deepEqual(answer("scope").candidates, [], name);
+    assert.equal(answer("assessment").status, "satisfied", name);
+  }
 });
 
 // The real adoption runs only after publication, so the fixture is checked

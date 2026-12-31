@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
-import { marked } from "../vendor/marked/marked.esm.js";
-import { markdownInlineText } from "../operations/lib/rendered-markdown.mjs";
 import {
   assertProjectUnchanged,
   githubLabelSetup,
@@ -10,27 +7,103 @@ import {
 } from "./helpers/github-setup.mjs";
 import { retainedCheck, snapshot } from "./helpers/operation.mjs";
 
-// Read the owning policy, independently of the operation's executable metadata.
-function policyLabels(file) {
-  const tables = marked
-    .lexer(readFileSync(new URL(`../rules/${file}`, import.meta.url), "utf8"))
-    .filter(
-      (token) =>
-        token.type === "table" &&
-        token.header.map((cell) => cell.text).join("|") ===
-          "Label|Color|Description",
-    );
-  assert.equal(tables.length, 1, `${file} must have one canonical label table`);
-  return tables[0].rows.map((row) => {
-    const [name, color, description] = row.map((cell) =>
-      markdownInlineText(cell.tokens),
-    );
-    return { name, color, description };
-  });
-}
-
-const canonicalLabels = policyLabels("github-repository-configuration.md");
-const factoryLabels = policyLabels("factory-workflow.md");
+// The expected labels, stated apart from the operation's own metadata.
+const canonicalLabels = [
+  {
+    name: "state:triage",
+    color: "fbca04",
+    description: "Waits on triage to review it, or review it again",
+  },
+  {
+    name: "state:reporter",
+    color: "d4c5f9",
+    description: "Waits on its outside reporter for a fact only they hold",
+  },
+  {
+    name: "state:grill",
+    color: "d876e3",
+    description: "Waits on a grilling session for the owner's intent",
+  },
+  {
+    name: "state:owner",
+    color: "1d76db",
+    description: "Waits on the owner's answer or work only the owner can do",
+  },
+  {
+    name: "state:carried",
+    color: "ededed",
+    description: "Carried by another record or ticket; the factory leaves it",
+  },
+  {
+    name: "state:ready",
+    color: "0e8a16",
+    description: "Reviewed; waits on an agent to implement it",
+  },
+  { name: "type:bug", color: "d73a4a", description: "Something isn't working" },
+  {
+    name: "type:enhancement",
+    color: "a2eeef",
+    description: "New feature or request",
+  },
+  {
+    name: "priority:high",
+    color: "d93f0b",
+    description: "Picked up before normal and low priority work",
+  },
+  {
+    name: "priority:normal",
+    color: "bfdadc",
+    description: "Picked up in the usual order; no priority label means this",
+  },
+  {
+    name: "priority:low",
+    color: "c2e0c6",
+    description: "Picked up after high and normal priority work",
+  },
+  { name: "wontfix", color: "ffffff", description: "Will not be actioned" },
+];
+const factoryLabels = [
+  {
+    name: "gate:owner-review",
+    color: "e99695",
+    description: "Waits on the owner's review before its pull request merges",
+  },
+  {
+    name: "gate:major-release",
+    color: "e99695",
+    description: "Waits on the owner's go-ahead for a major release",
+  },
+  {
+    name: "factory:running",
+    color: "0052cc",
+    description: "Waits on the factory run that holds it",
+  },
+  {
+    name: "factory:paused",
+    color: "c5def5",
+    description: "Waits on the factory to resume the run it paused",
+  },
+  {
+    name: "factory:failed",
+    color: "b60205",
+    description: "Waits on a person to deal with the failed run",
+  },
+  {
+    name: "factory:skip",
+    color: "c5def5",
+    description: "Ready agent work the factory must not pick up",
+  },
+  {
+    name: "factory:release-hold",
+    color: "c5def5",
+    description: "Hold other merges while a release PR is open",
+  },
+  {
+    name: "factory:hold",
+    color: "c5def5",
+    description: "Pause factory pickups and other merges in this repository",
+  },
+];
 const canonical = (name) =>
   canonicalLabels.find((label) => label.name === name);
 const missing = canonicalLabels.length - 1;
@@ -45,7 +118,7 @@ const factoryReleaseHold = factoryLabels.find(
 );
 const factoryHold = factoryLabels.find(({ name }) => name === "factory:hold");
 
-test("retained setup output matches the owning rules tables for each profile", (t) => {
+test("retained setup creates the expected labels for each profile", (t) => {
   const script = retainedCheck(t, "operations/setup-github-labels.mjs");
   for (const profile of ["standard", "factory"]) {
     const scenario = githubSetup(t, { ...githubLabelSetup, script });
@@ -57,7 +130,7 @@ test("retained setup output matches the owning rules tables for each profile", (
       profile === "factory"
         ? [...canonicalLabels, ...factoryLabels]
         : canonicalLabels,
-      `${profile} setup must agree with policy names, colors and descriptions`,
+      `${profile} setup must agree with the expected names, colors and descriptions`,
     );
   }
 });

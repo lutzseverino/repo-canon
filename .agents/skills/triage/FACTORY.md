@@ -1,27 +1,24 @@
 # Factory triage
 
-Handle one issue unattended under the installed `factory-workflow` rules'
-Triage run and Contract publication mode. Write only the supplied result
-file. Keep reproductions in the sandbox. Never post, change labels, push,
+Handle one issue unattended. Write only the supplied result file. Keep reproductions in the sandbox. Never post, change labels, push,
 fix code, run `ready.mjs`, delegate or start a grill.
 
 1. Read the host's run identity, selected contract, publication facts, model
    guidance and result interface. [Gather context](SKILL.md#gather-context)
    yourself, including both checks. Check [publication mode](SKILL.md#publication-mode).
-2. Route by the planning rules' Triage section. Resolve code-bound questions
-   from evidence. For intent, apply the Inference test only to repository
-   sources allowed by Triage run. List each inference under **Inferred intent**
+2. Resolve code-bound questions from evidence. For intent, apply the
+   [inference test](SKILL.md#inference-test) only to the repository's ADRs,
+   glossary, linked issues and their decisions. List each inference under **Inferred intent**
    with a dated citation for veto.
 3. Choose the direct branch by body content regardless of category.
    Otherwise take the intake branch. For either ready outcome request
-   `state:ready`, a `priority:` label under GitHub Labels, any `factory:skip`
-   required by Skipped work and one `model:` label where applicable. Preserve
-   a person's priority. Choose within host capabilities under Model selection
-   and record the guidance-based reason. Never request a gate.
+   `state:ready`, a `priority:` label as in [hand triage](SKILL.md#hand-triage)
+   and the [factory labels](ACCEPT.md#factory-labels), with the reason for the
+   model. Never request a gate.
 4. Write the result at the supplied path in the host's format. Include the
    requested state, labels and body with its lead line, without footer or
    disclaimer. Include the reviewed revision only for direct acceptance.
-   For a stop name the exact action or next state under Questions and stops.
+   For a stop name the exact action or next state that continues the work.
    If unable to finish, write a failed result with the reason.
 
 ## Intake
@@ -29,7 +26,7 @@ fix code, run `ready.mjs`, delegate or start a grill.
 Report classification through `type:` metadata. For confirmed, settled work
 write the [Agent Brief and notes](AGENT-BRIEF.md),
 [review it](SKILL.md#review-a-contract) yourself and correct it until it
-holds. Request acceptance of your brief under Readiness roles. If this run
+holds. Request acceptance of your brief. If this run
 wrote the issue, return the same refusal as for a direct contract.
 
 Otherwise return the applicable stop.

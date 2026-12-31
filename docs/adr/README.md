@@ -64,7 +64,8 @@ involve real alternatives.
 - [Keep requirements in installed rules, and use skills as methods](0016-keep-requirements-in-installed-rules.md):
   requirements live in installed rules that checks and assessments cite, and
   installed skills, pinned upstream ones included, never define them; ADR 0028
-  supersedes its override and fork consequences, and ADR 0043 amends it.
+  supersedes its override and fork consequences, ADR 0043 amends it, and ADR
+  0062 limits it to requirements on files.
 - [Make the factory an optional profile](0017-make-the-factory-an-optional-profile.md):
   a standard profile for every adopting repository and a factory profile that
   adds the factory's repository files; ADR 0027 adds a workbench profile.
@@ -166,7 +167,7 @@ involve real alternatives.
   installed rules. Under ADR 0058 one entry points to the `front-door` skill.
 - [Keep the contribution guide for contributors, and process in planning and delivery rules](0043-keep-the-contribution-guide-for-contributors.md):
   the guide is role-worded contribution help; planning and delivery rules hold
-  the process; amends ADR 0016.
+  the process; amends ADR 0016. ADR 0062 moves that process into skills.
 - [Lead every message with its outcome](0044-lead-every-message-with-its-outcome.md):
   a lead line first, the AI disclosure in a footer, notes collapsed behind a
   summary line, links instead of copies, and reviews as a verdict line and one
@@ -230,3 +231,6 @@ involve real alternatives.
 - [Unify grilling and repository creation](0061-unify-grilling-and-repository-creation.md):
   one interview records decisions and publishes on request. Creation always
   adopts standards and continues through the new project's instructions.
+- [Keep working rules in skills](0062-keep-working-rules-in-skills.md):
+  each job's rules live in the skill for that job, setup lives in adoption
+  guidance, and installed rules cover files only.

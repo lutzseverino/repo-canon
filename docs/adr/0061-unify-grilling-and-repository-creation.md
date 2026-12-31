@@ -7,7 +7,7 @@ process followed. Those choices belong to the work itself.
 
 Use `grilling` for a hard-to-undo choice or an explicit grill request.
 It records decisions and language through `domain-modeling` as answers
-settle. Planning's Decision rights govern every round. One call to `review`
+settle. What the owner reserves governs every round. One call to `review`
 informs the last round. Publication requires the owner's request and a
 complete decision record, including approval. The same session continues
 through `to-spec` and `to-tickets`. Independent contract acceptance still

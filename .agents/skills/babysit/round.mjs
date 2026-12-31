@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { stopCard } from "./stop-card.mjs";
 import { connectionFor, executedAsScript, requestData } from "./platform.mjs";
-import { readReview, reviewsSection, reviewTemplate } from "./review-outcome.mjs";
+import { readReview, reviewTemplate } from "./review-outcome.mjs";
 import { ownerGates } from "./owner-gates.mjs";
 
 const usage =
@@ -259,7 +259,7 @@ function nextSteps(facts) {
   if (facts.round > 1 || facts.attemptHeads.length) {
     steps.push(
       "Limit the check to prior Open findings, regressions since the last reviewed head and acceptance on real host or adopter inputs.",
-      "Compare criteria with Open rows in the preceding head's latest complete review across accounts. A repeat needs a contract decision. File other observations under planning's Findings.",
+      "Compare criteria with Open rows in the preceding head's latest complete review across accounts. A repeat needs a contract decision. File other observations as follow-up issues.",
     );
     if (facts.previous) steps.push(`git diff ${facts.previous} ${facts.head}`);
   }
@@ -270,7 +270,8 @@ function nextSteps(facts) {
     );
   }
   steps.push(
-    `Record round ${facts.round} on ${facts.head} under ${reviewsSection}. Run --${facts.reviewed ? "reassess" : "post"} <file>. Replace every placeholder:`,
+    `Write round ${facts.round} of ${facts.head} to a file and run --${facts.reviewed ? "reassess" : "post"} <file>.`,
+    "Give each finding a row that starts with its criterion or `Criterion: none.`, or leave the table out. An axis fails exactly when it has an Open row. Replace every placeholder:",
     "",
     ...reviewTemplate(facts.head),
   );
@@ -347,7 +348,7 @@ export const main = async (
     if (action === "ready") {
       if (!facts.held) {
         process.stderr.write(
-          `round.mjs: the review of ${facts.head} has not held for this account; a round holds only once this account's review, posted as ${reviewsSection} describes, leaves no open finding.\n`,
+          `round.mjs: the review of ${facts.head} has not held for this account; a round holds only once this account's review, posted with --post, leaves no open finding.\n`,
         );
         return 2;
       }
@@ -374,7 +375,7 @@ export const main = async (
     const assessment = readReview(body);
     if (!assessment?.complete || assessment.head !== facts.head) {
       process.stderr.write(
-        `round.mjs: the file is not a complete review of ${facts.head}; fill the template ${reviewsSection} gives, with that head.\n`,
+        `round.mjs: the file is not a complete review of ${facts.head}; fill every placeholder of the template round.mjs prints for that head.\n`,
       );
       return 2;
     }

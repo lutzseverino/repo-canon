@@ -114,16 +114,28 @@ function expandSkill(command: string): string {
 
 For a visible change, use before and after screenshots when available.
 Store them on an orphan branch named `pr-assets/<topic>` and link each
-image by its full commit SHA. Follow Pull request asset branches in the
-installed `github-repository-configuration` rules for permanent retention
-during cleanup.
+image by its full commit SHA. Never delete `pr-assets/*` branches, or the
+screenshots in merged pull requests break.
 
 For execution evidence, show the output or the exact test in pseudocode
 with its failing and passing results. List each check run on the final
 commit and its outcome. Explain any missing required check.
 
-For a worker handoff, end Evidence with `### Delivery` in the format under
-Delivery records in the installed `comments` rules.
+When the pull request goes through `babysit`, end Evidence with this record
+and update it on every push.
+
+```markdown
+### Delivery
+
+- **Head:** <full head SHA>
+- **Required checks:** <names and outcomes> · <location> · `<required command>` · declaration <trusted revision>
+- **Validation:** <commands run and their outcomes>
+- **Findings:** <None, or each out-of-scope note and issue opened for one>
+```
+
+Add a line for review outcomes, an owner review the contract asks for with its
+source, or a refused read you continued past. Link issues you opened without
+closing keywords. An adoption pull request takes the record as one comment.
 
 ### Merge Danger
 

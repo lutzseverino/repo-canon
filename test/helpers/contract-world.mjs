@@ -326,9 +326,11 @@ export function contractWorld({
                 commit: { __typename: "Commit", oid: "b".repeat(40) },
                 selection: blob(
                   selection ??
-                    (runnerAccount === null
-                      ? null
-                      : `platform: github\naccounts:\n  runner: "${runnerAccount}"\n`),
+                    ((factory ? "profile: factory\n" : "") +
+                      (runnerAccount === null
+                        ? ""
+                        : `platform: github\naccounts:\n  runner: "${runnerAccount}"\n`) ||
+                      null),
                 ),
                 requiredChecks: blob(
                   JSON.stringify({
@@ -343,13 +345,6 @@ export function contractWorld({
                     ? JSON.stringify(sourceConfiguration)
                     : null,
                 ),
-                rules: factory
-                  ? {
-                      __typename: "Blob",
-                      text: "factory rules",
-                      isTruncated: false,
-                    }
-                  : null,
                 configuration: factory
                   ? {
                       __typename: "Blob",

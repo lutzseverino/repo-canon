@@ -52,7 +52,11 @@ test("count UTF-8 bytes once at the owning skill, excluding credits, licenses an
 });
 
 test("reducing a skill cannot hide growth in shared rules or entry documents", () => {
-  const shared = ["rules/comments.md", "AGENTS.md", "CONTRIBUTING.md"];
+  const shared = [
+    "rules/project-agent-guidance.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+  ];
   const source = (length) =>
     entryTree(
       { factory: "abc".slice(length) },

@@ -7,26 +7,24 @@ Use the label roles in `.scriptorium/config.json`. If unavailable, diagnose
 read-only and ask the owner before changing labels.
 
 Read the contract, discussion, blockers and PR handoff against the contribution
-guide and installed `planning`, `github-repository-configuration`, `comments`
-and `factory-workflow` rules. The sections below refer to factory rules.
+guide. The factory runs `triage`, then `implement` to a draft, then `babysit`
+to the merge. It never runs a council. Do any stage its configuration turns off
+by hand with the same skill.
 
 ## Hand off a ticket
 
 1. Check required inputs, acceptance at the validator's current revision,
    parent readiness and blockers.
-2. Follow Model selection. Weigh triage's suggestion and record the reason
-   from host guidance. Take disallowed or unavailable models to the host operator.
-3. Apply readiness through the `triage` skill's command. With an App or bot
-   credential, give an authorized person the reviewed revision, labels and
-   blockers instead. Report pickup only when the factory records it.
+2. Grant readiness with its labels through `triage`. Take a disallowed or
+   unavailable model to the host operator instead of substituting one.
+3. Report pickup only when the factory records it.
 
 ## Diagnose a hold
 
 Match the run comment and labels. Never clear a state to probe.
 
 - For a **readiness refusal**, check revision, grantor and parent link history.
-  Under Parent readiness's latest-link-time fallback, renew through the command
-  after the last link appears in the timeline.
+  Renew a parent through `triage` after its last link appears in the timeline.
 - For a **model error**, reconcile the single label with the chosen model.
 - For **configuration errors or unexplained holds**, ask the host operator
   to check the serving release and configuration. A host without valid
@@ -34,26 +32,28 @@ Match the run comment and labels. Never clear a state to probe.
 - Resolve **blockers** or wait for capacity or a drain to clear. The factory
   owns running and paused runs and resumes them automatically.
 - Fix a **failure** before removing the failed label to request a retry.
-- Follow **Gates** for a held PR and preserve question stops.
+- A **`gate:` label** holds the merge until the owner clears it. That answers
+  no question, so preserve question stops.
 
 ## Resume stopped work
 
-Follow Owner questions in the planning and comment rules and Questions and
-stops. Apply the stop's exact action after answering it. A changed contract
-needs renewed acceptance. Keep the same PR and leave merging to automation.
+Apply the stop's exact action after answering it. Removing the label resumes
+the same work, `state:triage` starts triage again and `state:carried` leaves it
+to the linked record. A changed contract needs renewed acceptance. Keep the same PR and leave merging to automation.
 For skipped work continue below.
 
 ## Deliver skipped work
 
-Follow Skipped work. Request readiness, model and skip together through
-`triage`. Repeat for missing companions. Launch `implement` directly with
-the issue, contract, evidence, decisions and delivery role.
+Request readiness, model and skip together through `triage`. For a ticket
+that's already ready, add skip first, then check whether a factory run holds it.
+If one does, or you later drop the ticket, remove the label you added from the
+ticket and its PR, leave both to the factory and stop. Otherwise launch
+`implement` directly with the issue, contract, evidence, decisions and delivery
+role.
 
 Before accepting or resuming a handoff, verify configured `labels.skip`
 with `gh pr view <PR> --json labels`. Restore it if missing and read back.
-The orchestrator continues `babysit` from Delivery under
-`.repo-standards/rules/comments.md#delivery-records`, checking designated
-owner approval on the current head.
+The orchestrator continues `babysit` from Delivery.
 
 Keep skip and the stop until answered. Resume the open PR from its handoff
 or resume the worker. For split live acceptance, have the worker record
@@ -61,7 +61,8 @@ evidence on its ticket and report back without a PR.
 
 ## Pause and resume one repository
 
-Follow Repository and release holds.
+An open issue or PR with the `labels.hold` label pauses pickups and every
+merge but its own. Runs already started finish without merging.
 
 1. Locate all open items with either hold. If `labels.hold` is unconfigured,
    arrange compatible configuration with the owner before pausing.

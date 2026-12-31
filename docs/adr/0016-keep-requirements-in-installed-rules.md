@@ -1,5 +1,7 @@
 # Keep requirements in installed rules, and use skills as methods
 
+[ADR 0062](0062-keep-working-rules-in-skills.md) limits this decision to
+requirements on files: how to work lives in skills.
 [ADR 0061](0061-unify-grilling-and-repository-creation.md)
 retires the planning map requirements and their tracker operations.
 

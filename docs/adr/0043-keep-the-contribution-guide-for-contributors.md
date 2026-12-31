@@ -1,5 +1,8 @@
 # Keep the contribution guide for contributors, and process in planning and delivery rules
 
+[ADR 0062](0062-keep-working-rules-in-skills.md) supersedes its planning and
+delivery rules: that process lives in skills. The contribution guide stays for
+contributors.
 [ADR 0061](0061-unify-grilling-and-repository-creation.md)
 makes grill publication conditional on a request to publish.
 

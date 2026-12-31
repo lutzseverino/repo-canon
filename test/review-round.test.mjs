@@ -107,7 +107,7 @@ test("a fresh draft is round 1, unreviewed, with its closing issue and no gate",
     issues: "#5",
     gates: "none",
   });
-  // A repository without installed comment rules gets the shape from here.
+  // Every repository gets the review shape from here.
   assert.ok(result.stdout.includes(reviewTemplate(head).join("\n")));
 });
 
@@ -229,7 +229,7 @@ test("post leaves exactly one complete review of the current head per round", as
   ]) {
     const result = await run(t, ["12", "--post", file(t, body)], state);
     assert.equal(result.status, 2, body);
-    assert.match(result.stderr, /comments\.md#reviews/);
+    assert.match(result.stderr, /fill every placeholder of the template/);
   }
   assert.equal(state.posted, undefined);
 
@@ -764,7 +764,7 @@ test("source and installed review refuse incomplete gate facts before any review
   }
 });
 
-// A round in the lead-line record the comment rules' Reviews section gives.
+// A round in the lead-line record round.mjs prints.
 const leadLineReview = (sha, { round = 1, open = true } = {}) =>
   [
     open

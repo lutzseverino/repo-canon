@@ -72,7 +72,7 @@ _Avoid_: Deployed, merged, done
 
 **Intake**:
 The first pipeline stage, in which an owner's idea or a filed request becomes
-work. See the [planning rules](rules/planning.md).
+work. See [`triage`](.agents/skills/triage/SKILL.md).
 _Avoid_: Idea capture, backlog grooming
 
 **Front door**:
@@ -96,18 +96,18 @@ _Avoid_: Feature request, when meaning the triage path
 **Orchestrator**:
 The owner's conversation while it acts as their delegated agent. It decides
 what the owner hasn't reserved, checks the result and gives one closing reply.
-See [Decision rights](rules/planning.md#decision-rights).
+See [`front-door`](.agents/skills/front-door/SKILL.md).
 _Avoid_: Factory, factory session, research run
 
 **Reserved decision**:
-A choice the [planning rules](rules/planning.md#decision-rights) keep
+A choice the [`front-door`](.agents/skills/front-door/SKILL.md) skill keeps
 with the owner, even when the orchestrator runs the work.
 _Avoid_: Every grill question; every persistent implementation choice
 
 **Inferred intent**:
-An answer a triager settles under the planning inference test, stated as
+An answer a triager settles under [`triage`](.agents/skills/triage/SKILL.md#inference-test)'s inference test, stated as
 behavior in the Agent Brief and cited with a date in triage notes. The test
-limits the triager, while remaining questions follow the decision-rights rule.
+limits the triager, while only reserved decisions go to the owner.
 _Avoid_: Assumption, every delegated agent decision
 
 **Specification**:
@@ -156,25 +156,22 @@ _Avoid_: Notes, memory
 
 **Research run**:
 The sub-agent that gathers the facts for one request and writes its Agent
-Brief from settled intent unless a grilling session drafts it. Acceptance
-policy lives in
-[Publication and amendments](rules/planning.md#publication-and-amendments)
-and the
-[factory triage rules](rules/factory-workflow.md#triage-run).
+Brief from settled intent unless a grilling session drafts it. See
+[acceptance](.agents/skills/triage/ACCEPT.md) and
+[factory triage](.agents/skills/triage/FACTORY.md).
 _Avoid_: Orchestrator, reviewer
 
 **Readiness**:
 The reviewed state of an implementation contract considered sufficiently
-specified for work. See [Readiness](rules/planning.md#readiness), the
-[GitHub authorization rules](rules/github-repository-configuration.md#readiness-roles)
-and the [factory readiness rules](rules/factory-workflow.md#parent-readiness).
+specified for work. See
+[Grant readiness](.agents/skills/triage/ACCEPT.md#grant-readiness).
 _Avoid_: Passing structural validation
 
 **Factory**:
 The unattended service, installed once on a host, that takes issues from its
 configured repositories through run kinds to merged pull requests. It is a
 product of its own, separate from Repo Canon and Repository Standards. See
-[factory workflow rules](rules/factory-workflow.md) for eligibility and delivery.
+the [`factory`](.agents/skills/factory/SKILL.md) skill for its operation.
 _Avoid_: Pipeline, orchestrator
 
 **Run kind**:
@@ -216,7 +213,7 @@ _Avoid_: Reporter, when meaning the owner or the factory
 **Frontier**:
 The set of open issues eligible for factory pickup, including those held by
 an owner gate. See the
-[factory rules](rules/factory-workflow.md) for pickup and question routing.
+[`factory`](.agents/skills/factory/SKILL.md) skill for what holds a ticket.
 _Avoid_: Backlog, queue
 
 **Host configuration**:
@@ -296,9 +293,9 @@ _Avoid_: Factory review, panel vote
 
 **Pull request reviewer**:
 An external account, named by the repository, whose review of a pull request's
-latest head the merge waits for. Its [reviewer file](rules/github-repository-configuration.md#pull-request-reviewer-file)
-and [merge wait](rules/github-repository-configuration.md#merging-with-a-configured-reviewer)
-live in the GitHub rules.
+latest head the merge waits for. See its
+[setup](guidance/github-repository-configuration.md#pull-request-reviewer) and
+[`babysit`](.agents/skills/babysit/COMMANDS.md#wait)'s wait.
 _Avoid_: Codex, when meaning the role; review bot
 
 **One-way change**:
@@ -335,29 +332,16 @@ adopting maintainers can select.
 _Avoid_: Source acceptance, adoption
 
 **Rules**:
-The installed, human-readable statement of what a standard requires of a file,
-a repository area, or work in the whole repository, such as tracker work that
-changes no file, which its checks and assessments cite. Rules outlast the
+The installed, human-readable statement of what a standard requires of a file
+or a repository area, which its checks and assessments cite. How to do a job
+is in the skill for that job. Rules outlast the
 adoption run that installs them.
 _Avoid_: Guidance, when meaning lasting requirements; skill instructions
-
-**Planning rules**:
-The installed rules for taking a request to accepted contracts, worded by
-role: triage and its inference test, grills and their publication, readiness,
-owner questions and findings routing.
-_Avoid_: Triage section, orchestrator procedure
-
-**Delivery rules**:
-The installed rules for taking a ready contract to a merged change, worded by
-role: implementation contracts, worker handoff, adoption pull requests,
-merging, agents on the maintainer's account and credentials.
-_Avoid_: Pull request section, delivery skill
 
 **Contribution guide**:
 `CONTRIBUTING.md`: how to contribute to the repository, in role words, for a
 person or an agent alike: issues, setup, validation, commits, opening a pull
-request and what review and merge need. It points each role to its planning
-or delivery rules and holds no agent mechanics.
+request and what review and merge need. It holds no agent mechanics.
 _Avoid_: Process manual, agent instructions
 
 **Agent guidance**:
@@ -408,11 +392,11 @@ _Avoid_: Landing page, front page
 
 **Standard profile**:
 The profile of Repo Canon that every adopting repository can select, carrying
-everything except the factory's repository files and workflow rules.
+everything except the factory's repository files and setup.
 _Avoid_: Complete profile, base profile
 
 **Factory profile**:
-The profile that adds the factory's repository files and workflow rules to the standard profile,
+The profile that adds the factory's repository files and setup to the standard profile,
 for a repository that a factory serves.
 _Avoid_: Factory add-on, factory overlay
 

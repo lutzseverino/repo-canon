@@ -23,8 +23,9 @@ instructions for resource limits and scheduling.
    Stop without merging or publishing.
 4. **Follow the procedure** in order from the pin up to the release PR
    merge or, without a merge, publication. For a decision the procedure
-   and contribution guide leave open, ask on the planning issue under
-   Owner questions in the planning rules and stop.
+   and contribution guide leave open, ask on the planning issue and stop.
+   Where `.scriptorium/config.json` names a `labels.releaseHold`, put that
+   label on the release PR as you open it.
 5. **Recheck immediately before that merge or publication.** Fetch again.
    If the default branch moved, name the pin and new head in a stop note
    on the planning issue. Stop without merging or publishing. Repeat
@@ -34,9 +35,8 @@ instructions for resource limits and scheduling.
    a new hold or branch move never stops publication. With no merge,
    publish from the pin.
 7. **Record the outcome.** Keep the completed release records the procedure
-   names on its release PR. Link findings under Findings in the planning
-   rules.
+   names on its release PR. Link findings under Findings in
+   `CONTRIBUTING.md`.
 
-Before each post, read the matching section of the installed `comments`
-rules (Stop notes, Owner questions or Findings). Once a stop is resolved,
-restart at step 1 with a fresh pin.
+Use `comment` for every question and stop. Once a stop is resolved, restart
+at step 1 with a fresh pin.

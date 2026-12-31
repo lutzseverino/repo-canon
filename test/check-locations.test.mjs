@@ -33,8 +33,6 @@ const workflowDeclarations = [
 // The documents that may name the retired variable, and only to explain its
 // retirement or the decision that replaced it.
 const retirementMentions = [
-  "rules/github-repository-configuration.md",
-  "guidance/github-repository-configuration.md",
   "discovery/github-repository-configuration.md",
   "docs/usage/adopt-repo-canon.md",
   "docs/adr/0034-choose-where-checks-run-at-adoption.md",

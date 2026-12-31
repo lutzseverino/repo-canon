@@ -4,7 +4,7 @@ Repo Canon designs its skills for [adopted repositories](adopt-repo-canon.md).
 Adoption installs each profile's skills together. When installing a skill
 separately, include all the skills it names and those that own linked files
 or imported modules. Follow their dependencies in turn. The target still
-supplies the rules, configuration and authority the work needs.
+supplies the configuration and authority the work needs.
 
 ## Install from a release
 

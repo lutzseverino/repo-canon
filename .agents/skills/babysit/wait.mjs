@@ -42,7 +42,7 @@ import {
   InvalidTrustedReviewConfiguration,
   trustedReviewConfiguration,
 } from "./trusted-review-config.mjs";
-import { reviewsSection, reviewTemplate } from "./review-outcome.mjs";
+import { reviewTemplate } from "./review-outcome.mjs";
 import { skipsExternalReview } from "./review-policy.mjs";
 import { unchangedUpdate } from "./branch-update.mjs";
 import {
@@ -154,7 +154,7 @@ export const report = (outcome, head) => {
     ...(outcome.code === 6
       ? [
           "",
-          `Post this pull request review, as ${reviewsSection} describes, after replacing every placeholder:`,
+          `Post this pull request review after replacing every placeholder:`,
           "",
           ...reviewTemplate(head),
         ]

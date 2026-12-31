@@ -46,10 +46,8 @@ loses its independent reviewer.
 
 ## Consequences
 
-- [`CONTRIBUTING.md`](../../CONTRIBUTING.md#triage) states the inference test,
-  the grill flow and the question routing, and its comment rules have the
-  orchestrating agent read every owner question first. The factory workflow
-  rules let the orchestrating agent that answers a `factory:needs-input`
+- [`triage`](../../.agents/skills/triage/SKILL.md) states the inference test and
+  the question routing. The original decision also let the orchestrating agent that answers a `factory:needs-input`
   question remove the label when no pull request is open.
 - Each inferred answer is stated as behavior in its brief and listed with its
   citation under Inferred intent in the triage notes, and the orchestrating

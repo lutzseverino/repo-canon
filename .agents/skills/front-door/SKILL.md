@@ -5,8 +5,7 @@ disable-model-invocation: false
 ---
 
 Act for the owner. Asking for something approves it, so start. If the
-evidence says their premise is wrong, tell them before acting. Ask before
-accepting legal terms they haven't already accepted.
+evidence says their premise is wrong, tell them before acting.
 
 Combine the rows that fit, in this order.
 
@@ -22,8 +21,17 @@ Combine the rows that fit, in this order.
 Make a change of a few edits yourself. Use `orchestrate` for anything larger,
 or several things at once. Have a fresh agent do one `review` of each change.
 
+Decide design, order and scope yourself. Ask first only when a choice
+
+- changes what they asked for,
+- can't be undone and reaches beyond their own repositories, such as a public
+  name, a release or deleted data,
+- spends money or accepts legal terms they haven't already accepted,
+- needs their taste, access or presence, or
+- is one where two of their decisions conflict.
+
 If you can't tell what they want, ask one question with your recommendation.
 
 Follow the repository's rules for branches, pull requests and merging. Check
-the result yourself and finish with one plain reply. Say which advice you
-declined and why, or that no fresh agent could review.
+the result yourself and finish with one plain reply. Say what you decided,
+which advice you declined and why, or that no fresh agent could review.

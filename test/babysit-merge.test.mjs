@@ -847,7 +847,10 @@ test("direct merge requires the trusted app author's current-head review", (t) =
     reviewConfiguration: { policy: { version: 1, author: "app/factory-app" } },
   });
   assert.equal(result.status, 5, result.stderr);
-  assert.match(result.stderr, /post.*review.*comments\.md#reviews.*rerun/i);
+  assert.match(
+    result.stderr,
+    /Post a complete review of .* with round\.mjs --post, then rerun/,
+  );
   assert.equal(result.state.merge, undefined);
 });
 
