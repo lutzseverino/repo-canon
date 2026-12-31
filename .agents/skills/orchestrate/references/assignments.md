@@ -1,8 +1,11 @@
 # Assignment format
 
 `scriptorium submit` reads one JSON object on stdin. Choose `deliver` only when
-the repository or Workbench allows direct delivery of its own changes.
+the repository or Workbench allows Scriptorium to merge.
 Otherwise set `branch` and follow the repository's pull request rules.
+
+Commit messages and pull requests carry one short record: what changed and why,
+what was checked, which review advice was declined and what could go wrong.
 
 ```json
 {
@@ -10,7 +13,7 @@ Otherwise set `branch` and follow the repository's pull request rules.
   "key": "receipts-export-1",
   "operation": "implement_and_review",
   "title": "Export receipts",
-  "brief": "Add exportReceipts(receipts, date) in src/receipts.js. Export receipts delivered that UTC date as CSV sorted by reference. With no matches return only the header reference,delivered_at. Test both cases. Add no command or storage.",
+  "brief": "Support exports receipts by hand for audits. Add exportReceipts(receipts, date) in src/receipts.js. Export receipts delivered that UTC date as CSV sorted by reference. With no matches return only the header reference,delivered_at. Test both cases. Add no command or storage.",
   "deliver": "main",
   "model": "claude-opus-5-6"
 }
@@ -21,7 +24,7 @@ Otherwise set `branch` and follow the repository's pull request rules.
 | `key` | Unique per repository. After a lost response, resend the same key and content. |
 | `operation` | `run` investigates without writing. `outcome` combines results. `review` advises on commits. `implement` returns a tested change. `implement_and_review` adds one independent review. |
 | `title` | Short name for status. |
-| `deliver` | For `implement_and_review` only, name the target on `origin` instead of setting `branch`. After the check and review, the writer weighs findings once. Scriptorium reruns the check and pushes one commit with plain Git, without a pull request. If the branch moved, it reapplies the change there and checks again. `completed` means pushed. |
+| `deliver` | For `implement_and_review` only, name the target on `origin` instead of setting `branch`. After the check and review, the writer weighs findings once. On GitHub, Scriptorium then opens a pull request, waits for any required checks and merges exactly that commit. Other hosts get the commit without a pull request. A failed required check returns to the writer once, then stops the work. One that can't run for 15 minutes doesn't block, since the work passed locally. Don't watch the checks or add labels, readiness steps or comments. `completed` means it's on the branch. |
 | `branch` | New local branch for either implementation. Choose this for parts that can't ship alone. Requires a clean checkout. |
 | `base` | Committed revision, required for `review`. Implementations also accept assignments like `A2`. Defaults to `HEAD` with `branch`. With `deliver`, omit for the latest remote tip without needing a clean checkout. |
 | `head` | Commit to review. |

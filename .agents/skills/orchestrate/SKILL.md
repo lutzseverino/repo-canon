@@ -45,17 +45,19 @@ decision, submit an `outcome` root with steps, limits and acceptance.
 Give each contribution its `root` and any `dependsOn`.
 
 Use the [assignment format](references/assignments.md) to choose delivery
-and submit. Workers see only their brief. Give the goal, decisions, acceptance,
-checks and limits. Name the installed skill and leave the method to it.
-Invite challenges. Omit private Workbench content and host paths.
+and submit. Workers see only their brief. Give the goal, why it's wanted,
+decisions, acceptance, checks and limits. The worker's record repeats the reason
+and is as public as the repository. Omit private Workbench content and host
+paths. Name the installed skill and leave the method to it. Invite challenges.
 For pull request fixes, run `babysit`'s continuation gate first, set `base`
 to the head and brief its findings.
 
 Submit a `run` to investigate. Before larger changes, have a fresh `run` propose
 a design without seeing yours. For a few edits, commit on a branch in your
-own worktree and submit a `review` with its `check`. Otherwise submit
-`implement_and_review`. Only repository policy or the owner can waive review
-or add a reviewer. Pending or missing reviews never count.
+own worktree with that record as its message, never only a title, and submit a
+`review` with its `check`. Otherwise submit `implement_and_review`. Only
+repository policy or the owner can waive review or add a reviewer. Pending or
+missing reviews never count.
 
 ## While work runs
 
@@ -68,7 +70,8 @@ Before asking the owner, record the question and recommendation with
 `scriptorium ask`. Forward only an actual answer. Include pending notes in
 updates and questions and record delivery with `scriptorium reply`.
 
-`push_waiting` and `usage_limit` resume automatically. Act on `push_refused`.
+`push_waiting`, `checks_waiting` and `usage_limit` resume automatically.
+Act on `push_refused` and `pull_request_closed`.
 Change approach if a fix keeps growing or fails twice. Fix outside failures
 without counting them as attempts.
 
