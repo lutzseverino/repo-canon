@@ -81,9 +81,10 @@ without counting them as attempts.
 - Otherwise run `scriptorium wait <root>` in the background and end the turn
   if its exit wakes you. If not, wait in the foreground. With an open question,
   wait on individual running assignments. Act and wait again without polling.
-  Workers can finish unattended. Return manually after a restart only without `Watched`.
+  After a host restart, return yourself.
 
 ## Close
 
-Report the result's location, checks, gaps and pending notes. Record it with
+Close the gaps you can yourself. Then report the result's location, checks,
+remaining gaps and pending notes. Record it with
 `scriptorium reply <root> --closing` and send exactly that message last.
