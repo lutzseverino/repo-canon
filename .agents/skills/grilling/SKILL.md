@@ -1,11 +1,9 @@
 ---
 name: grilling
-description: Interview the owner about a choice that's hard to undo, after any prototypes, or when they ask for a grill. Records decisions and terms, and publishes the plan on request.
+description: Interview the owner when they ask for a grill. Records decisions and terms, and publishes the plan on request.
 ---
 
-The owner answers everything when they asked for the interview. Otherwise
-they answer only what `front-door` says to ask them, and the orchestrator
-answers the rest.
+Start only when the owner asks. Only they answer. Never play their part.
 
 Map the choice as a **design tree**. Each decision can open new branches.
 Check the reasons in relevant ADRs and dated answers against the goal,

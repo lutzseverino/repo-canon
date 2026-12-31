@@ -43,9 +43,8 @@ of the release tag so both commands use its shared validator and schema.
 Link the skill directories from the checkout into your agent's skills
 directory. Run the linked scripts from the destination repository.
 
-Use `review` with `codebase-design` for advice. `council` repeats `review`
-until your target is reached. Both need Git 2.40 or newer because the
-review helper runs `git check-attr --source`.
+Use `review` with `codebase-design` for advice. It needs Git 2.40 or newer
+because its helper runs `git check-attr --source`. `council` works alone.
 
 If a command cannot start, stop and report the startup error, the untouched PR
 and head when applicable, and the remedy to repair the runtime and rerun. In a

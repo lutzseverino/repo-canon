@@ -1,15 +1,15 @@
 ---
 name: prototype
-description: Build several ambitious alternatives when new work could go many ways or the owner asks for prototypes. Start without asking.
+description: Build several ambitious alternatives when new work could go many ways or the owner asks for prototypes. For the agent a brief assigns them to, or when no other agent can take them.
 ---
 
 Build several ambitious, clearly different answers to one design question.
-Give the owner working versions they can compare for themselves.
+Give whoever chooses working versions they can compare for themselves.
 
 ## Choose what to compare
 
 Infer the question from the request and nearby code. Start building
-without a round of questions or a grill. When the request could fit
+without waiting for answers or a grill. When the request could fit
 either path, choose the one the surrounding code suggests and state
 the assumption at the top of the prototype.
 

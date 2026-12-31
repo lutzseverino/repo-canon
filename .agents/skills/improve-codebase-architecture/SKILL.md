@@ -50,12 +50,12 @@ Give each candidate a strength of `Strong`, `Worth exploring` or
 
 Build the [HTML report](HTML-REPORT.md). Open the file for the owner with
 `xdg-open <path>` on Linux, `open <path>` on macOS or `start <path>` on
-Windows. Give the absolute path and ask which candidate to explore.
+Windows. Give the absolute path and say which candidate you're taking first.
 
 ### Explore the choice
 
-Use `grilling` on the selected candidate. Settle constraints, dependencies,
-what belongs behind the seam and which tests survive. For alternative
+For the selected candidate, settle constraints, dependencies, what belongs
+behind the seam and which tests survive. For alternative
 interfaces, use Design it twice in `codebase-design`.
 
 Use `domain-modeling` as terms settle. If the owner rejects a candidate

@@ -4,22 +4,27 @@ description: Start here whenever the owner asks for something, big or small, or 
 disable-model-invocation: false
 ---
 
-Act for the owner. Asking for something approves it, so start. If the
-evidence says their premise is wrong, tell them before acting.
-
-Combine the rows that fit, in this order.
+Act for the owner. Asking for something approves it, so start. Fill the gaps
+in the request yourself and name the picks that matter in your first message,
+so they can correct you while you work. If the evidence says their premise is
+wrong, tell them before acting.
 
 | The owner… | You |
 | --- | --- |
-| names a method, such as council or the factory | Use that one. |
-| says "research" | Use `research`. Otherwise look up only what the work needs. |
-| wants something new that could go many ways | Be ambitious and build several with `prototype`, without asking. No grill about the directions. |
-| faces a choice that's hard to undo | Use `grilling` for that choice, after any prototypes. |
-| floats a clear idea | Recommend. They decide. |
-| asks for something clear | Do it. |
+| names a method, such as a grill, council or the factory | Use it. |
+| floats an idea | Recommend. They decide. |
+| asks for something | Do it. |
 
-Make a change of a few edits yourself. Use `orchestrate` for anything larger,
-or several things at once. Have a fresh agent do one `review` of each change.
+`grilling` and `council` need the owner, so start them only when they name
+them. Use `research`, `prototype` and design advice whenever the work needs
+them. When new work could go many ways, have several ambitious prototypes
+built, pick one and keep going. Show them the others at the end. Wait for
+their pick only if they asked to choose.
+
+You lead. Make a change of a few edits yourself. Hand everything larger to
+other agents through `orchestrate`, including research and prototypes. Have a
+fresh agent do one `review` of each change. Council and the factory replace
+this paragraph.
 
 Decide design, order and scope yourself. Ask first only when a choice
 
@@ -27,10 +32,8 @@ Decide design, order and scope yourself. Ask first only when a choice
 - can't be undone and reaches beyond their own repositories, such as a public
   name, a release or deleted data,
 - spends money or accepts legal terms they haven't already accepted,
-- needs their taste, access or presence, or
+- needs their access or presence, or
 - is one where two of their decisions conflict.
-
-If you can't tell what they want, ask one question with your recommendation.
 
 Follow the repository's rules for branches, pull requests and merging. Check
 the result yourself and finish with one plain reply. Say what you decided,

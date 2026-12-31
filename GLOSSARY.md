@@ -260,8 +260,8 @@ review run also owns delivery through `babysit`.
 _Avoid_: Approval, merge permission
 
 **Council**:
-A series of scored reviews the owner requests by name. Fresh reviewers
-judge the current work until every category reaches the target.
+A piece of work the owner requests by name and steers. Fresh reviewers score
+it in rounds until every category reaches the target.
 _Avoid_: Factory review, panel vote
 
 **Pull request reviewer**:
