@@ -43,8 +43,8 @@ line. Unusable PR and SHA inputs appear as `unknown/unknown#0` and `000000000000
 | ---- | --------------- | --------------------------------------------------------- |
 | `0`  | `merged`        | Use the confirmed squash commit as delivery evidence.     |
 | `1`  | `error`         | Correct the invocation, check location, or platform error. |
-| `2`  | `review-needed` | Establish current review or settle findings and threads.   |
-| `3`  | `owner`         | Hand off the named decision, conflict, or refusal.         |
+| `2`  | `review-needed` | Resolve the named conflict, establish current review or settle findings and threads. |
+| `3`  | `owner`         | Hand off the named decision or refusal. |
 | `4`  | `held`          | Resume after the live gate or hold clears.                |
 | `5`  | `failed`        | Fix the failing local validation or checks.               |
 | `6`  | `timeout`       | Check the last completed step and any uncertain write.    |

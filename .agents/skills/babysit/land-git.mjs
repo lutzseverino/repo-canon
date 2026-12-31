@@ -218,7 +218,7 @@ export function gitDelivery(attempt, root) {
             await git(["diff", "--name-only", "--diff-filter=U"], worktree)
           ).trim();
           throw new LandingStop(
-            "owner",
+            conflicts ? "review-needed" : "owner",
             conflicts
               ? `Rebase conflicts in ${conflicts}. Resolve them with the branch-update procedure.`
               : `Rebase requires attention: ${error.message}`,

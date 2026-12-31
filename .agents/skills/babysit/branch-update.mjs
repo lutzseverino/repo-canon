@@ -106,12 +106,7 @@ export function assessUpdate(
   if (!Number.isSafeInteger(updates) || updates < 0)
     throw new Error("Updates used must be a nonnegative integer.");
   const result = advance(previousBase, previousHead, newBase, root);
-  const reason =
-    updates >= 3
-      ? "base did not settle"
-      : updates > 0 && !result.nonOverlapping
-        ? "overlapping advance"
-        : null;
+  const reason = updates >= 3 ? "base did not settle" : null;
   let patchUnchanged = false;
   if (replacement !== undefined) {
     if (!sha.test(replacement))

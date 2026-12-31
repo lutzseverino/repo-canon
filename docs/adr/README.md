@@ -17,7 +17,7 @@ Read these decisions before reversing a choice whose cost or reason is easy to m
 - [Lead messages with the outcome](0044-lead-every-message-with-its-outcome.md): why disclosures follow the decision.
 - [Check supersession and footprint at readiness](0045-check-supersession-and-footprint-at-readiness.md): why contracts name durable surfaces.
 - [Separate Canon and Scriptorium contracts](0047-read-nothing-scriptorium-owns.md): which product owns publication and execution.
-- [Update a non-overlapping stale base within the attempt](0052-update-a-non-overlapping-stale-base-within-the-attempt.md): why review can carry across some pushes.
+- [Update a stale base within the attempt](0052-update-a-non-overlapping-stale-base-within-the-attempt.md): why review can carry across some pushes.
 - [Separate review from delivery](0059-separate-review-from-delivery.md): why the factory review run invokes babysit.
 - [Share skills across profiles](0060-share-skills-across-profiles.md): why text is measured where it lives.
 - [Keep working rules in skills](0062-keep-working-rules-in-skills.md): why requirements have different homes.
