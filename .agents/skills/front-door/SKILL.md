@@ -24,6 +24,7 @@ them. For everything else, look up who does the work:
 | changes any other repository file too | Another agent, through `orchestrate`, even if you've started |
 | needs a web search or page | Another agent, with `research` |
 | creates a new site, screen, game or app | Another agent, `prototype` first |
+| is part of a request that changes more than one repository | Before any of it, one specialist per repository, all at once: a background agent of your harness that only advises what the rules and decisions there require |
 
 Read, plan and run commands yourself. Have several ambitious prototypes built,
 pick one and keep going. Show the owner the others at the end, and wait for
