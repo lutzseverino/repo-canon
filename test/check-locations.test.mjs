@@ -2,8 +2,8 @@ import "./helpers/temporary-directory.mjs";
 // The check-location selection: the source offers all three locations in the
 // standard and factory profiles, Repo Canon's workflows apply only at
 // `github`, and the retired runner variable has no operative use. The public
-// CLI 13.0.0 validates the source, resolves each location and adopts both
-// project profiles at each, through the flag and the answers routes.
+// CLI 13.0.0 validates the source and resolves each location. The
+// check-locations-<profile> suites adopt both project profiles at each.
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -13,16 +13,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { parseStandards } from "../scripts/standards-declarations.mjs";
-import { adoptFixture } from "../scripts/release/adoption.mjs";
 import {
-  assertHostedRunners,
   checkLocationSource,
-  fixtureDeferrals,
-  installedWorkflows,
   invoke,
   locations,
-  nextVersion,
-  projectFiles,
   repoCanonWorkflows,
   runnerVariable,
   sourceUrl,
@@ -103,7 +97,7 @@ test("no source file uses the retired runner variable", () => {
   assert.deepEqual(mentioning.sort(), [...retirementMentions].sort());
 });
 
-test("public CLI 13.0.0 resolves and adopts the standard and factory profiles at every check location", (t) => {
+test("public CLI 13.0.0 resolves every profile at every check location", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "repo-canon-locations-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const { cli, validation } = checkLocationSource(t, root, directory);
@@ -170,100 +164,4 @@ test("public CLI 13.0.0 resolves and adopts the standard and factory profiles at
     unchosen.answers.questions.find(({ id }) => id === "checks").choices,
     locations,
   );
-
-  const { "update-command": updateCommand } = parseStandards(
-    readFileSync(join(root, "standards.yaml"), "utf8"),
-  );
-  assert.equal(typeof updateCommand, "string");
-
-  // Installed output: the flag selects `runner`, the answers file the others.
-  for (const profile of ["standard", "factory"]) {
-    const installed = {};
-    for (const checks of locations) {
-      const fixture = join(directory, `${profile}-${checks}`);
-      mkdirSync(fixture);
-      const { project, status } = adoptFixture(
-        cli,
-        sourceUrl,
-        version,
-        profile,
-        "13.0.0",
-        fixture,
-        {
-          checks,
-          requiredRemoteSetup: fixtureDeferrals(checks),
-          initialArgs:
-            checks === "runner"
-              ? [
-                  "--standards-version",
-                  version,
-                  "--profile",
-                  profile,
-                  "--checks",
-                  checks,
-                  "--account",
-                  "runner=Runner[bot]",
-                  ...(profile === "factory"
-                    ? ["--account", "factory=fActory[bot]"]
-                    : []),
-                ]
-              : [],
-        },
-      );
-      assert.equal(status.selection.checks, checks, `${profile} at ${checks}`);
-      if (checks === "runner")
-        assert.deepEqual(status.selection.accounts, {
-          runner: "Runner[bot]",
-          ...(profile === "factory" ? { factory: "fActory[bot]" } : {}),
-        });
-      const workflows = installedWorkflows(project);
-      assert.deepEqual(
-        workflows,
-        checks === "github" ? repoCanonWorkflows[profile] : [],
-        `${profile} at ${checks}`,
-      );
-      const outdated = invoke(cli, project, ["outdated"]);
-      assert.equal(outdated.format, "repo-standards/outdated/v3");
-      assert.equal(outdated.cli.update, "none");
-      assert.deepEqual(outdated.standards.adopterActions, [
-        { version: nextVersion, action: null },
-      ]);
-      assert.equal(outdated.standards.update, "available");
-      assert.equal(outdated.standards.newest, nextVersion);
-      if (checks === "github") {
-        assert.ok(!Object.hasOwn(outdated.standards, "updateCommand"));
-      } else {
-        assert.equal(outdated.standards.updateCommand, updateCommand);
-      }
-      assertHostedRunners(project, workflows);
-      installed[checks] = projectFiles(project);
-    }
-    // Every other installed file is the same at each location.
-    for (const checks of ["runner", "self-reported"]) {
-      assert.deepEqual(
-        installed.github.filter((path) => !installed[checks].includes(path)),
-        repoCanonWorkflows[profile],
-        `${profile}: github adds exactly its workflows to ${checks}`,
-      );
-      assert.deepEqual(
-        installed[checks].filter((path) => !installed.github.includes(path)),
-        [],
-        `${profile}: ${checks} installs nothing github lacks`,
-      );
-    }
-    for (const path of [
-      "CONTRIBUTING.md",
-      ".github/scripts/validate.mjs",
-      ".github/scripts/validate-pr-metadata.mjs",
-      "scripts/issue-contract-cutoff.mjs",
-      ...(profile === "factory"
-        ? [
-            ".scriptorium/config.json",
-            ".scriptorium/Dockerfile",
-            "vendor/repo-canon/sandbox-image.mjs",
-          ]
-        : []),
-    ])
-      assert.ok(installed.runner.includes(path), `${profile} keeps ${path}`);
-  }
 });

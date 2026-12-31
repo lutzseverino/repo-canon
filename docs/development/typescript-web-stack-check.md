@@ -32,4 +32,4 @@ Run `node --test test/typescript-web-stack.test.mjs` for command-boundary
 fixtures, including installed layouts without development packages, holder
 sharing, catalogs and the checked/assessed boundary. Public CLI installation
 and updates for the standard and factory profiles run in
-`node --test test/repository-wide-rules.test.mjs`.
+`node --test test/repository-wide-*web*.test.mjs test/repository-wide-{astro,vite}-updates.test.mjs`.

@@ -4,17 +4,26 @@
 // can record a legacy selection without `checks`. Only GitHub HTTP and Git
 // transport use local fixtures; the adoptions and updates run published CLIs.
 
+import "./temporary-directory.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   lstatSync,
+  mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative } from "node:path";
-import { fixtureAnswer } from "../../scripts/release/adoption.mjs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  adoptFixture,
+  fixtureAnswer,
+} from "../../scripts/release/adoption.mjs";
 import {
   fixtureSource,
   installCli,
@@ -22,6 +31,7 @@ import {
   sourceUrl,
 } from "./fixture-source.mjs";
 
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export { installCli, sourceUrl };
 export const locations = ["github", "runner", "self-reported"];
 
@@ -217,3 +227,29 @@ export function statusLocation(cli, project) {
 }
 
 export const exists = (project, path) => existsSync(join(project, path));
+
+// A temporary directory with the published fixture source.
+export function setup(t) {
+  const directory = mkdtempSync(join(tmpdir(), "repo-canon-location-update-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return { directory, ...checkLocationSource(t, root, directory) };
+}
+
+// Adopts the candidate into a fixture project named `label`.
+export function adopt(cli, directory, label, profile, options) {
+  const fixture = join(directory, label);
+  mkdirSync(fixture);
+  const { project } = adoptFixture(
+    cli,
+    sourceUrl,
+    version,
+    profile,
+    "13.0.0",
+    fixture,
+    {
+      ...options,
+      requiredRemoteSetup: fixtureDeferrals(options?.checks),
+    },
+  );
+  return project;
+}

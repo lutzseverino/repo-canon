@@ -1,28 +1,17 @@
 import "./helpers/temporary-directory.mjs";
-// Updates that keep or change the check location, through the public CLIs.
-// A deliberate update switching from `github` to `runner` or `self-reported`
-// reports and applies the ordinary owned-workflow removals, and switching back
-// adds them; repository-owned workflows and unrelated files survive. A
-// headless update keeps the recorded location. A legacy CLI 10 selection
+// Updates that keep the check location, through the public CLIs. A headless
+// update keeps the recorded location. A legacy CLI 10 selection
 // without `checks` continues at `github` through CLI 11 and CLI 13. No
 // selection, lock or remote variable is edited to make a transition.
 
 import assert from "node:assert/strict";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { adoptFixture } from "../scripts/release/adoption.mjs";
 import {
+  adopt,
   assertHostedRunners,
-  checkLocationSource,
   commitAll,
   fixtureDeferrals,
   installCli,
@@ -32,102 +21,12 @@ import {
   nextVersion,
   previousVersion,
   repoCanonWorkflows,
-  runnerVariable,
+  setup,
   sourceUrl,
   statusLocation,
   updateAdoption,
   version,
 } from "./helpers/check-locations.mjs";
-
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const ownFiles = {
-  ".github/workflows/wordtally.yml": `name: Wordtally\non: push\njobs:\n  test:\n    runs-on: \${{ ${runnerVariable} }}\n    steps:\n      - run: node --test\n`,
-  "notes/unrelated.md": "# Unrelated notes\n",
-};
-
-function setup(t) {
-  const directory = mkdtempSync(join(tmpdir(), "repo-canon-location-update-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
-  return { directory, ...checkLocationSource(t, root, directory) };
-}
-
-function adopt(cli, directory, label, profile, options) {
-  const fixture = join(directory, label);
-  mkdirSync(fixture);
-  const { project } = adoptFixture(
-    cli,
-    sourceUrl,
-    version,
-    profile,
-    "13.0.0",
-    fixture,
-    {
-      ...options,
-      requiredRemoteSetup: fixtureDeferrals(options?.checks),
-    },
-  );
-  return project;
-}
-
-// Switches `project` to `checks` with `--checks` and asserts the proposal's
-// changed location and its workflow additions or removals.
-function switchLocation(cli, project, profile, from, checks) {
-  const { first } = updateAdoption(cli, project, ["--checks", checks], {
-    profile,
-    checks,
-  });
-  const summary = first.inspection.summary;
-  assert.ok(
-    summary.includes(`| Check location | \`${from}\` | \`${checks}\` |`),
-    summary,
-  );
-  assert.match(summary, /^Changed components: .*\bchecks\b/m);
-  for (const path of repoCanonWorkflows[profile]) {
-    const row = summary
-      .split("\n")
-      .find((line) => line.includes(`| \`${path}\` |`));
-    assert.ok(row, `the proposal lists ${path}`);
-    if (checks === "github") assert.doesNotMatch(row, /deleted/, row);
-    else assert.match(row, /\| deleted \|$/, row);
-  }
-  assert.equal(statusLocation(cli, project), checks);
-  const workflows = installedWorkflows(project);
-  assert.deepEqual(
-    workflows.filter((path) => !(path in ownFiles)),
-    checks === "github" ? repoCanonWorkflows[profile] : [],
-  );
-  assertHostedRunners(
-    project,
-    workflows.filter((path) => !(path in ownFiles)),
-    Object.keys(ownFiles),
-  );
-  for (const [path, content] of Object.entries(ownFiles))
-    assert.equal(readFileSync(join(project, path), "utf8"), content, path);
-  commitAll(project, `Check location ${checks}`);
-}
-
-function addOwnFiles(project) {
-  for (const [path, content] of Object.entries(ownFiles)) {
-    mkdirSync(dirname(join(project, path)), { recursive: true });
-    writeFileSync(join(project, path), content);
-  }
-  commitAll(project, "Repository-owned files");
-}
-
-test("public CLI 13.0.0 updates remove and restore Repo Canon's workflows when the check location changes", (t) => {
-  const { cli, directory } = setup(t);
-  for (const [profile, away] of [
-    ["factory", "runner"],
-    ["standard", "self-reported"],
-  ]) {
-    const project = adopt(cli, directory, profile, profile, {});
-    assert.equal(statusLocation(cli, project), "github");
-    commitAll(project, "Adopt at github");
-    addOwnFiles(project);
-    switchLocation(cli, project, profile, "github", away);
-    switchLocation(cli, project, profile, away, "github");
-  }
-});
 
 test("a headless update keeps the recorded check location", (t) => {
   const { cli, directory } = setup(t);
