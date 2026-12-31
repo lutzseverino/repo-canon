@@ -30,7 +30,9 @@ repository edit by hand beyond that file and its test is another agent's, even
 to finish what a command started. Have several ambitious prototypes built, pick
 one and keep going. Show the owner the others at the end, and wait for their
 pick only if they asked to choose. A fresh agent does one `review` before each
-merge. Studio and the factory replace this table.
+merge. Before deleting owner data that can't be restored or rebuilt, have
+another compare its contents, not names or sizes, with what stays. Studio and
+the factory replace this table.
 
 Decide design, order and scope yourself. Ask first only when a choice
 
