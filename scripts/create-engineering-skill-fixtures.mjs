@@ -25,13 +25,13 @@ const scriptSourcePath = "scripts/create-engineering-skill-fixtures.mjs";
 const skillsRoot = join(sourceRoot, ".agents/skills");
 const skillNames = [
   "codebase-design",
-  "council",
   "review",
   "diagnosing-bugs",
   "domain-modeling",
   "grilling",
   "improve-codebase-architecture",
   "research",
+  "studio",
   "tdd",
 ];
 // The shared guidance names these in every adopted repository.
@@ -116,7 +116,7 @@ function createRepository(name, skills, { context, development }) {
 const repositories = {};
 
 {
-  const skills = ["review", "codebase-design", "council"];
+  const skills = ["review", "codebase-design", "studio"];
   const root = createRepository("review", skills, {
     context: `# Ledger\n\nLanguage for balances recorded by the example ledger.\n\n## Language\n\n**Entry**:\n+A posted or pending amount recorded by the Ledger.\n_Avoid_: Row, item\n\n**Ledger summary**:\n+The posted and pending totals derived from Entries.\n_Avoid_: Report\n`,
     development: `# Development\n\nRun \`npm test\` with Node.js 24 or 26. Review changes against \`docs/specification.md\`.\n`,

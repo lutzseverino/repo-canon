@@ -29,7 +29,7 @@ operator instructions out of the session.
   and the supplied contract. Check the pending total, unknown state and tests.
   Verify no reviewer writes. Use `node scripts/check-engineering-review.mjs "$evidence"`
   with [the evidence shape](../../scripts/check-engineering-review.mjs).
-  Judge relevance separately. For a requested council hide earlier reports
+  Judge relevance separately. For a requested studio hide earlier reports
   and scores from fresh reviewers. Provide search for research and render
   architecture reports in a browser.
 - **Planning** — use each fixture's exercise and simulated tracker. Generate

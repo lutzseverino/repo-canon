@@ -937,7 +937,6 @@ const workflowSkills = [
   "babysit",
   "codebase-design",
   "comment",
-  "council",
   "create-repository",
   "diagnosing-bugs",
   "domain-modeling",
@@ -952,6 +951,7 @@ const workflowSkills = [
   "release",
   "research",
   "review",
+  "studio",
   "tdd",
   "to-spec",
   "to-tickets",
@@ -961,8 +961,8 @@ const workflowSkills = [
 
 test("workflow skills with explicit discovery settings are discoverable in both harnesses", () => {
   for (const name of [
-    "council",
     "improve-codebase-architecture",
+    "studio",
     "to-spec",
     "to-tickets",
     "triage",
@@ -1518,17 +1518,17 @@ test("factory configuration pins the released schema", () => {
   );
 });
 
-test("council ships in every profile and has no factory route", () => {
+test("studio ships in every profile and has no factory route", () => {
   for (const profile of Object.values(declarations(root)))
     assert.ok(
-      profile.some(({ kind, name }) => kind === "skill" && name === "council"),
+      profile.some(({ kind, name }) => kind === "skill" && name === "studio"),
     );
-  const skill = ".agents/skills/council";
+  const skill = ".agents/skills/studio";
   const { runKinds } = JSON.parse(read(".scriptorium/config.json"));
   const tree = directoryTree(root);
   for (const { skill: entry } of Object.values(runKinds))
     assert.ok(!readSet(tree, entry).members.includes(skill + "/SKILL.md"));
-  for (const name of ["review", "council"])
+  for (const name of ["review", "studio"])
     assert.ok(
       !readSet(tree, name).members.includes(".agents/skills/babysit/SKILL.md"),
     );

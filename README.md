@@ -45,7 +45,7 @@ done. For the rest:
 - Install workflow skills in `.agents/skills/`, including fifteen from [Matt Pocock's skills](https://github.com/mattpocock/skills) with credits and a record of local edits.
 - Route filed requests through `triage` to distinguish questions the evidence can answer from decisions about intent.
 - Get independent advice on design and correctness with `review`.
-- Request repeated scored assessments with `council` until the work meets your target.
+- Request repeated scored assessments with `studio` until the work meets your target.
 - Take draft or ready pull requests through fixes, checks and merge with `babysit`.
 - Ship a `release` skill that runs a release from its planning issue by the repository's own release procedure, holding while a blocker is open and stopping if the default branch moves before its release pull request merges or, without one, before publication.
 - Ask for work in plain language: the `front-door` skill chooses the method, and `orchestrate` runs larger requests in the conversation or through [Scriptorium](https://github.com/lutzseverino/scriptorium).

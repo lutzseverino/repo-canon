@@ -8,7 +8,7 @@ read-only and ask the owner before changing labels.
 
 Read the contract, discussion, blockers and PR handoff against the contribution
 guide. The factory runs `triage`, then `implement` to a draft, then `babysit`
-to the merge. It never runs a council. Do any stage its configuration turns off
+to the merge. It never runs a studio. Do any stage its configuration turns off
 by hand with the same skill.
 
 ## Hand off a ticket

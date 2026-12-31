@@ -44,7 +44,7 @@ Link the skill directories from the checkout into your agent's skills
 directory. Run the linked scripts from the destination repository.
 
 Use `review` with `codebase-design` for advice. It needs Git 2.40 or newer
-because its helper runs `git check-attr --source`. `council` works alone.
+because its helper runs `git check-attr --source`. `studio` works alone.
 
 If a command cannot start, stop and report the startup error, the untouched PR
 and head when applicable, and the remedy to repair the runtime and rerun. In a
@@ -79,3 +79,4 @@ and saved prompts that still refer to retired skills or rules. Point them to
   still checks their sections and native parent and excludes them from
   readiness. Setup no longer provisions these labels.
 - Use `create-repository` for `create-adopted-repo`.
+- Use `studio` for `council`.
