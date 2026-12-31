@@ -27,27 +27,29 @@ visibility. Connect it and push the founding commit.
 
 ## Install standards
 
-From the clean default branch, run the command below. The source is
+Work from the clean default branch. The source is
 `https://github.com/lutzseverino/repo-canon` unless the owner named another.
+
+If a factory will serve the repository, or its checks run outside GitHub
+Actions, follow the
+[Repo Standards 13 guide](https://github.com/lutzseverino/repo-canon/blob/v0.36.0/docs/usage/adopt-repo-canon.md)
+for the profile, the checks and the remote setup. The steps below are for
+every other repository.
 
 ```sh
 curl -fsSL https://repo-standards.com/repo-standards.mjs | node - update <source>
 ```
 
-A repository that a factory will serve, or whose checks run outside GitHub
-Actions, needs the
-[older installation](https://github.com/lutzseverino/repo-canon/blob/v0.36.0/docs/usage/adopt-repo-canon.md)
-instead.
+For a skills-only workbench on Repo Canon, add `--profile workbench`, then
+commit and push. For a project on Repo Canon:
 
-For Repo Canon, use the default profile, or `--profile workbench` for a
-workbench. In a project, then add the README, the license the owner chose and
-the documentation its `repository-standards` skill describes, list its checks
-in `.github/required-checks.json`, and run
-`node operations/repo-canon.mjs check`.
+1. Add the README, the license the owner chose and the documentation the
+   `repository-standards` skill describes.
+2. List the checks in `.github/required-checks.json`.
+3. Run `node operations/repo-canon.mjs check`, then commit.
+4. With a remote on GitHub, push and run `node operations/repo-canon.mjs setup`.
 
-Commit it. With a remote on GitHub, push and run
-`node operations/repo-canon.mjs setup` in a project. Report the path, the remote
-and anything left to do.
+Report the path, the remote and anything left to do.
 
 ## Continue
 
