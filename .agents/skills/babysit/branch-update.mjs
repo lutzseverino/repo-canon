@@ -4,7 +4,7 @@
 // Usage: branch-update.mjs <previous base> <previous head> <new base> <updates used> [<replacement head>]
 // Full SHAs only. Exit 0 permits update, 3 requires owner handoff, 1 is an error.
 import { spawnSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { executedAsScript } from "./platform.mjs";
 
 const sha = /^[0-9a-f]{40}$/;
 
@@ -167,10 +167,7 @@ export function main(argv = process.argv.slice(2)) {
   return result.action === "owner" ? 3 : 0;
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+if (import.meta.main ?? executedAsScript(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (error) {

@@ -2,14 +2,15 @@ import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  mkdirSync,
   mkdtempSync,
+  mkdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { installedValidator } from "./helpers/installed-validator.mjs";
@@ -17,6 +18,19 @@ import {
   fixtureGitEnvironment,
   spawnFixtureGit,
 } from "../scripts/support/fixture-git.mjs";
+
+function runNode(root, args) {
+  const result = spawnSync(process.execPath, args, {
+    cwd: root,
+    encoding: "utf8",
+    env: fixtureGitEnvironment(),
+    timeout: 15000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  const { status, stdout, stderr } = result;
+  return { status, stdout, stderr };
+}
 
 function repository(t) {
   const root = mkdtempSync(join(tmpdir(), "canon-branch-update-"));
@@ -50,25 +64,101 @@ function repository(t) {
     previousHead = head,
     previousBase = base,
   ) => {
-    const result = spawnSync(
-      process.execPath,
-      [
-        script,
-        previousBase,
-        previousHead,
-        newBase,
-        String(updates),
-        ...(replacement ? [replacement] : []),
-      ],
-      { cwd: root, encoding: "utf8", env: fixtureGitEnvironment() },
-    );
+    const result = runNode(root, [
+      script,
+      previousBase,
+      previousHead,
+      newBase,
+      String(updates),
+      ...(replacement ? [replacement] : []),
+    ]);
     return {
       ...result,
       value: result.stdout ? JSON.parse(result.stdout) : null,
     };
   };
-  return { root, git, commit, base, head, assess };
+  return { root, git, commit, base, head, script, assess };
 }
+
+test("branch-update preserves verdicts and errors through directory and file links", (t) => {
+  const { root, git, commit, base, head, script } = repository(t);
+  const linkedDirectory = join(root, "linked-babysit");
+  const linkedFile = join(root, "linked-branch-update.mjs");
+  symlinkSync(dirname(script), linkedDirectory, "dir");
+  symlinkSync(script, linkedFile, "file");
+
+  const next = commit("unrelated.txt", "base work\n");
+  const overlapping = commit(
+    "feature.txt",
+    "one\ntwo\nthree\nfour\nbase change\n",
+  );
+  git("checkout", "-b", "replacement", next);
+  git("cherry-pick", head);
+  const replacement = git("rev-parse", "HEAD");
+  const cases = [
+    {
+      args: [base, head, next, "1"],
+      status: 0,
+      action: "update",
+      patchUnchanged: false,
+    },
+    {
+      args: [base, head, next, "1", replacement],
+      status: 0,
+      action: "update",
+      patchUnchanged: true,
+    },
+    {
+      args: [base, head, overlapping, "1"],
+      status: 3,
+      action: "owner",
+      patchUnchanged: false,
+    },
+    { args: [], status: 1, error: /^Usage: branch-update\.mjs / },
+    {
+      args: [base, head, "f".repeat(40), "1"],
+      status: 1,
+      error: /^git cat-file failed:/,
+    },
+  ];
+  for (const { args, status, action, patchUnchanged, error } of cases) {
+    const direct = runNode(root, [script, ...args]);
+    assert.equal(direct.status, status, direct.stderr);
+    if (error) {
+      assert.equal(direct.stdout, "");
+      assert.match(direct.stderr, error);
+    } else {
+      const verdict = JSON.parse(direct.stdout);
+      assert.equal(verdict.action, action);
+      assert.equal(verdict.patchUnchanged, patchUnchanged);
+      assert.equal(direct.stderr, "");
+    }
+    for (const entry of [
+      join(linkedDirectory, "branch-update.mjs"),
+      linkedFile,
+    ]) {
+      assert.deepEqual(
+        runNode(root, [entry, ...args]),
+        direct,
+        `${entry} (${action ?? error})`,
+      );
+    }
+  }
+});
+
+test("importing branch-update is silent with or without a script argument", (t) => {
+  const { root, script } = repository(t);
+  const importScript = `import ${JSON.stringify(pathToFileURL(script).href)};`;
+  const importer = join(root, "importer.mjs");
+  writeFileSync(importer, importScript);
+
+  const silent = { status: 0, stdout: "", stderr: "" };
+  assert.deepEqual(runNode(root, [importer]), silent);
+  assert.deepEqual(
+    runNode(root, ["--input-type=module", "-e", importScript]),
+    silent,
+  );
+});
 
 test("installed recovery permits a disjoint clean advance, twice more then hands off", (t) => {
   const repo = repository(t);
