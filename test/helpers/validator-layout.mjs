@@ -1,4 +1,4 @@
-import "./helpers/temporary-directory.mjs";
+import "./temporary-directory.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -18,14 +18,10 @@ import {
   assessments,
   files,
   scopes,
-} from "../scripts/release/adoption-fixture.mjs";
-import {
-  fixtureSource,
-  publicCli,
-  sourceUrl,
-} from "./helpers/fixture-source.mjs";
+} from "../../scripts/release/adoption-fixture.mjs";
+import { fixtureSource, publicCli, sourceUrl } from "./fixture-source.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const previous = "v0.25.0";
 const candidate = "v1.0.0";
 const retired = ["scripts/validate.mjs", "scripts/validate-issue-contract.mjs"];
@@ -36,28 +32,29 @@ const attributes =
 
 // All installation and retained inputs come from the public CLI. Only remote
 // source transport is replaced; no installed source or CLI state is patched.
-test("public CLI relocates validators in every fresh profile and preceding-release update", (t) => {
-  const directory = mkdtempSync(join(tmpdir(), "validator-layout-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const cli = publicCli(directory);
-  const validation = JSON.parse(
-    execFileSync(cli, ["source", "validate", root, "--json"], {
-      encoding: "utf8",
-    }),
-  );
-  assert.equal(validation.valid, true);
-  const { source, env, git, publish } = fixtureSource(directory, validation);
-  git(source, "-c", "tag.gpgsign=false", "tag", candidate);
-  git(
-    source,
-    "fetch",
-    "--quiet",
-    "https://github.com/lutzseverino/repo-canon",
-    `refs/tags/${previous}:refs/tags/${previous}`,
-  );
-  publish([candidate, previous]);
+/** @param {"standard" | "factory" | "workbench"} profile */
+export function testValidatorLayout(profile) {
+  test(`public CLI relocates validators in a fresh ${profile} profile and preceding-release update`, (t) => {
+    const directory = mkdtempSync(join(tmpdir(), "validator-layout-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const cli = publicCli(directory);
+    const validation = JSON.parse(
+      execFileSync(cli, ["source", "validate", root, "--json"], {
+        encoding: "utf8",
+      }),
+    );
+    assert.equal(validation.valid, true);
+    const { source, env, git, publish } = fixtureSource(directory, validation);
+    git(source, "-c", "tag.gpgsign=false", "tag", candidate);
+    git(
+      source,
+      "fetch",
+      "--quiet",
+      "https://github.com/lutzseverino/repo-canon",
+      `refs/tags/${previous}:refs/tags/${previous}`,
+    );
+    publish([candidate, previous]);
 
-  for (const profile of ["standard", "factory", "workbench"]) {
     for (const mode of [
       "fresh",
       "update",
@@ -343,5 +340,5 @@ assert.equal(readFactoryAccount(), null);`,
         }
       }
     }
-  }
-});
+  });
+}

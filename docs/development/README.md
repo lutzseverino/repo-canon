@@ -41,14 +41,17 @@ three vendored bundles imported by authored code. Run
 `node --test test/typecheck.test.mjs` when changing that filter.
 
 **Full suite.** After the local pre-review checks, rely on the hosted required
-`Test` check. CI runs all tests on Node.js 24 and 26 and requires every planned
+`Test` check. CI runs all tests on Node.js 24 and 26 and requires every test
 job to pass. Repo Canon's required check command, `pnpm validate`, is its local
-equivalent and runs format, lint, syntax and type checks in the order above, then `pnpm test`. As one process,
-`test/repository-wide-rules.test.mjs` alone takes about 59 minutes
-([measured](https://github.com/lutzseverino/repo-canon/issues/1237#issuecomment-7045825504)
-on 2026-11-20), so CI splits the suite: more hosted jobs and minutes for a
-shorter required check, accepted because Repo Canon is public and hosted minutes
-cost nothing.
+equivalent and runs format, lint, syntax and type checks in the order above, then `pnpm test`.
+
+CI deals the test files out by name to four jobs for each Node.js version, and
+each job runs four files at once. Eight jobs let two pull requests run side by
+side within GitHub's limit of 20. One file runs its tests in turn, so keep each
+file under about two minutes on a hosted runner and split one that outgrows it.
+Adoption suites answer the CLI's repeated Git reads from memory
+(`test/fixtures/git-reads.mjs`). The `plain-git` suite adopts and updates with
+Git alone as the control.
 
 **All-profile source validation** is a separate check. From the repository
 root, run the external CLI installed above, with no profile filter:

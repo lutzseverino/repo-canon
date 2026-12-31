@@ -50,7 +50,12 @@ export function installCli(directory, cliVersion) {
 // declare, committed once. Its Git environment ignores the maintainer's
 // configuration. `publish` serves the given tags to the CLI: only GitHub HTTP
 // and Git transport use fixtures, and the environment it fills in routes both.
-export function fixtureSource(directory, validation) {
+// The CLI's repeated Git reads are answered from memory unless `plainGit`.
+export function fixtureSource(
+  directory,
+  validation,
+  { plainGit = false } = {},
+) {
   const source = join(directory, "source");
   mkdirSync(source);
   // Copy only source inputs, excluding the old in-tree product even while it
@@ -152,7 +157,9 @@ export function fixtureSource(directory, validation) {
     }
     writeFileSync(responses, JSON.stringify(responsesByUrl));
     Object.assign(env, {
-      NODE_OPTIONS: `--import=${join(root, "test/fixtures/github-source.mjs")}`,
+      NODE_OPTIONS: ["github-source", ...(plainGit ? [] : ["git-reads"])]
+        .map((name) => `--import=${join(root, `test/fixtures/${name}.mjs`)}`)
+        .join(" "),
       FIXTURE_GITHUB_RESPONSES: responses,
       GIT_CONFIG_COUNT: "1",
       GIT_CONFIG_KEY_0: `url.file://${source}.insteadOf`,
