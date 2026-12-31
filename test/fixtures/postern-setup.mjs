@@ -241,13 +241,9 @@ globalThis.fetch = async (input, options = {}) => {
       return legacyError(state.repositoryError);
     if (state.repositoryResponse !== undefined)
       return new Response(state.repositoryResponse);
-    state.repositoryReads = (state.repositoryReads ?? 0) + 1;
-    save();
-    if (state.failRepositoryReadback && state.repositoryReads > 1)
-      return error(500, "Server Error");
-    const settings = structuredClone(state.settings ?? {});
-    if (state.readbackMismatch === "settings" && state.repositoryReads > 1)
-      settings.allow_squash_merge = false;
+    const settings = structuredClone(
+      state.settingsStillRead ?? state.settings ?? {},
+    );
     return json({
       full_name: state.repo,
       role_name: state.roleName ?? "custom-repository-role",
@@ -482,7 +478,11 @@ globalThis.fetch = async (input, options = {}) => {
     }
     if (method === "PATCH" && repositoryEndpoint.test(endpoint)) {
       record("update squash settings");
+      // GitHub's next reads can return the old settings for a while.
+      if (state.lateSettings) state.settingsStillRead = state.settings ?? {};
       state.settings = { ...state.settings, ...body };
+      if (state.readbackMismatch === "settings")
+        state.settings.allow_squash_merge = false;
       save();
       return json({ full_name: state.repo, ...state.settings });
     }

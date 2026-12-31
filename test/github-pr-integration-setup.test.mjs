@@ -332,7 +332,7 @@ test("requires readback of active targeting and event allowance", async (t) => {
       assert.equal(outcome.result.status, "blocked");
       assert.match(
         outcome.result.message,
-        /final readback did not match Actions event policy/,
+        /GitHub did not confirm Actions event policy/,
       );
     });
 });
@@ -372,7 +372,7 @@ test("names only pending work after a policy write or readback failure", async (
           assert.match(outcome.result.message, /updated Actions event policy/);
           assert.match(
             outcome.result.message,
-            /Actions event policy readback and required-check and squash merge settings readback remain/,
+            /Actions event policy readback and required-check readback remain/,
           );
           assert.doesNotMatch(
             outcome.result.message,
@@ -1012,21 +1012,20 @@ test("blocks with GitHub's reason unless both reads hit the plan limit on a priv
     });
 });
 
-test("blocks with GitHub's reason when the merge-settings readback fails where the plan offers no enforcement", (t) => {
-  const scenario = setup(t, {
-    state: {
+test("trusts GitHub's answer when its next reads still return the old merge settings", async (t) => {
+  const cases = {
+    "with enforcement": {},
+    "where the plan offers none": {
       private: true,
-      failRepositoryReadback: true,
       forbidden: { protection: planLimit, rulesets: planLimit },
     },
-  });
-  const outcome = scenario.invoke({ overwriteAllowed: true });
-  assert.equal(outcome.status, 0, outcome.stderr);
-  assert.equal(outcome.result.status, "blocked");
-  assert.match(
-    outcome.result.message,
-    /final readback did not match squash merge settings \(Server Error \(HTTP 500\)\)\. Applied changes: updated squash merge settings\./,
-  );
+  };
+  for (const [name, state] of Object.entries(cases))
+    await t.test(name, (st) => {
+      const scenario = setup(st, { state: { ...state, lateSettings: true } });
+      const outcome = scenario.invoke({ overwriteAllowed: true });
+      assert.equal(outcome.result.status, "changed", outcome.result.message);
+    });
 });
 
 test("names Organisation plans in the recognised plan limit", (t) => {
@@ -1093,27 +1092,34 @@ test("blocks when final readback disagrees and reports applied effects", async (
     "branch",
     "ruleset",
     "branch inspection",
+    "settings without enforcement",
   ]) {
     await t.test(mismatch, (st) => {
       const state =
-        mismatch === "branch"
+        mismatch === "settings without enforcement"
           ? {
-              settings: matchingSettings,
-              branchProtection: classicProtection({
-                strict: true,
-                contexts: ["build"],
-                checks: [],
-              }),
-              readbackMismatch: mismatch,
+              private: true,
+              forbidden: { protection: planLimit, rulesets: planLimit },
+              readbackMismatch: "settings",
             }
-          : mismatch === "branch inspection"
-            ? { failBranchReadback: true }
-            : { readbackMismatch: mismatch };
+          : mismatch === "branch"
+            ? {
+                settings: matchingSettings,
+                branchProtection: classicProtection({
+                  strict: true,
+                  contexts: ["build"],
+                  checks: [],
+                }),
+                readbackMismatch: mismatch,
+              }
+            : mismatch === "branch inspection"
+              ? { failBranchReadback: true }
+              : { readbackMismatch: mismatch };
       const scenario = setup(st, { state });
       const outcome = scenario.invoke({ overwriteAllowed: true });
       assert.equal(outcome.status, 0, outcome.stderr);
       assert.equal(outcome.result.status, "blocked");
-      assert.match(outcome.result.message, /final readback did not match/);
+      assert.match(outcome.result.message, /GitHub did not confirm/);
       assert.match(outcome.result.message, /Applied changes:/);
       if (mismatch === "branch inspection") {
         assert.match(
@@ -1633,7 +1639,7 @@ test("blocks when final readback loses strict freshness", async (t) => {
       assert.equal(outcome.result.status, "blocked", outcome.result.message);
       assert.match(
         outcome.result.message,
-        /final readback did not match.*strict freshness/,
+        /GitHub did not confirm.*strict freshness/,
       );
     });
 });
