@@ -62,7 +62,11 @@ test("standards.json installs what standards.yaml does, apart from these", () =>
       "vendor/parse5/package.json",
       "vendor/repo-canon/LICENSE",
     ],
-    workbench: ["vendor/repo-canon/LICENSE"],
+    workbench: [
+      "vendor/marked/package.json",
+      "vendor/parse5/package.json",
+      "vendor/repo-canon/LICENSE",
+    ],
   };
   // It runs the older Repo Standards.
   const removed = [".github/workflows/standards-update.yml"];
@@ -149,6 +153,21 @@ test("an installed repository can run the check and the setup", (t) => {
   assert.equal(setup.stderr, "");
   assert.match(setup.stdout, /\n.*\nAdd \.github\/required-checks\.json/);
   assert.equal(run("other").status, 1);
+});
+
+test("a workbench inside a CommonJS project can run its skills' commands", (t) => {
+  const project = install(t, "workbench");
+  fs.writeFileSync(join(project, "package.json"), '{ "type": "commonjs" }');
+  for (const command of [
+    ".agents/skills/babysit/round.mjs",
+    ".agents/skills/triage/ready.mjs",
+  ]) {
+    const { stderr } = spawnSync(process.execPath, [command], {
+      cwd: project,
+      encoding: "utf8",
+    });
+    assert.match(stderr, /usage/i, command);
+  }
 });
 
 test("GitHub's language statistics skip the installed code", (t) => {
