@@ -23,4 +23,4 @@ source and preserve unpublished changes. Never edit CLI state by hand.
 Before committing, run the [pre-review checks](README.md#setup-and-validation),
 `node --test test/repository-conformance.test.mjs` and
 [all-profile source validation](source-profile.md#executable-prerequisites).
-Verify that the complete skill, credits, runtime and earlier procedure remain.
+Verify that the complete skill and credits remain.

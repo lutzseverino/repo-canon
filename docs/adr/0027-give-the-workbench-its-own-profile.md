@@ -7,7 +7,7 @@ CI workflows, labels, branch requirements or remote setup. An update works like
 any other adoption update, except that it lands as one direct commit to the
 workbench's default branch, as every workbench change does. Under
 [ADR 0058](0058-give-requests-one-front-door.md) every project also
-installs `work` and `orchestrate`. The workbench keeps its own `AGENTS.md` and gives
+installs `front-door` and `orchestrate`. The workbench keeps its own `AGENTS.md` and gives
 sessions outside projects access to the released skills.
 
 Workflow skills are installed per repository, so a session outside every
@@ -31,8 +31,7 @@ that setup.
   declaration with `exclude: true`. A new default declaration joins it until
   it is excluded, and a test fails until then.
 - "Only the workflow skills" excludes conventions and configuration, not the
-  files the installed skills need to run: Postern for `babysit` and the
-  `orchestrate` wait, and the issue-contract validator, the rendered-Markdown
+  files the installed skills need to run: Postern for `babysit`, and the issue-contract validator, the rendered-Markdown
   runtime and its parsers for the `triage` readiness command, with their
   license notices. The CLI's own adoption records and runtime are bookkeeping.
 - Personal skills stay the owner's own install, as

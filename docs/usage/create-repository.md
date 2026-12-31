@@ -70,7 +70,7 @@ project remote setup. A second `adopt` is not a remote-settings-only guarantee.
 ## Continue with your idea
 
 The agent reads the new project's `AGENTS.md` and takes your idea through
-`work` just like a request in an existing project. Follow-up work
+`front-door` just like a request in an existing project. Follow-up work
 stays separate from adoption.
 
 Without a supplied hosting tool/credential, or when you choose local-only,

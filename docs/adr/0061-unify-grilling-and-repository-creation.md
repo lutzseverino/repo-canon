@@ -14,7 +14,7 @@ through `to-spec` and `to-tickets`. Independent contract acceptance still
 applies.
 
 `create-repository` always invokes the separately installed adoption skill.
-The new project's `AGENTS.md` brings the original request to `work`.
+The new project's `AGENTS.md` brings the original request to `front-door`.
 A second interview about the size of the idea would duplicate that routing.
 The separate planning map and its label family retire with it.
 

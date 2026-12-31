@@ -50,11 +50,11 @@ test("creates the engineering-skill repositories with the declared engineering s
     "council",
     "diagnosing-bugs",
     "domain-modeling",
+    "front-door",
     "improve-codebase-architecture",
     "research",
     "review",
     "tdd",
-    "work",
   ]);
   assert.deepEqual(Object.keys(manifest.repositories).sort(), [
     "architecture",
@@ -86,14 +86,16 @@ test("creates the engineering-skill repositories with the declared engineering s
       readdirSync(join(repository.path, ".agents/skills")).sort(),
       [
         ...repository.skills,
-        ...(name === "standalone" ? [] : ["work", "repository-standards"]),
+        ...(name === "standalone"
+          ? []
+          : ["front-door", "repository-standards"]),
       ].sort(),
       `${name} installs exactly its selected skills`,
     );
     if (name === "standalone") continue;
     for (const path of [
       ".agents/skills/repository-standards/SKILL.md",
-      ".agents/skills/work/SKILL.md",
+      ".agents/skills/front-door/SKILL.md",
       ".repo-standards/rules/planning.md",
     ])
       assert.ok(

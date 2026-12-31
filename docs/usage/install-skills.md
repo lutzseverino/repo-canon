@@ -41,7 +41,7 @@ Repository Standards supplies `repository-standards` and
 For `babysit` and `triage`, keep a complete checkout of the release tag so both
 commands use its shared validator and schema. Link the skill directories from
 the checkout into your agent's skills directory. Run the linked scripts from
-the destination repository. `orchestrate` carries its runtime and notices.
+the destination repository.
 Use `review` with `codebase-design` for advice. `council` repeats `review`
 until your target is reached. These commands use Node.js 24 or 26 and
 Git 2.38 or newer. For hosted operations, supply an authenticated GitHub CLI.

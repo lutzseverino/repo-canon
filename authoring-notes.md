@@ -101,41 +101,10 @@ repeated.
   and the factory rules'
   [Canonical stages](rules/factory-workflow.md#canonical-stages).
 - [ADR 0058](docs/adr/0058-give-requests-one-front-door.md) sends
-  owner requests to the [work skill](.agents/skills/work/SKILL.md) in all
-  profiles. The following decisions concern the
-  [previous procedure](.agents/skills/orchestrate/references/previous-procedure.md)
-  retained for running plans and `retro`.
-  - [#731](https://github.com/lutzseverino/repo-canon/issues/731#issuecomment-6532507498):
-    the owner's 2026-10-29 workbench and current-state decisions, and the
-    2026-10-30 inferred plan/history separation and draft disposition, open
-    to veto. The rationale is to let a fresh session read current state
-    without replaying history; [templates](.agents/skills/orchestrate/references/templates.md)
-    own the layout.
-  - [#732](https://github.com/lutzseverino/repo-canon/issues/732): single-session
-    ownership (2026-10-29) and event-driven progress (2026-10-30).
-    [Launches](.agents/skills/orchestrate/references/launches.md) and the
-    [wait step](.agents/skills/orchestrate/references/previous-procedure.md#the-wait-step)
-    own the methods.
-  - [ADR 0027](docs/adr/0027-give-the-workbench-its-own-profile.md): the
-    2026-10-30 replacement of checkout-linked user skills, whose bytes
-    followed unreleased work, with a released workbench profile.
-  - [#733](https://github.com/lutzseverino/repo-canon/issues/733): separate
-    retros and routing lessons to their rule owner (2026-10-29), and Close
-    reviews named at plan approval (2026-10-30). The
-    [retro skill](.agents/skills/retro/SKILL.md) owns the retro method;
-    an adopter cannot edit Canon's skills to fix a Canon-owned lesson.
-  - [#790](https://github.com/lutzseverino/repo-canon/issues/790): the
-    2026-10-31 short-core/reference split, keeping factory method in
-    [factory](.agents/skills/factory/SKILL.md) for factory work.
-  - [#792](https://github.com/lutzseverino/repo-canon/issues/792): the
-    2026-10-31 incoming-message decision; the
-    [incoming template](.agents/skills/orchestrate/references/templates.md#incoming)
-    owns the transport and consumption method.
-  - [#791](https://github.com/lutzseverino/repo-canon/issues/791): the
-    2026-10-31 immediate-work approval and pause-ownership decision; see
-    [Expedited change](.agents/skills/orchestrate/references/launches.md#expedited-change).
-    Application independence keeps shared methods usable across hosts; the
-    skill's credits name the compared `chief-of-staff` source.
+  owner requests to the [front-door skill](.agents/skills/front-door/SKILL.md)
+  in all profiles.
+  [ADR 0027](docs/adr/0027-give-the-workbench-its-own-profile.md) records why
+  the workbench adopts released skills instead of linking a checkout.
 - Personal skills, such as `teach` and HumanLayer's `show-me`, are left to each
   maintainer to install from upstream at user scope; the
   [adoption guide](docs/usage/adopt-repo-canon.md#recommended-personal-skills)
@@ -228,8 +197,7 @@ repeated.
   2026-10-29 host-access and direct-worker-handoff extension, distinguishing
   live access from source-PR owner review.
   [#793](https://github.com/lutzseverino/repo-canon/issues/793) records the
-  2026-10-31 progress-recording, source/live-acceptance split and host-grant
-  ownership decisions. On 2026-12-30 the owner added tickets a conversation
+  2026-10-31 progress-recording and source/live-acceptance split decisions. On 2026-12-30 the owner added tickets a conversation
   delivers, so the factory can't pick up the same one. Current homes are
   [Implementation contracts](CONTRIBUTING.md#implementation-contracts) and
   [Skipped work](rules/factory-workflow.md#skipped-work).

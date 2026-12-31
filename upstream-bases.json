@@ -22,6 +22,7 @@
       "edits": "Combines the glossary and ADR formats with the steps for recording and delivering domain changes."
     },
     "factory": null,
+    "front-door": null,
     "grilling": {
       "path": "skills/productivity/grilling",
       "edits": "Combines the interview with domain recording and publication on request."
@@ -48,7 +49,6 @@
       "path": "skills/engineering/research",
       "edits": "Routes requested or assigned research to its destination under the installed comment and documentation rules."
     },
-    "retro": null,
     "review": {
       "path": "skills/engineering/code-review",
       "edits": "One independent reviewer assesses design and correctness for the caller. The bundled ownership-facts.mjs supplies evidence for the Ownership check. Standards and Spec remain separate conclusions. Repo Canon wrote the collector and the pull request delivery commands now in babysit."
@@ -69,7 +69,6 @@
       "path": "skills/engineering/triage",
       "edits": "Adds review, readiness and unattended factory triage."
     },
-    "work": null,
     "writing-for-agents": {
       "path": "skills/productivity/writing-for-agents",
       "edits": "Condenses the writing method and covers how skills share methods, requirements, next steps and files."

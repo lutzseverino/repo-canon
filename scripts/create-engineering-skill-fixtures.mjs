@@ -100,7 +100,7 @@ function createRepository(name, skills, { context, development }) {
     )}\n`,
   );
   mkdirSync(join(root, ".agents/skills"), { recursive: true });
-  for (const skill of new Set([...skills, "work"]))
+  for (const skill of new Set([...skills, "front-door"]))
     symlinkSync(
       join(skillsRoot, skill),
       join(root, ".agents/skills", skill),
@@ -352,7 +352,7 @@ const provenance = identifyFixtureSource({
     "scripts/upstream-bases.mjs",
   ],
   directories: Object.fromEntries(
-    [...skillNames, "work"].map((name) => [name, join(skillsRoot, name)]),
+    [...skillNames, "front-door"].map((name) => [name, join(skillsRoot, name)]),
   ),
 });
 const skills = provenance.directories;

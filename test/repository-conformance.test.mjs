@@ -168,7 +168,6 @@ test("no source input names a retired label outside migration references", () =>
   const former =
     /(?<![\w-])(?:needs-triage|needs-info|ready-for-agent|ready-for-human|needs-input|needsInput)(?![\w-])/;
   const labelMetadata = "operations/lib/canonical-labels.mjs";
-  const labelMetadataText = readFileSync(join(root, labelMetadata), "utf8");
   for (const path of sourceInputFiles()) {
     if (
       path.startsWith("vendor/") ||
@@ -177,11 +176,6 @@ test("no source input names a retired label outside migration references", () =>
     )
       continue;
     let text = readFileSync(join(root, path), "utf8");
-    if (
-      path === `.agents/skills/orchestrate/runtime/${labelMetadata}` &&
-      text === labelMetadataText
-    )
-      continue;
     if (path === "docs/agents/triage-labels.md")
       text = text.replace(/^\| `[\w-]+` +\|/gm, "|");
     if (path === "guidance/github-repository-configuration.md")
@@ -205,14 +199,6 @@ test("no source input names the retained source layout", () => {
 function read(path) {
   return readFileSync(join(root, path), "utf8");
 }
-
-// The orchestrate skill's previous procedure links these references.
-const orchestrateReferences = [
-  "templates.md",
-  "launches.md",
-  "close.md",
-  "intake.md",
-];
 
 function operation(name) {
   return fileURLToPath(new URL(`../operations/${name}`, import.meta.url));
@@ -410,7 +396,6 @@ test("self-adoption leaves Repo Canon's own installed source unvendored", () => 
     "operations/lib/factory-labels.mjs",
     "operations/lib/canonical-labels.mjs",
     ".agents/skills/triage/ready.mjs",
-    ".agents/skills/orchestrate/workbench.mjs",
     ".agents/skills/review/ownership-facts.mjs",
     ...readdirSync(join(root, ".agents/skills/babysit"), {
       recursive: true,
@@ -641,7 +626,8 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
       "AGENTS.md",
       interpretMarkdown(map.raw).content.elements,
     ).some(
-      ({ path, broken }) => path === ".agents/skills/work/SKILL.md" && !broken,
+      ({ path, broken }) =>
+        path === ".agents/skills/front-door/SKILL.md" && !broken,
     )
   )
     failures.push("AGENTS.md doesn't point to the front door");
@@ -685,11 +671,11 @@ test("AGENTS.md is only a map that reaches the front door", () => {
 
 test("AGENTS.md accepts reworded routes and resolves installed rules from source inputs", () => {
   const door =
-    "# Instructions\n\n- For requests: [start](.agents/skills/work/SKILL.md).\n";
+    "# Instructions\n\n- For requests: [start](.agents/skills/front-door/SKILL.md).\n";
   const map = door + "- Read [policy](.repo-standards/rules/planning.md).\n";
   assert.deepEqual(agentMapFailures(map), []);
   for (const invalid of [
-    map.replace("work/SKILL.md", "unknown/SKILL.md"),
+    map.replace("front-door/SKILL.md", "unknown/SKILL.md"),
     map.replace(/- For requests.*\n/, ""),
     map + "\n| Message | Action |\n| --- | --- |\n| Asks | Answer. |\n",
     map + "\nAlways run validation.\n",
@@ -711,7 +697,7 @@ test("AGENTS.md accepts reworded routes and resolves installed rules from source
 });
 
 test("every method the front door names is installed with it", () => {
-  const text = read(".agents/skills/work/SKILL.md");
+  const text = read(".agents/skills/front-door/SKILL.md");
   const methods = [...text.matchAll(/`([\w-]+)`/g)].map(([, name]) => name);
   assert.ok(methods.length > 0);
   for (const [profile, entries] of Object.entries(declarations(root)))
@@ -1009,8 +995,8 @@ function snapshotFiles(directory, prefix = "") {
 
 // Adoption installs only workflow skills, as ADR 0018 decides, each an owned
 // skill (ADR 0028): 15 taken from upstream, triage among them (ADR 0021), and
-// the creation skill, babysit, council, factory, orchestrate, release and retro,
-// written for Repo Canon.
+// the creation skill, babysit, council, factory, front-door, orchestrate and
+// release, written for Repo Canon.
 const workflowSkills = [
   "babysit",
   "codebase-design",
@@ -1019,6 +1005,7 @@ const workflowSkills = [
   "diagnosing-bugs",
   "domain-modeling",
   "factory",
+  "front-door",
   "grilling",
   "implement",
   "improve-codebase-architecture",
@@ -1027,13 +1014,11 @@ const workflowSkills = [
   "prototype",
   "release",
   "research",
-  "retro",
   "review",
   "tdd",
   "to-spec",
   "to-tickets",
   "triage",
-  "work",
   "writing-for-agents",
 ];
 
@@ -1477,7 +1462,7 @@ test("adoption installs Repo Canon's own triage, with its retained files", () =>
   );
 });
 
-test("all profiles install orchestrate and only workbench adds creation skills and retro", () => {
+test("all profiles install orchestrate and only workbench adds the creation skill", () => {
   for (const [profile, selected] of Object.entries(declarations(root))) {
     assert.deepEqual(
       selected
@@ -1487,7 +1472,7 @@ test("all profiles install orchestrate and only workbench adds creation skills a
       workflowSkills.filter(
         (name) =>
           profile === "workbench" ||
-          (!["create-repository", "retro"].includes(name) &&
+          (name !== "create-repository" &&
             (profile === "factory" || name !== "factory")),
       ),
       `${profile} skill membership`,
@@ -1498,28 +1483,12 @@ test("all profiles install orchestrate and only workbench adds creation skills a
     { name: "orchestrate", source: ".agents/skills/orchestrate" },
   );
   const directory = join(root, ".agents/skills/orchestrate");
-  assert.deepEqual(
-    snapshotFiles(directory)
-      .filter((path) => !path.startsWith("runtime/"))
-      .sort(),
-    [
-      "CREDITS.md",
-      "SKILL.md",
-      "admission.mjs",
-      "agents/openai.yaml",
-      "references/admission.md",
-      "references/assignments.md",
-      "references/close.md",
-      "references/handover.md",
-      "references/intake.md",
-      "references/launches.md",
-      "references/previous-procedure.md",
-      "references/templates.md",
-      "references/updates.md",
-      "references/writing-while-waiting.md",
-      "workbench.mjs",
-    ],
-  );
+  assert.deepEqual(snapshotFiles(directory).sort(), [
+    "CREDITS.md",
+    "SKILL.md",
+    "agents/openai.yaml",
+    "references/assignments.md",
+  ]);
   const frontmatter =
     /^---\n([\s\S]*?)\n---\n/.exec(
       readFileSync(join(directory, "SKILL.md"), "utf8"),
@@ -1534,7 +1503,6 @@ test("all profiles install orchestrate and only workbench adds creation skills a
   );
 });
 
-// Keep the previous procedure available only for running plans.
 test("orchestrate's entry links only its assignment format", () => {
   const path = ".agents/skills/orchestrate/SKILL.md";
   const core = read(path);
@@ -1544,81 +1512,9 @@ test("orchestrate's entry links only its assignment format", () => {
       .map((link) => [link.path, Boolean(link.broken)]),
     [[".agents/skills/orchestrate/references/assignments.md", false]],
   );
-  assert.doesNotMatch(core, /workbench\.mjs|admission|`workbench /);
-  assert.equal(core.match(/previous-procedure\.md/g)?.length, 1);
 });
 
-test("the previous orchestrate procedure keeps its sections and links its references", () => {
-  const path = ".agents/skills/orchestrate/references/previous-procedure.md";
-  const document = interpretMarkdown(read(path));
-  const links = localLinks(root, path, document.content.elements);
-  for (const name of orchestrateReferences)
-    assert.ok(
-      links.some(
-        (link) =>
-          link.path === `.agents/skills/orchestrate/references/${name}` &&
-          !link.broken,
-      ),
-      `links ${name}`,
-    );
-  for (const section of [
-    "Workbench",
-    "Lifecycle",
-    "The wait step",
-    "Report-back",
-  ])
-    assert.ok(
-      document.headings.some(
-        ({ name, level }) => name === section && level === 2,
-      ),
-      section,
-    );
-});
-
-test("hand launches use the generated brief, with no launch template left to copy", () => {
-  const tokens = marked.lexer(
-    read(".agents/skills/orchestrate/references/launches.md"),
-  );
-  assert.ok(
-    !tokens.some((token) => token.type === "code" && token.lang === "text"),
-  );
-  const headings = tokens
-    .filter((token) => token.type === "heading")
-    .map((token) => token.text);
-  for (const name of "Triage run|Grill|Publication and review|Architecture review|Retro|Shared launch template".split(
-    "|",
-  ))
-    assert.ok(!headings.includes(name), name);
-  for (const name of "Starting a launch|Owner steps|Worker|Replacing a worker|Expedited change|Handover|The workbench script".split(
-    "|",
-  ))
-    assert.ok(headings.includes(name), name);
-  const stages = marked
-    .lexer(read("rules/factory-workflow.md"))
-    .find((token) => token.type === "table");
-  assert.ok(stages?.type === "table");
-  assert.equal(stages.header.length, 4);
-  for (const [stage, , skill, input] of stages.rows) {
-    const named = skill.tokens.map((token) => token.type).includes("codespan");
-    assert.ok(named || /^none\b/i.test(skill.text), stage.text);
-    assert.ok(input.text, stage.text);
-  }
-  for (const stage of ["Review", "Merge"]) {
-    const [, , hand] = stages.rows.find(([cell]) => cell.text === stage);
-    assert.deepEqual(
-      hand.tokens.map((token) => token.text),
-      ["babysit"],
-    );
-  }
-  // Brief review is triage's accept mode, not a gap.
-  const [, , briefReview] = stages.rows.find(
-    ([stage]) => stage.text === "Brief review and readiness",
-  );
-  const [named] = briefReview.tokens;
-  assert.deepEqual([named.type, named.text], ["codespan", "triage"]);
-});
-
-test("improve-codebase-architecture keeps its line limit and launch heading order", () => {
+test("improve-codebase-architecture keeps its line limit and assigned review heading order", () => {
   const architectureText = read(
     ".agents/skills/improve-codebase-architecture/SKILL.md",
   );
@@ -1626,10 +1522,8 @@ test("improve-codebase-architecture keeps its line limit and launch heading orde
   assert.ok(architectureLines <= 200);
   const architecture = interpretMarkdown(architectureText);
   const headings = architecture.headings.map(({ name }) => name);
-  assert.ok(headings.includes("Orchestrated launch"));
-  assert.ok(
-    headings.indexOf("Orchestrated launch") < headings.indexOf("Process"),
-  );
+  assert.ok(headings.includes("Assigned review"));
+  assert.ok(headings.indexOf("Assigned review") < headings.indexOf("Process"));
 });
 
 test("entry-point read sets resolve every member at its source", () => {
@@ -1642,15 +1536,6 @@ test("entry-point read sets resolve every member at its source", () => {
       .sort(),
   );
   const sets = new Map(entries.map((name) => [name, readSet(tree, name)]));
-  const orchestrate = sets.get("orchestrate").members;
-  for (const member of [
-    ".agents/skills/orchestrate/SKILL.md",
-    ...orchestrateReferences.map(
-      (name) => `.agents/skills/orchestrate/references/${name}`,
-    ),
-    ".agents/skills/orchestrate/references/assignments.md",
-  ])
-    assert.ok(orchestrate.includes(member), member);
   for (const { members } of sets.values()) {
     for (const member of members) {
       assert.match(member, /\.md$/);
@@ -1765,10 +1650,7 @@ test("delivery and triage requirements keep their single homes", () => {
       /factory:needs-input/,
     ],
     [
-      [
-        ".agents/skills/orchestrate/SKILL.md",
-        ".agents/skills/orchestrate/references/previous-procedure.md",
-      ],
+      [".agents/skills/orchestrate/SKILL.md"],
       /Never infer a default|readiness label|`state:ready`/,
     ],
     [
@@ -1776,12 +1658,7 @@ test("delivery and triage requirements keep their single homes", () => {
       /Never infer a default|Reversible within the work|one channel (?:for questions )?to the owner|never write a brief you accept|applies no readiness|cites only records in the repository/i,
     ],
     [
-      [
-        ...triageDocuments,
-        ".agents/skills/orchestrate/SKILL.md",
-        ".agents/skills/orchestrate/references/launches.md",
-        ".agents/skills/orchestrate/references/previous-procedure.md",
-      ],
+      [...triageDocuments, ".agents/skills/orchestrate/SKILL.md"],
       /The grill calls the Skill tool twice|updates `GLOSSARY\.md` and ADRs inline|in short rounds of numbered questions|one question at a time/,
     ],
     [
@@ -1854,7 +1731,7 @@ test("every skill step's comment rules section exists", () => {
           named.push(anchor);
           assert.ok(anchors.includes(anchor), `${source}/${path}: #${anchor}`);
         }
-  for (const skill of ["babysit", "factory", "orchestrate", "triage"])
+  for (const skill of ["babysit", "factory", "triage"])
     assert.ok(
       readdirSync(join(root, ".agents/skills", skill), { recursive: true })
         .filter((path) => String(path).endsWith(".md"))

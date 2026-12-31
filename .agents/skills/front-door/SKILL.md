@@ -1,5 +1,5 @@
 ---
-name: work
+name: front-door
 description: Start here whenever the owner asks for something, big or small, or floats an idea (“I'm thinking we should…”). It says how to react. Just answer questions. Workers with an assigned skill or brief, including factory runs, never use it.
 disable-model-invocation: false
 ---

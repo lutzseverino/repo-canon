@@ -1,6 +1,6 @@
 ---
 name: improve-codebase-architecture
-description: Use when the owner asks for architecture improvements or the orchestrator launches an architecture review. Find and rank opportunities to deepen modules.
+description: Use when the owner asks for architecture improvements or a brief assigns an architecture review. Find and rank opportunities to deepen modules.
 disable-model-invocation: false
 ---
 
@@ -8,11 +8,10 @@ Find where a smaller interface would make the next change easier to make
 and test. Use `codebase-design` for the vocabulary, deletion test and
 dependency categories.
 
-## Orchestrated launch
+## Assigned review
 
-When the orchestrator launches this review, explore and rank as below.
-Write the candidates in Markdown to the designated launch report and stop.
-Skip the HTML report and grill.
+When a brief assigns this review, explore and rank as below, return the
+candidates in Markdown and stop. Skip the HTML report and grill.
 
 ## Process
 

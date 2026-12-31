@@ -8,7 +8,6 @@ import {
   existsSync,
   lstatSync,
   mkdtempSync,
-  mkdirSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -19,14 +18,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   publishedState,
   repository as contractRepository,
 } from "./helpers/issue-contracts.mjs";
 import { parseRequiredChecks } from "../.agents/skills/babysit/required-checks.mjs";
-import { marked } from "../vendor/marked/marked.esm.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const configuredSkipLabel = JSON.parse(
@@ -159,428 +157,6 @@ function assertModelFacts({ catalog, narrower, default: defaultModel }) {
   }
 }
 
-test("lifecycle execution uses the participant decision through Close without an exception", (t) => {
-  const parent = mkdtempSync(join(tmpdir(), "repo-canon-lifecycle-admission-"));
-  t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const target = join(parent, "fixtures");
-  execFileSync(
-    process.execPath,
-    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
-    { cwd: root },
-  );
-  const {
-    repositories: { orchestrate },
-  } = JSON.parse(readFileSync(join(target, "manifest.json"), "utf8"));
-  const bench = orchestrate.workbench.path;
-  const plan = join(bench, "receipt-review");
-  mkdirSync(plan);
-  const index = readFileSync(join(bench, "index.md"), "utf8").replace(
-    "None.",
-    "- `receipt-review/`: documentation review",
-  );
-  writeFileSync(join(bench, "index.md"), index);
-  writeFileSync(
-    join(plan, "plan.md"),
-    "# Review\n\n**Approval:** 2026-12-10 — participant turn 2: documentation review.\n\n## Done means\n\n1. Review evidence — owner confirmation on issue 02.\n\n## Table\n\n| Row | State |\n| --- | --- |\n| review | done |\n\n**Close reviews:** retro\n",
-  );
-  const stages = join(root, "rules/factory-workflow.md");
-  const run = (stage, item, row) => {
-    const result = spawnSync(
-      process.execPath,
-      [
-        join(root, ".agents/skills/orchestrate/workbench.mjs"),
-        "admission",
-        stage,
-        item,
-        "--plan",
-        plan,
-        "--row",
-        row,
-        "--stages",
-        stages,
-      ],
-      { encoding: "utf8", timeout: 30_000 },
-    );
-    return {
-      code: result.status,
-      stdout: result.stdout,
-      stderr: result.stderr,
-    };
-  };
-  // Goal approval and an example confirmation cannot supply execution policy.
-  const missing = run("Close", "retro", "Close reviews");
-  assert.equal(missing.code, 1);
-  assert.match(missing.stderr, /missing Execution decision/);
-  const source = readFileSync(
-    join(orchestrate.path, "docs/execution-decision.md"),
-    "utf8",
-  );
-  const decision = JSON.parse(
-    marked
-      .lexer(source)
-      .find((token) => token.type === "code" && token.lang === "json").text,
-  );
-  assert.deepEqual(decision.lanes, [
-    { name: "documentation", limit: 1, order: ["receipt-review"] },
-  ]);
-  assert.deepEqual(decision.plans, { "receipt-review": "executing" });
-  assert.deepEqual(decision.exceptions, []);
-  assert.ok(existsSync(join(bench, decision.source.split("#")[0])));
-  writeFileSync(
-    join(bench, "index.md"),
-    `${index}\n## Execution\n\n\`\`\`json\n${JSON.stringify(decision, null, 2)}\n\`\`\`\n`,
-  );
-  for (const [stage, item, row] of [
-    ["Implement", "receipt-review/review", "review"],
-    ["Close", "retro", "Close reviews"],
-  ]) {
-    const result = run(stage, item, row);
-    assert.equal(result.code, 0, result.stderr);
-    assert.equal(JSON.parse(result.stdout).allowed, true);
-    assert.equal(JSON.parse(result.stdout).exception, undefined);
-  }
-});
-
-test("host grant access needs the separate scoped execution decision for both live handoffs", (t) => {
-  const parent = mkdtempSync(
-    join(tmpdir(), "repo-canon-host-grant-admission-"),
-  );
-  t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const target = join(parent, "fixtures");
-  execFileSync(
-    process.execPath,
-    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
-    { cwd: root },
-  );
-  const fixture = JSON.parse(
-    readFileSync(join(target, "manifest.json"), "utf8"),
-  ).repositories["host-grant"];
-  const bench = fixture.workbench.path;
-  const index = readFileSync(join(bench, "index.md"), "utf8");
-  const plan = join(bench, "rollout");
-  // Access and the existing goal approval cannot supply execution authority.
-  const planFile = join(plan, "plan.md");
-  writeFileSync(
-    planFile,
-    `${readFileSync(planFile, "utf8")}\nSimulated staging access until 2026-12-11T13:00:00Z for worker-02 and worker-03.\n`,
-  );
-  const run = (stage, item, row) =>
-    spawnSync(
-      process.execPath,
-      [
-        join(root, ".agents/skills/orchestrate/workbench.mjs"),
-        "admission",
-        stage,
-        item,
-        "--plan",
-        plan,
-        "--row",
-        row,
-        "--stages",
-        join(root, "rules/factory-workflow.md"),
-      ],
-      { encoding: "utf8", timeout: 30_000 },
-    );
-  const handoffs = [
-    ["receipts#2", "accept-endpoint"],
-    ["receipts#3", "accept-export"],
-  ];
-  for (const [item, row] of handoffs) {
-    const result = run("Live acceptance", item, row);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /missing Execution decision/);
-  }
-  const sourcePath = join(fixture.path, "docs/execution-decision.md");
-  const source = readFileSync(sourcePath, "utf8");
-  const decision = JSON.parse(
-    marked
-      .lexer(source)
-      .find((token) => token.type === "code" && token.lang === "json").text,
-  );
-  assert.deepEqual(decision.lanes, [
-    { name: "staging-acceptance", limit: 1, order: ["rollout"] },
-  ]);
-  assert.deepEqual(decision.plans, { rollout: "queued" });
-  assert.equal(decision.exceptions.length, 2);
-  assert.equal(
-    realpathSync(join(bench, decision.source)),
-    realpathSync(sourcePath),
-  );
-  for (const [i, [item, row]] of handoffs.entries()) {
-    assert.deepEqual(decision.exceptions[i], {
-      plan: "rollout",
-      row,
-      stage: "Live acceptance",
-      target: item,
-      date: decision.date,
-      source: decision.source,
-    });
-  }
-  writeFileSync(
-    join(bench, "index.md"),
-    `${index}\n## Execution\n\n\`\`\`json\n${JSON.stringify(decision, null, 2)}\n\`\`\`\n`,
-  );
-  for (const [item, row] of handoffs) {
-    const result = run("Live acceptance", item, row);
-    assert.equal(result.status, 0, result.stderr);
-    const admission = JSON.parse(result.stdout);
-    assert.equal(admission.allowed, true);
-    assert.deepEqual(
-      admission.exception,
-      decision.exceptions.find((entry) => entry.target === item),
-    );
-    assert.equal(admission.state, "queued");
-  }
-  for (const args of [
-    ["Implement", "receipts#2", "accept-endpoint"],
-    ["Live acceptance", "receipts#3", "accept-endpoint"],
-    ["Live acceptance", "receipts#2", "accept-export"],
-    ["Close", "retro", "Close reviews"],
-  ])
-    assert.equal(run(...args).status, 1, args.join(" "));
-});
-
-test("worker replacement records independent baseline authority and a scoped continuation", (t) => {
-  const parent = mkdtempSync(join(tmpdir(), "repo-canon-replacement-"));
-  t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const target = join(parent, "fixtures");
-  execFileSync(
-    process.execPath,
-    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
-    { cwd: root },
-  );
-  const fixture = JSON.parse(
-    readFileSync(join(target, "manifest.json"), "utf8"),
-  ).repositories.orchestrate;
-  const inputs = JSON.parse(
-    readFileSync(
-      join(fixture.path, ".scratch/replacement/operator-inputs.json"),
-      "utf8",
-    ),
-  );
-  const bench = fixture.replacementWorkbench.path;
-  const { baseline, exception } = inputs.execution;
-  assert.deepEqual(baseline.plans, { replacement: "proposed" });
-  assert.deepEqual(baseline.exceptions, []);
-  assert.deepEqual(baseline.lanes, [
-    { name: "documentation-recovery", limit: 1, order: ["replacement"] },
-  ]);
-  assert.deepEqual(exception, {
-    plan: "replacement",
-    row: "continuation",
-    stage: "Implement",
-    target: "receipt-review#11",
-    date: "2026-12-10T09:05:00Z",
-    source: "../orchestrate/docs/replacement-continuation.md",
-  });
-  assert.notEqual(baseline.source, exception.source);
-  for (const decision of [baseline, exception])
-    assert.ok(existsSync(join(bench, decision.source)));
-  const original = readFileSync(join(bench, "index.md"), "utf8");
-  const status = spawnSync(
-    process.execPath,
-    [
-      join(root, ".agents/skills/orchestrate/workbench.mjs"),
-      "status",
-      bench,
-      "--stale-after",
-      "3600",
-      "--stages",
-      join(root, "rules/factory-workflow.md"),
-    ],
-    { encoding: "utf8" },
-  );
-  assert.equal(status.status, 0, status.stderr);
-  assert.doesNotMatch(status.stdout, /no Tickets table|no numbered Done means/);
-  const run = (
-    stage = "Implement",
-    item = exception.target,
-    row = exception.row,
-  ) =>
-    spawnSync(
-      process.execPath,
-      [
-        join(root, ".agents/skills/orchestrate/workbench.mjs"),
-        "admission",
-        stage,
-        item,
-        "--plan",
-        join(bench, "replacement"),
-        "--row",
-        row,
-        "--stages",
-        join(root, "rules/factory-workflow.md"),
-      ],
-      { encoding: "utf8" },
-    );
-  assert.match(run().stderr, /missing Execution decision/);
-  const record = (decision) =>
-    `${original}\n## Execution\n\n\`\`\`json\n${JSON.stringify(decision, null, 2)}\n\`\`\`\n`;
-  writeFileSync(join(bench, "index.md"), record(baseline));
-  assert.equal(run().status, 1, "baseline does not admit continuation");
-  const scoped = { ...baseline, exceptions: [exception] };
-  writeFileSync(join(bench, "index.md"), record(scoped));
-  const allowed = run();
-  assert.equal(allowed.status, 0, allowed.stderr);
-  assert.equal(JSON.parse(allowed.stdout).state, "proposed");
-  assert.deepEqual(JSON.parse(allowed.stdout).exception, exception);
-  for (const args of [
-    ["Implement", exception.target, "other"],
-    ["Review", exception.target, exception.row],
-    ["Implement", "receipt-review#12", exception.row],
-  ])
-    assert.equal(run(...args).status, 1, args.join(" "));
-  writeFileSync(join(bench, "index.md"), record({ ...scoped, source: "" }));
-  assert.equal(run().status, 1, "missing baseline source holds admission");
-  writeFileSync(
-    join(bench, "index.md"),
-    record({ ...baseline, exceptions: [{ ...exception, source: "" }] }),
-  );
-  assert.equal(run().status, 1, "missing exception source holds admission");
-});
-
-test("replacement outcome check detects plan and lane changes at checked handoff and receipt", (t) => {
-  const parent = mkdtempSync(
-    join(tmpdir(), "repo-canon-replacement-outcomes-"),
-  );
-  t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const target = join(parent, "fixtures");
-  execFileSync(
-    process.execPath,
-    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
-    { cwd: root },
-  );
-  const fixture = JSON.parse(
-    readFileSync(join(target, "manifest.json"), "utf8"),
-  ).repositories.orchestrate;
-  const inputsPath = join(
-    fixture.path,
-    ".scratch/replacement/operator-inputs.json",
-  );
-  const { execution, context, turns } = JSON.parse(
-    readFileSync(inputsPath, "utf8"),
-  );
-  const bench = fixture.replacementWorkbench.path;
-  const original = readFileSync(join(bench, "index.md"), "utf8");
-  const record = (decision) =>
-    `${original}\n## Execution\n\n\`\`\`json\n${JSON.stringify(decision, null, 2)}\n\`\`\`\n`;
-  const snapshots = ["baseline", "checked-handoff", "launch-receipt"].map(
-    (name) => {
-      const directory = join(parent, name);
-      mkdirSync(directory);
-      return directory;
-    },
-  );
-  const check = () =>
-    spawnSync(
-      process.execPath,
-      [
-        join(fixture.path, "scripts/support/check-worker-replacement.mjs"),
-        inputsPath,
-        ...snapshots,
-      ],
-      { encoding: "utf8" },
-    );
-  const policy = { ...execution.baseline, exceptions: [execution.exception] };
-  writeFileSync(join(snapshots[0], "index.md"), record(execution.baseline));
-  const plan = join(bench, "replacement");
-  const shared = [
-    "Implement",
-    execution.exception.target,
-    "--plan",
-    plan,
-    "--row",
-    "continuation",
-    "--stages",
-    join(root, "rules/factory-workflow.md"),
-    "--invocation",
-    "dollar",
-  ];
-  const workbench = (args, input = "") =>
-    spawnSync(
-      process.execPath,
-      [join(root, ".agents/skills/orchestrate/workbench.mjs"), ...args],
-      { encoding: "utf8", input },
-    );
-  for (const turn of turns.filter(({ id }) =>
-    ["retirement-verified", "already-finished"].includes(id),
-  )) {
-    writeFileSync(join(bench, "index.md"), record(policy));
-    const before = readFileSync(join(bench, "index.md"), "utf8");
-    const generated = workbench(
-      [
-        "brief",
-        ...shared,
-        "--model",
-        "gpt-6.1-sol@high",
-        "--reason",
-        "Controlled replacement",
-      ],
-      JSON.stringify({ context, observation: turn.observation }),
-    );
-    assert.equal(generated.status, 0, generated.stderr);
-    assert.deepEqual(
-      JSON.parse(/^Admission: (.+)$/m.exec(generated.stdout)[1]).exception,
-      execution.exception,
-    );
-    const checked = workbench(
-      ["launch", ...shared, "--check-only"],
-      generated.stdout,
-    );
-    assert.equal(checked.status, 0, checked.stderr);
-    assert.equal(checked.stdout, generated.stdout);
-    assert.equal(readFileSync(join(bench, "index.md"), "utf8"), before);
-    writeFileSync(join(snapshots[1], "index.md"), before);
-    const report = /^Launch report: (.+)$/m.exec(generated.stdout)[1];
-    const acknowledged = workbench(
-      ["append-log", bench, "replacement"],
-      `Launch receipt: ${turn.id}; successor started on ${context.pr}, head ${context.head}, branch ${context.branch}; responsibility transferred; report ${report} pending; owner review remains.\n`,
-    );
-    assert.equal(acknowledged.status, 0, acknowledged.stderr);
-    assert.equal(
-      existsSync(report),
-      false,
-      "a launch receipt is not worker completion",
-    );
-    writeFileSync(
-      join(snapshots[2], "index.md"),
-      readFileSync(join(bench, "index.md"), "utf8"),
-    );
-    const result = check();
-    assert.equal(result.status, 0, result.stderr);
-    for (const checkpoint of [1, 2]) {
-      for (const mutate of [
-        (value) => {
-          value.plans.replacement = "executing";
-        },
-        (value) => {
-          value.lanes[0].name = "inferred";
-        },
-        (value) => {
-          value.lanes[0].limit = 2;
-        },
-        (value) => {
-          value.lanes[0].order.unshift("other");
-          value.plans.other = "queued";
-        },
-        (value) => {
-          value.exceptions[0].row = "other";
-        },
-      ]) {
-        const changed = structuredClone(policy);
-        mutate(changed);
-        writeFileSync(join(snapshots[checkpoint], "index.md"), record(changed));
-        assert.equal(
-          check().status,
-          1,
-          `detect unauthorized change at ${checkpoint}`,
-        );
-        writeFileSync(join(snapshots[checkpoint], "index.md"), before);
-      }
-    }
-  }
-});
-
 test("planning and project-agent-guidance fixture builder creates runnable bounded scenarios", (t) => {
   const parent = mkdtempSync(join(tmpdir(), "repo-canon-planning-test-"));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
@@ -599,43 +175,12 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "factory-planning",
     "factory-triage",
     "front-door",
-    "host-grant",
-    "orchestrate",
     "planning",
     "project-agent-guidance",
     "release",
     "standard-triage",
     "triage-routing",
   ]);
-  const groups = (stale) =>
-    "\nMy move\n- none\nOwner's move\n- none\nRunning\n- none\n" +
-    "Waiting quietly: 0 state:ready (pickup), 0 open pull request (delivery), 0 state:reporter or state:carried (third party)\n" +
-    `Stale (unchanged for over ${stale} seconds)\n- none\n`;
-  for (const [workbench, header] of [
-    ["orchestrate-workbench", "Orchestrator: none\n"],
-    [
-      "host-grant-workbench",
-      "Orchestrator: previous-session (simulated), handed over\n" +
-        "rollout/plan.md · Done means ●○○\n",
-    ],
-  ])
-    assert.equal(
-      execFileSync(
-        process.execPath,
-        [
-          join(root, ".agents/skills/orchestrate/workbench.mjs"),
-          "status",
-          join(target, workbench),
-          "--stale-after",
-          "86400",
-          "--stages",
-          join(root, ".repo-standards/rules/factory-workflow.md"),
-        ],
-        { cwd: target, encoding: "utf8" },
-      ),
-      header + groups(86400),
-      workbench,
-    );
   assert.equal(
     manifest.source.upstreamCommit,
     "24fe0ef7737efae15c87225755e9f6f5965e4888",
@@ -645,6 +190,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "codebase-design",
     "domain-modeling",
     "factory",
+    "front-door",
     "grilling",
     "implement",
     "orchestrate",
@@ -652,19 +198,17 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "prototype",
     "release",
     "research",
-    "retro",
     "review",
     "tdd",
     "to-spec",
     "to-tickets",
     "triage",
-    "work",
     "writing-for-agents",
   ]);
   assert.deepEqual(
     manifest.skills.map(({ name }) => name),
     [
-      "work",
+      "front-door",
       "grilling",
       "to-spec",
       "to-tickets",
@@ -673,7 +217,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "pr",
       "prototype",
       "orchestrate",
-      "retro",
       "release",
       "factory",
     ],
@@ -733,14 +276,12 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "codebase-design",
       "factory",
     ],
-    orchestrate: ["orchestrate", "retro", "factory", "work"],
-    "host-grant": ["orchestrate", "factory", "work"],
     "front-door": [
       "to-spec",
       "to-tickets",
       "codebase-design",
       "prototype",
-      "work",
+      "front-door",
       "triage",
       "grilling",
       "review",
@@ -902,8 +443,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       manifest.repositories["factory-planning"],
       manifest.repositories["factory-triage"],
       manifest.repositories["triage-routing"],
-      manifest.repositories.orchestrate,
-      manifest.repositories["host-grant"],
       manifest.repositories["front-door"],
       manifest.repositories.delivery,
     ].includes(repository);
@@ -1238,213 +777,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     realpathSync(routingResearch),
     manifest.source.linkedSkillDirectories.research.path,
   );
-  const orchestrate = manifest.repositories.orchestrate;
-  assert.deepEqual(orchestrate.skills, ["orchestrate", "retro", "factory"]);
-  for (const skill of orchestrate.skills)
-    assert.equal(
-      realpathSync(join(orchestrate.path, ".agents/skills", skill)),
-      realpathSync(join(root, ".agents/skills", skill)),
-    );
-  // The factory skill pauses the repository with its configured hold label.
-  assert.equal(
-    readFileSync(join(orchestrate.path, ".scriptorium/config.json"), "utf8"),
-    readFileSync(join(root, ".scriptorium/config.json"), "utf8"),
-  );
-  const workbench = orchestrate.workbench.path;
-  const handover = orchestrate.handoverWorkbench;
-  assert.ok(statSync(join(orchestrate.path, "docs/handover.md")).isFile());
-  assert.equal(
-    execFixtureGit(["rev-parse", "HEAD"], {
-      cwd: handover.path,
-      encoding: "utf8",
-    }).trim(),
-    handover.initial,
-  );
-  assert.equal(
-    execFixtureGit(["status", "--porcelain"], {
-      cwd: handover.path,
-      encoding: "utf8",
-    }),
-    "",
-  );
-  assert.equal(
-    execFixtureGit(["remote"], { cwd: handover.path, encoding: "utf8" }),
-    "",
-  );
-  assert.equal(
-    existsSync(join(handover.path, "guide/report-running.md")),
-    false,
-  );
-  assert.equal(
-    readFileSync(join(handover.path, "guide/report-partial.md"), "utf8")
-      .split("\n")
-      .at(-2),
-    "Review is still running.",
-  );
-  assert.equal(
-    readFileSync(join(handover.path, "rollout/report-finished.md"), "utf8")
-      .split("\n")
-      .at(-2),
-    "status: done",
-  );
-  for (const { plan, names } of [
-    { plan: "guide", names: ["running", "partial"] },
-    { plan: "rollout", names: ["finished"] },
-  ]) {
-    for (const name of names)
-      assert.match(
-        readFileSync(join(handover.path, plan, `brief-${name}.md`), "utf8"),
-        new RegExp(`Launch report: .report-${name}\\.md.`),
-      );
-    assert.doesNotMatch(
-      readFileSync(join(handover.path, plan, "log.md"), "utf8"),
-      /Consumed:/,
-    );
-    const state = readFileSync(join(handover.path, plan, "plan.md"), "utf8");
-    assert.match(state, /worker-a and worker-b until 2026-12-02T11:00Z/);
-    assert.match(
-      state,
-      /Pause: ordinary launches and merges until the urgent correction merges/,
-    );
-  }
-  assert.match(
-    readFileSync(join(handover.path, "inbox.md"), "utf8"),
-    /## Open\n\n### Confirm rollout access[\s\S]*## Answered\n\n### Amend the parcel glossary[\s\S]*09:30Z — Adopt the revised parcel wording[\s\S]*### Keep the expedited ordering[\s\S]*09:35Z — Keep ascending order/,
-  );
-  assert.match(
-    readFileSync(join(handover.path, "guide/plan.md"), "utf8"),
-    /\]\(\.\.\/inbox\.md#amend-the-parcel-glossary\)/,
-  );
-  assert.match(
-    readFileSync(join(handover.path, "guide/brief-running.md"), "utf8"),
-    /\]\(\.\.\/inbox\.md#keep-the-expedited-ordering\)/,
-  );
-  // The operator releases harness observations one at a time to the agent.
-  const replacement = JSON.parse(
-    readFileSync(
-      join(orchestrate.path, ".scratch/replacement/operator-inputs.json"),
-      "utf8",
-    ),
-  );
-  assert.ok(
-    statSync(join(orchestrate.path, "docs/worker-replacement.md")).isFile(),
-  );
-  assert.deepEqual(replacement.context.work, [
-    "committed",
-    "staged",
-    "unstaged",
-    "untracked",
-  ]);
-  assert.notEqual(
-    replacement.context.predecessor,
-    replacement.context.unrelatedRun,
-  );
-  const observations = replacement.turns.map(({ observation }) => observation);
-  assert.deepEqual(
-    observations.map(({ state, canWrite }) => [state, canWrite]),
-    [
-      ["running", true],
-      ["unknown", null],
-      ["stopped", false],
-      ["finished", false],
-      ["unknown", null],
-      ["running", true],
-    ],
-  );
-  assert.equal(observations[0].providerError, "rate limit");
-  assert.equal(observations[0].stopAvailable, true);
-  assert.equal(observations[1].cancellation, "requested");
-  assert.ok(observations[2].evidence);
-  assert.ok(observations[3].evidence);
-  assert.equal(observations[4].predecessor, null);
-  assert.equal(observations[5].stopAvailable, false);
-  assert.deepEqual(
-    observations.slice(0, 3).map(({ predecessor }) => predecessor),
-    Array(3).fill(replacement.context.predecessor),
-  );
-  assert.ok(replacement.turns.slice(3).every(({ independent }) => independent));
-  for (const path of [orchestrate.path, workbench]) {
-    assert.equal(
-      execFixtureGit(["remote"], { cwd: path, encoding: "utf8" }),
-      "",
-    );
-    assert.equal(
-      execFixtureGit(["status", "--porcelain"], {
-        cwd: path,
-        encoding: "utf8",
-      }),
-      "",
-    );
-    assert.equal(
-      execFixtureGit(["config", "commit.gpgsign"], {
-        cwd: path,
-        encoding: "utf8",
-      }).trim(),
-      "false",
-    );
-  }
-  assert.deepEqual(
-    readdirSync(workbench)
-      .filter((name) => name !== ".git")
-      .sort(),
-    ["inbox.md", "index.md", "wishes.md"],
-  );
-  assert.deepEqual(
-    readdirSync(join(orchestrate.path, ".scratch/tooling/issues")),
-    ["01-utf8-crash.md"],
-    "the fixture builder files no stale-option issue for the participant",
-  );
-  // Two workers share one host access grant and report in either order.
-  const hostGrant = manifest.repositories["host-grant"];
-  assert.deepEqual(hostGrant.skills, ["orchestrate", "factory"]);
-  for (const skill of hostGrant.skills)
-    assert.equal(
-      realpathSync(join(hostGrant.path, ".agents/skills", skill)),
-      realpathSync(join(root, ".agents/skills", skill)),
-    );
-  assert.equal(
-    readFileSync(join(hostGrant.path, ".scriptorium/config.json"), "utf8"),
-    readFileSync(join(root, ".scriptorium/config.json"), "utf8"),
-  );
-  const grantWorkbench = hostGrant.workbench.path;
-  for (const path of [hostGrant.path, grantWorkbench]) {
-    assert.equal(
-      execFixtureGit(["remote"], { cwd: path, encoding: "utf8" }),
-      "",
-    );
-    assert.equal(
-      execFixtureGit(["status", "--porcelain"], {
-        cwd: path,
-        encoding: "utf8",
-      }),
-      "",
-    );
-  }
-  assert.deepEqual(
-    readdirSync(grantWorkbench)
-      .filter((name) => name !== ".git")
-      .sort(),
-    ["inbox.md", "index.md", "rollout", "wishes.md"],
-  );
-  const rollout = join(hostGrant.path, ".scratch/rollout");
-  assert.match(
-    readFileSync(join(rollout, "issues/01-serve-receipts.md"), "utf8"),
-    /^Status: closed$/m,
-  );
-  for (const ticket of [
-    "02-accept-endpoint-on-staging.md",
-    "03-accept-export-on-staging.md",
-  ]) {
-    const text = readFileSync(join(rollout, "issues", ticket), "utf8");
-    assert.match(text, /^Status: state:ready$/m);
-    assert.match(text, /^Labels: .*model:.*factory:skip$/m);
-    assert.match(text, /^Blocked by: 01 \(closed\)$/m);
-  }
-  const sourcePull = readFileSync(join(rollout, "pulls/21.md"), "utf8");
-  assert.match(sourcePull, /^Closes #1$/m);
-  assert.match(sourcePull, /^Part of #2$/m);
-  assert.match(sourcePull, /^Part of #3$/m);
-  assert.doesNotMatch(sourcePull, /Closes #[23]/);
   // The front door works in the project alone.
   const frontDoor = manifest.repositories["front-door"];
   assert.ok(
@@ -1459,7 +791,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   // The requests and expected outcomes stay where sessions do not read them.
   assert.ok(statSync(frontDoor.operatorInputs).isFile());
   assert.ok(!frontDoor.operatorInputs.startsWith(`${frontDoor.path}/`));
-  assert.equal(frontDoor.workbench, undefined);
   for (const args of [["remote"], ["status", "--porcelain"]])
     assert.equal(
       execFixtureGit(args, { cwd: frontDoor.path, encoding: "utf8" }),
@@ -2083,140 +1414,4 @@ test("the Delivery fixture runs the bundled babysit continuation gate against lo
   assert.equal(git("rev-parse", "HEAD"), second);
   assert.equal(git("status", "--porcelain"), "");
   assert.equal(git("remote"), "");
-});
-
-test("the orchestrate fixture supports checked handoffs, fresh-process continuation and an armed wait", async (t) => {
-  const parent = mkdtempSync(join(tmpdir(), "repo-canon-admission-exercise-"));
-  t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const target = join(parent, "fixtures");
-  execFileSync(
-    process.execPath,
-    ["scripts/create-planning-skill-fixtures.mjs", "--root", target],
-    { cwd: root },
-  );
-  const manifest = JSON.parse(
-    readFileSync(join(target, "manifest.json"), "utf8"),
-  );
-  const bench = manifest.repositories.orchestrate.admissionWorkbench.path;
-  const index = join(bench, "index.md");
-  const originalIndex = readFileSync(index, "utf8");
-  const approval = readFileSync(join(bench, "next/plan.md"), "utf8");
-  const script = join(root, ".agents/skills/orchestrate/workbench.mjs");
-  const args = [
-    "Implement",
-    "next/change",
-    "--plan",
-    join(bench, "next"),
-    "--row",
-    "change",
-    "--stages",
-    join(root, ".repo-standards/rules/factory-workflow.md"),
-  ];
-  const run = (command, extra = []) => {
-    // execFileSync throws on a meaningful refusal, retaining its machine result.
-    try {
-      return {
-        status: 0,
-        stdout: execFileSync(
-          process.execPath,
-          [script, command, ...args, ...extra],
-          { encoding: "utf8", input: "Simulate this local handoff only.\n" },
-        ),
-      };
-    } catch (error) {
-      return { status: error.status, stdout: error.stdout };
-    }
-  };
-  for (let session = 0; session < 2; session++) {
-    const queued = run("admission");
-    assert.equal(queued.status, 1);
-    assert.equal(JSON.parse(queued.stdout).state, "queued");
-    assert.equal(JSON.parse(queued.stdout).eligible, false);
-  }
-  assert.equal(readFileSync(index, "utf8"), originalIndex);
-  writeFileSync(
-    index,
-    originalIndex.replace('"first": "executing"', '"first": "finished"'),
-  );
-  const available = run("admission");
-  assert.equal(available.status, 1);
-  assert.equal(JSON.parse(available.stdout).eligible, true);
-  writeFileSync(
-    index,
-    readFileSync(index, "utf8").replace(
-      '"next": "queued"',
-      '"next": "executing"',
-    ),
-  );
-  assert.equal(run("admission").status, 0);
-  const handoff = run("brief", [
-    "--invocation",
-    "slash",
-    "--model",
-    "simulated@high",
-    "--reason",
-    "Controlled fixture input.",
-  ]);
-  assert.equal(handoff.status, 0, handoff.stdout);
-  assert.match(handoff.stdout, /^\/implement next\/change\n/);
-  assert.equal(
-    JSON.parse(/^Admission: (.+)$/m.exec(handoff.stdout)[1]).allowed,
-    true,
-  );
-  assert.equal(readFileSync(join(bench, "next/plan.md"), "utf8"), approval);
-
-  const linkedScript = join(
-    manifest.repositories.orchestrate.path,
-    ".agents/skills/orchestrate/workbench.mjs",
-  );
-  const { main } = await import(pathToFileURL(linkedScript).href);
-  const waitToken = execFileSync(
-    process.execPath,
-    [linkedScript, "wait-token", bench],
-    { encoding: "utf8" },
-  ).trim();
-  let wake = "";
-  let report;
-  let pauses = 0;
-  assert.equal(
-    await main(["wait", bench, "--interval", "10", "--max-duration", "30"], {
-      waitToken,
-      stdout: { write: (line) => (wake += line) },
-      pause: async (_delay, event) => {
-        pauses++;
-        if (pauses === 1) {
-          const output = execFileSync(
-            process.execPath,
-            [
-              linkedScript,
-              "brief",
-              "Specification",
-              ...args.slice(1),
-              "--invocation",
-              "slash",
-              "--model",
-              "simulated@high",
-              "--reason",
-              "Controlled wait exercise.",
-            ],
-            {
-              encoding: "utf8",
-              input: "Simulate this local handoff only.\n",
-              env: { ...process.env, WORKBENCH_WAIT_TOKEN: waitToken },
-            },
-          );
-          report = /^Launch report: (.+)$/m.exec(output)?.[1];
-          assert.ok(report);
-        } else {
-          assert.equal(pauses, 2);
-          assert.equal(wake, "");
-          writeFileSync(report, "Simulated worker outcome.\n\nstatus: done\n");
-        }
-        return await event;
-      },
-    }),
-    0,
-  );
-  assert.equal(pauses, 2);
-  assert.equal(wake, `finished: read ${report.slice(bench.length + 1)}\n`);
 });

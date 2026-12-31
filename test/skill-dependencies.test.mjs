@@ -66,7 +66,13 @@ function family(t, body, exclude = false) {
 }
 
 test("missing named skills fail in references, except separately installed upstream skills", (t) => {
-  for (const call of ["Use `absent`", "call `absent`", "the `absent` skill"])
+  for (const call of [
+    "Use `absent`",
+    "call `absent`",
+    "the `absent` skill",
+    "build several with `absent`",
+    "publish through\n`absent`",
+  ])
     assert.ok(family(t, call).some((problem) => problem.includes("absent")));
   assert.deepEqual(
     family(
@@ -81,7 +87,7 @@ test("literal examples and links outside the skill tree are not calls", (t) => {
   assert.deepEqual(
     family(
       t,
-      "Read [the guide](../../../../CONTRIBUTING.md).\n\n```md\nUse `example`.\n```",
+      "Read [the guide](../../../../CONTRIBUTING.md) and fetch it with `curl`.\n\n```md\nUse `example`.\n```",
     ),
     [],
   );
@@ -98,7 +104,12 @@ test("slash commands cannot bypass the name check", (t) => {
 });
 
 test("a profile cannot exclude a skill another installed skill calls or links", (t) => {
-  for (const body of ["Call `helper`.", "[Help](../../helper/guide.md#help)"]) {
+  for (const body of [
+    "Call `helper`.",
+    "Build several with `helper`.",
+    "Pass the result to `helper`.",
+    "[Help](../../helper/guide.md#help)",
+  ]) {
     assert.deepEqual(family(t, body), []);
     const problems = family(t, body, true);
     assert.equal(problems.length, 1);

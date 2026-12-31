@@ -163,7 +163,7 @@ involve real alternatives.
   still hold.
 - [Keep agent guidance a stable map](0042-keep-agent-guidance-a-stable-map.md):
   `AGENTS.md` stays a short map to the files that govern work, including
-  installed rules. Under ADR 0058 one entry points to the `work` skill.
+  installed rules. Under ADR 0058 one entry points to the `front-door` skill.
 - [Keep the contribution guide for contributors, and process in planning and delivery rules](0043-keep-the-contribution-guide-for-contributors.md):
   the guide is role-worded contribution help; planning and delivery rules hold
   the process; amends ADR 0016.
@@ -220,7 +220,7 @@ involve real alternatives.
   Live stops hold work while the grant stays current. Supersedes ADR 0050
   and amends ADRs 0014, 0029 and 0031.
 - [Give requests one front door](0058-give-requests-one-front-door.md):
-  the `work` skill decides how to react to what the owner asks in every
+  the `front-door` skill decides how to react to what the owner asks in every
   profile. Questions and assigned work don't pass through it.
 - [Separate review from delivery](0059-separate-review-from-delivery.md):
   one reviewer advises, babysit delivers and the owner can request a council.
