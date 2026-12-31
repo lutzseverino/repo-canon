@@ -670,8 +670,6 @@ function testAdoption(label, profile, extraFiles) {
         candidate,
         `${label} installs the current orchestrator through ${folder}`,
       );
-    if (["standard", "factory"].includes(label))
-      assertRuntimeUsage(directory, project, ["orchestrate/workbench"]);
     if (profile === "factory") {
       assert.equal(
         existsSync(join(project, ".factory")),
@@ -996,10 +994,7 @@ function testAdoption(label, profile, extraFiles) {
         project,
         runtimeModules,
       )) {
-        assertRuntimeUsage(checkout, checkout, [
-          ...runtimeCommands,
-          "orchestrate/workbench",
-        ]);
+        assertRuntimeUsage(checkout, checkout, runtimeCommands);
       }
     }
   });

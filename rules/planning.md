@@ -9,8 +9,8 @@ sections; factory-specific limits live in the `factory-workflow` rules.
 
 ## Decision rights
 
-The conversation the owner opens acts as their delegated agent. The `work`
-skill says how it reacts to what they ask and when it grills. Factory runs and
+The conversation the owner opens acts as their delegated agent. The
+`front-door` skill says how it reacts to what they ask and when it grills. Factory runs and
 workers with an assigned skill or brief follow their assignments.
 
 The owner originates ideas. Asking for something approves it, so start.

@@ -1,7 +1,7 @@
 # Give requests one front door
 
 The owner should be able to ask for work without knowing skill names or
-approving a routing proposal. One small skill, [work](../../.agents/skills/work/SKILL.md),
+approving a routing proposal. One small skill, [front-door](../../.agents/skills/front-door/SKILL.md),
 decides how to react and is the only place that does. Agents load it from its
 description, and [AGENTS.md](../../AGENTS.md) points to it. An idea the owner
 floats takes the same route but doesn't approve the change. A question needs no
@@ -18,10 +18,13 @@ possibilities they haven't seen. Build ambitious prototypes for new work
 with many directions. Grill hard-to-undo choices after any prototypes.
 Research requires the owner's word "research" or an assigned brief.
 
-All profiles install `work` and [orchestrate](../../.agents/skills/orchestrate/SKILL.md),
+All profiles install `front-door` and [orchestrate](../../.agents/skills/orchestrate/SKILL.md),
 which carries larger requests through workers. It can also work directly, so the owner needs neither a workbench nor
-Scriptorium. The workbench keeps its own guidance. Existing plans retain
-their earlier procedure.
+Scriptorium. The workbench keeps its own guidance.
+
+The skill was first called `work`. The owner renamed it on 2026-12-31 because
+"work" is vague next to Workbench and workers, and retired the earlier plan
+procedure and its `retro` skill the same day.
 
 The owner delegates judgment. One independent review offers design advice
 first and can propose a different approach. Both parties limit correctness

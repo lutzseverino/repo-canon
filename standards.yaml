@@ -2,7 +2,7 @@ format: repo-standards/v2
 name: repo-canon
 description: Repository documentation, contribution, agent workflow, and GitHub validation standards
 update-command: npm exec --yes --package @lutzseverino/repo-standards@12.0.0 -- repo-standards-update
-adopter-action: Adopt with Repository Standards CLI 13.0.0 or newer and declare the factory and runner accounts your repository uses with --account, replacing REPO_CANON_RUNNER_ACCOUNT, keep Factory hosts on Scriptorium v5.0.0 or a compatible later release, and regenerate Orchestrate briefs before launching them.
+adopter-action: Adopt with Repository Standards CLI 13.0.0 or newer and declare the factory and runner accounts your repository uses with --account, replacing REPO_CANON_RUNNER_ACCOUNT, keep Factory hosts on Scriptorium v5.0.0 or a compatible later release, finish or archive plans that still run on Orchestrate's previous procedure, and use front-door where your own instructions name work.
 requires:
   repo-standards: ">=13.0.0"
 
@@ -492,6 +492,11 @@ defaults:
       name: domain-modeling
       source: .agents/skills/domain-modeling
 
+    skill-front-door:
+      kind: skill
+      name: front-door
+      source: .agents/skills/front-door
+
     skill-grilling:
       kind: skill
       name: grilling
@@ -556,11 +561,6 @@ defaults:
       kind: skill
       name: triage
       source: .agents/skills/triage
-
-    skill-work:
-      kind: skill
-      name: work
-      source: .agents/skills/work
 
     skill-writing-for-agents:
       kind: skill
@@ -759,10 +759,6 @@ profiles:
         kind: skill
         name: create-repository
         source: .agents/skills/create-repository
-      skill-retro:
-        kind: skill
-        name: retro
-        source: .agents/skills/retro
       agent-configuration-index: { exclude: true }
       agent-guidance: { exclude: true }
       bug-report-template: { exclude: true }

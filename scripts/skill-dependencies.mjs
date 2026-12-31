@@ -16,12 +16,8 @@ const hosts =
   /\bT3 Code\b|\bT3(?:\b|code)|\bt3_|\bt3:|\bClaude Code\b|\bClaude Desktop\b|\bCodex\b|\bOpenCode\b|\bWindsurf\b|\bGitHub Copilot\b|\bGemini CLI\b/i;
 // Lowercase cursor is ordinary pagination vocabulary.
 const cursorHost = /\bCursor\b/;
-// The earlier orchestrator procedure runs only in a workbench. Its references
-// may name skills other profiles leave out. Remove this with the procedure.
-const workbenchReferences =
-  /^orchestrate\/references\/(?!assignments\.md$)[\w-]+\.md$/;
 
-function* dependencies(file, text) {
+function* dependencies(file, text, isSkill) {
   let targets;
   if (file.endsWith(".md")) {
     // Examples in fenced blocks do not call skills.
@@ -30,12 +26,18 @@ function* dependencies(file, text) {
       /\b(?:use|call|start|run|invoke)\s+`?\/([a-z][\w-]*)(?=[\s`.,;]|$)|`\/([a-z][\w-]*)`\s+skill\b/gi,
     ))
       yield { name: command ?? skill, slash: true };
-    for (const [, called, named] of prose.matchAll(
-      /\b(?:use|call)\s+`([a-z0-9][\w-]*)`|`([a-z0-9][\w-]*)`\s+skill\b/gi,
-    )) {
-      const name = called ?? named;
-      if (!upstream.has(name)) yield { name };
-    }
+    // Any mention of a skill needs it installed, however the call is worded.
+    // A name no skill has is a mistake only where the wording is a clear call.
+    const called = new Set(
+      [
+        ...prose.matchAll(
+          /\b(?:use|call)\s+`([a-z0-9][\w-]*)`|`([a-z0-9][\w-]*)`\s+skill\b/gi,
+        ),
+      ].map(([, before, after]) => before ?? after),
+    );
+    for (const [, name] of prose.matchAll(/`([a-z0-9][\w-]*)`/g))
+      if (isSkill(name)) called.add(name);
+    for (const name of called) if (!upstream.has(name)) yield { name };
     targets = interpretMarkdown(text).content.text().links;
   } else {
     targets = [
@@ -61,7 +63,8 @@ function* dependencies(file, text) {
  */
 export function skillProblems(directory, name, installed) {
   const problems = [];
-  const isWorkbench = installed?.has("retro");
+  const isSkill = (/** @type {string} */ owner) =>
+    owner !== name && existsSync(join(dirname(directory), owner, "SKILL.md"));
   for (const file of files(directory)) {
     if (!/\.(?:md|ya?ml|json|mjs|js|sh|txt|html)$/.test(file)) continue;
     const text = readFileSync(join(directory, file), "utf8");
@@ -72,12 +75,15 @@ export function skillProblems(directory, name, installed) {
       problems.push(`${where}:${line}: names the host ${host[0]}`);
     }
     if (file === "CREDITS.md" || file.startsWith("runtime/")) continue;
-    if (!isWorkbench && workbenchReferences.test(where)) continue;
-    for (const { name: owner, path, slash } of dependencies(where, text)) {
+    for (const { name: owner, path, slash } of dependencies(
+      where,
+      text,
+      isSkill,
+    )) {
       const sibling = join(dirname(directory), owner);
       if (slash || path === "SKILL.md")
         problems.push(`${where}: call ${owner} by name`);
-      else if (!existsSync(join(sibling, "SKILL.md")))
+      else if (owner !== name && !isSkill(owner))
         problems.push(`${where}: missing skill ${owner}`);
       else if (installed && !installed.has(owner))
         problems.push(`${where}: ${owner} is not installed`);

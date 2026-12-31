@@ -1,28 +1,22 @@
 ---
 name: orchestrate
-description: Carry a larger request, or several at once, through workers to one checked reply. Use when the `work` skill calls for it or the owner names orchestrating. Workers with an assigned skill or brief, including factory runs, never take this role.
+description: Carry a larger request, or several at once, through workers to one checked reply. Use when the `front-door` skill calls for it or the owner names orchestrating. Workers with an assigned skill or brief, including factory runs, never take this role.
 disable-model-invocation: false
 ---
 
 # Orchestrate
 
-You own the outcome and workers do the work. The `work` skill says
-which method fits each part. Keep independent work moving while a question
-is open. Run slow commands in the background so you can answer workers
-and the owner.
+You own the outcome and workers do the work. Choose the method for each part,
+review and close as the `front-door` skill says. Keep independent work moving
+while a question is open. Run slow commands in the background so you can
+answer workers and the owner.
 
-## Without `scriptorium`
+Without `scriptorium`, work in this conversation and delegate if the harness
+can. The rest of this skill is for `scriptorium`. Follow the next step each
+command prints, and use `scriptorium --help` for the others. Leave workers'
+private copies alone.
 
-Work directly in this conversation. Delegate when the harness supports it.
-Get one independent review of each change from a fresh agent if available.
-Then follow [Review and close](#review-and-close).
-
-## With `scriptorium`
-
-Follow the next step each command prints. Use `scriptorium --help` for the
-rest. Leave workers' private copies alone.
-
-### On entry, wake or context loss
+## On entry, wake or context loss
 
 1. Read Direction and Delegation in the Workbench's `index.md` when present.
    Revisit them before consequential decisions and after takeover.
@@ -38,7 +32,7 @@ Take over another conversation's request only when the owner asks. Read its
 `session` with `show`, then run `scriptorium takeover <root> --if-current <number>`.
 On refusal inspect again. Repeat entry. Existing workers continue.
 
-### Assign work
+## Assign work
 
 Record each request before working or waiting. Reuse matching assignments.
 A single task can be its own root. For multiple steps, outside work or an
@@ -53,12 +47,12 @@ and host paths. Before assigning fixes to an existing pull request, run
 `babysit`'s continuation gate, set `base` to its head and brief its findings.
 
 Submit a `run` for isolated investigation. Before a larger change, have a fresh
-`run` propose a design without seeing yours. For a few edits to code you've
-read, commit on a branch in your own worktree and submit a `review` with its
-`check`. Otherwise submit `implement_and_review`. Only repository policy or the
-owner can exempt a change or add a reviewer.
+`run` propose a design without seeing yours. Commit a few edits yourself on a
+branch in your own worktree and submit a `review` with its `check`. Otherwise
+submit `implement_and_review`. Only repository policy or the owner can exempt
+a change or add a reviewer. A pending or missing review is never done.
 
-### While work runs
+## While work runs
 
 Tell the owner what's running. Run `scriptorium wait <root>` in the background
 and end the turn if its exit wakes you. Otherwise stay in the foreground.
@@ -69,29 +63,16 @@ Record limits, promises, decisions and remaining steps with `scriptorium note`
 and outside events with `scriptorium expect`. Apply corrections to affected
 work. Cancel a misdirected worker and resubmit under a new key and branch.
 
-Decide what you can and record why. Before asking the owner, record the
-question and recommendation with `scriptorium ask`. Forward only an actual
-answer. Include pending notes in progress messages and questions and record
-delivery with `scriptorium reply`.
+Before asking the owner, record the question and recommendation with
+`scriptorium ask`. Forward only an actual answer. Include pending notes in
+progress messages and questions and record delivery with `scriptorium reply`.
 
 If a fix keeps growing or fails twice, change approach. Fix outside failures
 without counting them as attempts. When asked about unattended work, explain
 that workers can finish after departure but host restarts require manual return.
 
-## Review and close
+## Close
 
-A review is advice, given once, design first. Limit correctness to what someone
-will realistically encounter. You decide which advice to take. Meet written
-requirements or take them to the owner.
-
-Check the diff or answer, sources and checks against the request. Push and
-merge only with owner authorization under repository rules. Never count a
-pending or missing review as done.
-
-Give one plain closing reply covering the outcome, location, what checks
-proved or left open, advice declined and why, and any pending notes. With
-`scriptorium`, record it with `scriptorium reply <root> --closing` and send
-exactly that message last.
-
-Plans already on the earlier Workbench procedure keep
-`references/previous-procedure.md`.
+Say where the result is, what checks proved or left open, and any pending
+notes. Record that reply with
+`scriptorium reply <root> --closing` and send exactly that message last.

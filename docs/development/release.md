@@ -178,7 +178,7 @@ record:
 
 Bring this evidence to the owner for a patch-now versus next-ordinary-release
 decision through the [owner-question route](../../rules/planning.md#owner-questions).
-The orchestrating agent routes the question to its decision inbox. Record the
+Record the
 owner's decision and its source on the issue; follow the applicable handoff
 and continuation rules. Neither confirmation nor merging a correction
 automatically publishes a release. This policy sets no deadline or severity
@@ -486,8 +486,7 @@ pnpm run release:verify "$version" "$release_commit" &&
    profile. A blocker, a remote setup action missing from the deferral
    question, a failed check, or a run that does not complete fails the check. The check never confirms a confirmation-required
    change, so one appearing fails it too. The `workbench` profile is adopted
-   instead into a disposable workbench with one commit, holding the files the
-   previous `orchestrate` procedure seeds. Its run asks for no scope, remote setup or
+   instead into a disposable workbench with one commit. Its run asks for no scope, remote setup or
    assessment; `status` must list nothing deferred, and the adoption must
    install no `.repo-standards/rules/` directory and no `.github/` file.
    `pnpm test` checks the fixture against

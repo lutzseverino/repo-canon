@@ -1250,7 +1250,7 @@ test("the stop card compares authored additions across each head's base merge-ba
     "vendor",
     "generated",
     "bin",
-    ".agents/skills/orchestrate/runtime/.agents/skills/babysit",
+    ".agents/skills/babysit/runtime",
   ])
     mkdirSync(join(repository, dir), { recursive: true });
   write(
@@ -1271,7 +1271,7 @@ test("the stop card compares authored additions across each head's base merge-ba
     "test/fixtures/mock.js",
     "vendor/vendor.js",
     "generated/runtime.js",
-    ".agents/skills/orchestrate/runtime/.agents/skills/babysit/platform.mjs",
+    ".agents/skills/babysit/runtime/platform.mjs",
     "src/bundle.js",
     "src/copied.js",
     "README.md",

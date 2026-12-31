@@ -34,6 +34,7 @@ const skills = [
   "diagnosing-bugs",
   "domain-modeling",
   "factory",
+  "front-door",
   "grilling",
   "implement",
   "improve-codebase-architecture",
@@ -42,20 +43,18 @@ const skills = [
   "prototype",
   "release",
   "research",
-  "retro",
   "review",
   "tdd",
   "to-spec",
   "to-tickets",
   "triage",
-  "work",
   "writing-for-agents",
 ];
 // The files the installed skill executables import, and the license notices
 // for the skills and those files, by declaration and installed path. `triage`'s
 // readiness command imports the issue-contract validator, which imports the
 // canonical label metadata and the rendered-Markdown runtime and its parsers;
-// `babysit`, `orchestrate`'s wait and that validator import Postern.
+// `babysit` and that validator import Postern.
 const support = {
   "canonical-label-metadata": "operations/lib/canonical-labels.mjs",
   "factory-label-metadata": "operations/lib/factory-labels.mjs",
@@ -85,7 +84,6 @@ const commands = [
   "babysit/request.mjs",
   "babysit/round.mjs",
   "babysit/wait.mjs",
-  "orchestrate/workbench.mjs",
   "triage/ready.mjs",
 ];
 
@@ -112,10 +110,7 @@ const allowed = [
   ...skills.map((name) => `skill-${name}`),
   ...Object.keys(support),
 ].sort();
-const workbenchOnly = ["create-repository", "retro"];
-const additions = [...workbenchOnly, "factory"]
-  .map((name) => `skill-${name}`)
-  .sort();
+const additions = ["skill-create-repository", "skill-factory"];
 
 test("the workbench profile excludes every default but the workflow skills, their support files and license notices", () => {
   const { defaults, excluded, added } = workbenchSelection();
@@ -165,7 +160,7 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
       assert.ok(declaration.exact, declaration.id);
     }
   }
-  // The creation skill and retro remain workbench-only.
+  // The creation skill remains workbench-only.
   for (const profile of ["standard", "factory"])
     assert.deepEqual(
       validation.profiles[profile].declarations
@@ -174,7 +169,7 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
         .sort(),
       skills.filter(
         (name) =>
-          !workbenchOnly.includes(name) &&
+          name !== "create-repository" &&
           (profile === "factory" || name !== "factory"),
       ),
     );
@@ -348,7 +343,7 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
     readFileSync(join(source, ".agents/skills/orchestrate/SKILL.md")),
   );
 
-  // The workbench was the only profile that installed all three retired skills.
+  // The workbench was the only profile that installed every retired skill.
   const previous = "v0.36.0";
   const ref = `refs/tags/${previous}`;
   git(
@@ -366,7 +361,12 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
   git(project, "init", "--quiet", "--initial-branch=main");
   commit("Create the workbench");
   adopt(sourceUrl, "--standards-version", previous, "--profile", "workbench");
-  const retired = ["create-adopted-repo", "grill-with-docs", "wayfinder"];
+  const retired = [
+    "create-adopted-repo",
+    "grill-with-docs",
+    "retro",
+    "wayfinder",
+  ];
   for (const name of retired)
     for (const base of [".agents/skills", ".claude/skills"])
       assert.ok(existsSync(join(project, base, name, "SKILL.md")), name);

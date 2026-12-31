@@ -46,7 +46,6 @@ for (const [name, attributes] of [
       ...new Set(["standard", "factory"].flatMap(countedFiles)),
     ];
     for (const path of [
-      ".agents/skills/orchestrate/workbench.mjs",
       ".agents/skills/review/ownership-facts.mjs",
       ".agents/skills/babysit/round.mjs",
       "operations/lib/factory-labels.mjs",

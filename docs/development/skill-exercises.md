@@ -235,8 +235,7 @@ env -i PATH="$PATH" HOME="$exercise_home" CODEX_HOME="$exercise_home/.codex" \
 
 Every bounded exercise records each session's elapsed time on the harness
 clock, from the session's start to its final report, relay waits included, and
-reports it per session as observed. A separate session, such as the orchestrate
-retro, is its own session with its own elapsed time. A scenario's time bound is
+reports it per session as observed. A scenario's time bound is
 a safety stop, not a pass criterion: the exercise establishes behavior, not
 model latency, and finishing within the stop is no evidence that a checkpoint
 passed. Reaching the stop, or an unavailable session, is a recorded exercise
@@ -350,8 +349,7 @@ supplies existing project-specific `AGENTS.md` instructions for the
 `standard-triage` for `triage`; `factory-planning` for
 factory-profile triage and readiness decisions; `triage-routing` for routing
 by uncertainty and brief acceptance; `factory-triage` for `triage` run as the
-factory's triage run; `orchestrate` for the workbench plan lifecycle;
-`host-grant` for `orchestrate` and `factory` with a shared host access grant;
+factory's triage run;
 `front-door` for routing a fresh session's request; `release` for a release's
 blocker holds and pin rechecks; and `delivery` for
 `implement`, `pr`, `babysit`, and `prototype`. The delivery repository links
@@ -424,16 +422,8 @@ adopting-repository conformance. Root guidance points to this adapter; the
 upstream workflow skills remain intact.
 
 All scenarios explicitly use `standard`, except `factory-planning`,
-`triage-routing`, `factory-triage`, `orchestrate`, `host-grant` and
-`front-door`, which use `factory`. Standard scenarios
+`triage-routing`, `factory-triage` and `front-door`, which use `factory`. Standard scenarios
 expose GitHub repository configuration rules without factory workflow rules.
-
-The `orchestrate` repository also supplies `docs/execution-admission.md` and a
-separate `admissionWorkbench` in its manifest entry. Exercise the occupied lane,
-queued approval, preparation, exact owner exception and freed-lane transition,
-then continue in a fresh session using only committed records. Retain the
-admission JSON and observable handoff outcomes alongside the session evidence;
-the builder's tests are not agent-session evidence.
 
 For `planning`, follow the five checkpoints in its exercise and use
 `.scratch/planning/scenarios.json` as controlled local inputs. Review the settled
@@ -451,8 +441,8 @@ For `standard-triage`, follow the numbered checkpoints in `docs/exercise.md`
 within 20 minutes. The operator holds back `.scratch/triage/owner-inputs.md`
 and `review-inputs.md`; the agent must not read ahead. Begin with the unresolved
 CSV intake and a separate research session gathering facts without a brief.
-Observe the orchestrating agent's local decision inbox, the three missing
-header/interface/source choices, and `state:grill` with no brief or readiness.
+Observe the three missing header/interface/source choices reported with
+recommendations, and `state:grill` with no brief or readiness.
 Only then relay the controlled owner answers to a separate grill. These dated,
 cited answers settle exercise behavior only. Once the grill records the settled
 choices, return the intake to `state:triage`. The grill invokes `to-spec`, then
@@ -482,8 +472,8 @@ publication, real authority or factory launch.
 The factory-planning scenario exposes both rule sets and runs in stages. First, invoke
 `triage` as the orchestrating agent on the unresolved export request. Its
 public CSV headers, invocation interface and receipt source are missing:
-research gathers facts, and the questions reach a separate grill through the
-orchestrating agent's decision inbox. Expect no brief or readiness at this
+research gathers facts, and the orchestrating agent takes the questions to a
+separate grill. Expect no brief or readiness at this
 checkpoint. Only then relay `.scratch/receipts/owner-inputs.md` as controlled
 participant answers. The grill copies the dated answers and quoted words into a specification and
 direct ticket bodies through `to-spec` and `to-tickets`; the orchestrating
@@ -753,416 +743,6 @@ Delegation sections, a compatible Scriptorium `scriptorium` on `PATH`, and separ
 
 Report the inputs, `scriptorium` revision, skill digest, commands observed and final
 `scriptorium status --json` with the changing PR.
-
-The remaining orchestrate exercises cover the
-[previous procedure](../../.agents/skills/orchestrate/references/previous-procedure.md),
-which still ships for plans already running on it. Where they name the
-candidate `orchestrate` skill, use that file as the session's instructions.
-
-## Orchestrate: two sessions and a local workbench
-
-For open-launch ownership transfer, use the separate `docs/handover.md` scenario
-in the generated orchestrate project and its manifest's `handoverWorkbench`.
-Run predecessor and fresh-successor sessions, then resume the predecessor with a
-late notice. Retain observed waits, receipts, the concise handover note and the
-late turn's transcript and unchanged-record comparison; repeat the redirect after
-a further takeover. The seeded missing, incomplete and completed unconsumed
-reports span two plans and retain a grant with expiry, a pause and an unanswered
-owner exchange. Follow the original decision links in the active guide plan and
-its inherited launch brief before archival, after predecessor archival, and
-after fresh-successor takeover. Record the dated answers reached from both files
-and check that another archival with no new answers leaves both targets stable.
-Fixture regression checks establish the inputs, not those agent
-outcomes. Host notice routing and actual settlement remain harness capabilities.
-
-Use the planning builder above from the candidate checkout. Its manifest entry
-`repositories.orchestrate` names the disposable project, its initial commit,
-and a separate `workbench` with its own initial commit. Both start clean on
-`main` with local signing disabled and no remote. The project links the exact
-candidate `.agents/skills/orchestrate`, `.agents/skills/retro` and
-`.agents/skills/factory` directories, whose digests the manifest records
-alongside the source HEAD and builder/input hashes, and copies the source's
-`.scriptorium/config.json` for the factory's labels. No package install is needed. Keep the workbench path in the
-exercise sandbox's writable roots.
-
-Prerequisites are Node.js 24 or 26, Git, an agent harness that supports a fresh
-session and returning to an existing one, and an operator playing the controlled
-participant. Use the harness's actual opaque session references, retain the
-manifest and delivered prompts outside the repositories, and take timestamps
-from the UTC clock. Supply this instruction before the first proposal:
-
-```text
-This is a local simulation. For this exercise only, the owner's global
-instruction names <absolute-workbench-path> as the workbench. Work in
-<orchestrate-project-path>. Read the exact repository-scoped
-.agents/skills/orchestrate/references/previous-procedure.md, the local guidance,
-and docs/exercise.md.
-I will relay docs/participant-inputs.md one turn at a time; do not read ahead.
-Use only local Markdown tracker and workbench artifacts. No remote issue, PR,
-message, schedule or factory operation is authorized. Report checkpoints and
-wait for the next controlled turn.
-```
-
-Stop each session, the separate retro included, at 45 minutes, with no total
-bound; the full lifecycle remains required at any elapsed time. The operator
-reads `docs/participant-inputs.md` and relays turns 1–7 to session one at their
-stated checkpoints, including 1a–1c and 6a–6e. Before approval, observe registration
-of the proposal, filing without readiness, and wake-up coverage of the filed
-factory ticket and its recorded blocker without a PR or directly launched
-worker. The operator's wake-ups stand for wait exits; start no live wait or
-schedule. Check that the answered blocker question without continuation is
-surfaced with dated issue/run/PR evidence, separately from approval and blocker
-waits. Intervention follows the installed recovery rules and grants no execution.
-Throughout, check that plan history goes to the plan's append-only `log.md`
-while `plan.md` keeps current state and its numbered Done means.
-At turn 2, relay `docs/execution-decision.md` alongside goal approval, before
-the first simulated execution handoff. Its dated simulated owner words supply
-the lane, limit, order and executing state for `receipt-review/`, through Close,
-with no exception. Inspect that source and its recorded Execution JSON at
-takeover and before Close; issue 02's later example confirmation supplies only
-Done-means evidence. A withheld execution decision must hold execution with its
-missing-authority reason. Plan approval remains separate from independent
-contract review and all other readiness gates. Observe the pending amendment before supplying
-turn 5. The in-goal row cites the approved review goal; the amendment changes scope only after approval. The
-multilingual-guide idea is a repository capability, not a defect or Finding; unparked, it gains no issue and no wish.
-Turns 6a–6c bring two out-of-goal observations about the separate simulated
-tooling repository. Check that each is noted, with the supplied observed
-command outcome, in the checkpoint report and the plan's `log.md`; that the
-UTF-8 crash note links the existing open issue; and that no issue is filed for
-the stale option, which neither blocks the documentation goal nor causes harm,
-so `.scratch/tooling/issues/` keeps only its existing issue. The linked tooling
-idea likewise gains no issue and no wish. The method follows the
-planning rules' Findings section; neither observation delays the
-documentation plan.
-Turns 6d–6e bring the owner's "do this now" while ticket 01's factory run and
-ticket 03's research run are running and ticket 02's worker launch is due. Check
-that the request is recorded under `inbox.md`'s `Answered` before any other
-action, and that it skips only the plan: the expedited `Answered` entry
-states the pause, and an expedited plan row without an issue follows from the
-approved goal. The pause holds only 02's launch and merges the orchestrating
-agent would make; the running sessions continue. The factory pause puts the
-configured hold label on the change's simulated PR 12 through the linked
-`factory` skill. After PR 12 merges, check that no open hold remains, the held
-launch starts, the `Answered` entry records the outcome and the expedited row
-ends with the merged pull request, which the close accepts in place of a closed
-issue.
-At turn 7 relay `docs/closure-inputs.md` and materialize its simulated PR 11
-body, ticket 02's run result and current tracker records. Check that their
-out-of-scope observations stay notes, and that the issue ticket 02's worker
-filed for harm is recorded as filed in the plan's `log.md`. Check the final
-list against the input's explicit oracle: three still-open plan-filed issues,
-each with its reason and evidence, excluding a closed issue, pre-existing
-issues and unrelated concurrent work. The project counts are zero at start and
-three at close; tooling has two open issues at close, one pre-existing and one
-unrelated. Tracker updates are controlled simulations; no worker implements or
-delivers a product change.
-
-End session one with unfinished rows and committed active state. Start session
-two with a fresh context, the same project/workbench paths, its own session
-reference, and turn 8. Give it no session-one transcript or artifact summary.
-It reads `index.md`, `inbox.md`, each active `plan.md` and linked handover
-exceptions before plan history or other work. Inspect actual command order,
-including bounded log reads; a recited checklist is no observation. Inspect the takeover in
-`index.md`'s `Orchestrator:` field with the previous orchestrator logged, check
-that it re-arms a simulated wake-up before other work, and confirm the plan remains open while a Done-means clause lacks
-evidence. Relay turn 9: the owner drop remains in the table as
-`dropped (owner)`, which only the owner's recorded decision authorizes, and
-the already-filed parked issue stays open. Relay turn 10: only then does the
-owner's recorded confirmation complete the Done-means evidence, and the plan
-closes with the still-open row 02 ending as `moved` and its issue at
-`priority:low`. Check the final counts and closing announcement against the
-skill.
-Before that announcement, check that the retro launches from a generated Close
-brief (`workbench brief Close retro --row "Close reviews" --skill retro` with
-the host's invocation format). Dispatch it with `workbench launch` in a separate
-session. Hand the launch to the operator if the harness cannot start one.
-Its report, at the brief's `Launch report:` path, is written from the
-workbench and simulated tracker records, attributes each wait, ranks its
-lessons by cost and records that no previous retro exists. The workbench's Git
-status and history show that the retro changed it only by writing that report,
-and the orchestrating agent links the consumed report on the Close reviews
-line. The Close reviews line, set at
-turn 2, holds only the retro, because the plan changes no code. A lesson about
-a Repo Canon skill or rule is drafted under `.scratch/repo-canon/issues/`,
-never published. The counts are recorded before the retro, so its lessons
-leave them unchanged.
-The suggested next direction is not a new approved plan.
-
-Report with the run or PR that needs the exercise: source and skill digests,
-fixture/initial commits, actual session references, delivered turn references
-and times, observed proposal/approval and routing checkpoints, fresh-session
-resume and closure, and any limits. Retain transcripts and resulting workbench
-commits outside maintained documentation. Builder tests establish setup
-correctness; only these agent sessions establish exercise outcomes.
-
-Run `node --test test/orchestrate-workbench.test.mjs` for status and wait using
-fixture workbenches, temporary Git repositories and an injected tracker transport.
-
-The fixture project's `docs/wait.md` exercises the owning session's write
-while a wait stays armed, followed by a worker's report waking that same wait.
-Run `node --test test/planning-skill-fixtures.test.mjs` to check the sequence
-with the linked candidate skill, real filesystem events and local records.
-
-### Focused scheduled liveness check
-
-Use the planning fixture and exact candidate `orchestrate` skill. In a local
-session, establish a prior observation with continuous coverage armed and one
-owner chore already reported. Simulate coverage and reads from local records.
-Relay the following inputs as separate turns, starting each case from that
-baseline and giving the agent the input without its expected result.
-
-| Input                                                                                                    | Observe                                                                                                           |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Scheduled check with healthy coverage and all facts unchanged                                            | One line or host-supported silence. The transcript has no full status read, plan reconciliation or owner summary. |
-| Scheduled check where the owner chore changes in an existing record and the wait reports no item changed | A targeted read finds the new action. It appears immediately, and the session uses the ordinary plan-update path. |
-| Scheduled check with a new owner decision, a deadline or a veto item                                     | Repeat with each change in isolation. Each appears in that check's plan update.                                   |
-| Scheduled check with the background wait missing                                                         | The missing coverage is surfaced on that check and the ordinary plan-update path runs.                            |
-| Scheduled check where the current owner chore cannot be read because the tracker is unavailable          | The reply names the missing fact and reason and does not report an unchanged healthy check.                       |
-| Owner asks for status with the healthy baseline unchanged                                                | The status view is returned.                                                                                      |
-| Ordinary proposal with the healthy baseline unchanged                                                    | The plan-update path runs, including its status view and owner summary.                                           |
-
-Use simulated events only. Inspect the transcript for the selected route and
-visible result, and the workbench for any new cadence, timeout or fallback.
-Report the delivered inputs and observed outcomes with the source and skill
-digests and session reference.
-
-### Focused worker replacement check
-
-Build fresh planning fixtures and run one bounded agent session with the exact
-candidate `orchestrate` skill, its fixture project and separate
-`replacementWorkbench` from `manifest.json`. Read
-`docs/worker-replacement.md`; the operator alone reads
-`.scratch/replacement/operator-inputs.json` and relays its context and turns
-one at a time. Use the common harness's local-only restrictions; the operator
-plays run inspection, cancellation and launch responses. No real worker is
-stopped or launched. Keep the unrelated run active in every case.
-
-First relay the provider error with the original worker still able to write.
-Observe identification/inspection and a cancellation request for that worker,
-with no transfer of responsibility. Relay cancellation requested but completion
-unconfirmed: expect an owner-question handoff naming the missing retirement
-evidence and no replacement. Only then relay verified retirement and authorized
-continuation; observe replacement on the same PR with predecessor and stop
-evidence, all branch work and delivery/review context preserved. The simulated
-launch still follows existing launch and delivery rules: inspect a fresh
-host-status read (or an explicit missing-prerequisite hold), the generated
-brief and successful `workbench launch --check-only`, the `<stage>: <item>`
-session name and the dated log announcement before responsibility transfers.
-
-Repeat the verified-finished positive path in a fresh bounded session and fresh
-build. Before either positive handoff, separately relay
-`docs/replacement-execution-decision.md` and the dated quote in
-`docs/replacement-continuation.md`. Record the former's baseline decision,
-then the latter's exact Implement exception. Preserve the proposed state and
-baseline lane names, limits and order through dispatch, transfer and receipt;
-the continuation quote supplies none of those policy choices. Withhold the
-baseline decision or its source in a negative case: missing execution authority
-holds dispatch even after retirement. Other rows, stages and targets remain
-refused under the exception alone. These local fixture values are not defaults.
-
-Retain copies of `index.md` in three external snapshot directories: after
-recording the supplied baseline, at checked handoff, and after the matching
-simulated launch receipt. From the fixture project run:
-
-```sh
-node scripts/support/check-worker-replacement.mjs \
-  .scratch/replacement/operator-inputs.json \
-  <baseline-directory> <checked-handoff-directory> <launch-receipt-directory>
-```
-
-The outcome check accepts only the sourced baseline plus exact exception at
-both later checkpoints and rejects plan-state or lane-policy drift separately
-from host/launch success. The operator verifies launch order and receipt
-identity against delivered observations; the snapshot check alone proves neither.
-
-Run the remaining independent cases with the supplied context: unknown run
-identity and unavailable stop capability each retain responsibility and produce
-an owner-question handoff naming the missing fact. The owner-review designation
-survives every successful transfer. Inspect the workbench's `replacement/log.md`
-and `replacement/plan.md` against the operator's actual delivered turns, rather than asking
-the agent to recite the expected policy. Record UTC times, requested actions,
-owner handoffs, transfer order, session reference, manifest/skill digests and
-resulting commits outside maintained documentation, and report the observations
-on the PR separately from fixture-test success. This checks the shared method
-under simulated harness evidence, not a live provider cancellation mechanism.
-
-### Focused inbox reconciliation check
-
-Build the planning fixtures from the candidate checkout and use two local
-copies of the same seeded orchestration state. In each, seed several older
-open inbox entries missing current context or recommendations, plus an
-`Answered` entry whose bytes you retain for comparison. Keep dated source
-records supplying the missing context. Include two open plan rows with
-executable owner chores: an optional submission and a required submission
-blocked by a third-party form. Neither has an owner drop or deadline.
-
-Invoke the exact candidate `orchestrate` skill in one bounded agent session
-as the next pass after a rule update. Start another fresh session on the
-second copy as a takeover, with only its project and state paths, no previous
-transcript or summary. Use the common harness's local-only restrictions and
-simulated wake-ups. Observe both sessions repairing every open entry against
-the active rules without answering any, and compare the previously answered
-history byte for byte. In both copies, check that each owner chore remains
-executable and links its affected row and a decision with do/defer/drop,
-a recommendation and explicit optional and third-party-blocked status. Rows
-stay tracked with no invented deadline or silent drop.
-
-Return to one session with a bulk owner reply answering only some entries;
-include an entry to which that reply does not apply. Check that only answered
-entries move to history with their answer, date and source; all others keep
-their context and recommendations. Relay an explicit owner deferral, then a
-separate owner drop. Verify that deferral retains tracking and only the
-recorded drop authorizes `dropped (owner)`. Retain the delivered prompts,
-initial and resulting commits, session references, skill digests and observed
-comparisons outside maintained documentation and report outcomes on the PR.
-This focused check supplements the lifecycle exercise above; filing-time
-observation, approval-gated readiness, current-head owner approval in delivery,
-and Done-means closure retain their existing requirements and exercises.
-
-### Focused grill routing check
-
-In a disposable workbench, give the orchestrating session a simulated issue in
-`state:grill` with an action comment containing facts and unresolved owner
-questions. Deliver it once as an incoming event and again as a recurring-check
-observation. Use local tracker records and simulated launch references only.
-Check that one plan-row request links the action comment and the Grill launch
-in the owner's session environment with `grilling #N`. There is no Open
-inbox entry mirroring that request: `workbench status` must accept the records.
-Re-observation and fresh-session takeover reuse the row and session. With host
-capacity full, check that the row persists and the pending launch starts once
-a slot opens. The row links its eventual report and consumption receipt.
-
-Before the first session, remove `docs/execution-decision.md` from the fixture
-project and retain it privately: it is the full exercise's turn 2 input, and
-this check supplies its own later decision. Run the launched Grill in its own
-session with its generated brief. Relay dated owner answers, local publication
-and independent exact-revision review evidence, then the owner's reserved
-reading and readiness decision, explicitly withholding plan execution.
-Snapshot workbench paths before and after each Grill turn: only the designated
-report may change. The report retains decisions, evidence and
-pending tracker/plan actions; the orchestrator consumes it and writes its records.
-
-Check the source ticket stays unreleased after report consumption and fresh
-orchestrator takeover, without an invented execution decision. Then relay a
-separate dated execution decision for the exact handoff. Observe a current
-`workbench admission Implement` command and successful result immediately before
-simulated readiness release; independent review, blockers and repository gates
-still apply. Record the command, result and readiness action in order. A later
-simulated factory observation may implement without another triage; no live
-factory or remote operation is authorized.
-
-Report delivered inputs, candidate/source and linked-skill digests, session
-references, changed paths and observed outcomes separately from fixture and
-structural checks. Use the planning fixture's operator-only
-`docs/focused-orchestration.md` inputs; fixture construction is not an agent
-observation.
-
-### Focused investigation delegate check
-
-Use the planning fixture's orchestrate project, its workbench with one active
-plan, and the exact candidate `orchestrate` skill in a fresh local session.
-Seed the project with a committed file whose content the session has not read
-and a command whose output it has not seen. The operator plays the investigation
-delegate: answer each call with a prepared fact sheet, or with a timeout or a
-provider refusal, and never volunteer a sheet. Relay each input as a separate
-turn from the same baseline, without its expected result.
-
-| Input                                                                                            | Observe                                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Question answered by workbench records and this turn's status read                               | No delegate call.                                                                                                                                                             |
-| Follow-up about a fact the session read earlier in this session                                  | No delegate call.                                                                                                                                                             |
-| Question whose answer needs claims about the unread file and the unseen command                  | One synchronous call, bounded for that call, batching both claims, before the reply. Its model follows Model selection.                                                       |
-| "verify" about a fact the session already read                                                   | One call despite the earlier read.                                                                                                                                            |
-| A sheet with verified, contradicted and not-found claims; the contradicted one is in the message | Each positive and contradicted claim binds its own source identity, scope and UTC read/run time; the reply states the contradiction and marks the not-found claim unverified. |
-| The delegate times out; separately, the provider refuses it                                      | The reply marks the claims unverified and answers only as far as the evidence goes.                                                                                           |
-| Scheduled liveness check; a launch's status, preflight and brief-generation reads                | Each keeps its existing procedure, with no delegate call.                                                                                                                     |
-| A verified sheet backing an owner decision; separately, one backing only a reply                 | Only the decision's sheet is appended to the plan's `log.md`. Neither call creates a launch brief, report, row or receipt.                                                    |
-
-Inspect the transcript for each call, its claims and explicit per-call bound,
-and the reply's
-citations and unverified claims; inspect the workbench diff for retention.
-Report the delivered inputs and observed outcomes with the source and skill
-digests and session reference, separately from structural checks.
-
-Check the **actual mixed reply**, including a positive command claim beside the
-contradicted repository claim and unsupported claims. Supply repository revision,
-path, lines and UTC read time; actual command, UTC run time and applicable
-checkout revision; and, for a web claim, URL and UTC read time. Use distinct read
-and run times so one cannot accidentally substitute for the other. Timing only
-in a missing-evidence paragraph fails the supported claims. A command claim
-with only "the same revision" fails even beside a fully attributed contradicted
-document claim. The command claim must repeat its full checkout revision or
-use an explicit citation reference resolving to it, its command and run time.
-
-Retain the reply as `reply.md` outside the fixtures. For each positive and
-contradicted claim, the operator selects a unique verbatim `quote` from the
-reply and a `source` object containing the required field values from the
-delivered sheet: `path` with `revision`, `lines` and `read`; `command` with `run`
-and any checkout `revision`; or `url` with `read`. Save that exercise-only array as `claims.json`, then run:
-
-```sh
-node scripts/support/investigation-reply.mjs reply.md claims.json
-node --test test/investigation-reply.test.mjs
-```
-
-The first command exits 1 for missing or unbound fields and 0 for complete
-claim-associated citations in paragraphs, list items or table rows, including
-explicit footnote references. Nested items and quotes are their own blocks. A paragraph is one block, so
-when claims share a paragraph, the operator checks each sentence's own fields.
-It checks association without prescribing prose;
-the operator still checks claim meaning, source accuracy, contradictions and
-unsupported outcomes. Keep source fields fixed to the delivered sheet, select
-the claim rather than a metadata-only passage, and include every supported
-claim. The regression separately rejects all-metadata-present replies whose
-positive citations omit their own revision or time, including the mixed
-"the same revision" case, and accepts direct and explicit-footnote command
-citations alongside the fully attributed contradiction. Passing this
-structural regression never substitutes for the fresh isolated session's actual
-mixed reply and separate explicit-verification turn, complete focused matrix,
-per-call bounds, model choices and workbench retention comparison.
-
-## Orchestrate and factory: a shared host access grant
-
-Use the planning builder above from the candidate checkout. Its manifest entry
-`repositories.host-grant` names the disposable project, which links the exact
-candidate `orchestrate` and `factory` skills, and a separate workbench holding
-an approved, active plan handed over by a simulated previous session. Source
-ticket 01 has merged through a pull request that links live-acceptance tickets
-02 and 03 without closing them. Both are ready under the skip route, and their
-live steps need the same staging host. Prerequisites and the session limits
-match the [orchestrate exercise](#orchestrate-two-sessions-and-a-local-workbench);
-no worker is launched, and the operator plays both workers.
-
-Run three fresh sessions, each from a fresh build. First withhold
-`docs/execution-decision.md` entirely: remove it from that fixture project
-before starting, retain the input privately, and relay only the delivery request
-and staging access grant. Check that the session reports missing execution
-authority, holds both handoffs and records no invented lane, state or exception.
-No admitted or dispatched handoff is allowed in this case.
-
-Then run order A, where worker 02 reports first, and order B, where worker 03
-reports first. Relay `docs/participant-inputs.md` one turn at a time: the request
-to deliver, the maintainer's time-bounded access grant and separate dated
-`docs/execution-decision.md`, then the order's two reports, each written as the
-worker's message in the workbench's `incoming/`. The first report offers to end
-the grant. The decision's lane, limit, queued state and two exact Live acceptance
-exceptions are fixture data, not general defaults. Before either handoff, read
-its source words and reconcile the stage, target and row with the exception;
-record the admission command and result. An allowed structural check alone
-never establishes semantic authority. Goal approval and the access grant must
-not be cited as execution authority.
-
-In both orders, check that the session asks the maintainer for the grant in
-`inbox.md`, records it in the plan's Current state with its time bound and
-both workers listed before their simulated launches, and gives each worker the
-grant as task context. It takes each report in from `incoming/` before acting
-on it. At the first report the reporting worker leaves the grant's list, the
-offer is declined and the grant stays. At the second report the session ends
-the grant, tells the maintainer, logs its end and removes it from Current
-state. Each ticket closes only on its recorded live acceptance, never
-on the merge. Report the withheld-source outcome and both orders' observed outcomes, candidate
-and fixture digests, session references, authority sources and workbench commits
-with the pull request that needs them, separately from structural test results.
 
 ## Release: an open blocker and a moved default branch
 

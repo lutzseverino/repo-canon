@@ -81,7 +81,7 @@ test("literal examples and links outside the skill tree are not calls", (t) => {
   assert.deepEqual(
     family(
       t,
-      "Read [the guide](../../../../CONTRIBUTING.md).\n\n```md\nUse `example`.\n```",
+      "Read [the guide](../../../../CONTRIBUTING.md) with `node`.\n\n```md\nUse `example`.\n```",
     ),
     [],
   );
@@ -98,7 +98,12 @@ test("slash commands cannot bypass the name check", (t) => {
 });
 
 test("a profile cannot exclude a skill another installed skill calls or links", (t) => {
-  for (const body of ["Call `helper`.", "[Help](../../helper/guide.md#help)"]) {
+  for (const body of [
+    "Call `helper`.",
+    "Build several with `helper`.",
+    "Pass the result to `helper`.",
+    "[Help](../../helper/guide.md#help)",
+  ]) {
     assert.deepEqual(family(t, body), []);
     const problems = family(t, body, true);
     assert.equal(problems.length, 1);

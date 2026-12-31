@@ -507,8 +507,8 @@ available. The runner or maintainer schedules any recurring runs.
 
 ## Ask for work
 
-Ask for work in plain language. The `work` skill, installed in every profile,
-chooses the method and `orchestrate` runs the larger requests. Name a method if
+Ask for work in plain language. The `front-door` skill, installed in every
+profile, chooses the method and `orchestrate` runs the larger requests. Name a method if
 you want one. Say "research" to request research. A question gets a direct
 answer. Assigned workers and factory runs follow their instructions.
 
@@ -541,15 +541,6 @@ Update with `adopt` without the URL. Once `status` reports readiness,
 commit each adoption or update directly to the workbench's default branch.
 Remove any old user-level link to a project checkout, which could expose
 unreleased changes.
-
-### Plans already running
-
-Earlier releases ran approved plans from records in the workbench, with a
-`workbench.mjs` script for status, launches and waiting. That procedure still
-ships as `references/previous-procedure.md` in the installed skill,
-beside its references and scripts. The skill's entry no longer uses it. To finish
-such a plan, tell the session to follow that file. New requests use the entry. A
-later release will remove the previous procedure.
 
 ## Recommended personal skills
 

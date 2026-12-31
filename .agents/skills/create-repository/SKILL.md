@@ -44,6 +44,6 @@ remote if created, branches, pull requests and any deferred steps.
 ## Continue
 
 In the adopted project, read `AGENTS.md` and take the owner's original idea
-through `work` as any other request. A skills-only workbench already
-has `work` and skips the project instructions. Keep subsequent
+through `front-door` as any other request. A skills-only workbench already
+has `front-door` and skips the project instructions. Keep subsequent
 changes separate from adoption. Branch local work from the completed adoption.

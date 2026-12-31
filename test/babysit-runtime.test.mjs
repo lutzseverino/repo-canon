@@ -18,13 +18,13 @@ import { test } from "node:test";
 import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 
 import {
-  canonicalModules,
   moduleDigestsFile,
   runtimeContents,
+  runtimeDirectory,
+  runtimeFiles,
   runtimeModuleDigests,
   runtimeModules,
   runtimePath,
-  skillRuntimeFiles,
 } from "../scripts/babysit-runtime.mjs";
 import {
   assertRuntimeUsage,
@@ -46,14 +46,12 @@ function copiedInstallation(t, name = "babysit") {
   const path = `.agents/skills/${name}`;
   const skill = join(checkout, path);
   cpSync(new URL(path, root), skill, { recursive: true });
-  if (name === "babysit" || name === "triage") {
-    cpSync(
-      new URL(".agents/skills/babysit", root),
-      join(checkout, ".agents/skills/babysit"),
-      { recursive: true },
-    );
-    copyCanonicalFiles(checkout, runtimeModules);
-  }
+  cpSync(
+    new URL(".agents/skills/babysit", root),
+    join(checkout, ".agents/skills/babysit"),
+    { recursive: true },
+  );
+  copyCanonicalFiles(checkout, runtimeModules);
   return { directory, checkout, skill };
 }
 
@@ -103,17 +101,12 @@ test("a standalone babysit release starts every command without adoption or npm"
   assert.equal(land.stderr, "");
 });
 
-for (const [name, command] of [
-  ["triage", "ready"],
-  ["orchestrate", "workbench"],
-]) {
-  test(`a standalone ${name} copy starts ${command} without adoption or npm`, (t) => {
-    const { directory, skill } = copiedInstallation(t, name);
-    const result = runNode(directory, [join(skill, `${command}.mjs`)]);
-    assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stderr, /usage:/i);
-  });
-}
+test("a standalone triage copy starts ready without adoption or npm", (t) => {
+  const { directory, skill } = copiedInstallation(t, "triage");
+  const result = runNode(directory, [join(skill, "ready.mjs")]);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /usage:/i);
+});
 
 function runCopiedCommand(directory, skill, command, script) {
   const entry = pathToFileURL(join(skill, `${command}.mjs`));
@@ -227,42 +220,6 @@ test("copied round fails at startup when a required runtime module is missing", 
   assert.equal(result.stdout, "");
 });
 
-test("copied workbench status reads local records in an unadopted repository", (t) => {
-  const { directory, skill } = copiedInstallation(t, "orchestrate");
-  const stages = join(directory, "stages.md");
-  writeFileSync(
-    stages,
-    `# Rules
-
-## Canonical stages
-
-| Stage | Hand skill |
-| ----- | ---------- |
-| Grill | \`grilling\` |
-`,
-  );
-  writeFileSync(
-    join(directory, "index.md"),
-    "# Workbench\n\nOrchestrator: local-thread\n\n## Active\n\n## Closed\n",
-  );
-  writeFileSync(
-    join(directory, "inbox.md"),
-    "# Inbox\n\n## Open\n\n## Answered\n",
-  );
-  const result = runNode(directory, [
-    join(skill, "workbench.mjs"),
-    "status",
-    directory,
-    "--stale-after",
-    "60",
-    "--stages",
-    stages,
-  ]);
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^Orchestrator: local-thread$/m);
-  assert.match(result.stdout, /^My move$/m);
-});
-
 test("a standalone babysit release starts every command beside a partial adoption", (t) => {
   const { directory, skill } = copiedInstallation(t);
   copyCanonicalFiles(directory, ["vendor/postern/postern.mjs"]);
@@ -359,33 +316,18 @@ test("the standalone release uses its own shared Postern", (t) => {
 test("standalone runtime commands start in clean LF and CRLF clones", (t) => {
   const { directory, checkout } = copiedInstallation(t);
   execFixtureGit(["-C", checkout, "init", "--quiet"], { timeout: 15000 });
-  for (const name of ["triage", "orchestrate"]) {
-    const path = `.agents/skills/${name}`;
-    cpSync(new URL(path, root), join(checkout, path), { recursive: true });
-  }
-  const skills = Object.keys(skillRuntimeFiles);
-  const paths = [...new Set(skills.flatMap(canonicalModules))];
-  const [lf, crlf] = runtimeCheckouts(directory, checkout, paths);
+  const triage = ".agents/skills/triage";
+  cpSync(new URL(triage, root), join(checkout, triage), { recursive: true });
+  const [lf, crlf] = runtimeCheckouts(directory, checkout, runtimeModules);
   for (const clone of [lf, crlf]) {
-    assertRuntimeUsage(directory, clone, [
-      ...runtimeCommands,
-      "orchestrate/workbench",
-    ]);
-    const sharedPostern = join(clone, "vendor/postern/postern.mjs");
-    for (const path of [
-      ".agents/skills/babysit",
-      ".agents/skills/orchestrate/runtime/.agents/skills/babysit",
-    ]) {
-      assertPlatformErrorIdentity(directory, join(clone, path), sharedPostern);
-    }
-  }
-  for (const skill of skills) {
-    assert.equal(
-      runtimeModuleDigests(lf, skill),
-      runtimeModuleDigests(crlf, skill),
-      skill,
+    assertRuntimeUsage(directory, clone, runtimeCommands);
+    assertPlatformErrorIdentity(
+      directory,
+      join(clone, ".agents/skills/babysit"),
+      join(clone, "vendor/postern/postern.mjs"),
     );
   }
+  assert.equal(runtimeModuleDigests(lf), runtimeModuleDigests(crlf));
 });
 
 for (const [problem, damage] of Object.entries({
@@ -408,52 +350,47 @@ for (const [problem, damage] of Object.entries({
   });
 }
 
-for (const [name, sources] of Object.entries(skillRuntimeFiles)) {
-  test(`${name} runtime matches every canonical owner and retains all license notices`, () => {
-    const directory = new URL(`.agents/skills/${name}/runtime/`, root);
-    const files = readdirSync(directory, {
-      recursive: true,
-      withFileTypes: true,
-    })
-      .filter((entry) => entry.isFile())
-      .map((entry) =>
-        join(entry.parentPath, entry.name).slice(
-          fileURLToPath(directory).length,
-        ),
-      )
-      .sort();
-    assert.deepEqual(
-      files,
-      [...sources.map(runtimePath), moduleDigestsFile].sort(),
-    );
+test("the runtime matches every canonical owner and retains all license notices", () => {
+  const directory = new URL(`${runtimeDirectory}/`, root);
+  const files = readdirSync(directory, {
+    recursive: true,
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      join(entry.parentPath, entry.name).slice(fileURLToPath(directory).length),
+    )
+    .sort();
+  assert.deepEqual(
+    files,
+    [...runtimeFiles.map(runtimePath), moduleDigestsFile].sort(),
+  );
+  assert.equal(
+    readFileSync(new URL(moduleDigestsFile, directory), "utf8"),
+    runtimeModuleDigests(fileURLToPath(root)),
+  );
+  assert.ok(
+    !files.some((path) => path.endsWith("package.json")),
+    "runtime must not introduce a discoverable Project manifest",
+  );
+  for (const path of runtimeFiles)
     assert.equal(
-      readFileSync(new URL(moduleDigestsFile, directory), "utf8"),
-      runtimeModuleDigests(fileURLToPath(root), name),
+      readFileSync(new URL(runtimePath(path), directory), "utf8"),
+      runtimeContents(fileURLToPath(root), path),
+      path,
     );
-    assert.ok(
-      !files.some((path) => path.endsWith("package.json")),
-      "runtime must not introduce a discoverable Project manifest",
-    );
-    for (const path of sources) {
-      assert.equal(
-        readFileSync(new URL(runtimePath(path), directory), "utf8"),
-        runtimeContents(fileURLToPath(root), path),
-        path,
-      );
-    }
-  });
-}
+});
 
 test("an edited runtime copy still undergoes host name checking", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "babysit-runtime-scan-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  cpSync(new URL(".agents/skills/orchestrate/", root), directory, {
+  cpSync(new URL(".agents/skills/babysit/", root), directory, {
     recursive: true,
   });
-  const path = join(directory, "runtime/vendor/postern/postern.mjs");
+  const path = join(directory, "runtime/vendor/marked/marked.esm.mjs");
   writeFileSync(path, readFileSync(path, "utf8") + "\n// Use Codex\n");
   assert.ok(
-    skillProblems(directory, "orchestrate").some((problem) =>
+    skillProblems(directory, "babysit").some((problem) =>
       problem.includes("Codex"),
     ),
   );

@@ -76,8 +76,8 @@ work. See the [planning rules](rules/planning.md).
 _Avoid_: Idea capture, backlog grooming
 
 **Front door**:
-The [`work`](.agents/skills/work/SKILL.md) skill, which decides how to react to
-what the owner asks for. Questions and assigned work don't pass through it.
+The [`front-door`](.agents/skills/front-door/SKILL.md) skill, which decides how
+to react to what the owner asks for. Questions and assigned work don't pass through it.
 _Avoid_: Start section, entry skill
 
 **Code-bound request**:
@@ -104,88 +104,25 @@ A choice the [planning rules](rules/planning.md#decision-rights) keep
 with the owner, even when the orchestrator runs the work.
 _Avoid_: Every grill question; every persistent implementation choice
 
-**Owner values**:
-A historical term for the validated settings store in the dropped bundled
-operating model. The surviving design uses recorded owner decisions,
-without that engine.
-_Avoid_: Current configuration contract, standing rules
-
 **Inferred intent**:
 An answer a triager settles under the planning inference test, stated as
 behavior in the Agent Brief and cited with a date in triage notes. The test
 limits the triager, while remaining questions follow the decision-rights rule.
 _Avoid_: Assumption, every delegated agent decision
 
-**Decision inbox**:
-The orchestrator's list of decisions awaiting the owner.
-_Avoid_: Owner questions comment, needs-input queue
-
-**Plan**:
-An owner-approved goal and Done means across tickets. For earlier plans the
-Workbench's [plan record](.agents/skills/orchestrate/references/templates.md#planmd-and-logmd)
-defines how its rows end and when it closes.
-_Avoid_: Roadmap, specification
-
 **Specification**:
 The issue recording decisions, in the repository most of its work
-touches, parent of the tickets that deliver it; a plan groups specifications.
+touches, parent of the tickets that deliver it.
 A specification spanning repositories holds only what crosses them: the
 interfaces between its tickets, their order and the shared decisions; each
 repository's internals live in its own ticket.
-_Avoid_: Spec file, draft brief, plan
-
-**Amendment grill**:
-A grill, as small as one round, for a proposed change to a plan's goal, its
-Done means or a ticket's scope. See
-[Publication and amendments](rules/planning.md#publication-and-amendments)
-for amendment requirements.
-_Avoid_: Conversational amendment
+_Avoid_: Spec file, draft brief
 
 **Factory gap**:
 A stage the factory cannot perform for a repository. The owner or orchestrator
 uses the stage's hand skill under the same contract. Owner intake and grills
 stay outside factory coverage.
 _Avoid_: Manual override, workaround
-
-**Factory session**:
-The historical bridge that performed factory gaps from tracker state and
-factory status; it was dropped with the watch-only operating model.
-_Avoid_: Current executor, orchestrator
-
-**Launch report**:
-The workbench record of a launched stage whose output is a workbench record,
-such as a grill's decision record; tracker-producing stages report through the
-tracker instead. Its completion marker is its final line `status: done`, which
-the generated brief requires; see the
-[launch method](.agents/skills/orchestrate/references/launches.md).
-_Avoid_: Hand-back message, nudge, worker report
-
-**Generated brief**:
-A launch brief whose mechanical fields a command derives from the
-[Canonical stages](rules/factory-workflow.md#canonical-stages) table and the
-orchestrator's arguments; only its Context section is written by hand.
-_Avoid_: Launch template, hand-written brief
-
-**Stage input**:
-The identifiers a hand launch passes to its stage's hand skill: an issue, a
-pull request, a plan row or a launch report.
-[`workbench brief`](.agents/skills/orchestrate/references/launches.md#the-workbench-script)
-takes it as the generated brief's target.
-_Avoid_: Brief, task context, launch notes
-
-**Close review**:
-A review of a finished plan, named at plan approval and performed before its
-closing announcement. The plan's retro, a review of its outcome, time and
-lessons by a separate session, is always one; see the
-[Close procedure](.agents/skills/orchestrate/references/close.md).
-_Avoid_: Post-mortem, plan audit
-
-**Done check**:
-The read-only owner-facing work that holds each of the plan's Done-means
-clauses against primary sources and records its evidence or the lack of it.
-Close starts only when every clause has evidence;
-the Done check is a gate before Close, never a Close review.
-_Avoid_: Done gate, completion audit, closing check
 
 **Owner-facing work**:
 Work grounded in the owner's ideas or private plans. The orchestrator can
@@ -214,15 +151,8 @@ _Avoid_: Context, line count
 An optional private Git repository outside project checkouts. With
 `scriptorium`, the [orchestrator](.agents/skills/orchestrate/SKILL.md) reads
 Direction and Delegation in its `index.md` when present. Its own `AGENTS.md`
-governs entry. The [previous procedure](.agents/skills/orchestrate/references/previous-procedure.md#workbench)
-defines the layout for plans already using it.
+governs entry.
 _Avoid_: Notes, memory
-
-**Wish**:
-An idea about the orchestrator's own procedure, recorded in the
-workbench with its date and source. A repository idea is no wish:
-[Findings](rules/planning.md#findings) owns when it is parked as an issue.
-_Avoid_: Backlog item, suggestion
 
 **Research run**:
 The sub-agent that gathers the facts for one request and writes its Agent
@@ -232,15 +162,6 @@ policy lives in
 and the
 [factory triage rules](rules/factory-workflow.md#triage-run).
 _Avoid_: Orchestrator, reviewer
-
-**Investigation delegate**:
-The previous procedure’s bounded call through which the orchestrator checks
-the unread ad hoc facts an owner reply, repository record or brief evidence
-would use. It returns a fact sheet giving each claim's source, read time and
-result: verified, contradicted or not found. It is no launch and settles no
-general investigation route; see
-[intake](.agents/skills/orchestrate/references/intake.md#facts).
-_Avoid_: Research run, fact-check launch
 
 **Readiness**:
 The reviewed state of an implementation contract considered sufficiently

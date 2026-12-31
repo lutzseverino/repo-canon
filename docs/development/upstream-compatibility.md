@@ -48,7 +48,7 @@ links and imports, profile coverage and host independence. Follow
 [skill mechanics](../../.agents/skills/writing-for-agents/SKILL-MECHANICS.md#sharing)
 when adding a dependency. For command changes, follow the
 [runtime repair procedure](../usage/install-skills.md#what-a-skill-needs-on-its-own).
-Hosted commands and workbench tracker reads require an authenticated GitHub CLI.
+Hosted commands require an authenticated GitHub CLI.
 
 Under [ADR 0060](../adr/0060-share-skills-across-profiles.md), each owned
 skill's byte count covers all its Markdown except credits and licenses.
@@ -60,10 +60,9 @@ a Git ref. To test a PR's reason for growth, also supply its description:
 ```sh
 node scripts/read-set.mjs compare origin/main
 node scripts/read-set.mjs compare origin/main --description /path/to/pr-body.md
-node scripts/read-set.mjs compare <plan-base-revision>
 ```
 
-For a plan, record the resolved base commit and the `orchestrate` row. Byte
+Byte
 growth requires a `Read set: <reason>` line in Merge Danger that passes the
 [PR metadata](pr-metadata-validation.md) word and placeholder test. Editing
 the description reruns the check. The per-file word ceiling has no override.
@@ -88,8 +87,7 @@ The undeclared promoted skills are left out: `ask-matt`, `grill-me`, and
 builds a whole specification in one run, and `teach`, `to-questionnaire`,
 `wait-what`, `handoff`, `retro`, and `wizard` are personal skills that the
 [adoption guide](../usage/adopt-repo-canon.md#recommended-personal-skills)
-recommends installing at user scope. The workbench profile separately ships
-Canon's own `retro` skill, with no upstream base.
+recommends installing at user scope.
 
 Experimental skills are excluded; the pinned tree has no top-level
 `experimental` skill category. The `in-progress`, `misc`, and `deprecated`

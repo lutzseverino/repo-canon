@@ -262,8 +262,7 @@ existing grant states and adds no reader authority policy.
   approval after a source switch. `issue-contract-cutoff.mjs inspect` reports
   the verdict and its observation freshness. Adoption's grant inventory reports
   whether grants survive the update.
-- `orchestrate/workbench.mjs` tracks pickup and native blockers. Scriptorium
-  owns factory admission and its v5 eligibility checks, including parent
+- Scriptorium owns factory admission and its v5 eligibility checks, including parent
   readiness. Canon's `babysit/merge.mjs` and `babysit/land.mjs` use pull request
   checks, review evidence and owner gates for merge eligibility.
 

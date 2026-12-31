@@ -140,11 +140,15 @@ the file remains under `project-agent-guidance`.
 Sources: [inspection](https://github.com/lutzseverino/repo-standards/blob/v10.0.0/docs/usage/inspection.md),
 [adoption sequence](https://github.com/lutzseverino/repo-standards/blob/v10.0.0/src/adoption.ts).
 
-## Installing work and orchestrate
+## Installing front-door and orchestrate
 
-All three profiles select `skill-work` and `skill-orchestrate`, including the
-latter's previous procedure, scripts and runtime. A normal update adds them to
-projects that lacked them. Review local edits during inspection as for any installed skill.
+All three profiles select `skill-front-door` and `skill-orchestrate`. A normal
+update adds them to projects that lacked them. It replaces the earlier
+`skill-work` with `skill-front-door`, and removes `skill-retro` and
+`orchestrate`'s previous procedure, scripts and runtime. Finish or archive any
+plan still running on that procedure first, and point your own instructions at
+`front-door`. Drop the `.agents/skills/orchestrate/**` line from Repo Canon's
+block in `.gitattributes`, since the skill no longer installs code. Review local edits during inspection as for any installed skill.
 Only `standard` and `factory` install the shared `AGENTS.md`. See
 [Ask for work](../usage/adopt-repo-canon.md#ask-for-work).
 

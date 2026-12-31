@@ -43,10 +43,10 @@ test("builds scenario-specific repositories using every declared productivity sk
     "codebase-design",
     "domain-modeling",
     "review",
-    "work",
+    "front-door",
   ]);
 
-  const installed = new Set(["work"]);
+  const installed = new Set(["front-door"]);
   for (const repository of Object.values(manifest.repositories)) {
     assert.equal(
       execFixtureGit(["status", "--short"], {
@@ -61,7 +61,7 @@ test("builds scenario-specific repositories using every declared productivity sk
     );
     for (const path of [
       ".agents/skills/repository-standards/SKILL.md",
-      ".agents/skills/work/SKILL.md",
+      ".agents/skills/front-door/SKILL.md",
       ".repo-standards/rules/planning.md",
     ])
       assert.ok(existsSync(join(repository.path, path)), `map reaches ${path}`);
