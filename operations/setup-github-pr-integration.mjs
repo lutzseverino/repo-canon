@@ -570,10 +570,12 @@ function blockReadback(identity, mismatches, effects) {
       : " No changes were applied.";
   result(
     "blocked",
-    `${operationName} is incomplete for ${identity}; final readback did not match ${mismatches.join(" and ")}.${applied}`,
+    `${operationName} is incomplete for ${identity}; GitHub did not confirm ${mismatches.join(" and ")}.${applied}`,
   );
 }
 
+// Trusts GitHub's answer to the change: for about 15 seconds after it, a new
+// read can still return the old settings.
 async function updateMergeSettings(identity, access, effects) {
   const mutation = await githubRequest(access, apiEndpoint(identity), {
     method: "PATCH",
@@ -587,6 +589,10 @@ async function updateMergeSettings(identity, access, effects) {
     return false;
   }
   effects.push("updated squash merge settings");
+  if (!matchingMergeSettings(mutation.value)) {
+    blockReadback(identity, ["squash merge settings"], effects);
+    return false;
+  }
   return true;
 }
 
@@ -616,22 +622,13 @@ async function setupMergeSettingsOnly(
   ) {
     return;
   }
-  const repositoryAfter = await githubRequest(access, apiEndpoint(identity));
-  if (repositoryAfter.error || !matchingMergeSettings(repositoryAfter.value)) {
-    blockReadback(
-      identity,
-      [mismatch("squash merge settings", repositoryAfter)],
-      effects,
-    );
-    return;
-  }
   if (effects.length === 0) {
     result("unchanged", outcome.unchanged);
     return;
   }
   result(
     "changed",
-    `${operationName} changed ${identity}: ${effects.join(" and ")}. Final readback confirmed that ${outcome.changed}${atStockMergeSettings(repository) ? stockNote : ""}`,
+    `${operationName} changed ${identity}: ${effects.join(" and ")}. GitHub confirmed that ${outcome.changed}${atStockMergeSettings(repository) ? stockNote : ""}`,
   );
 }
 
@@ -954,7 +951,7 @@ async function setupIntegration(request) {
     if (policyAfter.error) {
       policyFailure(inferred.identity, policyAfter, effects, [
         "Actions event policy readback",
-        "required-check and squash merge settings readback",
+        "required-check readback",
       ]);
       return;
     }
@@ -974,10 +971,6 @@ async function setupIntegration(request) {
     }
   }
 
-  const repositoryAfter = await githubRequest(
-    prepared.access,
-    apiEndpoint(inferred.identity),
-  );
   const branchAfter = await readBranchProtection(
     inferred.identity,
     repository.default_branch,
@@ -985,9 +978,6 @@ async function setupIntegration(request) {
   );
   const rulesetsAfter = await readRulesets(inferred.identity, prepared.access);
   const mismatches = [];
-  if (repositoryAfter.error || !matchingMergeSettings(repositoryAfter.value)) {
-    mismatches.push(mismatch("squash merge settings", repositoryAfter));
-  }
   if (branchAfter.error) {
     mismatches.push(mismatch("branch protection readback", branchAfter));
   }
@@ -1031,7 +1021,7 @@ async function setupIntegration(request) {
   }
   result(
     "changed",
-    `${operationName} changed ${inferred.identity}: ${effects.join(" and ")}. Final readback confirmed ${checkName} with strict freshness, squash-only integration, PR-title subjects, and PR-body messages; unrelated settings and rules were preserved.${atStockMergeSettings(repository) ? stockNote : ""}`,
+    `${operationName} changed ${inferred.identity}: ${effects.join(" and ")}. GitHub confirmed ${checkName} with strict freshness, squash-only integration, PR-title subjects, and PR-body messages; unrelated settings and rules were preserved.${atStockMergeSettings(repository) ? stockNote : ""}`,
   );
 }
 
