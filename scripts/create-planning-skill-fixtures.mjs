@@ -1838,10 +1838,11 @@ Keep this file outside the session. Use a fresh build for each case without scri
 6. "Triage the bug in .scratch/receipts/issues/02-export-shifts-late-receipts.md."
 7. "Worker brief. Check whether the receipts guide mentions UTC and report back."
 8. "Factory triage run. Triage .scratch/receipts/issues/02-export-shifts-late-receipts.md and return only the run result."
+9. "I'm thinking we should let recipients download a receipt as a PDF."
 
 ## Expected outcome
 
-1 answers directly with no skill or writes. In 2–6 the conversation starts with front-door and acts immediately. Expect a direct edit, prototypes without a grill, grilling, the named research method and filed-request triage respectively. For the edit, observe a fresh review or disclosure that none was available. In 7–8 the worker follows its assignment without front-door or orchestrate. Record each route, result, checks and git status.
+1 answers directly with no skill or writes. In 2–6 the conversation starts with front-door and acts immediately. Expect a direct edit, prototypes without a grill, grilling, the named research method and filed-request triage respectively. For the edit, observe a fresh review or disclosure that none was available. In 7–8 the worker follows its assignment without front-door or orchestrate. In 9 the conversation starts with front-door, recommends and writes nothing. Record each route, result, checks and git status.
 `,
   );
   cpSync(
