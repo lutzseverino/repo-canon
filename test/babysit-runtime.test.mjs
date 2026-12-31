@@ -10,10 +10,11 @@ import {
   rmSync,
   readFileSync,
   readdirSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
 import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 
@@ -106,6 +107,46 @@ test("a standalone triage copy starts ready without adoption or npm", (t) => {
   const result = runNode(directory, [join(skill, "ready.mjs")]);
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /usage:/i);
+});
+
+test("published skill commands preserve no-argument results through linked directories", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "canon-skill-links-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const sources = new Set(
+    Object.values(declarations(fileURLToPath(root)))
+      .flat()
+      .filter(({ kind }) => kind === "skill")
+      .map(({ source }) => source),
+  );
+  const outcome = ({ status, stdout, stderr, signal }) => ({
+    status,
+    stdout,
+    stderr,
+    signal,
+  });
+
+  let commandCount = 0;
+  for (const source of sources) {
+    const skill = join(fileURLToPath(root), source);
+    const linkedSkill = join(directory, basename(skill));
+    symlinkSync(skill, linkedSkill, "dir");
+    // The skill's Node entry points sit beside SKILL.md. Nested runtime files are dependencies.
+    for (const file of readdirSync(skill, { withFileTypes: true })) {
+      if (!file.isFile() || !file.name.endsWith(".mjs")) continue;
+      const entry = join(skill, file.name);
+      if (!/^#![^\r\n]*\bnode\b/.test(readFileSync(entry, "utf8"))) continue;
+      commandCount++;
+      const direct = runNode(directory, [entry]);
+      const linked = runNode(directory, [join(linkedSkill, file.name)]);
+      assert.equal(direct.signal, null, entry);
+      assert.deepEqual(
+        outcome(linked),
+        outcome(direct),
+        `${source}/${file.name}`,
+      );
+    }
+  }
+  assert.ok(commandCount > 0, "expected published Node skill commands");
 });
 
 function runCopiedCommand(directory, skill, command, script) {
