@@ -21,7 +21,7 @@ const read = (path) =>
 function workflowRelease() {
   const pin =
     /uses: lutzseverino\/repo-standards@[0-9a-f]{40} # v(\d+\.\d+\.\d+)\n/.exec(
-      read(".github/workflows/standards-update.yml"),
+      read("workflows/standards-update.yml"),
     );
   assert.ok(pin, "the workflow pins Repository Standards with a release tag");
   return pin[1];

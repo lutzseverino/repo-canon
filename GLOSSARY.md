@@ -418,6 +418,6 @@ migration work or an incompatible workflow change to remain conforming.
 _Avoid_: Only changes that break the adopting application's runtime
 
 **Self-adoption**:
-Adoption of a published Repo Canon release by the Repo Canon repository itself,
-through the public CLI with the factory profile.
+The [former practice](docs/adr/0004-adopt-published-releases-of-this-source.md)
+of installing a published Repo Canon release in its own repository.
 _Avoid_: Re-adoption, adopting the working tree, dogfooding, source validation

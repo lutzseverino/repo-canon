@@ -1,7 +1,7 @@
 # Standards update workflow
 
-Keep the full action pin and release comment in
-[the caller](../../.github/workflows/standards-update.yml) aligned with
+For Repo Standards 13 adopters, keep the full action pin and release comment
+in [the caller template](../../workflows/standards-update.yml) aligned with
 `update-command` in `standards.yaml`. The launcher can lag the CLI floor.
 Check both entry points with
 `node --test test/standards-update-command.test.mjs test/shared-workflows.test.mjs`.

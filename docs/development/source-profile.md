@@ -76,14 +76,17 @@ installation and GitHub for historical releases.
 
 ## Self-adoption
 
-Follow the [adoption procedure](../../CONTRIBUTING.md#adoption-pull-requests)
-with the [factory profile](../adr/0004-adopt-published-releases-of-this-source.md).
-Use the repository conformance tests for Canon's documentation.
-`node operations/repo-canon.mjs check` expects the small installer's
-`.repo-standards.json`, which a factory adoption lacks.
+Repo Canon uses its sources directly. Edit the skills, rules and scripts here
+and open an ordinary pull request. Installing a release here could overwrite
+newer work, and its file hashes would go stale as the sources change.
+The repository-standards skill links to [the rules](../../rules/SKILL.md).
 
-Canon authors skills at their installed paths. Compare replacements with
-unpublished work before confirming them. Preserve complete skills and credits.
-Leave recorded state to the CLI. Before committing run the
-[pre-review checks](README.md#setup-and-validation),
-`node --test test/repository-conformance.test.mjs` and all-profile validation.
+Run the [pre-review checks](README.md#setup-and-validation) and
+`node --test test/repository-conformance.test.mjs`. With no installation
+record, `node operations/repo-canon.mjs check` checks every document in scope.
+[GitHub setup](github-pr-integration-setup.md) also works without a record.
+
+Scriptorium picks up labelled issues here. Keep the two
+[workflow templates](../../workflows) outside GitHub's active workflows.
+Repo Standards 13 still installs them through `standards.yaml`. Validate
+all three profiles and test updates in the [adoption fixtures](#validate-the-source).

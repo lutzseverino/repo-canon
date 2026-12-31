@@ -388,7 +388,7 @@ defaults:
       kind: file
       check-locations: [github]
       target: .github/workflows/standards-update.yml
-      exact: .github/workflows/standards-update.yml
+      exact: workflows/standards-update.yml
 
     project-agent-guidance:
       kind: file
@@ -737,7 +737,7 @@ profiles:
         kind: file
         check-locations: [github]
         target: .github/workflows/sandbox-image.yml
-        exact: .github/workflows/sandbox-image.yml
+        exact: workflows/sandbox-image.yml
 
   workbench:
     description: Only the workflow skills, with the files they need to run and their license notices, for the owner's workbench

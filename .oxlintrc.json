@@ -6,7 +6,6 @@
   "ignorePatterns": [
     "vendor/**",
     "!vendor/repo-canon/**",
-    ".repo-standards/**",
     ".agents/skills/**",
     ".claude/skills/*/runtime/**"
   ],

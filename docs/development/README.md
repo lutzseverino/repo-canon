@@ -19,6 +19,7 @@ pnpm run format:check
 pnpm run lint
 pnpm run check
 pnpm run typecheck
+node operations/repo-canon.mjs check
 git diff --check
 ```
 
@@ -39,7 +40,7 @@ Keep the plain Git adoption suite as a control for the cached Git reads.
 
 ## Documents
 
-- [Standards source](source-profile.md): change the two manifests, validate profiles and check self-adoption.
+- [Standards source](source-profile.md): change the two manifests, validate profiles and check Canon itself.
 - [Skill maintenance](upstream-compatibility.md): check dependencies and size, update credits and reconcile upstream.
 - [Skill exercises](skill-exercises.md): observe behavior in isolated sessions and clean up.
 - [GitHub integration](github-pr-integration-setup.md): recover setup and verify enforcement and image builds.

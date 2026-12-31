@@ -31,8 +31,8 @@ const posternPath = "vendor/postern/postern.mjs";
 const sourceFile = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const dockerfilePath = ".scriptorium/Dockerfile";
-const workflow = () =>
-  readFileSync(new URL(`../${workflowPath}`, import.meta.url), "utf8");
+const workflowSource = "workflows/sandbox-image.yml";
+const workflow = () => sourceFile(workflowSource);
 
 function fixture(
   t,
@@ -354,7 +354,7 @@ test("the shared workflow always reports on pull requests with read-only permiss
       kind: "file",
       "check-locations": ["github"],
       target: workflowPath,
-      exact: workflowPath,
+      exact: workflowSource,
     },
   );
 });

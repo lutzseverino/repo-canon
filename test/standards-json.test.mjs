@@ -109,6 +109,33 @@ test("standards.json installs what standards.yaml does, apart from these", () =>
   }
 });
 
+test("Repo Canon checks its own source without an installation", () => {
+  // Switching branches can leave the old runtime's ignored node_modules behind.
+  assert.equal(
+    execFixtureGit(["ls-files", "--", ".repo-standards"], { cwd: root }),
+    "",
+  );
+  for (const path of [
+    ".repo-standards.json",
+    ".github/workflows/standards-update.yml",
+    ".github/workflows/sandbox-image.yml",
+  ])
+    assert.ok(!fs.existsSync(join(root, path)), path);
+  assert.equal(
+    fs.realpathSync(join(root, ".agents/skills/repository-standards")),
+    fs.realpathSync(join(root, "rules")),
+  );
+  const check = spawnSync(
+    process.execPath,
+    ["operations/repo-canon.mjs", "check"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  );
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+});
+
 test("an installed repository can run the check and the setup", (t) => {
   const project = install(t, "standard");
   // npm init writes this one. The installed modules must still load.
@@ -152,6 +179,8 @@ test("an installed repository can run the check and the setup", (t) => {
   assert.equal(setup.status, 1);
   assert.equal(setup.stderr, "");
   assert.match(setup.stdout, /\n.*\nAdd \.github\/required-checks\.json/);
+  fs.unlinkSync(join(project, ".repo-standards.json"));
+  assert.equal(run("setup").stdout, setup.stdout);
   assert.equal(run("other").status, 1);
 });
 

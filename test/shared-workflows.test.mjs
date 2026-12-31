@@ -13,8 +13,8 @@ function sharedWorkflows() {
     ...new Set(
       Object.values(declarations(repositoryRoot))
         .flat()
-        .map(({ exact }) => exact)
-        .filter((path) => path?.startsWith(".github/workflows/")),
+        .filter(({ target }) => target?.startsWith(".github/workflows/"))
+        .map(({ exact }) => exact),
     ),
   ];
 }
@@ -53,8 +53,8 @@ test("shared workflows pin the same checkout and setup-node versions when used",
   for (const expected of [
     ".github/workflows/issue-contracts.yml",
     ".github/workflows/pr-metadata.yml",
-    ".github/workflows/standards-update.yml",
-    ".github/workflows/sandbox-image.yml",
+    "workflows/standards-update.yml",
+    "workflows/sandbox-image.yml",
   ]) {
     assert.ok(paths.includes(expected), `standards.yaml declares ${expected}`);
   }
@@ -99,7 +99,7 @@ test("every installed action has a full commit pin and release tag comment", () 
 });
 
 test("standards updates run daily or manually only after opt-in, with serialized writes", () => {
-  const text = workflow(".github/workflows/standards-update.yml");
+  const text = workflow("workflows/standards-update.yml");
   assert.match(
     text,
     /^on:\n {2}schedule:\n {4}- cron: "\d+ \d+ \* \* \*"\n {2}workflow_dispatch:\n/m,
@@ -137,7 +137,7 @@ test("standards updates run daily or manually only after opt-in, with serialized
 });
 
 test("standards updates use an App token only with both credentials, else the workflow token", () => {
-  const text = workflow(".github/workflows/standards-update.yml");
+  const text = workflow("workflows/standards-update.yml");
   assert.match(
     text,
     /HAS_UPDATE_APP_PRIVATE_KEY: \$\{\{ secrets\.REPO_CANON_UPDATE_APP_PRIVATE_KEY != '' \}\}/,

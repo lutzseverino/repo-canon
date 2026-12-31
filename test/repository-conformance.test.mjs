@@ -325,7 +325,7 @@ test("the standard profile installs no factory file, and the factory profile add
         kind: "file",
         "check-locations": ["github"],
         target: ".github/workflows/sandbox-image.yml",
-        exact: ".github/workflows/sandbox-image.yml",
+        exact: "workflows/sandbox-image.yml",
       },
     ],
   );
@@ -342,7 +342,7 @@ test("both profiles inherit the exact standards update workflow, installed only 
         kind: "file",
         "check-locations": ["github"],
         target: ".github/workflows/standards-update.yml",
-        exact: ".github/workflows/standards-update.yml",
+        exact: "workflows/standards-update.yml",
       },
     );
 });
@@ -382,7 +382,7 @@ const requirementOutcomes = {
   "typescript-vite-stack": "both",
 };
 
-test("self-adoption leaves Repo Canon's own installed source unvendored", () => {
+test("Repo Canon counts its own source as unvendored", () => {
   const paths = [
     "vendor/repo-canon/validate-issue-contract.mjs",
     "vendor/repo-canon/validate.mjs",
@@ -577,8 +577,8 @@ function agentMapFailures(text, limit = agentMapLineLimit) {
     if (
       !links.some(({ path, broken }) => {
         if (!path || path === "AGENTS.md") return false;
-        // Self-adoption can lag this source. Resolve installed-rule
-        // targets through the declarations every map adopter installs.
+        // Resolve Repo Standards 13 rule links through the declarations
+        // every map adopter installs.
         if (path.startsWith(".repo-standards/rules/"))
           return mapProfiles().every((entries) =>
             entries.some(

@@ -1156,7 +1156,7 @@ function repositoryCopy(t) {
 
 test("drafts this repository's own documentation scope", (t) => {
   const root = repositoryCopy(t);
-  const outcome = draft(root, { input: request(root, { profile: "factory" }) });
+  const outcome = draft(root);
   assert.equal(outcome.status, 0, outcome.stderr);
   assertScopeProposal(outcome.proposal, root);
   const [entry] = outcome.proposal.declarations;

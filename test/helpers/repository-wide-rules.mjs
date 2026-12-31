@@ -811,9 +811,15 @@ function testAdoption(label, profile, extraFiles) {
     }
     // Adoption installs the source's triage fork and the contribution guide
     // whose rules it carries out, and the opt-in update caller, byte for byte.
+    const update = validation.profiles[profile].declarations.find(
+      ({ id }) => id === "standards-update-workflow",
+    );
+    assert.deepEqual(
+      readFileSync(join(project, update.target)),
+      readFileSync(join(root, update.exact)),
+    );
     for (const path of [
       "CONTRIBUTING.md",
-      ".github/workflows/standards-update.yml",
       ".agents/skills/triage/ACCEPT.md",
       ".agents/skills/triage/AGENT-BRIEF.md",
       ".agents/skills/triage/CREDITS.md",

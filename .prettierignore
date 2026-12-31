@@ -2,9 +2,6 @@
 vendor/*
 !vendor/repo-canon/
 
-# Installed Repository Standards state changes only through adoption.
-.repo-standards/
-
 # The owned skills keep their upstream bases' formatting, and babysit's own.
 .agents/skills/
 
