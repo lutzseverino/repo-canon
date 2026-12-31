@@ -262,9 +262,8 @@ unreadable evidence, all other permission refusals, deferred setup and, at
 `github`, a missing PR metadata workflow grant no exception; at `runner` and
 `self-reported` the path reads no workflow. Another writer can advance the base after this final
 check and the merge can succeed: the owner accepts this residual concurrent-base
-race only on this proven plan-limited path. Immediate checks narrow the window;
-they do not provide GitHub's atomic protection. Strict non-bypassable GitHub
-enforcement remains required wherever available.
+race. Immediate checks narrow the window; they do not provide GitHub's atomic
+protection. The strict rule remains required wherever available.
 This merge evidence exception does not change setup: the operation still requires
 recognized plan-limit 403s on both protection and rulesets, and an integration
 refusal on either stops setup.

@@ -242,9 +242,10 @@ location the
 [worker handoff](#worker-handoff) tells, merge needs: at `github`, the hosted
 checks; at `runner`, `Runner checks` and `PR metadata`; at `self-reported`, the
 review run's `Review rerun` plus `PR metadata`. Only merge requires
-`Review rerun`. Checks must include the current default branch
-under GitHub enforcement wherever available; proven private-plan limitations
-require immediate merging-agent verification with the accepted concurrent-base race.
+`Review rerun`. Checks must include the current default branch,
+under a GitHub rule wherever available. The merging agent verifies it
+immediately before merging, with the accepted concurrent-base race where the
+plan has no rule or the account can bypass it.
 Squash-merge pull requests into their base branch, passing the subject
 `<title> (#<number>)` and the current PR body explicitly, with the body passed
 byte for byte through a file or stdin. GitHub's default squash message must

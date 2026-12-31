@@ -218,7 +218,9 @@ repeated.
   [#839](https://github.com/lutzseverino/repo-canon/issues/839#issuecomment-6877892324),
   the owner answered “A is fine” to accepting a protection read's HTTP 403
   `Resource not accessible by integration` on that private-plan route.
-  The [merge script reference](docs/development/babysit-merge.md) describes both.
+  On 2026-12-31, the owner extended the accepted race to accounts that can
+  bypass the rule: only an up-to-date branch and passed checks matter.
+  The [merge script reference](docs/development/babysit-merge.md) describes all three.
   The single orchestrator recovery for a stopped ordinary run with an open
   PR was chosen on 2026-10-29 and approved for filing on 2026-10-30 in
   [#740](https://github.com/lutzseverino/repo-canon/issues/740#issuecomment-6532707688).
