@@ -9,7 +9,7 @@ Give the owner working versions they can compare for themselves.
 ## Choose what to compare
 
 Infer the question from the request and nearby code. Start building
-without a round of questions or a grill. When the request could fit
+without waiting for answers or a grill. When the request could fit
 either path, choose the one the surrounding code suggests and state
 the assumption at the top of the prototype.
 

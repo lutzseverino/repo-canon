@@ -1,25 +1,27 @@
 ---
 name: council
-description: Use only when the request names council. Repeat scored reviews with fresh reviewers until the target is reached.
+description: Use only when the request names council. Lead one open-ended piece of work through rounds of scored reviews by fresh reviewers, with the owner steering.
 disable-model-invocation: false
 ---
 
-The orchestrator may suggest a council. Start only when the owner names it,
-never on a factory run.
+Start only when the owner names it, never on a factory run. Lead the whole
+piece of work here, from first version to delivery. Split independent parts
+between background agents and check the whole yourself.
 
-Score out of 10 against the target the owner names. Ask for it if they gave
-none. Always score quality, architecture, seams and domains. The orchestrator
-adds the categories that matter to this work, some from the owner's comments.
+Score out of 10 against the owner's target. Ask for one if it's missing.
+Always score quality, architecture, seams and domains, plus what matters to
+this work.
 
-1. Give a fresh independent reviewer the current work, requirements,
-   categories, scale and target. Start with a clean context. Keep earlier
-   scores and reports out of the brief and the material the reviewer sees.
-2. Call `review` once. Ask for a score per category. Require a reproducible
-   fault for every score below target. Count a score only with the required
-   evidence.
-3. Weigh the advice and carry out what you accept: a few edits yourself,
-   anything larger through `orchestrate`. The round's reviewer is its review.
-   Tell the owner each score, what changed, what was declined and why, and
-   where to look to judge the result.
-4. Finish when every category reaches the target. Otherwise start another
-   round with a new reviewer.
+1. Show a strong first direction early, where the owner will really use it.
+   Their steering outranks any score.
+2. Give a new reviewer a clean context with the work, requirements, categories
+   and scale. Keep the target, earlier scores and your own solutions out of
+   everything they see.
+3. Have them use the result before reading how it's built. Ask what they'd cut
+   or change radically, and for the evidence behind each score.
+4. Carry out what you accept. This is the round's only review. Tell the owner
+   the scores, what changed, what you declined and why, and where to try it.
+5. Repeat until every category reaches the target. When only the owner can
+   move a score, ask them.
+
+Deliver it the repository's usual way. Say what changed after the last review.

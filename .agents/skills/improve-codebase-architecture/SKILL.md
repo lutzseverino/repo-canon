@@ -54,8 +54,8 @@ Windows. Give the absolute path and ask which candidate to explore.
 
 ### Explore the choice
 
-Use `grilling` on the selected candidate. Settle constraints, dependencies,
-what belongs behind the seam and which tests survive. For alternative
+For the selected candidate, settle constraints, dependencies, what belongs
+behind the seam and which tests survive. For alternative
 interfaces, use Design it twice in `codebase-design`.
 
 Use `domain-modeling` as terms settle. If the owner rejects a candidate
