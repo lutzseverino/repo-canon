@@ -8,14 +8,14 @@ disable-model-invocation: false
 
 You own the outcome and workers do the work. The `work` skill says
 which method fits each part. Keep independent work moving while a question
-is open.
+is open. Run slow commands in the background so you can answer workers
+and the owner.
 
 ## Without `scriptorium`
 
 Work directly in this conversation. Delegate when the harness supports it.
 Get one independent review of each change from a fresh agent if available.
-Say when none is available. Follow the repository's rules for branches,
-pull requests and merging. Check the result and close with one plain reply.
+Then follow [Review and close](#review-and-close).
 
 ## With `scriptorium`
 
@@ -49,7 +49,8 @@ Use the [assignment format](references/assignments.md). Workers see only
 their brief. Name the installed skill that covers the task and leave the
 method to it. Give them the result wanted, decisions, acceptance, checks and
 limits. Leave the approach open to challenge. Omit private Workbench content
-and host paths.
+and host paths. Before assigning fixes to an existing pull request, run
+`babysit`'s continuation gate, set `base` to its head and brief its findings.
 
 Submit a `run` for isolated investigation. Before a larger change, have a fresh
 `run` propose a design without seeing yours. For a few edits to code you've
@@ -79,10 +80,9 @@ that workers can finish after departure but host restarts require manual return.
 
 ## Review and close
 
-A review is advice, given once. Judge design first, including radically
-different approaches. For correctness, both reviewer and orchestrator cover
-only what someone will realistically encounter. You decide which advice to
-take. Meet written repository requirements or take them to the owner.
+A review is advice, given once, design first. Limit correctness to what someone
+will realistically encounter. You decide which advice to take. Meet written
+requirements or take them to the owner.
 
 Check the diff or answer, sources and checks against the request. Push and
 merge only with owner authorization under repository rules. Never count a
@@ -94,4 +94,4 @@ proved or left open, advice declined and why, and any pending notes. With
 exactly that message last.
 
 Plans already on the earlier Workbench procedure keep
-`references/previous-procedure.md`. New requests use this entry.
+`references/previous-procedure.md`.

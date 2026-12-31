@@ -322,15 +322,7 @@ reviews, threads and checks retain their own resources and authority.
 
 An ordinary record must never look like a Brief, contract, result, hold or
 action to a reader. Raw-line readers can see markers inside `<details>` and
-code fences. For an essential example, escape `&` first as `&amp;`, then
-`<`, `>` and `#` as `&lt;`, `&gt;` and `&#35;`. Fence the escaped payload
-with more backticks than its longest run, at least three.
-
-Before posting an example, compare the authenticated records with and without
-the draft using all supported contract, result and attestation readers.
-Selection, revision, readiness, evidence and feedback destination must stay
-unchanged. If verification fails or a reader or input is unavailable, link
-the evidence instead. Links alone need no verification run.
+code fences, so link the evidence instead of embedding an example.
 
 ## Factory comments
 

@@ -3,10 +3,11 @@ name: implement
 description: "Implement a spec or ticket, or address review findings on its existing pull request."
 ---
 
-Read `CONTRIBUTING.md`. Find the issue's existing pull request from the
-handoff, branch and issue links, even on a resume. When there is one, run
+Read `CONTRIBUTING.md`. Without network, start from the commit, contract and
+findings you were given. Otherwise find the issue's existing pull request from
+the handoff, branch and issue links, even on a resume. When there is one, run
 `babysit`'s continuation gate before changing or delegating anything, then
-continue on its branch with its recorded findings. Otherwise implement the approved contract.
+continue on its branch with its recorded findings.
 
 Apply the [Ownership check](../codebase-design/OWNERSHIP.md) to the change,
 including its route for a contract you disagree with. Use `tdd` where
@@ -50,8 +51,7 @@ At `self-reported` your own run of the check command on the pushed head is
 the result. After every body edit run `node vendor/repo-canon/validate.mjs <file>`
 with `{"kind": "pr-metadata", "repository": "https://github.com/<owner>/<repo>", "pullRequest": <number>}`
 and the supplied GitHub credential as `POSTERN_TOKEN`, and confirm `PR metadata`
-succeeded. Record a missing validator in the handoff. Only `babysit` posts
-`Review rerun`. Never wait on it.
+succeeded. Record a missing validator in the handoff.
 
 Report one lead line with the pull request and its check state, such as
 `✅ **Draft PR #N** · checks green on <short SHA>` or

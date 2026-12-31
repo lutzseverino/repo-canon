@@ -229,7 +229,8 @@ repeated.
   live access from source-PR owner review.
   [#793](https://github.com/lutzseverino/repo-canon/issues/793) records the
   2026-10-31 progress-recording, source/live-acceptance split and host-grant
-  ownership decisions. Current homes are
+  ownership decisions. On 2026-12-30 the owner added tickets a conversation
+  delivers, so the factory can't pick up the same one. Current homes are
   [Implementation contracts](CONTRIBUTING.md#implementation-contracts) and
   [Skipped work](rules/factory-workflow.md#skipped-work).
 - Designated owner review's 2026-10-29 decisions are recorded in

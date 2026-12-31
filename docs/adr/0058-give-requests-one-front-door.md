@@ -3,7 +3,8 @@
 The owner should be able to ask for work without knowing skill names or
 approving a routing proposal. One small skill, [work](../../.agents/skills/work/SKILL.md),
 decides how to react and is the only place that does. Agents load it from its
-description, and [AGENTS.md](../../AGENTS.md) points to it. A question needs no
+description, and [AGENTS.md](../../AGENTS.md) points to it. An idea the owner
+floats takes the same route but doesn't approve the change. A question needs no
 skill. An assigned skill or brief already supplies the route, so workers and
 factory runs never use it.
 

@@ -1,6 +1,6 @@
 # Agent guidance
 
-- When the owner asks for something to be done: [`work`](.agents/skills/work/SKILL.md).
+- When the owner asks for something or floats an idea: [`work`](.agents/skills/work/SKILL.md).
 - Before any work, even without edits: [installed rules](.agents/skills/repository-standards/SKILL.md).
 - Before changes: [contribution guide](CONTRIBUTING.md).
 - Before planning: [planning rules](.repo-standards/rules/planning.md).

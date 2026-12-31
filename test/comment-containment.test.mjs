@@ -23,7 +23,7 @@ import {
   featureBody,
 } from "./helpers/issue-contracts.mjs";
 
-// The posting recipe: fence AND escape recognition syntax, since some supported
+// Existing comments can hold fenced and escaped examples. Some supported
 // evidence readers inspect raw lines even inside Markdown fences.
 const escaped = (value) =>
   value
