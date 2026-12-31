@@ -1,4 +1,4 @@
-import "./helpers/temporary-directory.mjs";
+import "./temporary-directory.mjs";
 // A deliberate update switching from `github` to `runner` or `self-reported`
 // reports and applies the ordinary owned-workflow removals, and switching back
 // adds them; repository-owned workflows and unrelated files survive.
@@ -17,7 +17,7 @@ import {
   setup,
   statusLocation,
   updateAdoption,
-} from "./helpers/check-locations.mjs";
+} from "./check-locations.mjs";
 
 const ownFiles = {
   ".github/workflows/wordtally.yml": `name: Wordtally\non: push\njobs:\n  test:\n    runs-on: \${{ ${runnerVariable} }}\n    steps:\n      - run: node --test\n`,
@@ -69,17 +69,15 @@ function addOwnFiles(project) {
   commitAll(project, "Repository-owned files");
 }
 
-test("public CLI 13.0.0 updates remove and restore Repo Canon's workflows when the check location changes", (t) => {
-  const { cli, directory } = setup(t);
-  for (const [profile, away] of [
-    ["factory", "runner"],
-    ["standard", "self-reported"],
-  ]) {
+/** @param {"standard" | "factory"} profile @param {string} away */
+export function testLocationSwitches(profile, away) {
+  test(`public CLI 13.0.0 ${profile} updates remove and restore Repo Canon's workflows when the check location changes`, (t) => {
+    const { cli, directory } = setup(t);
     const project = adopt(cli, directory, profile, profile, {});
     assert.equal(statusLocation(cli, project), "github");
     commitAll(project, "Adopt at github");
     addOwnFiles(project);
     switchLocation(cli, project, profile, "github", away);
     switchLocation(cli, project, profile, away, "github");
-  }
-});
+  });
+}
