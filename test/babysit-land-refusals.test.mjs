@@ -36,9 +36,9 @@ const cases = [
   [
     "rebase conflict",
     { advance: "conflict" },
-    3,
+    2,
     /Rebase conflicts in feature/,
-    "owner",
+    "review-needed",
   ],
   [
     "first overlapping advance",

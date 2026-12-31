@@ -109,7 +109,7 @@ test("branch-update preserves verdicts and errors through directory and file lin
       patchUnchanged: true,
     },
     {
-      args: [base, head, overlapping, "1"],
+      args: [base, head, overlapping, "3"],
       status: 3,
       action: "owner",
       patchUnchanged: false,
@@ -210,17 +210,16 @@ test("successive base advances retain the attempt's update count and unchanged f
   }
 });
 
-test("a touching but clean advance hands off after the unconditional first update", (t) => {
+test("a touching but clean advance is updated without carrying review", (t) => {
   const repo = repository(t);
   const next = repo.commit(
     "feature.txt",
     "one\ntwo\nthree\nfour\nbase change\n",
   );
-  const first = repo.assess(next, 0);
-  assert.equal(first.status, 0, first.stderr);
   const result = repo.assess(next);
-  assert.equal(result.status, 3, result.stderr);
-  assert.equal(result.value.reason, "overlapping advance");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.value.action, "update");
+  assert.equal(result.value.nonOverlapping, false);
   assert.equal(result.value.clean, true);
   assert.deepEqual(result.value.overlapPaths, ["feature.txt"]);
 });
@@ -232,8 +231,7 @@ test("a conflicting advance is overlapping", (t) => {
     "conflicting\ntwo\nthree\nfour\nfive\n",
   );
   const result = repo.assess(next);
-  assert.equal(repo.assess(next, 0).status, 0);
-  assert.equal(result.status, 3, result.stderr);
+  assert.equal(result.status, 0, result.stderr);
   assert.equal(result.value.nonOverlapping, false);
   assert.equal(result.value.clean, false);
 });
@@ -247,7 +245,8 @@ test("disjoint path sets still overlap when merge-tree detects a directory/file 
   mkdirSync(join(repo.root, "directory"));
   const next = repo.commit("directory/child", "base file\n");
   const result = repo.assess(next, 1, undefined, head);
-  assert.equal(result.status, 3, result.stderr);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.value.nonOverlapping, false);
   assert.equal(result.value.clean, false);
   assert.deepEqual(result.value.overlapPaths, []);
 });
@@ -257,7 +256,8 @@ test("base commits that touch a PR path and then revert still overlap", (t) => {
   repo.commit("feature.txt", "temporary\n");
   repo.git("revert", "--no-edit", "HEAD");
   const result = repo.assess(repo.git("rev-parse", "HEAD"));
-  assert.equal(result.status, 3, result.stderr);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.value.nonOverlapping, false);
   assert.equal(result.value.clean, true);
   assert.deepEqual(result.value.overlapPaths, ["feature.txt"]);
 });
