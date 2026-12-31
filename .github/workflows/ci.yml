@@ -49,10 +49,8 @@ jobs:
       - name: Format, lint, syntax check and typecheck
         if: matrix.part == 1
         run: pnpm run format:check && pnpm run lint && pnpm run check && pnpm run typecheck
-      # Node.js deals every test file out to the parts in turn, by name, and
-      # runs a part's files at once. Split a file that outgrows the others.
       - name: Run this part's test files
-        run: node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/5 test/*.test.mjs
+        run: node scripts/test-part.mjs ${{ matrix.part }}/5
       - name: Validate the complete standards source
         if: matrix.part == 1
         run: |
