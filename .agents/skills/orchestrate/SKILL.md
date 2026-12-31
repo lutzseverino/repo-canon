@@ -14,7 +14,7 @@ Without `scriptorium`, workers are the harness's own background agents. Write
 only the types and interfaces the parts share, then give each independent part
 to its own agent with its own files or worktree, the result wanted, the
 decisions that affect it and how to check it. Run as many at once as the parts
-and the machine allow. Give work that can't be split to one agent. Join the
+and the machine allow. If splitting it needs the code, use one agent. Join the
 parts and check the whole, then get its one review. Do the work yourself only
 when the harness has no agents.
 
@@ -45,10 +45,10 @@ decision, submit an `outcome` root with steps, limits and acceptance.
 Give each contribution its `root` and any `dependsOn`.
 
 Use the [assignment format](references/assignments.md) to choose delivery
-and submit. Workers see only their brief. Give the goal, why it's wanted,
-decisions, acceptance, checks and limits. The worker's record repeats the reason
-and is as public as the repository. Omit private Workbench content and host
-paths. Name the installed skill and leave the method to it. Invite challenges.
+and submit. Workers see only their brief. Quote the request or issue, then
+give why it's wanted, decisions, acceptance, checks and limits. The worker's
+record repeats the reason and is as public as the repository. Omit private
+Workbench content and host paths. Name the installed skill and leave the method to it. Invite challenges.
 For pull request fixes, run `babysit`'s continuation gate first, set `base`
 to the head and brief its findings.
 
@@ -56,8 +56,8 @@ Submit prototypes as `implement`, so they stay on a branch. Workers are
 offline, so give `research` to one of the harness's background agents. For a
 change you make, commit on a branch in your own worktree with that record as
 its message, never only a title, and submit a `review` with its `check`.
-Otherwise submit `implement_and_review`. Only repository policy or the owner can waive review or add a reviewer.
-Pending or missing reviews never count.
+Otherwise submit `implement_and_review`. Only repository policy or the owner
+can waive review or add a reviewer. Pending or missing reviews never count.
 
 ## While work runs
 
