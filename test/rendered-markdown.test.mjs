@@ -5,7 +5,9 @@ import {
   markdownInlineText,
   markdownTokenSpans,
 } from "../operations/lib/rendered-markdown.mjs";
+import { runtimeDirectory } from "../scripts/babysit-runtime.mjs";
 import { lexer } from "../vendor/marked/marked.esm.js";
+import { parseFragment } from "../vendor/parse5/parse5.esm.js";
 
 function shape(blocks) {
   return blocks.map((block) => ({
@@ -372,4 +374,22 @@ test("heading targets retain rendered children and centering without entering se
     section(document, "license").elements.map((element) => element.target),
     ["LICENSE"],
   );
+});
+
+test("unpaired surrogates stay text instead of crashing the parser", async () => {
+  const shipped = `../${runtimeDirectory}/vendor/parse5/parse5.esm.mjs`;
+  const { parseFragment: parseShipped } = await import(shipped);
+  for (const text of [
+    "\udc00\udc00",
+    "\udc00\udfff\udc00",
+    "a\udc00\udc00\ud83d\ude00",
+    "\udc00",
+    "\ud800",
+    "\u{1f600}",
+  ]) {
+    for (const parse of [parseFragment, parseShipped])
+      assert.equal(parse(text).childNodes[0].value, text);
+    for (const markdown of [text, `<div>${text}</div>`])
+      assert.equal(interpretMarkdown(markdown).blocks[0].text, text);
+  }
 });
