@@ -42,8 +42,7 @@ path through the relevant layers and tests and fits one fresh context.
   and installed versions. Later activation changes need an amendment.
 - **Live evidence** follows Implementation contracts in the contribution
   guide. In the split case block live acceptance on the source, require
-  recorded evidence, follow host-access rules and link the ticket from the
-  source PR without closing it.
+  recorded evidence and link the ticket from the source PR without closing it.
 - **UI, visual or icon work** takes the
   [design acceptance criteria](../triage/AGENT-BRIEF.md#design-acceptance-criteria).
 

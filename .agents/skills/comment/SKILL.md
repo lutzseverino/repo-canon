@@ -5,7 +5,8 @@ description: Use before posting on an issue or pull request, including questions
 
 Post only a decision, an outcome or something a person must answer. Never
 narrate progress. Link to what's written elsewhere instead of copying it. A
-factory run posts nothing. It returns its result and the host publishes it.
+factory run returns its result, questions and stops for the host to publish, and
+posts only its pull request's reviews, records and thread replies.
 
 Start with one line of at most 100 characters. Give a marker, the state in
 bold, any facts after `·`, and who must do what if someone must act.

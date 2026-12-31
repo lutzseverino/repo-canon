@@ -45,9 +45,11 @@ For skipped work continue below.
 ## Deliver skipped work
 
 Request readiness, model and skip together through `triage`. For a ticket
-that's already ready, add skip first, then check that no factory run holds it.
-If one does, or you drop the ticket, remove the label you added. Launch `implement` directly with
-the issue, contract, evidence, decisions and delivery role.
+that's already ready, add skip first, then check whether a factory run holds it.
+If one does, or you later drop the ticket, remove the label you added from the
+ticket and its PR, leave both to the factory and stop. Otherwise launch
+`implement` directly with the issue, contract, evidence, decisions and delivery
+role.
 
 Before accepting or resuming a handoff, verify configured `labels.skip`
 with `gh pr view <PR> --json labels`. Restore it if missing and read back.

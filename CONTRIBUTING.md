@@ -44,6 +44,10 @@ criteria hold. For the split case, the source ticket closes when its pull
 request merges, and the live-acceptance ticket, blocked by the source ticket,
 closes only on its recorded live acceptance.
 
+Whoever launches the live work asks the owner for host access with a time limit
+and keeps track of the workers using it. Workers never end that access. It ends
+when the last one reports back or the time is up.
+
 ## Readiness
 
 Reviewers accept the exact contract revision named in the validator's notice

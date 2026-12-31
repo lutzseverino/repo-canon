@@ -23,8 +23,7 @@ Name adjacent work under **Out of scope**. In **Seams**, record the
 override. If the check is missing, stop before writing or accepting.
 For live evidence follow Implementation contracts in
 the contribution guide. If split, block the live-acceptance ticket on the
-source, link it from the source PR without closing it and follow host-access
-rules. State any reserved owner review before merge in the contract and
+source and link it from the source PR without closing it. State any reserved owner review before merge in the contract and
 keep the dated source in notes.
 
 ## Design acceptance criteria

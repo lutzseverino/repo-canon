@@ -25,10 +25,11 @@ it, refuse without posting and return the link for another session.
    owner-only work, apply `state:owner` through the tracker with a note
    naming what's needed and stop. Add a native blocker for each open
    prerequisite and stop if a link fails. Check that each open issue the
-   specification supersedes has a fate. Give a contract that asks for owner
-   review before merge `gate:owner-review`. Add no other gate.
-2. Where the repository has `.scriptorium/config.json`, choose the
-   [factory labels](#factory-labels).
+   specification supersedes has a fate. Add no gate the
+   owner didn't ask for.
+2. Where `.repo-standards/selection.yaml` says `profile: factory`, choose the
+   [factory labels](#factory-labels), and give a contract that asks for owner
+   review before merge `gate:owner-review`.
 3. Only a person with `admin`, `maintain` or `triage` on the repository can
    grant, or an agent on their account. Otherwise stop. Give them the links,
    reviewed revision, proposed labels and blockers, and report that factory
@@ -59,7 +60,8 @@ later one. Its tickets each need their own grant.
 
 ## Factory labels
 
-Give every ticket that isn't a parent one `model:` label. Choose from the
+Give every ticket that isn't a parent one model label, with the prefix that
+`.scriptorium/config.json` names. Choose from the
 host's model guidance, taking the model that fits, then the narrower one, then
 the cheaper. If guidance doesn't settle it, use the host's default. Use an
 unguided model only when the owner names it. Give the reason in one line.
