@@ -1,32 +1,29 @@
 # Adopt Repo Canon with Repo Standards 13
 
-This guide is for repositories that a factory serves, which stay on Repo
-Standards 13 for now. Every other repository uses the
-[installation in the README](../../README.md#installation), which needs none of
-this.
+Use Repo Standards 13 if a factory serves your repository or your checks
+run outside GitHub Actions. Otherwise follow the
+[installation in the README](../../README.md#installation).
 
-`npx @lutzseverino/repo-standards@13.0.0 adopt https://github.com/lutzseverino/repo-canon`
-adopts Repo Canon. Run it without the address for a later update. `adopt` asks each
-question adoption needs; this guide covers profiles, check locations, caller compatibility,
-stacks, remote setup, opting into automated updates, asking for work, and
-the personal skills adoption leaves to you. The
-CLI's
-[adoption guide](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/guides/adopt.md)
-describes `adopt` itself, at a terminal and through an agent.
+Before adopting in a remote project, [declare the required checks](../../guidance/github-repository-configuration.md#required-checks)
+on the default branch. Run this command from a clean checkout.
+
+```sh
+npx @lutzseverino/repo-standards@13.0.0 adopt https://github.com/lutzseverino/repo-canon
+```
+
+For updates omit the repository URL. The
+[CLI guide](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/usage/guides/adopt.md)
+covers the prompts at a terminal and through an agent.
 
 ## Choose a profile
 
 Repo Canon supplies three profiles:
 
-- `standard`: everything Repo Canon installs except the factory's repository
-  files and setup. Select it for every repository that no factory serves.
-- `factory`: the standard profile plus the files a repository that a factory
-  serves carries: its factory configuration, `.scriptorium/config.json`; its
-  toolchain image, `.scriptorium/Dockerfile`; and the pull request workflow that
-  builds that image. It also adds the factory's labels and setup checks. Select it
-  only for a repository that a host-installed factory serves, as
-  [the factory's usage documentation](https://github.com/lutzseverino/scriptorium/blob/5e7ecf2593cd534cfb9050a7385dbda71b5102f9/docs/usage/README.md)
-  describes.
+- `standard`: project files and setup for repositories without a factory.
+- `factory`: the standard profile plus factory labels, setup checks,
+  configuration in `.scriptorium/config.json` and a toolchain image defined
+  in `.scriptorium/Dockerfile`. At the `github` location it also installs a
+  pull request workflow to build the image.
 - `workbench`: only the workflow skills, with the files their scripts import
   and their license notices, for the owner's optional workbench. It installs no rules, CI workflows, labels,
   branch requirements or remote setup; see
@@ -81,10 +78,10 @@ names its results, and tells wait and merge the location:
 - `self-reported`: `PR metadata`, posted by the worker and the review run, and
   `Review rerun`, posted only by the separate review run.
 
-A declaration may not name both `Runner checks` and `Review rerun`. Off Actions,
-merge needs no PR metadata workflow, and the first-adoption owner handoff in
-[Remote setup](#remote-setup) applies only at `github`. At `runner` and
-`self-reported`, the [standards update command](#automated-updates) keeps the
+A declaration may not name both `Runner checks` and `Review rerun`. The
+[first-adoption owner handoff](../../guidance/github-repository-configuration.md#adoption-delivery)
+applies only at `github`. At `runner` and `self-reported`, merge needs no PR
+metadata workflow. The [standards update command](#automated-updates) keeps the
 repository current. The runner or maintainer schedules it. Event delivery
 off Actions remains separate
 [check-execution work](https://github.com/lutzseverino/repo-canon/issues/1225).
@@ -159,14 +156,9 @@ profiles need no host migration. Follow the
 [standalone skill installation steps](install-skills.md#what-a-skill-needs-on-its-own)
 where they apply.
 
-The factory input paths are now `.scriptorium/config.json` and
-`.scriptorium/Dockerfile`. Follow the [canonical input migration](../development/adoption-compatibility.md#scriptorium-canonical-input-migration)
-within the supported update run: preserve the repository-owned Dockerfile bytes,
-prefer existing canonical content, and remove both legacy files and their empty
-directory. Unknown legacy files block completion and stay untouched.
-Before merging, record that no open issue or pull request carries either hold
-label from the legacy config; the migration guidance explains the trusted-base
-window and the exact-file confirmation.
+Follow the [migration from `.factory/` to `.scriptorium/`](../../guidance/factory-sandbox-image.md)
+during the update. Check for legacy hold labels before merging because
+delivery reads only the new configuration on the trusted base.
 
 ### Adopt the label-role bridge before switching
 
@@ -271,38 +263,21 @@ branch.
 
 ## Stacks
 
-The standard and factory profiles include the optional
-`typescript-node-stack` declaration, for
-CLIs and libraries built with pnpm 11, Node.js 24 or 26, TypeScript 7, oxlint 1,
-Prettier 3 and `node --test`. Adoption drafts its scope from your manifests and
-workspaces, one `package.json` per Project. A new Project joins the stack. An
-existing Project that differs stays out, and the adoption handoff lists its
-differences for a separate migration. For each Project in the scope, adoption
-installs the stack's rules, assesses the Project against them, and runs a
-read-only check of its manifests. A repository without such a Project confirms
-no scope: no stack rules are installed and no stack check runs.
-The optional `typescript-astro-stack` and `typescript-vite-stack` declarations
-also ship in both of them for Sites and Apps. They install the same shared
-web rules, with separate discovered scopes and checks. Node discovery excludes
-web Projects, including shared web packages; a package with non-web consumers
-remains independently eligible for Node. Framework tools alone do not decide
-membership, and a Vite-built Site stays outside all stacks until migrated.
-Each maintained workspace root is assessed independently of its members;
-shared-only roots supply facts without becoming scoped Projects. Checks cover
-manifest/configuration facts; framework and runner majors and actual validation
-behavior remain assessed. [Recommended stacks](stacks.md) describes all three
-stacks and their checked/assessed boundary.
+Use [Recommended stacks](stacks.md) to review the proposed scope for
+each Project. Check what the Project does before accepting a match.
+For example, a Site built with Vite stays outside all three stacks until
+migrated. Node discovery excludes web Projects, but a package with non-web
+consumers can still qualify for Node.
 
 ## Remote setup
 
 Remote setup is the part of adoption that acts on the GitHub repository.
 Repo Canon has three remote setup fixes:
 
-- Canonical labels creates and reconciles the workflow state, category,
-  priority and planning labels, and in the factory profile the gate and
-  factory labels. It renames each label they replace in place, such as
-  `ready-for-agent` to `state:ready`, so issues keep it. Its account needs
-  write, maintain, or admin access to the repository.
+- The label fix sets up state, category and priority labels. The factory
+  profile adds gate and factory labels. A former label with one successor,
+  such as `ready-for-agent` becoming `state:ready`, is renamed in place so
+  issues keep it. The account needs write, maintain or admin access.
 - Pull request integration requires the `PR metadata` check and sets
   squash-only merging. Its account needs admin access.
 - Open issue contract evaluation requests one evaluation for each open issue
@@ -362,8 +337,9 @@ acting on them. Evaluation itself grants no readiness.
 
 1. For each issue whose readiness did not carry over, have an authorized
    person review its exact published revision and apply a fresh readiness
-   grant if approved. Follow the [grant procedure](../development/issue-contract-validation.md#feedback-and-readiness).
-   Log the issue, revision, granting person, and resulting grant or disposition.
+   grant if approved. Follow the
+   [grant procedure](../../.agents/skills/triage/ACCEPT.md#grant-readiness).
+   Log the issue, revision, reviewer and outcome.
 2. Record separately the factory-opened issues without a Canon writer line.
    Preserve their historical notices and bodies. A later revision of one of
    those issues requires a person's grant. Do not add a past writer's proof
@@ -371,33 +347,24 @@ acting on them. Evaluation itself grants no readiness.
 
 ### Verify unattended delivery freshness
 
-For unattended delivery, `babysit` needs an active ruleset or classic protection
-that requires up-to-date branches with passing checks, wherever GitHub offers it.
-The merging account may be allowed to bypass that rule. `babysit` verifies the
-declared checks itself, and that the branch is up to date immediately before
-merging. With a bypass, a push to the default branch in the moment after that
-check can still slip in, and the owner accepts that.
+Where GitHub offers it, configure an active ruleset or classic branch
+protection to require an up-to-date branch and at least one passing check.
+The merging account may have permission to bypass the rule.
 
-On a confirmed private repository, merging-agent freshness verification
-instead requires recognized plan-limit 403 responses on the branch-rules and
-rulesets-list reads. The classic-protection read must return either the
-recognized plan-limit 403 or HTTP 403 with the platform message
-`Resource not accessible by integration`. This integration refusal qualifies
-only on that protection probe after the plan-limited branch-rules read. Private
-visibility or a generic 403/404 alone is insufficient. After
-slow gates and immediately before the expected-head merge, the merging agent
-verifies the live default destination, unchanged validated/reviewed head,
-successful applicable validation on that exact head, and ancestry containing
-the current default-branch tip. Another writer can advance the base after this
-verification and the merge can succeed: the owner accepts this residual
-concurrent-base race. These checks narrow the window without providing GitHub's
-atomic protection; the strict rule remains required wherever available.
+The only exception is a private repository whose plan lacks both features.
+GitHub must return its upgrade-or-make-public 403 for both the branch rules
+and the ruleset list. Classic protection must return the same 403 or a
+403 saying `Resource not accessible by integration`. At `github` this
+exception also requires the PR metadata workflow on the default branch.
+If neither the rule nor the exception can be confirmed, stop for the owner.
 
-All other permission or authentication refusals, missing or unreadable evidence
-and deferred remote setup grant no exception, nor, at `github`, does a missing
-PR metadata workflow on the default branch; otherwise an unconfirmed rule still stops delivery for
-the owner. See the [merge script's policy checks](../development/babysit-merge.md)
-for the detailed evidence and verification requirements.
+In both cases, `babysit` verifies the declared checks on the PR head.
+Immediately before merging, it confirms the head is unchanged, still targets
+the default branch and includes its latest commit. If the account can bypass
+the rule or the plan lacks it, the owner accepts that another push to the
+default branch can slip in between this last check and the merge.
+See [merge evidence](../development/pr-metadata-validation.md#merge-evidence)
+for the remaining checks.
 
 ## Automated updates
 

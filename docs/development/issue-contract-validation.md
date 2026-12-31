@@ -1,622 +1,87 @@
 # Issue contract validation
 
-The `Issue contracts` workflow validates issue structure from the repository's
-trusted default-branch code. It runs when issues open, reopen, or close, for
-issue body and label changes, and for created, edited, or deleted issue comments.
-Pull request comments are ignored. A `repo-canon-issue-contract` repository
-dispatch requests a fresh evaluation after host proof persistence or activation;
-it carries an issue number, shares that issue's serialization and grants no
-acceptance to its sender.
-Its `validate` job runs on `ubuntu-latest`. The workflow installs only at the
-`github` check location; the [adoption guide](../usage/adopt-repo-canon.md#choose-a-check-location)
-describes the locations and the retired runner variable.
-The workflow checks out the default branch explicitly and treats issue and
-comment Markdown only as data.
-
-The [body contract protocol](issue-contract-v2.md) describes the prepared
-and body selectors, durable cutoff and host publication interface. Both
-selectors publish the [v5 verdict](issue-contract-v5.md). The revision
-serialization and cutoff keep their existing meaning.
-
-The adapter fetches the issue before reading its discussion, timeline,
-relationships, edit revision or roles. It skips a fetched closed issue and
-leaves its labels and feedback intact. On open issues the adapter fetches
-the snapshot, calls the pure `decideIssueContract` decision and applies its
-feedback write. Body mode also maintains its existing durable source record.
-The validator makes zero label writes.
-
-The trigger identifies the event the evaluation observed. For an issue
-opening or a deleted Brief it also supplies facts missing from the current
-snapshot. For a human readiness trigger the adapter waits within its existing
-bound for the corresponding timeline event before deciding. Missing facts
-leave the previously recorded grant intact and return an error.
-
-## Contract structure
-
-The validator recognizes the following contracts. The GitHub repository
-configuration rules define the Agent Brief.
-
-- bug and feature request forms, including optional unanswered fields;
-- specification forms and native specifications;
-- implementation forms and native tickets, with an optional parent;
-- triaged requests whose selected Agent Brief starts with a lead line, the
-  upstream AI preamble, or that preamble then a lead line, with the
-  `Agent Brief` heading directly after it and any triage notes below the
-  brief. A lead line is one line holding a status marker from the comment
-  rules' table, then bold text; the bare lead line carries no disclosure, and
-  no host frame or footer is read. The two disclaimer shapes stay accepted for
-  one release, as ADR 0044 decides.
-
-Heading levels and casing do not affect recognition. Required fields reject
-empty content, template comments, and GitHub's `_No response_` placeholder.
-The validator uses the repository's pinned Marked and parse5 resources so
-contract syntax in fenced or indented code, inline code, and HTML comments
-remains example content, and required fields are evaluated by their rendered
-visible content. In prepared mode, structural recognition of a direct
-specification or implementation ticket body happens before required-section
-validation. That body takes precedence over every brief comment, including
-when it is malformed. Otherwise the newest Agent Brief comment by any author
-is selected, otherwise the body. There is no timestamp contest or fallback
-from an invalid selected source. An edit keeps the selected comment at its
-new authenticated source version; deletion selects the latest remaining eligible brief, otherwise
-the body, without carrying approval.
-
-Active body mode selects a body Agent Brief, a native body contract where
-cutoff history permits it, or the exact unchanged legacy source inventoried at
-cutoff; it never selects a new comment. Prepared precedence cannot override
-protected legacy, migration or retirement states. The shared content
-recognizer supplies native kind to source selection and the readiness command's
-specification decisions. Category labels never
-select a source or kind. The validator alone identifies the contract; the
-factory reads no issue body. A content-recognized intake/triaged `wontfix`
-outcome without an Agent Brief needs no brief; category labels cannot turn a
-direct contract into that outcome.
-Native parent and blocking relationships are read through Postern. On GitHub,
-body-only links in `Parent` and `Blocked by` sections do not supply
-relationships. An open blocker does not make a complete contract invalid.
-
-Rendered visibility, text, links, heading provenance, and outermost section
-regions come from the shared pure interpreted-document runtime installed at
-`operations/lib/rendered-markdown.mjs`, as do the token-span and inline-text
-helpers the validator imports. Issue policy remains in the validator:
-contract-source selection and exact revision bytes still use the original
-Markdown, Agent Brief syntax still uses source tokens, and relationship
-evidence remains prose-only. HTML `title` content stays non-rendered for issue
-contracts. Parse5's fragment handling continues to expose text from a bare
-`head` wrapper as body text. Keyboard-input text remains visible relationship
-evidence, while image alt text does not establish a relationship. These retain
-the issue-specific edge behavior.
-
-The brief's Category content must still be `bug` or `enhancement`. Missing,
-multiple or mismatched `type:` labels are reported classification discrepancies,
-not structural errors or readiness gates. Bug/feature forms, unrecognized
-triaged requests, body briefs and comment briefs all follow that distinction.
-A category change cannot change source, content-derived kind, revision,
-validity or readiness. Direct specifications and implementation tickets do not
-need intake categories or an Agent Brief.
+Change the [selector and validator](../../vendor/repo-canon/validate-issue-contract.mjs)
+with the [v5 reader contract](issue-contract-v5.md). Run
+`pnpm run test:issue-contracts` and the runner, adoption and validator-entrypoint
+tests. Exercise historical inputs too. A new validator can encounter a v1–v4
+notice before it has written any v5 feedback.
 
 ## Source-change inventory
 
-Before publishing a source-selection update, compare the previous and proposed
-production validators against every open issue in the destination repository,
-including held, skipped and unready issues. Run the maintenance command from
-the proposed Repo Canon source checkout with the existing supplied credential;
-use an immutable full checkout of the previous installed validator so its
-relative imports resolve:
+Use the [adoption comparison criteria](../usage/adopt-repo-canon.md#check-contract-source-changes)
+before publishing a selector change. From the proposed source with the supplied
+GitHub CLI credential, use a full checkout of the old validator for its imports.
+Set `report` to a private scratch directory and `old` to that checkout.
 
 ```sh
 node scripts/issue-contract-source-inventory.mjs capture \
-  --repo OWNER/REPO --output /tmp/contracts.json
+  --repo OWNER/REPO --output "$report/contracts.json"
 node scripts/issue-contract-source-inventory.mjs compare \
-  --input /tmp/contracts.json \
-  --before /path/to/old-checkout/vendor/repo-canon/validate-issue-contract.mjs \
-  --output /tmp/source-switches.json
+  --input "$report/contracts.json" \
+  --before "$old/vendor/repo-canon/validate-issue-contract.mjs" \
+  --output "$report/source-switches.json"
 ```
 
-The inventory tool is maintained in the source checkout; adoption does not
-install it. Capture retains complete paginated issue/discussion histories,
-authenticated body/comment edit identities and available recorded source
-transitions. Deleted discussion text cannot be recovered from a current list;
-non-resurrection also relies on durable or previously authenticated transition
-records. Missing, redacted, unreadable or incomplete required history cannot
-produce a complete-inventory verdict. Preserve the capture and full comparison
-with the pull request or run artifact, with a lasting summary there; maintained
-documentation holds the procedure rather than a dated evidence dump.
-
-Capture records the resolved result account and its diagnostic alongside the
-trusted check location. At `github`, the fallback must name the Actions account.
-At `runner`, the configured publisher must be readable. A configured factory
-result author must agree with the resolved account.
-
-In prepared mode, unreadable current-edit proof or malformed or changing
-history responses stop evaluation before it publishes a result. A redacted historical body or newer-comment edit made at or
-after the previous evaluation publishes a source-change invalidation when it
-can affect selection. Earlier redactions leave later readable edits subject to
-the usual continuity checks, so a fresh review can restore readiness.
-
-Compare exact selected source, content-derived kind and revision, not a
-heading sample or only the final diff. Record every switch and every corrected
-old error kind that changes the hash. A changed selected source/edit needs a
-fresh notice and authorized review, with no inherited approval. Genuinely
-unchanged selected sources must retain exact revision bytes. The tool mutates
-no issue, label or readiness and its comparison grants none. Repeat capture
-and comparison before publication so a changing discussion cannot silently
-escape the inventory. Adopters follow the same
-[pre-update check](../usage/adopt-repo-canon.md#check-contract-source-changes).
-
-## Seams release boundary
-
-New Agent Brief revisions require non-placeholder **Seams** after Out of scope.
-The writer and independent reviewer use `codebase-design`'s
-[Ownership check](../../.agents/skills/codebase-design/OWNERSHIP.md).
-`No trigger` passes structure; the validator makes no semantic ownership judgment.
-Native specifications and implementation tickets keep their existing shapes.
-
-`release:prepare <version>` pins `seamsReleaseTag` once in the distributed
-validator for the first stable shipping release. Later releases retain that tag.
-At evaluation, `resolveSeamsBoundary(connection)` uses the authenticated GitHub
-transport against Repo Canon, reading the pinned tag's annotated object/commit
-and its ordinary release's `published_at`. The resulting
-`{tag,commit,publishedAt}` is the standard-owned immutable identity. No new
-receipt, adopter configuration, clock, issue-age or install-date inference is used.
-A missing/unprepared/mismatched/lightweight tag, missing/draft/prerelease release,
-or failed read reports an unresolved Seams boundary and writes no labels or
-feedback. The [release procedure](release.md) gates publication and verifies and
-records the resolved identity. Publication and tags remain immutable.
-
-The synchronous `decideIssueContract` consumes that resolved identity as
-`snapshot.seamsBoundary`; offline callers supply the authenticated fixed facts,
-as the fixtures do. A Brief without a resolved identity holds without mutation.
-The adapter resolves it before any source-ledger or readiness mutation. Its
-optional final resolver argument is a dependency-injection seam, not a repository
-policy or environment setting; the neutral CLI and trusted trigger use the same
-resolver and accept an injected resolver in their programmatic options.
-
-Before enforcing Seams, classification uses the body migration's selected
-source and unchanged revision serialization. Only a trusted versioned validator
-approval of that exact revision/source can establish an exemption. Its evaluation,
-first revision publication and actual authorized label-review event must all
-strictly predate the cutover; equality is new work. The publication precedes the
-review, the review precedes or equals its evaluation, and any source edit time
-also predates cutover. Missing/unreadable/unrelated or awaiting-review evidence
-never qualifies. Pre-release age alone never qualifies an unapproved Brief.
-
-A stored approval naming a former name of `state:ready`, currently
-`ready-for-agent`, counts as `state:ready`. The same standard-owned former-name
-declaration drives canonical-labels setup's in-place renames. The exemption's
-review-event lookup accepts either name while still requiring the recorded event
-ID and actor. Written results use `state:ready` in both `label` and
-`seamsExemption.label`, including when retaining v3 evidence under a former name;
-readiness transitions still require the current
-name: `ready-for-agent` events cannot establish or retain readiness after a rename,
-so a fresh review is required as the adoption guidance states.
-
-### Exemption result v3
-
-Historical wire format. V5 carries the same exemption evidence.
-
-An exempt revision publishes `format: "repo-canon/issue-contract-state/v3"`,
-with every field and meaning of its `baseFormat` (`v1` prepared or `v2` body),
-plus `baseFormat` and `seamsExemption`. The
-[machine schema](../../test/fixtures/issue-contract-v3.schema.json) describes the
-shape; [offline migration fixtures](../../test/issue-contract-seams.test.mjs)
-exercise both bases. Nonexempt results retain their existing v1/v2 format.
-Body-mode selection, proof and observation remain authoritative in v3; this
-extension introduces no source selector or activation mode.
-
-`seamsExemption` records `{boundary,revision,source,evaluatedAt,publishedAt,
-reviewedAt,reviewer,reviewEventId,label}`. `boundary` is the resolved release
-identity. The remaining values identify the original exact pre-cutover approval,
-its publication and its authorized review. A held source selection can retain
-this historical proof while its top-level revision/source are null; it grants
-no eligibility until the selector again proves that exact unchanged revision.
-Except for canonicalizing former readiness names, they persist unchanged on repeated
-evaluations, readiness removal, superseding states and fresh review of that same
-revision. The top-level current approval fields keep their existing meanings:
-exemption is never authorization. A changed revision/source loses the exemption
-and requires Seams. Recovered body-mode ledger notices preserve it through
-replaceable feedback deletion by the existing storage mechanism.
-
-Readers explicitly accept v3, validate its base and exemption, and continue
-checking the current ready event and v2 observation when its base is v2. Unknown
-formats, malformed evidence and revision/source mismatches refuse eligibility.
-Update downstream result readers before adopting the shipping release; this is
-separate from #919's body-mode activation. No bulk brief edits or readiness
-renewal are needed for unchanged eligible approvals. Readiness removal does not
-restore a label: fresh authorized review follows the existing notice/event rules.
-Add Seams when a Brief is actually revised, then obtain its new notice and review.
-
-### Review attestation result v4
-
-Historical wire format. V5 carries the same review observation.
-
-A result that names a factory review attestation publishes
-`format: "repo-canon/issue-contract-state/v4"`, with every field and meaning
-of its `baseFormat` (`v1` prepared or `v2` body), plus `baseFormat` and
-`factoryReview`. The [machine schema](../../test/fixtures/issue-contract-v4.schema.json)
-describes the shape; the
-[review attestation fixtures](../../test/fixtures/issue-contract-review-attestation.json)
-hold literal v1, v2 and v4 lines over both bases. Results without an observed
-attestation retain their existing format, so nothing changes until a host
-posts one. A Seams exemption belongs to an Agent Brief and a review
-attestation to a direct contract, so no result carries both.
-
-`factoryReview` records `{run,revision,attestation:{id,revision,edit},refusal,
-publishedAt}` on an `approved` or `awaiting-review` direct contract. `run` and
-`revision` are the attested values, or `null` when malformed. `attestation`
-names the comment ID, the SHA-256 of its complete body and its edit identity,
-`{id,editedAt}`, whose `editedAt` is `null` for an unedited comment, or `null`
-when unread. `refusal` is `null` when the attestation backs readiness, and
-then `run` is named, `revision` equals the result's revision and the comment is
-unedited. `publishedAt` is when a notice first named this same observation,
-carried by later results, and `null` in the result that first names it, like a
-revision's `publishedAt`. A host tells from the state line alone that a notice
-followed its attestation and names its revision: `factoryReview.attestation.id`
-is its comment, `refusal` is `null` and `revision` is the attested one. Readers
-explicitly accept v4 and validate its base and review; unknown formats and
-malformed reviews read as no result.
-
-## Published result
-
-The [v5 protocol](issue-contract-v5.md) defines the marker, exact envelope,
-and the facts readers compare with live state. The validator reads retained
-v1–v4 feedback for exact revision notices and authenticated historical proof.
-It carries a legacy approval into v5 when the selected revision, exact edit
-and ready application are still provable. The validator authenticates its
-own feedback author and publishes one current verdict comment per issue.
-See the [body protocol](issue-contract-v2.md) for the earlier selection wire
-format.
-
-## Feedback and readiness
-
-The feedback comment leads with its outcome and short revision. Visible
-corrections identify structural errors. The full revision and decision details
-stay in the collapsed explanation.
-
-A new grant uses the ready application from the authoritative timeline.
-Reviewers apply it after the notice of the exact selected revision and remove
-`state:triage` when granting. A direct unedited contract opened with ready
-can use the authenticated creation application. The validator checks grantor
-authority and factory proof when establishing the grant. It records that
-judgment for later evaluations.
-
-Stops and unrelated labels leave the grant in place. Removing ready withdraws
-it. A selected-source or edit change permanently ends it. The feedback
-reports stale, refused and withdrawn grants with their cause. The validator
-does not clean up the application or other labels, and readers use live labels
-and factual freshness independently of the grant.
-
-### Factory triage readiness
-
-The factory's triage run accepts the brief it wrote
-([ADR 0030](../adr/0030-let-factory-triage-accept-its-own-brief.md)). The
-adapter reads `accounts.factory` from `.repo-standards/selection.yaml` in its
-trusted default-branch checkout. An absent or malformed declaration grants no
-factory authority. In prepared mode and for an eligible unchanged legacy
-source, the factory posts its Agent Brief with exactly one
-[Canon run line](issue-contract-v5.md#canon-writer-run-line):
-
-```markdown
-<!-- repo-canon:run {"format":"repo-canon/run/v1","run":"<run>"} -->
-```
-
-The brief's shape still applies, so the line comes after the brief's
-preamble, such as below the brief. The result names its brief revision by
-being that revision's source: an edit establishes a new authenticated source
-version and keeps the comment selected, but removes its inherited factory
-self-acceptance. Fresh notice and review are required even if same-second
-restoration repeats the v1 revision hash. Factory
-authority needs authenticated proof that this selected comment is unedited;
-missing edit proof grants none. Any author's brief may be selected; the factory
-identity affects authority only. A newer brief replaces a selected comment when
-prepared direct-body precedence and cutoff history allow it.
-
-A readiness label event by the declared factory account is approved, without a role, when the
-current contract is that comment with one marked run line, and the event
-follows the revision notice like any other review. An issue the factory
-opened must name the run that wrote it with one marked line in its body, and
-that run must not be the triage run; an issue the factory opened without one is
-refused, because its writer is unknown. Any other refusal is recorded as the
-refusal reason of the new grant, and the label stays where its writer put it. The grant's
-`grantor` is the declared factory account and its notice names the run.
-Readiness by other accounts requires an authorized person.
-
-### Factory review attestation
-
-The factory's triage run also accepts a directly authored specification or
-implementation ticket that it reviewed and did not write
-([ADR 0053](../adr/0053-let-factory-triage-accept-a-direct-contract-it-reviewed.md)).
-Its proof is a factory review attestation: a comment by the declared factory
-account with one attestation line naming its own run. The host
-builds with `reviewAttestationLine` from the installed
-`scripts/issue-contract-sources.mjs`, never by restating the format:
-
-```markdown
-<!-- repo-canon:review-attestation {"format":"repo-canon/review-attestation/v1","repository":"OWNER/REPO","issue":"ISSUE_NODE_ID","run":"<run>","revision":"sha256:...","source":{"type":"issue-body","editedAt":null}} -->
-```
-
-The host passes the repository, the issue's node ID, the run and the exact
-`revision` and `source` the validator's notice names. `reviewAttestationLine`
-refuses facts that could never verify, and `verifyReviewAttestation(markdown,
-facts)` returns `null` for the matching attestation or the reason it differs.
-`attestationPayload(markdown, marker)` is the one reader of both this
-attestation and the body-mode publication proof.
-
-The validator observes the latest attestation the declared factory account posted
-on a direct contract and reads its edit identity. The adapter also reads the
-body and relevant discussion sources' authenticated edit identities and content
-histories to bind approval to the selected source version in prepared and body
-modes. It publishes what it observed as the result's `factoryReview`, in
-the [v4 result](#review-attestation-result-v4), with `refusal: null` when the
-attestation backs readiness of the current revision, or the reason it backs
-none:
-
-- it was edited after posting, or its edit history was not read;
-- it lacks one well-formed attestation line naming its run;
-- it names another repository, issue, revision or body source, as an
-  attestation of an earlier revision does after a body edit;
-- the factory opened the issue without naming the run that wrote it, or that
-  run is the attestation's run, under the triage result's writer rule.
-
-A readiness label event by the declared factory account on a direct contract is approved, without
-a role, when the current attestation has no refusal and the event follows a
-notice that named that same attestation and revision, first published in an
-earlier second. A refusal names its cause: one of the reasons above, an
-attestation another account posted, a deleted attestation, none at all, or a
-notice that has not named the attestation yet. A current grant records the attestation verified at grant time. A later body edit ends the grant. On a triaged Agent Brief, a review attestation authorizes nothing,
-and the refusal says so. Without a factory triage configuration no attestation
-is observed and nothing changes. A person's readiness is unchanged beside an
-attestation.
-
-On open issues the validator publishes a [v5 verdict](issue-contract-v5.md).
-It reports invalid structure and refused, stale or withdrawn grants in the
-feedback comment. Labels remain available to live readers and their writers.
-Reopening reevaluates any selected-source changes made while closed.
-
-The workflow needs `contents: write` for the dedicated durable contract-ledger
-branch in active body mode (preparation performs no ledger writes), to load trusted code and `issues: write` to
-read issue context and maintain feedback comments. GitHub's metadata access
-must expose collaborator roles, and the supplied workflow credential must read issue edit metadata through
-Postern. Node.js
-24 is the default runtime; the validator also supports stable Node.js 26. The adapter recognizes that the workflow executed the file
-through `import.meta.main`; on 24 releases before 24.2, which lack it, it
-compares the resolved script path with the validator's own path instead. The
-validator has no package dependencies, so the job installs none and disables
-the Node.js setup action's automatic package-manager cache. It pins the same
-checkout and Node.js setup actions as the PR metadata workflow.
-GitHub Actions does not expose issue-dependency changes as an `issues` workflow
-activity type, so the validator observes the latest relationships on each
-supported issue or comment event.
-
-### Workflow state
-
-The validator reads workflow labels and publishes observed stops for context.
-Effective readiness requires a current grant for the latest ready application,
-matching authenticated source facts and no live stop. Readers apply stops
-from live labels. Grantors remove `state:triage` when applying `state:ready`.
-Closing and reopening preserve labels. The validator skips closed issues.
-
-## Footprint and supersession
-
-A direct specification or implementation ticket states its footprint
-([ADR 0045](../adr/0045-check-supersession-and-footprint-at-readiness.md)) in
-three lines of its body:
-
-- `Supersedes:` names the ADRs and issues it replaces: `ADR 0045` or
-  `ADRs 0040 and 0046` in the contract's repository, `owner/name ADR 0011` in
-  another, and `#123`, `owner/name#123` or an issue URL. The ids are read from
-  its prose; a value starting with `none` names none.
-- `Adds:` and `Deletes:` name durable surfaces, separated by semicolons: a
-  skill or one of its references, a label, a configuration key, a rule section
-  or a record kind.
-
-A field line starts with the field's plain or bold name; a repeated field adds
-its items. Lines in code, HTML and blockquotes are examples, and a line starting
-with inline code is prose. A contract without all three lines has an unknown
-footprint: it is never treated as empty, and it does not hold readiness back.
-
-A file path in any field, being a word with a `/` that ends in a file extension
-or in `/` or a file name with a common source or document extension, and an
-empty field are rejected: they never fail the structure, and they refuse a new
-readiness grant naming each. A recorded approval keeps readiness, so open
-contracts gain well-formed lines when next rescoped.
-
-Each awaiting-review or approved result of a direct contract ends with a
-`Footprint:` line outside the state line. It counts the adds against the
-deletes, one per item, over the contract and, for a specification, its native
-sub-issue tickets, names each contract whose footprint is unknown, and ends
-with the contract's own rejected items. The tally is shown, never gated.
-
-A new readiness grant to a specification is refused while an open issue it
-supersedes has no fate. Those issues are the open issues its `Supersedes:`
-names, and the open issues in its repositories, its own and its tickets', whose
-body cites an ADR it supersedes as `ADR 0045`, as `name ADR 0045` or
-`owner/name ADR 0045`, or by a link to the ADR's file. A bare `ADR 0045` cites
-only the ADR of the issue's own repository, and not when another of those
-repositories' names qualifies it. The specification and its tickets are never
-candidates. A fate is a comment on the issue, as
-[`to-spec`](../../.agents/skills/to-spec/SKILL.md) shapes it, that links the
-specification and closes the issue as superseded, rescopes it or keeps it with
-a reason; a closed issue needs none. The refusal names each issue still
-missing a fate in the awaiting-review result's rejection reason. A recorded
-approval is not checked again.
-
-The validator and the `triage` readiness command share the live fate check.
-It reads every page of the specification's native sub-issues and compares the
-distinct children with GitHub's summary total before using their repositories
-to find ADR candidates. An incomplete listing, an unverifiable total, or any
-required source-read failure refuses a new grant. The refusal explains how to
-restore access without quoting the API error. The validator reads ticket
-footprints for the public tally through its acting credential. An unreadable
-ticket's footprint is unknown.
-
-The readiness command checks the footprint and live fates before it requests
-a new grant or withdraws a parent's grant for latest-link renewal. See
-[Optional source-read credential](#optional-source-read-credential) for
-specifications that span repositories the acting credential cannot read.
-
-The `babysit` merge command checks declared deletions with that parser, as
-the [merge script](babysit-merge.md#declared-deletions) describes. It resolves
-three `Deletes:` forms to the files that hold them, with names in backticks or
-double quotes:
-
-- `skill <name>`: the files in `.agents/skills/<name>/`;
-- `reference "<name>" (<skill>)`: the file named `<name>`, with any
-  extension, in `.agents/skills/<skill>/references/`;
-- `rule section "<heading>" (<name> rules)`: that heading's section in
-  `rules/<name>.md`, the name's words joined by hyphens.
-
-It reports any other item, and a surface held at neither the merge base nor
-the head, as not checked.
-
-## Running the fixtures
-
-Run the issue-contract scenarios locally with:
-
-```bash
-pnpm run test:issue-contracts
-```
-
-Most fixtures are snapshot tables that call `decideIssueContract` directly with
-the snapshot the adapter would fetch, and assert the exact exit status, the
-feedback write and the absence of label changes. Adapter fixtures invoke the
-same trusted trigger interface as GitHub Actions with Postern's injected fetch
-transport. They cover event parsing, pagination, the role lookups, the bounded
-wait for a readiness trigger's timeline event, ordered feedback writes, exact
-stdout and stderr, and exit outcomes. A missing reviewer role (404) follows
-normal authorization and grants nothing; unavailable roles refuse a new
-application. Failed or unavailable prerequisite reads fail closed before any
-write. Separate fixtures cover closed-issue edits and comments, a stale open
-event whose current issue is closed, and reopening with and without a changed
-contract. Entrypoint fixtures cover the path fallback for releases without
-`import.meta.main`. The wait fixtures inject the adapter's pause function, whose
-production default is `setTimeout` from `node:timers/promises`, so they use no
-real time. They also show that importing the validator runs no adapter and,
-where `import.meta.main` exists, makes no file-system or network call; without
-it, an import only resolves the compared script paths, returning false when no
-script argument exists and throwing when a supplied script or module path
-cannot be resolved. One executes the validator from an installed layout
-containing only the command, trigger, policy modules, shared runtime and
-declared parser and Postern resources. Together they exercise the public
-forms, native contracts, Agent Brief discussion pagination, parent and blocker
-relationships, planning labels, placeholder failures, corrections, direct and
-Agent Brief revision changes, authorized and unauthorized actors, native
-creation by authorized and unauthorized openers, and hostile Markdown that
-must remain inert. Run `node --test test/issue-contract-v5.test.mjs` for the
-published schema and examples and the grant lifecycle: every live stop,
-withdrawal and reapplication, same-second edit and restoration, Brief
-deletion, factory attestations, durable body-mode republication and zero
-label writes from the installed validator. Run
-`node --test test/issue-contract-triage-readiness.test.mjs` for the factory
-triage path: approval with a matching result, refusal without one, for another
-revision, or for an issue the same or an unnamed run wrote, person readiness
-either way, and the configuration reader. Run
-`node --test test/issue-contract-review-attestation.test.mjs` for the factory
-review attestation: producing and verifying it, the shared attestation reader,
-approval of a ticket and a specification after a notice names it, each
-refusal, an approval ending with a deleted or edited attestation or a body
-edit, person readiness, no configuration, the v4 reader, the literal fixtures,
-and the platform route through the adapter and the readiness command. Run `node --test test/issue-contract-footprint.test.mjs` for the footprint
-fields, an approved contract keeping readiness with rejected items, the tally, and the supersession refusal in both the validator and the
-readiness command, with fated, unfated, closed and ADR-citing issues.
-Run `node --test test/issue-contract-result.test.mjs` for redacted
-discussion history around a selected Brief. Run `node --test test/issue-contract-feedback.test.mjs` for
-the notice's layout under each outcome and a refusal's shortened lead reason.
-The `CI` workflow runs the complete repository test suite
-with `pnpm test`. These fixtures exercise the authorization mechanism but do not
-claim that a reviewer made a sound semantic judgment.
-
-The issue-contract group includes `test/planning-shape-rules.test.mjs` for
-agreement between the planning shapes the skills publish and the validator.
-
-Run `node --test test/triage-ready.test.mjs` for readiness with published v5
-verdicts. The reader validates the schema before matching the grant with live
-facts. The command reports live stops, keeps the grant when attaching companions,
-and clears the original triage application after confirmation.
+A current discussion cannot prove that a deleted brief never existed.
+Keep authenticated transitions and ledger history. Investigate redacted history
+before claiming continuity, including edits that could briefly have selected
+another source. Keep raw histories private and report the switches on the PR.
 
 ## Shared validator and platform access
 
-The trusted `.github/scripts/validate.mjs issue-contract` trigger normalizes
-the GitHub event with Postern's `issueTracker.issueEvent` and calls the common
-`vendor/repo-canon/validate.mjs` interface. The decision consumes neutral event facts;
-current issues, comments, label changes, edit times and relationships come from
-Postern's ports. Repository roles come from Access. Every read completes before
-label or feedback mutation. Failed prerequisite reads abort without writing;
-role lookup errors are recorded in the snapshot so unavailable authority cannot
-prevent readiness invalidation once the contract and timeline have been read.
+Keep the GitHub trigger on trusted default-branch code. Treat the event as a
+request to read current platform facts. A label event can reach the workflow
+before its timeline entry, and GitHub can replace a pending run in the same
+concurrency group. Retry evaluation after missing facts appear. Never infer
+the application or its actor from the dispatch sender.
 
-GitHub advertises native parent and blocker capabilities. Only those links
-count as relationships. `Parent` and `Blocked by` sections retain their content
-requirements; links in those sections alone do not create relationships. The
-connection supplies `relationshipSections: { parent: "Parent", blockedBy: "Blocked by" }`
-for ports that use named sections.
+GitHub relationships must be native. Links in the body alone cannot establish
+a parent or blocker. For a specification, checking fates can require reading
+every native child, explicitly superseded issues and open issues citing a
+superseded ADR across the specification and child repositories. An incomplete
+child list or an inaccessible repository can block a new grant even when the
+acting account can write on the specification.
 
-From the destination's trusted default-branch checkout,
-`node vendor/repo-canon/validate.mjs <neutral-input.json>` reads
-a neutral object with `kind: "issue-contract"`, a Postern repository identity
-or remote URL in `repository`, and a normalized `event`. The command uses
-`POSTERN_TOKEN` as its supplied credential. At `runner`, run it with the
-runner account's token; it posts the same versioned result as the workflow.
-Declare that account as `accounts.runner` so readers accept it. Event
-delivery and scheduling remain the caller's responsibility. The trusted GitHub trigger instead
-passes its workflow credential and normalized event to the same dispatch
-interface. Neither path substitutes a later event snapshot for current port
-reads. The PR metadata path uses `kind: "pr-metadata"` and
-`pullRequest: { title, body }`.
+## Footprint and supersession
+
+Follow [the specification form and fate procedure](../../.agents/skills/to-spec/SKILL.md).
+Qualify references outside the issue repository as `owner/repo#42` or
+`owner/repo ADR 1234`. Start each field on its own prose line. A missing
+field leaves the footprint unknown. An empty field or a file path refuses
+a new grant without revoking an existing one. Write `none` for an empty set.
+
+Separate surfaces with semicolons. For automatic deletion checks the
+[merge command](../../.agents/skills/babysit/declared-deletions.mjs) recognizes
+`skill <name>`, `reference "<title>" (<skill>)` and
+`rule section "<heading>" (<name> rules)`. It looks for the reference
+directly under the skill's `references/` or the rule under `rules/`,
+lowercasing the title or rule name and joining words with hyphens.
+Use [manual review](pr-metadata-validation.md#merge-evidence) for other forms.
+
+## Platform credentials and evaluation
 
 ### Optional source-read credential
 
-The optional `REPO_CANON_SOURCE_READ_TOKEN` serves the specification's native
-sub-issues, directly superseded issues, ADR candidate scans, and source fate
-comments. When the input is empty, source reads use the acting credential.
-A supplied token that cannot complete a required read causes a refusal.
+For those cross-repository reads give a GitHub App Issues read and Metadata
+read on just the required repositories. Set Actions variable
+`REPO_CANON_SOURCE_READ_APP_CLIENT_ID` and secrets
+`REPO_CANON_SOURCE_READ_APP_PRIVATE_KEY` (PEM) and
+`REPO_CANON_SOURCE_READ_APP_REPOSITORIES` (comma-separated names without
+spaces or owner prefixes, same owner, including the specification repository).
+A mint failure stops validation. With incomplete settings the workflow uses
+secret `REPO_CANON_SOURCE_READ_TOKEN`, then the workflow token if absent.
 
-The workflow uses `github.token`, the standalone validator uses
-`POSTERN_TOKEN`, and the readiness command uses the current GitHub CLI
-credential for acting-account and approval checks, labels, contract evidence,
-and mutations.
-
-For the installed GitHub workflow, prefer a GitHub App with **Issues: read**
-and GitHub's mandatory **Metadata: read**. Install it on the workflow
-repository owner's account, selecting only the specification's repository and
-the other repositories the gate must read. Reuse an existing App only if it
-meets those same permission and installation limits. Configure all three
-settings in the repository that runs the workflow:
-
-| Actions setting                           | Type     | Value                                                             |
-| ----------------------------------------- | -------- | ----------------------------------------------------------------- |
-| `REPO_CANON_SOURCE_READ_APP_CLIENT_ID`    | Variable | The App's client ID                                               |
-| `REPO_CANON_SOURCE_READ_APP_PRIVATE_KEY`  | Secret   | The App's private key in PEM format                               |
-| `REPO_CANON_SOURCE_READ_APP_REPOSITORIES` | Secret   | Comma-separated repository names without spaces or owner prefixes |
-
-Include the specification's repository in the list. All listed repositories
-must be under the same owner as the workflow repository. The shipped workflow
-checks the scope and mints a short-lived installation token for only those
-repositories, requesting **Issues: read**. The private key goes only to the
-minting action, and only the validation step receives the resulting token.
-
-When any App setting is absent, the workflow uses the optional Actions secret
-`REPO_CANON_SOURCE_READ_TOKEN`. Set it to a fine-grained personal access token
-with the same read-only permissions and repository scope. Without either
-configuration, source reads use `github.token`. A configured App that cannot
-mint a token fails the workflow so its configuration can be corrected.
-
-For the standalone validator and readiness command, pass a scoped installation
-token or fine-grained token in `REPO_CANON_SOURCE_READ_TOKEN` in the command's
-environment.
+For standalone validation or `triage/ready.mjs`, supply a scoped installation
+or fine-grained token in `REPO_CANON_SOURCE_READ_TOKEN` if needed. Keep the
+acting credential separate. It still needs access to issue edit history,
+roles and relationships. A failing source token never justifies skipping a fate.
 
 ### Runner evaluation
 
-Repo Canon's `repo-canon-issue-contract` repository dispatch has no receiver at
-`runner`. The cutoff operator's `evaluate` and `activate` commands refuse it;
-use the existing off-Actions validator for evaluation.
-
-From a trusted checkout of the destination's default branch with Node.js
-installed, save this as `neutral-input.json`. Replace `example/repository`,
-issue `42` and `contract-runner[bot]` with the destination, issue number and
-actual acting account. Set `actor.bot` to match that account's type. This is the
-same neutral `edited` event synthesized by the repository-dispatch adapter;
-it fabricates no readiness transition:
+Supply event delivery at `runner`. For a recheck, save this as
+`neutral-input.json`. Substitute the repository in both places, the issue
+number and the runner login and bot flag. This event requests evaluation
+without asserting a grant.
 
 ```json
 {
@@ -636,29 +101,100 @@ it fabricates no readiness transition:
 }
 ```
 
-Supply the runner account's token through `POSTERN_TOKEN`, then run:
+Supply the runner account's token through `POSTERN_TOKEN`.
 
 ```sh
 node vendor/repo-canon/validate.mjs neutral-input.json
 ```
 
-The token needs the issue, relationship, role and source reads used by validation,
-Issues write for feedback, and Contents write for active body-mode
-ledger records. Readers accept the result when the destination's pinned
-`accounts.runner` names that account. The validator uses its acting login to
-identify its own results.
+Use a trusted default-branch checkout and the
+[declared runner](../usage/adopt-repo-canon.md#declare-trusted-accounts).
+It needs Issues write for feedback and Contents write for the body ledger.
+Check the account, selected revision and observation with
+`node scripts/issue-contract-cutoff.mjs inspect --repo OWNER/REPO --issue 42`.
+A fresh digest alone cannot establish readiness.
 
-Inspect that account's feedback comment on the issue: its
-`repo-canon:issue-contract-state` line must name the current contract revision
-and source; in body mode, also check the current observation and any publication
-proof association. The [published-result contract](#published-result) describes
-the versioned fields. The cutoff operator's `inspect --repo OWNER/REPO --issue 42`
-also reports the trusted account, notice and body-mode observation freshness.
-Evaluation itself neither approves a contract nor activates body mode: existing
-review, notice and readiness-event requirements still apply. At `self-reported`,
-this procedure adds no result producer; readiness remains with the owner.
+## Activate body publication
 
-The exact [published Postern bundle](../../vendor/postern/README.md), license
-and provenance are installed resources, shared by both validator paths and
-`babysit`. Updating the version is a reviewed source change, and adopters
-install no runtime package. Contract revision serialization is unchanged.
+Keep the [prepared selector](../usage/adopt-repo-canon.md#check-contract-source-changes)
+until the host can read v5 and publish both ways. A confirmed absent
+`.github/issue-contracts.json` or `{"mode":"prepared"}` selects preparation.
+An unreadable or unknown mode blocks publication.
+
+1. Freeze all new and revised triage publication, including hand writers,
+   retries and saved results. Drain legacy work or hold it for fresh triage.
+   The flag attests the freeze. It cannot stop a publisher.
+2. Inspect the destination with the installed command. On GitHub Actions,
+   with permission to write the default branch directly, run:
+
+```sh
+node scripts/issue-contract-cutoff.mjs inspect --repo OWNER/REPO
+node scripts/issue-contract-cutoff.mjs activate --repo OWNER/REPO \
+  --release INSTALLED_TAG --sha INSTALLED_FULL_SHA --epoch UTC_TIMESTAMP \
+  --publication-frozen
+```
+
+3. If branch rules require review or the location is `runner`, use an
+   authorized operator to deliver the same receipt and configuration under
+   the freeze. Follow [capture and installation](../../scripts/issue-contract-store.mjs).
+   Compare two complete inventories of all open issues, including held and
+   skipped issues. Recheck before writing the receipt and immediately before
+   switching. Restart on drift or incomplete reads. Commit `cutoff.json` on
+   `repo-canon/issue-contracts`, initialize every `issues/<number>.json`, then
+   set `.github/issue-contracts.json` on default to
+   `{"mode":"body","cutoff":"<full receipt commit SHA>"}`.
+4. Inspect the notice and freshness for every inventoried issue before
+   lifting the freeze. Retry a missed dispatch with
+   `node scripts/issue-contract-cutoff.mjs evaluate --repo OWNER/REPO --issue 42`.
+   At `runner`, `activate` and `evaluate` both refuse dispatch.
+   Use [runner evaluation](#runner-evaluation) for each issue after the switch.
+
+Restrict ledger writes to the validator and authorized publisher or operator.
+Before activation a partial ledger can be recaptured under the freeze.
+After activation preserve the receipt and branch across upgrades. Recover
+lost records from Git history and repair forward. Never recreate an inventoried
+issue's missing record as empty or roll back to comments.
+
+Only an exact inventoried comment with unchanged edit identity can remain
+eligible without expiry. An unchanged intake heading alone cannot migrate it.
+New issues and reopened issues outside that inventory have no legacy right.
+A replacement, deletion or edit of the selected comment retires it. Body
+migration is permanent even after lost feedback or a restored body.
+
+## Factory publication
+
+Use the installed [store](../../scripts/issue-contract-store.mjs) and
+[source helpers](../../scripts/issue-contract-sources.mjs) from the trusted
+publisher. Check [writer independence](issue-contract-v5.md#canon-writer-run-line)
+first.
+
+- **Prepared brief** — publish the brief once as an unedited comment with
+  the writer line after the preamble. An edit loses factory self-acceptance.
+- **Body brief** — call `readContractSourceConfiguration` and `loadContractSources`,
+  then `captureContractIntake` before replacing anything. Preserve original
+  bytes, author and source edit. A host may fill an unknown writer once from
+  its independent publication record `{repository,issue,run,sourceEdit:{id,editedAt}}`.
+  Never infer that proof from a preserved Original request. Use
+  `bodyWithOriginal(brief, original)` to append the original once at the end.
+  Refetch the published revision and post separate evidence as the factory:
+
+```markdown
+<!-- repo-canon:triage-attestation {"format":"repo-canon/triage-attestation/v1","repository":"OWNER/REPO","issue":"ISSUE_NODE_ID","run":"TRIAGE_RUN","outcome":"success","revision":"sha256:...","source":{"type":"issue-body","editedAt":"UTC_TIMESTAMP","editId":"EDIT_NODE_ID"},"intake":{"author":"ORIGINAL_AUTHOR","writerRun":null}} -->
+```
+
+Reload the saved intake in `facts`. Call `recordContractPublication(connection, number, facts, triageResult, {attestationId})`.
+The comment event can precede proof persistence. If dispatch fails after
+saving, retry the same verified evidence or evaluate at the runner. Never
+edit the attestation in place. A changed body needs fresh proof.
+
+For a **direct ticket or specification** in either mode, post the result of
+`reviewAttestationLine({repository,issue,run,revision,source})` as the reviewing
+factory. Use the issue node ID and the selected body revision. Project the
+v5 body source to `{type:"issue-body",editedAt:source.edit.editedAt}` for this
+helper. It rejects extra fields. No intake or publication record is needed.
+
+Wait until the validator names that exact proof in `factoryTriage` for a body
+brief or `factoryReview` with null refusal for a direct review. Apply readiness
+in a later second than both the revision notice and any required proof notice.
+Wait for a [usable grant](issue-contract-v5.md#eligibility). Missing writer
+proof leaves the [person review route](../../.agents/skills/triage/ACCEPT.md).

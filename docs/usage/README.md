@@ -1,21 +1,17 @@
 # Usage
 
-This directory helps maintainers apply Repo Canon's documentation, contribution,
-and coding-agent conventions to their repositories.
+Repo Canon gives maintainers a shared way to document their repositories,
+handle contributions and work with coding agents.
 
-Applying these conventions installs contribution and agent instructions, skills,
-templates, and validation workflows; this process is called adoption.
-Repository Standards is the tool that performs it. The factory is an unattended
-service, installed on a host, that takes ready tickets through implementation
-and checks to merge. It is a product of its own: the factory
-profile installs the repository files and workflow rules a repository it serves needs, and
-[the factory's usage documentation](https://github.com/lutzseverino/scriptorium/blob/5e7ecf2593cd534cfb9050a7385dbda71b5102f9/docs/usage/README.md)
-describes running it.
+Repo Standards installs instructions, skills, templates and checks in your
+repository. We call this adoption. A profile selects what gets installed.
+The factory is an unattended service that takes ready tickets through
+implementation, checks and merge. Its profile sets up the repository. See the
+[factory guide](https://github.com/lutzseverino/scriptorium/blob/5e7ecf2593cd534cfb9050a7385dbda71b5102f9/docs/usage/README.md)
+to run that service.
 
-- [Adopt Repo Canon with Repo Standards 13](adopt-repo-canon.md): choosing a profile, how adoption
-  treats a Project's development tools, remote setup prerequisites and
-  deferral, asking an agent to do work,
-  and recommended personal skills.
+- [Adopt Repo Canon with Repo Standards 13](adopt-repo-canon.md): choose a profile,
+  set up checks and ask an agent for work.
 - [Install skills separately](install-skills.md): installing a
   Repo Canon skill from a release tag through the skills CLI, whether the listing
   pins a release, and which dependencies to include.
@@ -23,6 +19,5 @@ describes running it.
   the founding interview, adoption and continuing locally.
 - [Release versioning](versioning.md): version increments, breaking standards
   changes, and selecting an adoptable release.
-- [Recommended stacks](stacks.md): a stack is a named set of development tools;
-  recommended tools for CLIs, libraries and web Projects, workspace scope, and
-  the optional stack declaration and its check.
+- [Recommended stacks](stacks.md): a stack is a set of development tools.
+  Choose one for a command-line tool, library or website.

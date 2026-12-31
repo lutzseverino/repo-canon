@@ -509,8 +509,8 @@ test("reconciles a label on a later page and reads all pages back", (t) => {
   assert.deepEqual([...new Set(scenario.readState().apiHosts)], ["github.com"]);
 });
 
-// Labels named before ADR 0031's families, at the values Repo Canon or GitHub
-// gave them, and the issues that carry them.
+// Before the move to label families, these issues carried labels with
+// the original values from Repo Canon or GitHub.
 const formerLabels = [
   {
     name: "needs-triage",

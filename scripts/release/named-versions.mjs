@@ -17,14 +17,12 @@ export const ciWorkflowPath = ".github/workflows/ci.yml";
 export const standardsPath = "standards.yaml";
 export const developmentGuidePath = "docs/development/README.md";
 export const sourceProfilePath = "docs/development/source-profile.md";
-export const authoringNotesPath = "authoring-notes.md";
 
 // The development and authoring documents, which name the CLI as the
 // validation baseline or the install version.
 export const developmentDocumentPaths = [
   developmentGuidePath,
   sourceProfilePath,
-  authoringNotesPath,
 ];
 
 const versionPattern = /(?<![\w.])(v?)(\d+\.\d+\.\d+)(?!\.?\d)/g;

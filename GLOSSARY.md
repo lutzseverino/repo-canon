@@ -59,10 +59,10 @@ by Repo Canon and reconciled with an upstream setup seed as its upstream base.
 _Avoid_: Agent docs, tracker guidance
 
 **Implementation contract**:
-The agreed scope and acceptance criteria for a change, recorded in its issue's
-body: a directly authored specification or implementation ticket, or the Agent
-Brief that triage writes over a request, keeping the reporter's text as the
-original request.
+The scope and acceptance criteria selected for an issue. A direct
+specification or ticket lives in the body. A triaged request uses the
+selected Agent Brief in the body or a comment, as the
+[validator](docs/development/issue-contract-validation.md) reports.
 _Avoid_: Intake report, any comment, inferred scope
 
 **Live acceptance**:
@@ -71,8 +71,7 @@ implementation contract says. A merge never establishes it.
 _Avoid_: Deployed, merged, done
 
 **Intake**:
-The first pipeline stage, in which an owner's idea or a filed request becomes
-work. See [`triage`](.agents/skills/triage/SKILL.md).
+A filed request awaiting [triage](.agents/skills/triage/SKILL.md).
 _Avoid_: Idea capture, backlog grooming
 
 **Front door**:
@@ -82,22 +81,19 @@ _Avoid_: Start section, entry skill
 
 **Code-bound request**:
 An intake request whose expected result is clear and whose remaining questions
-the code, logs, or a reproduction can answer, so research writes its Agent
-Brief.
+the code, logs, or a reproduction can answer.
 _Avoid_: Bug, when meaning the triage path
 
 **Intent-bound request**:
-An intake request whose missing answer concerns intent, policy or a trade-off,
-whatever its category label, so its Agent Brief relies on recorded decisions
-and qualifying inferred intent. The orchestrator settles downstream choices
-and takes reserved decisions to the owner.
+A request that requires a choice about policy, intent or a trade-off,
+whatever its category label. See [the triage decision](docs/adr/0021-route-triage-by-where-its-uncertainty-lies.md).
 _Avoid_: Feature request, when meaning the triage path
 
 **Orchestrator**:
 The owner's conversation while it acts as their delegated agent. It decides
 what the owner hasn't reserved, checks the result and gives one closing reply.
 See [`front-door`](.agents/skills/front-door/SKILL.md).
-_Avoid_: Factory, factory session, research run
+_Avoid_: Factory, factory session, triager
 
 **Reserved decision**:
 A choice the [`front-door`](.agents/skills/front-door/SKILL.md) skill keeps
@@ -105,9 +101,9 @@ with the owner, even when the orchestrator runs the work.
 _Avoid_: Every grill question; every persistent implementation choice
 
 **Inferred intent**:
-An answer a triager settles under [`triage`](.agents/skills/triage/SKILL.md#inference-test)'s inference test, stated as
-behavior in the Agent Brief and cited with a date in triage notes. The test
-limits the triager, while only reserved decisions go to the owner.
+An answer a triager can justify under the
+[inference test](.agents/skills/triage/SKILL.md#inference-test), stated as
+behavior in the Agent Brief and cited with a date in triage notes.
 _Avoid_: Assumption, every delegated agent decision
 
 **Specification**:
@@ -119,15 +115,9 @@ repository's internals live in its own ticket.
 _Avoid_: Spec file, draft brief
 
 **Factory gap**:
-A stage the factory cannot perform for a repository. The owner or orchestrator
-uses the stage's hand skill under the same contract. Owner intake and grills
-stay outside factory coverage.
+Work a repository's factory cannot run, such as a disabled stage.
+The [factory skill](.agents/skills/factory/SKILL.md) explains hand delivery.
 _Avoid_: Manual override, workaround
-
-**Owner-facing work**:
-Work grounded in the owner's ideas or private plans. The orchestrator can
-answer downstream grills within its delegation.
-_Avoid_: Every grill, factory gap
 
 **Fate**:
 The recorded outcome, posted on an open issue, of a newer decision that
@@ -142,9 +132,9 @@ configuration keys, record kinds) rather than file paths.
 _Avoid_: Touches, file list
 
 **Read set**:
-What an agent must read before acting from an entry-point skill, computed
-through each skill's own Reads over the skills and rules it names, and
-measured in bytes.
+The Markdown counted for one owned skill, including references and
+excluding credits and licenses. The [size check](scripts/read-set.mjs)
+measures rules, AGENTS.md and CONTRIBUTING.md separately.
 _Avoid_: Context, line count
 
 **Workbench**:
@@ -153,13 +143,6 @@ An optional private Git repository outside project checkouts. With
 Direction and Delegation in its `index.md` when present. Its own `AGENTS.md`
 governs entry.
 _Avoid_: Notes, memory
-
-**Research run**:
-The sub-agent that gathers the facts for one request and writes its Agent
-Brief from settled intent unless a grilling session drafts it. See
-[acceptance](.agents/skills/triage/ACCEPT.md) and
-[factory triage](.agents/skills/triage/FACTORY.md).
-_Avoid_: Orchestrator, reviewer
 
 **Readiness**:
 The reviewed state of an implementation contract considered sufficiently
@@ -181,9 +164,9 @@ to it.
 _Avoid_: Stage, phase, mode
 
 **Workflow state**:
-The one `state:` label an open issue carries, naming whom it waits on: triage,
-an outside reporter, a grill, the owner, another record that carries it, or
-the factory once ready. A stop is answered by applying the issue's next state.
+A `state:` label indicating readiness or what holds an issue.
+A live stop can coexist with `state:ready` and prevent work while a
+[grant](docs/development/issue-contract-v5.md#eligibility) remains current.
 _Avoid_: Status label, needs-input
 
 **Carried request**:
@@ -211,23 +194,20 @@ owner's environment, and so may hold a fact no agent can reach.
 _Avoid_: Reporter, when meaning the owner or the factory
 
 **Frontier**:
-The set of open issues eligible for factory pickup, including those held by
-an owner gate. See the
-[`factory`](.agents/skills/factory/SKILL.md) skill for what holds a ticket.
+In [grilling](.agents/skills/grilling/SKILL.md), the questions whose
+prerequisites are settled. In the factory, the issues eligible for pickup,
+including work whose merge an owner gate holds.
 _Avoid_: Backlog, queue
 
 **Host configuration**:
-The factory operator's settings for one host: the repositories it serves, its
-providers and their caps, its models with their model guidance and which of
-them are narrower than others, one host-wide effort level with optional
-per-model overrides, and the repository roles whose readiness it accepts.
+The factory operator's settings for a host, including repositories,
+providers, models, model guidance and capacity.
 _Avoid_: Factory settings, environment
 
 **Model guidance**:
 The host owner's short statement of which work a model in the host's catalog
-suits, from which every launcher chooses a model by fit: where several fit,
-the narrower model when the host declares one, otherwise the cheaper one.
-It describes fit and cost, not provider usage or permission to replace a choice.
+suits. [Triage](.agents/skills/triage/ACCEPT.md#factory-labels) uses this
+guidance to select a model for a ticket.
 _Avoid_: Model profile, model card
 
 **Narrower model**:
@@ -236,16 +216,9 @@ model in its catalog suits. Each pair is declared independently, without a model
 ranking or permission to replace a selected issue model.
 _Avoid_: Weaker model, cheaper model, lower-ranked model
 
-**Stand-in**:
-A broader model used in place of a narrower model only when Scriptorium's
-released policy authorizes it. The term also appears in historical run records;
-it promises no automatic substitution for a selected issue model.
-_Avoid_: Upgrade, fallback, substitution
-
 **Factory configuration**:
-The standard's statement of the factory's mechanics in a repository it
-serves: the run kinds, the skill each runs, and the labels and model label
-prefix they use, the same in every such repository.
+The repository's mapping of run kinds to skills and arguments, with the
+labels, model label prefix and result accounts the factory uses.
 _Avoid_: Factory settings, host configuration, model policy
 
 **Value owner**:
@@ -292,10 +265,9 @@ judge the current work until every category reaches the target.
 _Avoid_: Factory review, panel vote
 
 **Pull request reviewer**:
-An external account, named by the repository, whose review of a pull request's
-latest head the merge waits for. See its
-[setup](guidance/github-repository-configuration.md#pull-request-reviewer) and
-[`babysit`](.agents/skills/babysit/COMMANDS.md#wait)'s wait.
+An optional external account whose response the delivery agent checks
+under the repository's [review policy](guidance/github-repository-configuration.md#pull-request-reviewer).
+[Wait](.agents/skills/babysit/COMMANDS.md#wait) can allow delivery without a response.
 _Avoid_: Codex, when meaning the role; review bot
 
 **One-way change**:
@@ -303,12 +275,6 @@ A pull request's change that cannot be walked back once it merges, such as a
 destructive action or a hard-to-reverse decision. Its Merge Danger names the
 door one-way.
 _Avoid_: Breaking change, when meaning this; risky change
-
-**Animatic**:
-A narrated video of still frames that gives a person reading a pull request a
-map of its change: why, its shape, where to start reading, and its proof. A
-one-way change carries one in its pull request's body.
-_Avoid_: PR video, demo video, screencast
 
 **Lead line**:
 The first visible line of a message an agent or the factory posts: its state or
@@ -339,9 +305,8 @@ adoption run that installs them.
 _Avoid_: Guidance, when meaning lasting requirements; skill instructions
 
 **Contribution guide**:
-`CONTRIBUTING.md`: how to contribute to the repository, in role words, for a
-person or an agent alike: issues, setup, validation, commits, opening a pull
-request and what review and merge need. It holds no agent mechanics.
+`CONTRIBUTING.md`, the shared requirements for people and agents contributing
+to the repository, from filing issues through delivery.
 _Avoid_: Process manual, agent instructions
 
 **Agent guidance**:
@@ -356,10 +321,9 @@ is kept with the run's inputs and never installed as rules.
 _Avoid_: Guidance, when meaning rules
 
 **Workflow skill**:
-A skill the standard installs because the shared workflow keeps its output,
-as committed artifacts or issue tracker items that others rely on, or because
-rules, a check, or another workflow skill rely on it. It is a method an agent
-follows and never defines a requirement.
+A skill that teaches a job and its working rules. Repo Canon installs it
+because the shared workflow relies on its output or another skill, rule or
+check depends on it.
 _Avoid_: Installed skill, rule, policy
 
 **Owned skill**:
@@ -391,25 +355,26 @@ index.
 _Avoid_: Landing page, front page
 
 **Standard profile**:
-The profile of Repo Canon that every adopting repository can select, carrying
-everything except the factory's repository files and setup.
+The project conventions, skills and automation available without a factory.
+[The two installers](docs/adr/0063-install-with-the-small-repo-standards.md)
+differ in how they apply them.
 _Avoid_: Complete profile, base profile
 
 **Factory profile**:
-The profile that adds the factory's repository files and setup to the standard profile,
-for a repository that a factory serves.
+The Repo Standards 13 profile that extends the standard profile with
+the files and setup a factory needs to serve the repository.
 _Avoid_: Factory add-on, factory overlay
 
 **Workbench profile**:
 The profile of Repo Canon for a workbench: workflow skills and their runtime
 and license files, without repository rules or CI. See the
-[source profile](docs/development/source-profile.md) for its contents and the
+[profile guide](docs/usage/adopt-repo-canon.md#choose-a-profile) for its contents and the
 [adoption guide](docs/usage/adopt-repo-canon.md#ask-for-work) for updates.
 _Avoid_: Orchestrator profile
 
 **Adoption**:
-Applying a selected standards source to a repository within its confirmed
-scope and satisfying the source's requirements there.
+Applying Repo Canon to a repository. Repo Standards 13 records a run
+against confirmed scope. The small installer leaves the changes for Git review.
 _Avoid_: Publication, copying shared files
 
 **Check location**:
@@ -454,6 +419,5 @@ _Avoid_: Only changes that break the adopting application's runtime
 
 **Self-adoption**:
 Adoption of a published Repo Canon release by the Repo Canon repository itself,
-through the same public CLI and profile every adopter uses, including every
-later update to a newer release.
+through the public CLI with the factory profile.
 _Avoid_: Re-adoption, adopting the working tree, dogfooding, source validation

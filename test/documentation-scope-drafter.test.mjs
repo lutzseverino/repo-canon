@@ -1175,13 +1175,13 @@ test("drafts this repository's own documentation scope", (t) => {
   );
   assert.ok(
     entry.unresolved.some((question) =>
-      question.includes("`authoring-notes.md`"),
+      question.includes("`THIRD_PARTY_NOTICES.md`"),
     ),
   );
 
-  // Answering the authoring notes' question gives the scope the repository's
-  // own documentation check passes.
-  const answered = [...included(entry), "authoring-notes.md"];
+  // Include THIRD_PARTY_NOTICES.md to check the draft with the repository's
+  // own documentation check.
+  const answered = [...included(entry), "THIRD_PARTY_NOTICES.md"];
   const check = checkDraftedScope(root, answered);
   assert.equal(check.status, 0, check.stderr);
   assert.equal(check.result.status, "passed", check.result.message);

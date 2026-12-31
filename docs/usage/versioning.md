@@ -1,11 +1,8 @@
 # Release versioning
 
-Repo Canon uses [Semantic Versioning 2.0.0](https://semver.org/), following the
-release convention of the Repository Standards product. The
-[versioning decision](../adr/0003-follow-product-release-versioning.md) records
-why this scheme was selected. Repo Canon versions identify the standards source;
-the supported CLI version is a separate compatibility requirement recorded in
-the [source profile](../development/source-profile.md).
+Repo Canon uses [Semantic Versioning 2.0.0](https://semver.org/).
+The release number identifies the standards source. The
+[required CLI version](#the-required-cli-version) is independent.
 
 Repo Canon makes no stability promise and releases frequently. Every release,
 including a breaking one, must be adoptable from the previous release in one
@@ -35,28 +32,16 @@ a new version.
 
 ## The required CLI version
 
-`standards.yaml` declares `requires.repo-standards` as an open-ended minimum,
-currently `>=13.0.0`. It names the oldest public Repository Standards CLI this
-source was validated against, public CLI 13.0.0. The
-[source profile](../development/source-profile.md) records that validation, and
-the [requirement decision](../adr/0005-require-an-open-ended-minimum-cli-version.md)
-records why the form was chosen. Repository Standards evaluates that
-requirement only when an adopter selects a standards version, and never
-re-validates it afterwards, so a CLI update from retained inputs, without
-source flags, succeeds even when the retained range excludes the new CLI. An
-exact or upper-bounded requirement would instead stop a newer CLI outside the
-range from selecting the next standards version. The trade-off of
-an open-ended minimum is that an adopter can run a CLI this source was never
-tested against; the `repo-standards/v2` format version carries that
-compatibility promise instead.
+`standards.yaml` sets `requires.repo-standards` to `>=13.0.0`. Use the
+minimum version for [source validation](../development/source-profile.md#validate-the-source).
+Repo Standards checks that requirement when selecting a standards version.
+Updating just the CLI from retained inputs skips the check. An upper bound
+could therefore leave an upgraded CLI able to use retained inputs but
+unable to select the next release. With an open minimum, compatibility
+above the tested version relies on the `repo-standards/v2` format.
 
-Raising the minimum is a compatible change, not a breaking standards change. It
-leaves every adopting repository conforming, its workflow unchanged, and its
-files untouched, which is the test above; an adopter that does not update its
-CLI keeps the standards version it already selected. On its own, the change is
-committed as a `chore` and published as a patch release; a release that also
-carries breaking changes is versioned for those. Release notes still name the
-new minimum and why it moved.
+Raising the minimum alone is a compatible change. Adopters who keep their
+CLI can stay on the selected release without changing files or workflows.
 
 ## Before 1.0
 

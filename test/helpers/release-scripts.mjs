@@ -216,7 +216,6 @@ export function developmentDocuments(cliVersion) {
   return {
     "docs/development/README.md": `Install public Repository Standards CLI ${cliVersion}.\n`,
     "docs/development/source-profile.md": `Install \`@lutzseverino/repo-standards@${cliVersion}\` with Git 2.18.0.\n`,
-    "authoring-notes.md": `Use installed public CLI ${cliVersion} as the current validation baseline.\n`,
   };
 }
 

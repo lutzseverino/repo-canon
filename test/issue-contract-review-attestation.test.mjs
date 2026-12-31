@@ -1,7 +1,6 @@
-// The factory review attestation: the factory's triage run accepts a direct
-// specification or implementation ticket it reviewed and did not write, at the
-// exact body revision it reviewed. Decisions are asserted at the validator's
-// snapshot seam (ADR 0032).
+// Factory triage can accept a direct specification or ticket it reviewed
+// and did not write. Test the validator's decision on a snapshot of the
+// exact body revision the factory reviewed.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

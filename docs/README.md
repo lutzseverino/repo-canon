@@ -1,12 +1,8 @@
 # Documentation
 
-This directory maps Repo Canon's documentation categories.
+Choose a guide for the work you need to do.
 
-- [Usage](usage/README.md): using, configuring, and integrating the standards
-  source, with durable research on those topics.
-- [Development](development/README.md): building, testing, architecture, and
-  maintenance of the source, with durable research on those topics.
-- [Architecture decisions](adr/README.md): consequential decisions and their
-  rationale.
-- [Agent configuration](agents/README.md): shared agent workflow configuration
-  and repository-specific agent constraints.
+- [Usage](usage/README.md): install, configure and update Repo Canon in a repository.
+- [Development](development/README.md): change, test and release Repo Canon itself.
+- [Architecture decisions](adr/README.md): understand consequential choices and their reasons.
+- [Agent configuration](agents/README.md): find tracker settings, domain guidance and project constraints.

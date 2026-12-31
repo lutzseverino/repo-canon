@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
   adoptionGuidePath as adoptionGuide,
-  authoringNotesPath as authoringNotes,
   ciWorkflowPath as ciWorkflow,
   developmentGuidePath as developmentGuide,
   readmePath as readme,
@@ -23,7 +22,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const validationInputs = [
   developmentGuide,
   sourceProfile,
-  authoringNotes,
   ".scriptorium/Dockerfile",
 ];
 

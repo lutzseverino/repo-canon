@@ -39,7 +39,7 @@ import { declaredOperations, invokeCheck } from "./helpers/operation.mjs";
 // Source-side guidance, discovery instructions, and vendored material stay out
 // of the repository's documentation scope.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const rootDocuments = ["GLOSSARY.md", "authoring-notes.md"];
+const rootDocuments = ["GLOSSARY.md"];
 
 // The CLI's discovery observation refuses any file larger than this, which would
 // reject the whole inspection before it reports anything.
@@ -158,13 +158,10 @@ test("every lutzseverino GitHub document link in source inputs is pinned", () =>
   }
 });
 
-// ADR 0031 renamed the workflow states and categories into label families and
-// removed `factory:needs-input`. Installed text names only the new labels; the
-// vendored upstream snapshot and each skill's credits describe upstream's own
-// roles, the triage label mapping's first column names them,
-// the canonical label metadata and its exact runtime copy name the former
-// labels setup renames, and migration guidance names the split labels setup
-// retains.
+// The migration grouped states and categories into label families and removed
+// `factory:needs-input`. Former names still appear in upstream material and
+// credits, the triage mapping's first column, label metadata and its runtime
+// copy, and guidance for resolving split labels.
 test("no source input names a retired label outside migration references", () => {
   const former =
     /(?<![\w-])(?:needs-triage|needs-info|ready-for-agent|ready-for-human|needs-input|needsInput)(?![\w-])/;
@@ -368,9 +365,8 @@ test("the standards retire the in-repository factory, its sandbox base, and the 
     assert.ok(!existsSync(join(root, path)), `${path} is retired`);
 });
 
-// Each declaration with rules or adoption guidance, across both profiles, and
-// its decided outcome, as ADR 0016 decides. A guidance split moves a
-// declaration's entry to `rules` or `both`.
+// ADR 0062 governs where each declaration keeps its requirements. When
+// splitting rules out of guidance, move the entry to `rules` or `both`.
 const requirementOutcomes = {
   documentation: "both",
   "factory-workflow": "guidance",
@@ -657,12 +653,11 @@ test("standards.yaml declares no repository-owned optional policy file", () => {
   );
 });
 
-// Configuration version 3 maps each run kind a repository turns on to a skill
-// and its arguments; policy and host own execution choices. Labels belong to the
-// `state:`, `gate:`, `factory:` and `priority:` families (ADR 0031), distinct
-// ignoring case. Triage needs the triage result its readiness is checked
-// against (ADR 0030). This repository imports no factory code, so the shape
-// is checked here.
+// Version 3 maps each enabled run kind to a skill and its arguments. The
+// host and policy decide how to run it. Label names must be distinct across
+// the `state:`, `gate:`, `factory:` and `priority:` families, ignoring case.
+// Triage needs a result to check readiness against (ADR 0030). Check the
+// shape here because this repository imports no factory code.
 // Seam (deferred): Scriptorium's label-role set, copied from its released schema; consumers: 1; extract at 3.
 const runKindNames = ["triage", "implement", "review"];
 const labelRoles = [
@@ -935,10 +930,9 @@ function snapshotFiles(directory, prefix = "") {
   });
 }
 
-// Adoption installs only workflow skills, as ADR 0018 decides, each an owned
-// skill (ADR 0028): 15 taken from upstream, triage among them (ADR 0021), and
-// the creation skill, babysit, comment, council, factory, front-door,
-// orchestrate and release, written for Repo Canon.
+// Repo Canon owns every workflow skill it installs (ADR 0028), including
+// the 15 it took from upstream and adapted where needed, such as triage
+// (ADR 0021).
 const workflowSkills = [
   "babysit",
   "codebase-design",
@@ -1491,7 +1485,6 @@ test("shared orchestration material excludes private application mappings everyw
     ...snapshotFiles(directory).map(
       (path) => `.agents/skills/orchestrate/${path}`,
     ),
-    "authoring-notes.md",
     "docs/usage/adopt-repo-canon.md",
     "docs/development/README.md",
     "AGENTS.md",

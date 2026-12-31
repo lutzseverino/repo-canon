@@ -42,19 +42,19 @@ done. For the rest:
 
 - Install contribution guidance, agent configuration, and issue and PR templates.
 - Validate issue contracts (a change's agreed scope and acceptance criteria) and pull request metadata in GitHub workflows.
-- Ship the workflow skills as Repo Canon's own into `.agents/skills/`, sixteen of them taken from [Matt Pocock's skills](https://github.com/mattpocock/skills), those the shared workflow relies on, each crediting the upstream release it was reconciled with and saying whether and how it differs.
-- Ship a `triage` skill, taken from his and reworked, that routes each filed request by where its uncertainty lies: an independent review of its researched issue contract, or the owner's answers before one is written.
+- Install workflow skills in `.agents/skills/`, including fifteen from [Matt Pocock's skills](https://github.com/mattpocock/skills) with credits and a record of local edits.
+- Route filed requests through `triage` to distinguish questions the evidence can answer from decisions about intent.
 - Get independent advice on design and correctness with `review`.
 - Request repeated scored assessments with `council` until the work meets your target.
 - Take draft or ready pull requests through fixes, checks and merge with `babysit`.
 - Ship a `release` skill that runs a release from its planning issue by the repository's own release procedure, holding while a blocker is open and stopping if the default branch moves before its release pull request merges or, without one, before publication.
 - Ask for work in plain language: the `front-door` skill chooses the method, and `orchestrate` runs larger requests in the conversation or through [Scriptorium](https://github.com/lutzseverino/scriptorium).
-- Offer a `factory` profile that adds factory labels, configuration and the toolchain image a host-installed factory, an unattended ticket-running service, needs to serve the repository.
-- Offer a `workbench` profile that installs only the workflow skills into the owner's private workbench, with no rules, CI or branch requirements.
+- Set up a repository for an unattended ticket service with the `factory` profile in Repo Standards 13.
+- Install just the workflow skills and their dependencies with the `workbench` profile.
 - Set up triage labels, squash-only merging, and a required `PR metadata` check where GitHub's plan offers one.
 - Check the documentation for broken links and missing indexes.
 - Offer optional Node.js, Astro and Vite tool conventions for matching code, leaving existing differing code for separate migrations.
-- Install rules for the documentation tree, the repository and component introductions, the license, and the GitHub configuration.
+- Install rules for the documentation tree, the repository and component introductions, and the license.
 
 ## Usage
 
