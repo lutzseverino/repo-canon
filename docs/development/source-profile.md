@@ -1,5 +1,13 @@
 # Standards source profile
 
+Two files list what Repo Canon installs. `standards.json` is for the small Repo
+Standards and has the `standard` and `workbench` profiles. `standards.yaml` is
+for Repo Standards 13, which the repositories a factory serves still use. The
+`standard` files differ on purpose in a few places, and
+`test/standards-json.test.mjs` names them and keeps everything else equal.
+`standards.json` has no `factory` profile until the factory stops reading
+`.repo-standards/`, so an update there stops before changing anything.
+
 `standards.yaml` defines three `repo-standards/v2` profiles, as
 [ADR 0017](../adr/0017-make-the-factory-an-optional-profile.md) and
 [ADR 0027](../adr/0027-give-the-workbench-its-own-profile.md) decide. The

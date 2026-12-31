@@ -13,6 +13,10 @@ including a breaking one, must be adoptable from the previous release in one
 the contextual work named in the CLI's derived adopter-action line. Actions
 outside adoption are stated separately in the release notes.
 
+Each release is also installable with the small Repo Standards, whose files
+`standards.json` lists. The rest of this page is about `standards.yaml` and
+`adopt`, for repositories still on Repo Standards 13.
+
 To stay current, run `adopt` with the newest published CLI, or opt in to the
 installed [scheduled update workflow](adopt-repo-canon.md#automated-updates).
 See the [adoption guide](adopt-repo-canon.md) for updating and reviewing the

@@ -1,7 +1,12 @@
-# Adopt Repo Canon
+# Adopt Repo Canon with Repo Standards 13
 
-The [Repository README](../../README.md#installation) gives the one-line `adopt`
-command that adopts Repo Canon and every later update. `adopt` asks each
+This guide is for repositories that a factory serves, which stay on Repo
+Standards 13 for now. Every other repository uses the
+[installation in the README](../../README.md#installation), which needs none of
+this.
+
+`npx @lutzseverino/repo-standards@13.0.0 adopt https://github.com/lutzseverino/repo-canon`
+adopts Repo Canon. Run it without the address for a later update. `adopt` asks each
 question adoption needs; this guide covers profiles, check locations, caller compatibility,
 stacks, remote setup, opting into automated updates, asking for work, and
 the personal skills adoption leaves to you. The

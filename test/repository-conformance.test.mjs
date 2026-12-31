@@ -457,9 +457,10 @@ test("the source keeps each rule in one place, with web stacks sharing their sou
   assert.deepEqual(
     readdirSync(join(root, "rules")).sort(),
     [
+      "SKILL.md",
       ...new Set(rules.map(({ rules: path }) => path.slice("rules/".length))),
     ].sort(),
-    "rules/ holds only declared rules",
+    "rules/ holds only declared rules and the skill standards.json puts there",
   );
   assert.ok(
     !documentationScope().some((path) => path.startsWith("rules/")),
