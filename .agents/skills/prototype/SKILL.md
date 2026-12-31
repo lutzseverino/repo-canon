@@ -1,6 +1,6 @@
 ---
 name: prototype
-description: Build several ambitious alternatives when new work could go many ways or the owner asks for prototypes. For the agent a brief assigns them to, or when no other agent can take them.
+description: Build several ambitious alternatives when a request creates a new site, screen, game or app, or the owner asks for prototypes. For the agent a brief assigns them to, or when no other agent can take them.
 ---
 
 Build several ambitious, clearly different answers to one design question.

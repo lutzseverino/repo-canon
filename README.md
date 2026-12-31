@@ -48,7 +48,7 @@ done. For the rest:
 - Request repeated scored assessments with `studio` until the work meets your target.
 - Take draft or ready pull requests through fixes, checks and merge with `babysit`.
 - Ship a `release` skill that runs a release from its planning issue by the repository's own release procedure, holding while a blocker is open and stopping if the default branch moves before its release pull request merges or, without one, before publication.
-- Ask for work in plain language: the `front-door` skill chooses the method, and `orchestrate` runs larger requests in the conversation or through [Scriptorium](https://github.com/lutzseverino/scriptorium).
+- Ask for work in plain language: the `front-door` skill chooses the method, and `orchestrate` runs multi-file changes in the conversation or through [Scriptorium](https://github.com/lutzseverino/scriptorium).
 - Set up a repository for an unattended ticket service with the `factory` profile in Repo Standards 13.
 - Install just the workflow skills and their dependencies with the `workbench` profile.
 - Set up triage labels, squash-only merging, and a required `PR metadata` check where GitHub's plan offers one.

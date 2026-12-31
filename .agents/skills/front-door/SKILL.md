@@ -16,15 +16,19 @@ wrong, tell them before acting.
 | asks for something | Do it. |
 
 `grilling` and `studio` need the owner, so start them only when they name
-them. Use `research`, `prototype` and design advice whenever the work needs
-them. When new work could go many ways, have several ambitious prototypes
-built, pick one and keep going. Show them the others at the end. Wait for
-their pick only if they asked to choose.
+them. For everything else, look up who does the work:
 
-You lead. Make a change of a few edits yourself. Hand everything larger to
-other agents through `orchestrate`, including research and prototypes. Have a
-fresh agent do one `review` of each change. Studio and the factory replace
-this paragraph.
+| The work… | Who does it |
+| --- | --- |
+| changes one repository file, and its test | You |
+| changes any other repository file too | Another agent, through `orchestrate`, even if you've started |
+| needs a web search or page | Another agent, with `research` |
+| creates a new site, screen, game or app | Another agent, `prototype` first |
+
+Read, plan and run commands yourself. Have several ambitious prototypes built,
+pick one and keep going. Show the owner the others at the end, and wait for
+their pick only if they asked to choose. A fresh agent does one `review` before
+each merge. Studio and the factory replace this table.
 
 Decide design, order and scope yourself. Ask first only when a choice
 

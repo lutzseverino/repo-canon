@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Carry a larger request, or several at once, through workers to one checked reply. Use when the `front-door` skill calls for it or the owner names orchestrating. Workers with an assigned skill or brief, including factory runs, never take this role.
+description: Carry a request that changes several files, or several requests at once, through workers to one checked reply. Use when the `front-door` skill calls for it or the owner names orchestrating. Workers with an assigned skill or brief, including factory runs, never take this role.
 disable-model-invocation: false
 ---
 
@@ -52,12 +52,12 @@ paths. Name the installed skill and leave the method to it. Invite challenges.
 For pull request fixes, run `babysit`'s continuation gate first, set `base`
 to the head and brief its findings.
 
-Submit a `run` to investigate. Before larger changes, have a fresh `run` propose
-a design without seeing yours. For a few edits, commit on a branch in your
-own worktree with that record as its message, never only a title, and submit a
-`review` with its `check`. Otherwise submit `implement_and_review`. Only
-repository policy or the owner can waive review or add a reviewer. Pending or
-missing reviews never count.
+Submit prototypes as `implement`, so they stay on a branch. Workers are
+offline, so give `research` to one of the harness's background agents. For a
+change you make, commit on a branch in your own worktree with that record as
+its message, never only a title, and submit a `review` with its `check`.
+Otherwise submit `implement_and_review`. Only repository policy or the owner can waive review or add a reviewer.
+Pending or missing reviews never count.
 
 ## While work runs
 
@@ -72,8 +72,8 @@ updates and questions and record delivery with `scriptorium reply`.
 
 `push_waiting`, `checks_waiting` and `usage_limit` resume automatically.
 Act on `push_refused` and `pull_request_closed`.
-Change approach if a fix keeps growing or fails twice. Fix outside failures
-without counting them as attempts.
+Change approach when a fix fails twice. Fix outside failures without counting
+them as attempts.
 
 - If `scriptorium status` starts with `Watched`, a timer resumes work after
   host restarts and wakes the conversation when needed. In that conversation,
@@ -85,6 +85,6 @@ without counting them as attempts.
 
 ## Close
 
-Close the gaps you can yourself. Then report the result's location, checks,
-remaining gaps and pending notes. Record it with
+Close every gap that `front-door` doesn't keep for the owner. Then report the
+result's location, checks, remaining gaps and pending notes. Record it with
 `scriptorium reply <root> --closing` and send exactly that message last.

@@ -408,9 +408,10 @@ available. The runner or maintainer schedules any recurring runs.
 ## Ask for work
 
 Ask for work in plain language. The `front-door` skill, installed in every
-profile, chooses the method and `orchestrate` runs the larger requests. Name a method if
-you want one. Say "research" to request research. A question gets a direct
-answer. Assigned workers and factory runs follow their instructions.
+profile, chooses the method and `orchestrate` runs whatever changes more than
+one file. Name a method if you want one. Say "research" to request research.
+A question gets a direct answer. Assigned workers and factory runs follow
+their instructions.
 
 Without `scriptorium`, larger work is split between the conversation's own
 background agents. It checks the result and tells you if no fresh reviewer was
