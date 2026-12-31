@@ -17,7 +17,7 @@ to run that service.
   pins a release, and which dependencies to include.
 - [Create a repository](create-repository.md): user-scope skill installation,
   the founding interview, adoption and continuing locally.
-- [Release versioning](versioning.md): version increments, breaking standards
-  changes, and selecting an adoptable release.
+- [Release versioning](versioning.md): what the numbers mean, what counts as
+  breaking and the CLI version Repo Standards 13 needs.
 - [Recommended stacks](stacks.md): a stack is a set of development tools.
   Choose one for a command-line tool, library or website.

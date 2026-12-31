@@ -54,7 +54,7 @@ npm install --prefix "$REPO_STANDARDS_PREFIX" --ignore-scripts \
   --registry=https://registry.npmjs.org @lutzseverino/repo-standards@13.0.0
 ```
 
-Validate from the same shell as the tests and release commands.
+Validate from the same shell as the tests.
 
 ```sh
 "$REPO_STANDARDS_PREFIX/node_modules/.bin/repo-standards" source validate "$PWD" --json

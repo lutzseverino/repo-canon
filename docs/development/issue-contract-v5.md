@@ -84,7 +84,8 @@ Equal timestamps prove nothing. Test the [body selector](../../test/fixtures/iss
 Only a trusted approval of the exact source and revision can exempt a
 brief from Seams. Preserve the v1 or v2 evidence or its later
 `seamsExemption`. The source edit, first notice, authorized review event
-and evaluation must all predate the [release boundary](release.md#prepare-the-pr).
+and evaluation must all predate the publication of `seamsReleaseTag` in the
+[validator](../../vendor/repo-canon/validate-issue-contract.mjs), the first release with Seams.
 The notice must precede review and review must be no later than evaluation.
 A former ready label counts for this historical event only.
 

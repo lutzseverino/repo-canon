@@ -66,7 +66,7 @@ function location(mention) {
 // Repository README and the adoption guide name no Repo Canon version, because
 // `adopt` offers the releases, and the Repository README names no CLI version,
 // because its one-line `adopt` command carries none.
-export function publicCopyVersionProblems(read) {
+function publicCopyVersionProblems(read) {
   const problems = [];
   for (const path of [readmePath, adoptionGuidePath]) {
     for (const mention of namedVersions(path, read(path))) {
@@ -84,8 +84,6 @@ export function publicCopyVersionProblems(read) {
   return problems;
 }
 
-const missingFloor = `${standardsPath} does not declare requires.repo-standards as an open-ended minimum such as ">=2.0.0".`;
-
 function cliMentionsIn(read, path) {
   return namedVersions(path, read(path)).filter(
     (mention) => mention.kind === "cli",
@@ -101,18 +99,6 @@ function floorMismatches(mentions, floor) {
     );
 }
 
-// Reports every CLI version named in the documents at `paths` that is not the
-// floor of the `requires` minimum in `standards.yaml`, and a `standards.yaml`
-// that declares no such floor. `read(path)` returns the text of a repository
-// file.
-export function cliVersionMismatches(read, paths) {
-  const floor = cliFloor(read(standardsPath));
-  if (floor === null) return [missingFloor];
-  return paths.flatMap((path) =>
-    floorMismatches(cliMentionsIn(read, path), floor),
-  );
-}
-
 // Reports every disagreement between the named versions. `read(path)` returns
 // the text of a repository file. The public copy names only the versions
 // `publicCopyVersionProblems` allows; the CLI version the adoption guide, CI,
@@ -122,7 +108,9 @@ export function versionDisagreements(read) {
   const problems = publicCopyVersionProblems(read);
   const floor = cliFloor(read(standardsPath));
   if (floor === null) {
-    problems.push(missingFloor);
+    problems.push(
+      `${standardsPath} does not declare requires.repo-standards as an open-ended minimum such as ">=2.0.0".`,
+    );
     return problems;
   }
   for (const path of [

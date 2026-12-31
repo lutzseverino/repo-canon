@@ -1,4 +1,3 @@
-import { parseStandards } from "../standards-declarations.mjs";
 // Verifies an update from the preceding public release without editing the
 // adopted fixture, answering the scope, remote setup and assessment questions.
 // Every update `adopt` call selects the candidate by its version, which the CLI
@@ -7,6 +6,7 @@ import { parseStandards } from "../standards-declarations.mjs";
 // update to verify, so its check is skipped.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseStandards } from "../standards-declarations.mjs";
 import {
   adoptFixture,
   adoptFormats,
@@ -19,10 +19,12 @@ import {
 import { cliFloor, standardsPath } from "./named-versions.mjs";
 import {
   ReleaseCheckFailure,
+  commitFixture,
   fail,
   filesAt,
-  git,
+  isStable,
   parseJson,
+  previousRelease,
   resolveTag,
   run,
   withTemporaryDirectory,
@@ -30,13 +32,6 @@ import {
 
 const packageName = "@lutzseverino/repo-standards";
 const registry = "https://registry.npmjs.org";
-const stable = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const parts = (version) => version.match(stable)?.slice(1).map(Number);
-const compare = (left, right) => {
-  const a = parts(left);
-  const b = parts(right);
-  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
-};
 
 function successful(command, args) {
   const child = run(command, args, { timeout: 180_000 });
@@ -45,28 +40,6 @@ function successful(command, args) {
       `${command} ${args[0]} failed: ${(child.stderr || child.stdout).trim()}`,
     );
   return child.stdout;
-}
-
-function previousRelease(version) {
-  const pages = parseJson(
-    successful("gh", [
-      "api",
-      "--paginate",
-      "--slurp",
-      "repos/lutzseverino/repo-canon/releases?per_page=100",
-    ]),
-    "the published releases",
-  );
-  const previous = pages
-    .flat()
-    .filter(
-      (release) => release.draft === false && release.prerelease === false,
-    )
-    .map((release) => release.tag_name)
-    .filter((tag) => parts(tag) && compare(tag, version) < 0)
-    .sort(compare)
-    .at(-1);
-  return previous ?? fail(`no published stable release precedes ${version}.`);
 }
 
 function installCli(directory, version) {
@@ -163,22 +136,7 @@ function checkUpdate({
         formats: ["repo-standards/adopt/v1", ...adoptFormats],
       },
     );
-    git(["-C", project, "add", "--all"]);
-    git([
-      "-C",
-      project,
-      "-c",
-      "user.name=Repo Canon release verification",
-      "-c",
-      "user.email=release-verification@example.invalid",
-      "-c",
-      "commit.gpgsign=false",
-      "commit",
-      "--quiet",
-      "--no-verify",
-      "--message",
-      `Adopt ${previous}`,
-    ]);
+    commitFixture(project, `Adopt ${previous}`);
     let { child, report } = update(cli, project, version);
     const answered = new Set();
     let sawDeferralOffer = false;
@@ -297,7 +255,7 @@ export function checkUpdates(source, version, commit, profiles) {
       ]),
       "the newest published CLI version",
     );
-    if (typeof newest !== "string" || !parts(newest))
+    if (typeof newest !== "string" || !isStable(newest))
       fail("npm did not report a stable published CLI version.");
     return withTemporaryDirectory("repo-canon-update-clis-", (directory) => {
       const baseline = installCli(join(directory, "previous"), floor);

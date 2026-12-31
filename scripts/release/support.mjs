@@ -1,13 +1,13 @@
-// Shared steps of the read-only release scripts. Nothing here changes the
-// repository or GitHub: commits are read with `git archive` and `git show`,
-// and every extracted tree lives in a temporary directory that is removed.
+// Shared steps of the release workflow's scripts. Nothing here changes the
+// repository or GitHub: commits are read with `git show`, and every fixture
+// lives in a temporary directory that is removed.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// The released source and the profiles that release verification checks.
+// The released source and the profiles that Repo Standards 13 installs.
 export const sourceRepository = "https://github.com/lutzseverino/repo-canon";
 export const profiles = ["standard", "factory", "workbench"];
 
@@ -79,6 +79,63 @@ export function git(args) {
   return child.stdout;
 }
 
+// Commits everything in a fixture repository, whatever Git identity and signing
+// the machine configures.
+export function commitFixture(project, message) {
+  git(["-C", project, "add", "--all"]);
+  git([
+    "-C",
+    project,
+    "-c",
+    "user.name=Repo Canon release verification",
+    "-c",
+    "user.email=release-verification@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "--quiet",
+    "--no-verify",
+    "--allow-empty",
+    "--message",
+    message,
+  ]);
+}
+
+// A stable version's numbers, or undefined.
+const parts = (version) =>
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+    .exec(version)
+    ?.slice(1)
+    .map(Number);
+export const isStable = (version) => parts(version) !== undefined;
+const compare = (left, right) => {
+  const a = parts(left);
+  const b = parts(right);
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+};
+
+// The newest published release before `version`. A tag whose run failed for
+// good has no GitHub release, so it is never the one to update from.
+export function previousRelease(version) {
+  const child = run("gh", [
+    "api",
+    "--paginate",
+    "--slurp",
+    "repos/lutzseverino/repo-canon/releases?per_page=100",
+  ]);
+  if (child.status !== 0) fail(`gh api failed: ${child.stderr.trim()}`);
+  const previous = parseJson(child.stdout, "the published releases")
+    .flat()
+    .filter(
+      (release) => release.draft === false && release.prerelease === false,
+    )
+    .map((release) => release.tag_name)
+    .filter((tag) => isStable(tag) && compare(tag, version) < 0)
+    .sort(compare)
+    .at(-1);
+  return previous ?? fail(`no published stable release precedes ${version}.`);
+}
+
 function commitOf(revision, missing) {
   const child = run("git", [
     "rev-parse",
@@ -110,22 +167,6 @@ export function filesAt(commit) {
   return (path) => git(["show", `${commit}:${path}`]);
 }
 
-// The public Repository Standards CLI, installed outside the checkout under
-// REPO_STANDARDS_PREFIX as the source profile and CI describe.
-export function repoStandardsCli() {
-  const prefix = process.env.REPO_STANDARDS_PREFIX;
-  if (!prefix) {
-    fail(
-      "Set REPO_STANDARDS_PREFIX to the directory where the public Repository Standards CLI is installed, " +
-        "as docs/development/source-profile.md describes.",
-    );
-  }
-  const executable = join(prefix, "node_modules/.bin/repo-standards");
-  if (!existsSync(executable))
-    fail(`No Repository Standards CLI is installed at ${executable}.`);
-  return executable;
-}
-
 export function withTemporaryDirectory(prefix, body) {
   const directory = mkdtempSync(join(tmpdir(), prefix));
   try {
@@ -133,75 +174,4 @@ export function withTemporaryDirectory(prefix, body) {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-}
-
-// Paths that the resolved declarations select: `standards.yaml` and each
-// declaration's exact file, guidance, rules, discovery, skill directory, and
-// the scripts and resources of its checks, fixes, remote setup probes, and
-// discovery script.
-function selectedPaths(validation) {
-  const paths = new Set(["standards.yaml"]);
-  for (const profile of Object.values(validation.profiles)) {
-    for (const declaration of profile.declarations) {
-      for (const field of [
-        "exact",
-        "guidance",
-        "rules",
-        "discovery",
-        "source",
-      ]) {
-        if (declaration[field] != null) paths.add(declaration[field]);
-      }
-      const fixes = declaration.fixes ?? [];
-      for (const operation of [
-        ...(declaration.checks ?? []),
-        ...fixes,
-        ...fixes.map((fix) => fix["remote-setup"]?.probe),
-        declaration["discovery-script"],
-      ]) {
-        if (operation == null) continue;
-        paths.add(operation.run.script);
-        for (const resource of operation.run.resources ?? [])
-          paths.add(resource);
-      }
-    }
-  }
-  return [...paths].sort();
-}
-
-// Lists the source inputs that a commit selects, as `source validate --json`
-// reports them for every profile of that commit's tree.
-export function sourceInputsAt(commit) {
-  const cli = repoStandardsCli();
-  return withTemporaryDirectory("repo-canon-release-", (directory) => {
-    const archive = join(directory, "source.tar");
-    const tree = join(directory, "source");
-    git([
-      "archive",
-      "--format=tar",
-      "--prefix=source/",
-      `--output=${archive}`,
-      commit,
-    ]);
-    const extracted = run("tar", ["-x", "-f", archive, "-C", directory]);
-    if (extracted.status !== 0)
-      fail(`Could not extract ${commit}: ${extracted.stderr.trim()}`);
-
-    const child = run(cli, ["source", "validate", tree, "--json"]);
-    const validation = parseJson(
-      child.stdout || child.stderr,
-      `source validate output for ${commit}`,
-    );
-    if (child.status !== 0 || validation.valid !== true) {
-      const errors = (validation.errors ?? [])
-        .map((error) => `  ${error.message}`)
-        .join("\n");
-      fail(`The source at ${commit} does not validate:\n${errors}`);
-    }
-    return selectedPaths(validation);
-  });
-}
-
-export function union(...lists) {
-  return [...new Set(lists.flat())].sort();
 }

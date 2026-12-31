@@ -99,8 +99,8 @@ export async function actingLogin(connection) {
     : viewer.login;
 }
 
-// Pinned once by release:prepare for the first stable release shipping Seams.
-// The annotated tag and GitHub release are the immutable public identity.
+// The first stable release with Seams. Never change it: its annotated tag and
+// GitHub release are the immutable public identity.
 export const seamsReleaseTag = "v0.26.0";
 export const seamsResultFormat = "repo-canon/issue-contract-state/v3";
 // The result that names a factory review attestation a direct contract's
@@ -126,12 +126,10 @@ export function validSeamsBoundary(identity) {
 export async function resolveSeamsBoundary(connection, tag = seamsReleaseTag) {
   const unresolved = (reason) =>
     new Error(
-      `Unresolved Seams release boundary ${tag ?? "(not prepared)"}: ${reason}`,
+      `Unresolved Seams release boundary ${tag ?? "(none)"}: ${reason}`,
     );
   if (!/^v\d+\.\d+\.\d+$/.test(tag ?? ""))
-    throw unresolved(
-      "run release:prepare before publishing the shipping release.",
-    );
+    throw unresolved("a stable release tag such as v1.2.3 is required.");
   const read = async (path) => (await connection.access.request({ path })).data;
   try {
     const release = await read(`${seamsSource}/releases/tags/${tag}`);

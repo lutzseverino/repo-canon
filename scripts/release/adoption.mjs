@@ -16,14 +16,7 @@ import {
   scopes,
   workbenchFiles,
 } from "./adoption-fixture.mjs";
-import {
-  ReleaseCheckFailure,
-  fail,
-  git,
-  parseJson,
-  run,
-  withTemporaryDirectory,
-} from "./support.mjs";
+import { commitFixture, fail, git, parseJson, run } from "./support.mjs";
 
 // Public CLI 10 emits adopt reports in v2, CLI 11 and 12 emit v3, and CLI 13 emits v4.
 export const adoptFormats = [
@@ -33,12 +26,6 @@ export const adoptFormats = [
 ];
 // The check location the fixture selects when its profile offers several.
 export const fixtureCheckLocation = "github";
-// The `--checks` flag selecting the fixture's location, which CLI 11 requires
-// to inspect a profile offering several and earlier CLIs reject.
-export const checkLocationArgs = (cliVersion) =>
-  Number(cliVersion.split(".")[0]) >= 11
-    ? ["--checks", fixtureCheckLocation]
-    : [];
 const fixtures = { standard: files, factory: files, workbench: workbenchFiles };
 
 // The fixture has no GitHub remote, so every applicable remote setup fix in
@@ -68,21 +55,8 @@ function createFixture(project, profile) {
     mkdirSync(dirname(join(project, path)), { recursive: true });
     writeFileSync(join(project, path), content);
   }
-  const fixtureGit = (...args) =>
-    git([
-      "-C",
-      project,
-      "-c",
-      "user.name=Repo Canon release verification",
-      "-c",
-      "user.email=release-verification@example.invalid",
-      "-c",
-      "commit.gpgsign=false",
-      ...args,
-    ]);
-  fixtureGit("init", "--quiet", "--initial-branch=main");
-  fixtureGit("add", "--all");
-  fixtureGit("commit", "--quiet", "--no-verify", "--message", "Wordtally");
+  git(["-C", project, "init", "--quiet", "--initial-branch=main"]);
+  commitFixture(project, "Wordtally");
 }
 
 function adopt(cli, args, formats = adoptFormats) {
@@ -213,7 +187,8 @@ export function checkStatus(cli, project, profile, requiredRemoteSetup) {
   return status;
 }
 
-// Prepares the same fixture for fresh adoption and update verification.
+// Adopts `version` with `profile` into a fresh fixture repository, through the
+// CLI at `cli`, which must be at `floor`.
 export function adoptFixture(
   cli,
   source,
@@ -238,9 +213,7 @@ export function adoptFixture(
   );
   const cliVersion = report.selection?.cli;
   if (cliVersion !== floor)
-    fail(
-      `adopt ran CLI ${cliVersion}, not the required minimum ${floor}; install ${floor} under REPO_STANDARDS_PREFIX.`,
-    );
+    fail(`adopt ran CLI ${cliVersion}, not the required minimum ${floor}.`);
   for (let round = 1; round <= maximumRounds; round += 1) {
     switch (report.outcome) {
       case "complete": {
@@ -298,43 +271,4 @@ export function adoptFixture(
   return fail(
     `the adoption did not complete in ${maximumRounds} rounds; adopt last reported ${report.outcome}, missing ${report.missing.join(", ")}.`,
   );
-}
-
-// Adopts `version` with `profile` into a fresh fixture repository, through the
-// CLI at `cli`, which must be at `floor`.
-export function checkAdoption(
-  cli,
-  source,
-  version,
-  profile,
-  floor,
-  requiredRemoteSetup,
-) {
-  try {
-    return withTemporaryDirectory("repo-canon-adopt-", (directory) => {
-      const { cliVersion, status } = adoptFixture(
-        cli,
-        source,
-        version,
-        profile,
-        floor,
-        directory,
-        { requiredRemoteSetup },
-      );
-      const setup = deferredSetupSummary(status);
-      return {
-        pass:
-          `CLI ${cliVersion} adopted ${version} with the ${profile} profile into a fixture repository ` +
-          `through adopt with an answers file; status reports the run ready to commit, ` +
-          `with ${setup}${profile === "workbench" ? ", rules or .github file" : ""}.`,
-      };
-    });
-  } catch (error) {
-    if (!(error instanceof ReleaseCheckFailure)) throw error;
-    return {
-      failures: [
-        `the ${profile} adoption of ${version} failed: ${error.message}`,
-      ],
-    };
-  }
 }

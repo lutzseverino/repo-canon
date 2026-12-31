@@ -3,19 +3,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assessments as adoptionAssessments } from "../scripts/release/adoption-fixture.mjs";
 import {
-  developmentDocuments,
   releaseManifest,
   releaseProfiles,
   evaluationRelease,
-  publishedRelease,
+  taggedRelease,
   protocolProfiles,
   setupDeclaration,
   protocolManifest,
-  adoptionRun,
-  verifyAdoption,
+  checkUpdate,
 } from "./helpers/release-scripts.mjs";
 
-test("release:check-update accepts published CLI 11 update reports for every profile", (t) => {
+test("check-update accepts published CLI 11 update reports for every profile", (t) => {
   const { status, output } = checkUpdate(
     t,
     "complete",
@@ -34,68 +32,42 @@ test("release:check-update accepts published CLI 11 update reports for every pro
     );
 });
 
-test("release:verify and release:check-update inspect, adopt and update at github with a CLI 11.0.0 baseline", (t) => {
-  const release = {
-    previousFloor: "11.0.0",
-    documents: {
-      "docs/usage/adopt-repo-canon.md":
-        "See the CLI's [adoption guide](https://github.com/lutzseverino/repo-standards/blob/v11.0.0/docs/usage/guides/adopt.md).\n",
-      "standards.yaml": releaseManifest("11.0.0", releaseProfiles),
-      ...developmentDocuments("11.0.0"),
+test("check-update adopts a CLI 11.0.0 baseline at github and updates it", (t) => {
+  const { status, output, calls } = checkUpdate(
+    t,
+    "complete",
+    { STUB_NEWEST_CLI: "11.0.0" },
+    ["standard", "factory", "workbench"],
+    {
+      previousFloor: "11.0.0",
+      documents: {
+        "standards.yaml": releaseManifest("11.0.0", releaseProfiles),
+      },
     },
-  };
-  const results = [verifyAdoption, checkUpdate].map((run) =>
-    run(
-      t,
-      "complete",
-      { STUB_CLI_VERSION: "11.0.0", STUB_NEWEST_CLI: "11.0.0" },
-      ["standard", "factory", "workbench"],
-      release,
-    ),
   );
-  for (const { status, output } of results) assert.equal(status, 0, output);
-  const output = results.map((result) => result.output).join("\n");
-  const calls = results.flatMap((result) => result.calls);
-  for (const profile of ["standard", "factory", "workbench"]) {
-    assert.match(
-      output,
-      new RegExp(
-        `pass: CLI 11\\.0\\.0 inspected v1\\.0\\.0 .* with the ${profile} profile`,
-      ),
-    );
-    assert.match(
-      output,
-      new RegExp(
-        `pass: CLI 11\\.0\\.0 adopted v1\\.0\\.0 with the ${profile} profile`,
-      ),
-    );
+  assert.equal(status, 0, output);
+  for (const profile of ["standard", "factory", "workbench"])
     assert.match(
       output,
       new RegExp(
         `pass: CLI 11\\.0\\.0 adopted v0\\.9\\.0; CLI 11\\.0\\.0 updated to v1\\.0\\.0 with the ${profile} profile; questions none; outcome complete`,
       ),
     );
-  }
-  // The release and its baseline each answer `checks` for both project
-  // profiles; the workbench profile offers one location and asks none.
-  for (const version of ["v1.0.0", "v0.9.0"]) {
-    const started = calls.filter(
-      (answers) =>
-        answers.version === version && answers.inspection === "sha256:complete",
-    );
-    assert.deepEqual(
-      started.map((answers) => [answers.profile, answers.checks]),
-      [
-        ["standard", "github"],
-        ["factory", "github"],
-        ["workbench", undefined],
-      ],
-      version,
-    );
-  }
+  // The adoption answers `checks` for both project profiles; the workbench
+  // profile offers one location and asks none.
+  assert.deepEqual(
+    calls
+      .filter((answers) => answers.inspection === "sha256:complete")
+      .map((answers) => [answers.version, answers.profile, answers.checks]),
+    [
+      ["v0.9.0", "standard", "github"],
+      ["v0.9.0", "factory", "github"],
+      ["v0.9.0", "workbench", undefined],
+    ],
+  );
 });
 
-test("release:check-update updates from the previous stable release per profile using the newest CLI", (t) => {
+test("check-update updates from the previous stable release per profile using the newest CLI", (t) => {
   const { status, output, calls } = checkUpdate(t, "complete");
 
   assert.equal(status, 0, output);
@@ -137,7 +109,7 @@ test("release:check-update updates from the previous stable release per profile 
   );
 });
 
-test("release:check-update updates the workbench profile once the previous release declares it", (t) => {
+test("check-update updates the workbench profile once the previous release declares it", (t) => {
   const { status, output, calls } = checkUpdate(t, "complete", {}, [
     "standard",
     "factory",
@@ -161,7 +133,7 @@ test("release:check-update updates the workbench profile once the previous relea
   ]);
 });
 
-test("CLI 13.0.0: release:check-update resumes adopt/v4 and verifies status/v11 for each profile", (t) => {
+test("CLI 13.0.0: check-update resumes adopt/v4 and verifies status/v11 for each profile", (t) => {
   const candidateActions = [
     "canonical-labels",
     "pull-request-integration",
@@ -273,7 +245,7 @@ test("CLI 13.0.0: release:check-update resumes adopt/v4 and verifies status/v11 
 
 for (const newest of ["10.0.0", "11.0.0"]) {
   for (const scenario of ["questions", "fallback-scope"]) {
-    test(`CLI ${newest}: release:check-update answers renewed scope, new discovery and remote setup questions (${scenario})`, (t) => {
+    test(`CLI ${newest}: check-update answers renewed scope, new discovery and remote setup questions (${scenario})`, (t) => {
       const { status, output, calls } = checkUpdate(t, "complete", {
         STUB_NEWEST_CLI: newest,
         FAKE_UPDATE: scenario,
@@ -333,7 +305,7 @@ for (const newest of ["10.0.0", "11.0.0"]) {
   }
 
   for (const scenario of ["contextual", "extra-assessment"]) {
-    test(`CLI ${newest}: release:check-update submits requested contextual assessments (${scenario}) and requires completion`, (t) => {
+    test(`CLI ${newest}: check-update submits requested contextual assessments (${scenario}) and requires completion`, (t) => {
       const { status, output, calls } = checkUpdate(t, "complete", {
         STUB_NEWEST_CLI: newest,
         FAKE_UPDATE: scenario,
@@ -374,7 +346,7 @@ for (const newest of ["10.0.0", "11.0.0"]) {
     });
   }
 
-  test(`CLI ${newest}: release:check-update reports a stopped update's quota reason and retry time`, (t) => {
+  test(`CLI ${newest}: check-update reports a stopped update's quota reason and retry time`, (t) => {
     const { status, output } = checkUpdate(t, "complete", {
       STUB_NEWEST_CLI: newest,
       FAKE_UPDATE: "quota",
@@ -386,7 +358,7 @@ for (const newest of ["10.0.0", "11.0.0"]) {
     );
   });
 
-  test(`CLI ${newest}: release:check-update reports a stopped update without optional cause fields`, (t) => {
+  test(`CLI ${newest}: check-update reports a stopped update without optional cause fields`, (t) => {
     const { status, output } = checkUpdate(t, "complete", {
       STUB_NEWEST_CLI: newest,
       FAKE_UPDATE: "no-cause",
@@ -399,7 +371,7 @@ for (const newest of ["10.0.0", "11.0.0"]) {
     assert.doesNotMatch(output, /undefined|TypeError/);
   });
 
-  test(`CLI ${newest}: release:check-update preserves blockers, failed checks and the update stop reason together`, (t) => {
+  test(`CLI ${newest}: check-update preserves blockers, failed checks and the update stop reason together`, (t) => {
     const { status, output } = checkUpdate(t, "complete", {
       STUB_NEWEST_CLI: newest,
       FAKE_UPDATE: "all-diagnostics",
@@ -438,7 +410,7 @@ for (const newest of ["10.0.0", "11.0.0", "13.0.0"]) {
     ["missing-line", /did not report a derived adopter-action line/],
     ["multiline-action", /did not report a derived adopter-action line/],
   ])) {
-    test(`CLI ${newest}: release:check-update fails an update with ${scenario}`, (t) => {
+    test(`CLI ${newest}: check-update fails an update with ${scenario}`, (t) => {
       const { status, output, calls } = checkUpdate(t, "complete", {
         STUB_NEWEST_CLI: newest,
         FAKE_UPDATE: scenario,
@@ -466,7 +438,7 @@ for (const newest of ["10.0.0", "11.0.0", "13.0.0"]) {
     });
   }
 
-  test(`CLI ${newest}: release:check-update fails if submitting the named contextual assessments does not complete`, (t) => {
+  test(`CLI ${newest}: check-update fails if submitting the named contextual assessments does not complete`, (t) => {
     const { status, output } = checkUpdate(t, "complete", {
       STUB_NEWEST_CLI: newest,
       FAKE_UPDATE: "contextual-repeat",
@@ -487,7 +459,7 @@ for (const [scenario, message] of /** @type {[string, RegExp][]} */ ([
   ],
   ["workbench-github", /the workbench adoption installed \.github/],
 ])) {
-  test(`CLI 13.0.0: release:check-update rejects ${scenario} in the completed workbench update`, (t) => {
+  test(`CLI 13.0.0: check-update rejects ${scenario} in the completed workbench update`, (t) => {
     const { status, output } = checkUpdate(
       t,
       "complete",
@@ -499,7 +471,7 @@ for (const [scenario, message] of /** @type {[string, RegExp][]} */ ([
   });
 }
 
-test("release:check-update fails when no previous stable release is published", (t) => {
+test("check-update fails when no previous stable release is published", (t) => {
   const { status, output } = checkUpdate(t, "complete", {
     STUB_RELEASES: "[]",
   });
@@ -507,82 +479,79 @@ test("release:check-update fails when no previous stable release is published", 
   assert.match(output, /no published stable release precedes v1\.0\.0/);
 });
 
-// Runs release:check-update before v1.0.0 is published: its annotated tag is
-// pushed, but GitHub has no v1.0.0 release.
-function checkUpdate(
-  t,
-  scenario,
-  overrides = {},
-  previousProfiles = undefined,
-  release = {},
-) {
-  return adoptionRun(
+// The previous release's own adoption must succeed before there is an update.
+for (const [scenario, message] of /** @type {[string, RegExp][]} */ ([
+  ["unknown-question", /adopt asks an unexpected question surprise\./],
+  ["blocked", /the adoption is blocked: The project has uncommitted changes\./],
+  [
+    "undeferred",
+    /the inspection offers no deferral of remote setup github-repository-configuration\/pull-request-integration; starting would apply it\./,
+  ],
+  [
+    "confirmation",
+    /the run asks to confirm a confirmation-required change \(confirmation\): The run replaces README\.md/,
+  ],
+  [
+    "failed-checks",
+    /the run's checks failed: repository-readme\/repository-readme-structure/,
+  ],
+])) {
+  test(`check-update fails when the previous release's adoption meets ${scenario}`, (t) => {
+    const { status, output, calls } = checkUpdate(t, scenario);
+    assert.equal(status, 1, output);
+    for (const profile of ["standard", "factory"])
+      assert.match(
+        output,
+        new RegExp(
+          `fail: the ${profile} update from v0\\.9\\.0 to v1\\.0\\.0 .* failed: ${message.source}`,
+        ),
+      );
+    assert.ok(!calls.some((entry) => entry.update), "no update is attempted");
+  });
+}
+
+test("check-update reports all three candidate deferrals for Standard and Factory", (t) => {
+  const { status, output } = checkUpdate(
     t,
-    "check-update.mjs",
-    scenario,
-    (environment) => ({
-      STUB_RELEASE: "",
-      STUB_RELEASES: JSON.stringify(
-        JSON.parse(environment.STUB_RELEASES).map((page) =>
-          page.filter((release) => release.tag_name !== "v1.0.0"),
-        ),
-      ),
-      ...overrides,
-    }),
-    previousProfiles,
-    release,
+    "complete",
+    { FAKE_UPDATE: "questions" },
+    releaseProfiles,
+    evaluationRelease,
   );
-}
 
-for (const [command, run] of Object.entries({
-  "release:verify": verifyAdoption,
-  "release:check-update": checkUpdate,
-})) {
-  test(`${command} reports all three candidate deferrals for Standard and Factory`, (t) => {
-    const { status, output } = run(
-      t,
-      "complete",
-      run === checkUpdate ? { FAKE_UPDATE: "questions" } : {},
-      releaseProfiles,
-      evaluationRelease,
+  assert.equal(status, 0, output);
+  for (const profile of ["standard", "factory"])
+    assert.match(
+      output,
+      new RegExp(
+        `with the ${profile} profile.*remote setup github-repository-configuration/canonical-labels and ` +
+          "github-repository-configuration/pull-request-integration and " +
+          "github-repository-configuration/issue-contract-evaluation deferred",
+      ),
     );
+  assert.match(output, /with the workbench profile.*with no remote setup/);
+});
 
-    assert.equal(status, 0, output);
-    for (const profile of ["standard", "factory"])
-      assert.match(
-        output,
-        new RegExp(
-          `with the ${profile} profile.*remote setup github-repository-configuration/canonical-labels and ` +
-            "github-repository-configuration/pull-request-integration and " +
-            "github-repository-configuration/issue-contract-evaluation deferred",
-        ),
-      );
-    assert.match(output, /with the workbench profile.*with no remote setup/);
-  });
+test("check-update rejects completed status missing the candidate's evaluation deferral", (t) => {
+  const { status, output } = checkUpdate(
+    t,
+    "complete",
+    { FAKE_EVALUATION: "missing-status" },
+    undefined,
+    evaluationRelease,
+  );
 
-  test(`${command} rejects completed status missing the candidate's evaluation deferral`, (t) => {
-    const { status, output } = run(
-      t,
-      "complete",
-      {
-        FAKE_EVALUATION: "missing-status",
-      },
-      undefined,
-      evaluationRelease,
+  assert.notEqual(status, 0, output);
+  for (const profile of ["standard", "factory"])
+    assert.match(
+      output,
+      new RegExp(
+        `the ${profile} .* failed: status does not list remote setup github-repository-configuration/issue-contract-evaluation as deferred`,
+      ),
     );
+});
 
-    assert.notEqual(status, 0, output);
-    for (const profile of ["standard", "factory"])
-      assert.match(
-        output,
-        new RegExp(
-          `the ${profile} .* failed: status does not list remote setup github-repository-configuration/issue-contract-evaluation as deferred`,
-        ),
-      );
-  });
-}
-
-test("release:check-update rejects a missing evaluation deferral in the candidate question", (t) => {
+test("check-update rejects a missing evaluation deferral in the candidate question", (t) => {
   const { status, output, calls } = checkUpdate(
     t,
     "complete",
@@ -605,7 +574,7 @@ test("release:check-update rejects a missing evaluation deferral in the candidat
   assert.ok(!calls.some((entry) => entry.inspection === "sha256:update"));
 });
 
-test("release:check-update requires a deferral question when the candidate adds evaluation", (t) => {
+test("check-update requires a deferral question when the candidate adds evaluation", (t) => {
   const { status, output } = checkUpdate(
     t,
     "complete",
@@ -624,23 +593,16 @@ test("release:check-update requires a deferral question when the candidate adds 
     );
 });
 
-for (const [name, script] of [
-  ["release:verify", "verify.mjs"],
-  ["release:check-update", "check-update.mjs"],
-]) {
-  test(`${name} rejects a version that is not a stable release tag`, (t) => {
-    const { run, releaseCommit, environment } = publishedRelease(t);
-
-    const { status, output } = run(
-      script,
-      ["v1.0.0-rc.1", releaseCommit],
-      environment,
-    );
-
-    assert.notEqual(status, 0);
-    assert.match(
-      output,
-      /v1\.0\.0-rc\.1 is not a stable release version such as v1\.2\.3/,
-    );
-  });
-}
+test("check-update rejects a version that is not a stable release tag", (t) => {
+  const { run, releaseCommit, environment } = taggedRelease(t);
+  const { status, output } = run(
+    "check-update.mjs",
+    ["v1.0.0-rc.1", releaseCommit],
+    environment,
+  );
+  assert.notEqual(status, 0);
+  assert.match(
+    output,
+    /v1\.0\.0-rc\.1 is not a stable release version such as v1\.2\.3/,
+  );
+});

@@ -1,14 +1,5 @@
-import "./helpers/temporary-directory.mjs";
 import assert from "node:assert/strict";
-import {
-  readFileSync,
-  mkdtempSync,
-  mkdirSync,
-  writeFileSync,
-  rmSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   decideIssueContract,
@@ -17,12 +8,6 @@ import {
   runIssueContractValidation,
 } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import { issueContractFacts as issueContractResult } from "./helpers/contract-facts.mjs";
-import {
-  prepareRelease,
-  releaseSeamsTag,
-  seamsValidatorPath,
-} from "../scripts/release/prepare.mjs";
-import { checkSeamsRelease } from "../scripts/release/verify.mjs";
 import {
   bot,
   completeAgentBrief,
@@ -831,24 +816,6 @@ test("the fixed annotated tag resolves to the same public identity offline", asy
     await resolveSeamsBoundary(releaseTransport(), seamsBoundary.tag),
     seamsBoundary,
   );
-  const read = () => `export const seamsReleaseTag = "${seamsBoundary.tag}";`;
-  const checked = await checkSeamsRelease(
-    seamsBoundary.tag,
-    seamsBoundary.commit,
-    read,
-    releaseTransport().access.request,
-  );
-  assert.match(
-    checked.pass,
-    new RegExp(`${seamsBoundary.commit}.*${seamsBoundary.publishedAt}`),
-  );
-  const wrongCommit = await checkSeamsRelease(
-    seamsBoundary.tag,
-    "f".repeat(40),
-    read,
-    releaseTransport().access.request,
-  );
-  assert.ok(wrongCommit.failures);
 });
 test("missing, lightweight, draft, prerelease and mismatched boundaries refuse activation", async () => {
   for (const alter of [
@@ -880,7 +847,7 @@ test("missing, lightweight, draft, prerelease and mismatched boundaries refuse a
     );
   await assert.rejects(
     resolveSeamsBoundary(releaseTransport(), null),
-    /not prepared/,
+    /boundary \(none\)/,
   );
 });
 
@@ -989,19 +956,4 @@ test("the adapter resolves a comment Brief's boundary while stops coexist", asyn
       );
     } else assert.deepEqual(writes, []);
   }
-});
-
-test("release preparation pins once and later releases retain the first shipping tag", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "rc-seams-release-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const path = join(root, seamsValidatorPath);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, "export const seamsReleaseTag = null;\n");
-  assert.equal(prepareRelease(seamsBoundary.tag, root), seamsBoundary.tag);
-  assert.equal(prepareRelease("v100.0.0", root), seamsBoundary.tag);
-  assert.equal(
-    releaseSeamsTag(() => readFileSync(path, "utf8")),
-    seamsBoundary.tag,
-  );
-  assert.throws(() => prepareRelease("latest", root), /stable release/);
 });

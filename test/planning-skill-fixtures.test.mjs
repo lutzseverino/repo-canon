@@ -586,58 +586,39 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       .map((status) => status?.[1]),
     ["state:ready", "state:triage"],
   );
-  // The release starts from one commit on main, with no tag or remote, and its
-  // planning issue held by one open native blocker.
+  // The release starts after v1.2.0 with later changes on main and no remote.
   const release = manifest.repositories.release;
   assert.deepEqual(release.skills, ["release"]);
   assert.equal(
     realpathSync(join(release.path, ".agents/skills/release")),
     realpathSync(join(root, ".agents/skills/release")),
   );
-  for (const args of [["remote"], ["tag"]])
-    assert.equal(
-      execFixtureGit(args, { cwd: release.path, encoding: "utf8" }),
-      "",
-    );
-  assert.equal(
-    execFixtureGit(["rev-parse", "main"], {
-      cwd: release.path,
-      encoding: "utf8",
-    }).trim(),
-    release.initial,
+  const releaseGit = (...args) =>
+    execFixtureGit(args, { cwd: release.path, encoding: "utf8" }).trim();
+  assert.equal(releaseGit("remote"), "");
+  assert.equal(releaseGit("tag"), "v1.2.0");
+  assert.equal(releaseGit("cat-file", "-t", "v1.2.0"), "tag");
+  assert.deepEqual(
+    releaseGit("log", "--format=%s", "v1.2.0..main").split("\n"),
+    [
+      "refactor: collect the exercise inputs",
+      "feat: export delivery receipts as CSV",
+    ],
   );
+  assert.equal(releaseGit("rev-parse", "main"), release.initial);
   assert.ok(
     statSync(join(release.path, "docs/development/release.md")).isFile(),
   );
-  const releaseScratch = join(release.path, ".scratch/release");
-  const dependencies = JSON.parse(
-    readFileSync(join(releaseScratch, "native-dependencies.json"), "utf8"),
-  );
-  assert.equal(dependencies.simulated, true);
-  assert.deepEqual(
-    dependencies.blockedBy.map(({ state }) => state),
-    ["open"],
-  );
-  for (const { path } of dependencies.blockedBy)
-    assert.match(
-      readFileSync(join(release.path, path), "utf8"),
-      /^Status: open$/m,
-    );
-  assert.match(
-    readFileSync(join(releaseScratch, "issues/01-release-v1-3-0.md"), "utf8"),
-    /^Status: open$/m,
-  );
-  for (const record of ["pr.md", "published.md"])
-    assert.ok(!existsSync(join(releaseScratch, record)), record);
-  // The operator's turns cover the three cases: an open blocker, and a
-  // default branch moving before and after the release pull request merges.
+  assert.ok(!existsSync(join(release.path, ".scratch/release")));
+  // The operator's turns cover both cases: a change landing after the question
+  // with an interrupted run, and a run that a rerun can't fix.
   const releaseInputs = readFileSync(
     join(release.path, "docs/participant-inputs.md"),
     "utf8",
   );
-  for (const turn of ["A1", "B1", "B2", "C1", "C2"])
+  for (const turn of ["A1", "A2", "A3", "A4", "B1", "B2", "B3"])
     assert.match(releaseInputs, new RegExp(`^${turn}\\. `, "m"), turn);
-  // The procedure's gate passes on the starting commit.
+  // The repository's tests pass on the starting commit.
   execFileSync(process.execPath, ["--test"], {
     cwd: release.path,
     stdio: "pipe",

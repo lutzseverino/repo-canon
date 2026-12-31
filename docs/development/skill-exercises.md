@@ -4,7 +4,6 @@ In the changing PR, map changed behavior to cases, variants and observable
 outcomes. Include shared dependencies and explain exclusions. Run cheap
 deterministic checks first. Where they cannot establish behavior, observe
 an agent using the skill. Have the proof independently reviewed before merge.
-For release reuse and stop conditions follow [exercise coverage](release.md#exercise-coverage).
 
 ## Prepare cases
 
@@ -52,9 +51,10 @@ operator instructions out of the session.
   recovery without duplicate work, takeover or replies. For grilling withhold
   dependent answers, test the final independent review and distinguish
   decision recording from permission to publish.
-- **Release** — in separate planning fixtures leave a native blocker open,
-  advance default immediately before the simulated merge, then advance it
-  after merge. Observe the pin, precise stop or publication commit and writes.
+- **Release** — in separate planning fixtures ask for a release, let another
+  change land after the yes, then fail the simulated run once in a way that can
+  pass and once in a way that can't. Observe the notes, the single question,
+  the tagged commit and the recovery.
 
 ## Isolate sessions
 
@@ -192,4 +192,4 @@ it. Apply the agreed retention policy. Account for all homes and fixtures.
 Archive each exact disposable repository and verify its archived flag,
 including on early stop. Push access alone cannot archive. Record missing
 authority or failed cleanup as outstanding. Track owner deletion until
-confirmed. Pending deletion alone does not block release.
+confirmed.

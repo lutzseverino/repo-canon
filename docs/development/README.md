@@ -47,4 +47,4 @@ Keep the plain Git adoption suite as a control for the cached Git reads.
 - [Issue contract validation](issue-contract-validation.md): compare selectors, evaluate issues and activate body publication.
 - [Issue contract verdict v5](issue-contract-v5.md): implement a reader and check live eligibility.
 - [Standards updates](standards-update-workflow.md): keep the launcher pins aligned and run outside Actions.
-- [Release procedure](release.md): review a candidate, publish, verify and recover.
+- [Release procedure](release.md): what a tag publishes, what to update with it and how to check it.

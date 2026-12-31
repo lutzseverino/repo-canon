@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 // Verifies the update from the previous published release to a pushed release
-// tag before the release is published: for each profile that the previous
+// tag through Repo Standards 13, before the release is published. It can go
+// once no factory repository uses that version. For each profile that the previous
 // release declares, the previous release's required minimum CLI adopts it into
 // a fixture repository, and the newest public CLI updates that adoption to the
 // candidate, selected by its version.
@@ -18,8 +19,8 @@ import {
 } from "./support.mjs";
 
 await runScript(
-  "release:check-update",
-  "pnpm run release:check-update <version> <release-commit>",
+  "check-update",
+  "node scripts/release/check-update.mjs <version> <release-commit>",
   2,
   (version, releaseRevision) => {
     releaseVersion(version);

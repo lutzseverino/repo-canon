@@ -12,7 +12,7 @@ The [Canon label roles](../../guidance/factory-workflow.md#canon-label-roles)
 check validates optional repository policy. Two commands still read
 `.scriptorium/config.json`. Merge reads the hold and skip labels. Readiness
 reads the ready label and model prefix. Before switching either command to
-Canon's policy, [verify the label mappings](../development/release.md#draft-the-notes-in-the-pr).
+Canon's policy, [verify the label mappings](../usage/adopt-repo-canon.md#adopt-the-label-role-bridge-before-switching).
 A mismatch could bypass an active hold.
 
 The [temporary detector](../../.agents/skills/babysit/platform.mjs) distinguishes
