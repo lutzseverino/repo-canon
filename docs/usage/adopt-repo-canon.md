@@ -446,8 +446,8 @@ profile, chooses the method and `orchestrate` runs the larger requests. Name a m
 you want one. Say "research" to request research. A question gets a direct
 answer. Assigned workers and factory runs follow their instructions.
 
-Without `scriptorium`, work stays in the conversation. The agent delegates
-when it can, checks the result and tells you if no fresh reviewer was
+Without `scriptorium`, larger work is split between the conversation's own
+background agents. It checks the result and tells you if no fresh reviewer was
 available. Your repository's pull request and merge rules apply.
 
 ### Optional workers and workbench

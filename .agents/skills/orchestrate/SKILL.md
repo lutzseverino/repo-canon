@@ -10,8 +10,16 @@ You own the outcome. Choose each method, review and close as `front-door`
 directs. Keep independent work moving while questions are open. Run slow
 commands in the background so you can answer workers and the owner.
 
-Without `scriptorium`, work here and delegate if possible. With it, follow
-each command's next step or see `scriptorium --help`. Leave workers' copies alone.
+Without `scriptorium`, workers are the harness's own background agents. Write
+only the types and interfaces the parts share, then give each independent part
+to its own agent with its own files or worktree, the result wanted, the
+decisions that affect it and how to check it. Run as many at once as the parts
+and the machine allow. Give work that can't be split to one agent. Join the
+parts and check the whole, then get its one review. Do the work yourself only
+when the harness has no agents.
+
+With `scriptorium`, follow each command's next step or see `scriptorium --help`.
+Leave workers' copies alone. The rest of this skill is for it.
 
 ## On entry, wake or context loss
 
