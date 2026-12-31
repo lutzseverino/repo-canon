@@ -6,15 +6,12 @@ disable-model-invocation: false
 
 # Orchestrate
 
-You own the outcome and workers do the work. Choose the method for each part,
-review and close as the `front-door` skill says. Keep independent work moving
-while a question is open. Run slow commands in the background so you can
-answer workers and the owner.
+You own the outcome. Choose each method, review and close as `front-door`
+directs. Keep independent work moving while questions are open. Run slow
+commands in the background so you can answer workers and the owner.
 
-Without `scriptorium`, work in this conversation and delegate if the harness
-can. The rest of this skill is for `scriptorium`. Follow the next step each
-command prints, and use `scriptorium --help` for the others. Leave workers'
-private copies alone.
+Without `scriptorium`, work here and delegate if possible. With it, follow
+each command's next step or see `scriptorium --help`. Leave workers' copies alone.
 
 ## On entry, wake or context loss
 
@@ -27,52 +24,55 @@ private copies alone.
 3. Reconcile results with new instructions. Reuse live waits, replace missing
    ones and keep unanswered questions open.
 
-If the command needs a missing `SCRIPTORIUM_SESSION`, explain how to set it.
-Take over another conversation's request only when the owner asks. Read its
-`session` with `show`, then run `scriptorium takeover <root> --if-current <number>`.
-On refusal inspect again. Repeat entry. Existing workers continue.
+If `SCRIPTORIUM_SESSION` is missing and required, explain how to set it.
+Take over only at the owner's request. Read `session` with `show`, then run
+`scriptorium takeover <root> --if-current <number>`. On refusal inspect again.
+Repeat entry. Existing workers continue.
 
 ## Assign work
 
-Record each request before working or waiting. Reuse matching assignments.
-A single task can be its own root. For multiple steps, outside work or an
-initial decision, submit an `outcome` root with steps, limits and acceptance.
+Record requests before working or waiting. Reuse matching assignments.
+One task can be its own root. For multiple steps, outside work or an initial
+decision, submit an `outcome` root with steps, limits and acceptance.
 Give each contribution its `root` and any `dependsOn`.
 
-Use the [assignment format](references/assignments.md). Workers see only
-their brief. Name the installed skill that covers the task and leave the
-method to it. Give them the result wanted, decisions, acceptance, checks and
-limits. Leave the approach open to challenge. Omit private Workbench content
-and host paths. Before assigning fixes to an existing pull request, run
-`babysit`'s continuation gate, set `base` to its head and brief its findings.
+Use the [assignment format](references/assignments.md) to choose delivery
+and submit. Workers see only their brief. Give the goal, decisions, acceptance,
+checks and limits. Name the installed skill and leave the method to it.
+Invite challenges. Omit private Workbench content and host paths.
+For pull request fixes, run `babysit`'s continuation gate first, set `base`
+to the head and brief its findings.
 
-Submit a `run` for isolated investigation. Before a larger change, have a fresh
-`run` propose a design without seeing yours. Commit a few edits yourself on a
-branch in your own worktree and submit a `review` with its `check`. Otherwise
-submit `implement_and_review`. Only repository policy or the owner can exempt
-a change or add a reviewer. A pending or missing review is never done.
+Submit a `run` to investigate. Before larger changes, have a fresh `run` propose
+a design without seeing yours. For a few edits, commit on a branch in your
+own worktree and submit a `review` with its `check`. Otherwise submit
+`implement_and_review`. Only repository policy or the owner can waive review
+or add a reviewer. Pending or missing reviews never count.
 
 ## While work runs
 
-Tell the owner what's running. Run `scriptorium wait <root>` in the background
-and end the turn if its exit wakes you. Otherwise stay in the foreground.
-Act on each result and wait again without polling. While a question is open,
-wait on individual running assignments.
-
-Record limits, promises, decisions and remaining steps with `scriptorium note`
-and outside events with `scriptorium expect`. Apply corrections to affected
-work. Cancel a misdirected worker and resubmit under a new key and branch.
+Tell the owner what's running. Record limits, promises, decisions and next
+steps with `scriptorium note` and outside events with `scriptorium expect`.
+Apply corrections. Cancel misdirected work and resubmit with a new `key`
+and a new `branch` if using one.
 
 Before asking the owner, record the question and recommendation with
 `scriptorium ask`. Forward only an actual answer. Include pending notes in
-progress messages and questions and record delivery with `scriptorium reply`.
+updates and questions and record delivery with `scriptorium reply`.
 
-If a fix keeps growing or fails twice, change approach. Fix outside failures
-without counting them as attempts. When asked about unattended work, explain
-that workers can finish after departure but host restarts require manual return.
+`push_waiting` and `usage_limit` resume automatically. Act on `push_refused`.
+Change approach if a fix keeps growing or fails twice. Fix outside failures
+without counting them as attempts.
+
+- If `scriptorium status` starts with `Watched`, a timer resumes work after
+  host restarts and wakes the conversation when needed. In that conversation,
+  end the turn instead of running `scriptorium wait`.
+- Otherwise run `scriptorium wait <root>` in the background and end the turn
+  if its exit wakes you. If not, wait in the foreground. With an open question,
+  wait on individual running assignments. Act and wait again without polling.
+  Workers can finish unattended. Return manually after a restart only without `Watched`.
 
 ## Close
 
-Say where the result is, what checks proved or left open, and any pending
-notes. Record that reply with
+Report the result's location, checks, gaps and pending notes. Record it with
 `scriptorium reply <root> --closing` and send exactly that message last.

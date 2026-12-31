@@ -1,6 +1,8 @@
 # Assignment format
 
-`scriptorium submit` reads one JSON object on stdin:
+`scriptorium submit` reads one JSON object on stdin. Choose `deliver` only when
+the repository or Workbench allows direct delivery of its own changes.
+Otherwise set `branch` and follow the repository's pull request rules.
 
 ```json
 {
@@ -8,34 +10,32 @@
   "key": "receipts-export-1",
   "operation": "implement_and_review",
   "title": "Export receipts",
-  "brief": "Add exportReceipts(receipts, date) in src/receipts.js. Return CSV with the header reference,delivered_at, sorted by reference, for receipts delivered on that UTC date. With no matches, return only the header. Add tests for both cases; npm test must pass. Add no command or storage.",
-  "branch": "export-receipts"
+  "brief": "Add exportReceipts(receipts, date) in src/receipts.js. Export receipts delivered that UTC date as CSV sorted by reference. With no matches return only the header reference,delivered_at. Test both cases. Add no command or storage.",
+  "deliver": "main",
+  "model": "claude-opus-5-6"
 }
 ```
 
-| Field        | Use                                                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`        | Your name for the request in that repository. After a lost response, resend the same key and content to get the same assignment.                                           |
-| `operation` | `implement_and_review` returns a tested change on `branch` and a separate worker's advice on it. `review` returns advice on existing commits. `implement` returns the tested change with no review. `run` returns an answer and writes nothing. `outcome` is a combined result. |
-| `title`      | A short name for the task, shown in status.                                                                                                                                |
-| `branch` | A new local branch for `implement` or `implement_and_review`, which also need a clean checkout and a check command. |
-| `base` | A committed revision, or for an implementation an assignment such as `A2`. Implementations default to `HEAD`. `review` requires it. |
-| `head` | `review` only: the committed revision to judge. |
-| `intent` | What else the owner said about the result, for the worker and the reviewer. |
-| `root`       | The root assignment this one contributes to. Omit it for the root itself.                                                                                                  |
-| `dependsOn`  | Assignments that must complete first.                                                                                                                                      |
-| `references` | Sources to pass to the worker.                                                                                                                                             |
-| `priority`   | `high`, `normal` or `low`. Add `--urgent` to the command when the owner wants it ahead of ordinary work.                                                                   |
-| `group`      | A label that `scriptorium hold` and `scriptorium release` accept, for pausing related work together.                                                                                         |
-| `check` | Implementations default to `npm test` when defined. A `review` runs one only when given. |
+| Field | Use |
+| --- | --- |
+| `key` | Unique per repository. After a lost response, resend the same key and content. |
+| `operation` | `run` investigates without writing. `outcome` combines results. `review` advises on commits. `implement` returns a tested change. `implement_and_review` adds one independent review. |
+| `title` | Short name for status. |
+| `deliver` | For `implement_and_review` only, name the target on `origin` instead of setting `branch`. After the check and review, the writer weighs findings once. Scriptorium reruns the check and pushes one commit with plain Git, without a pull request. If the branch moved, it reapplies the change there and checks again. `completed` means pushed. |
+| `branch` | New local branch for either implementation. Choose this for parts that can't ship alone. Requires a clean checkout. |
+| `base` | Committed revision, required for `review`. Implementations also accept assignments like `A2`. Defaults to `HEAD` with `branch`. With `deliver`, omit for the latest remote tip without needing a clean checkout. |
+| `head` | Commit to review. |
+| `model` | Optional worker model. Names starting with `claude` select Anthropic's coding agent. All others select OpenAI's. |
+| `intent` | Other owner instructions for writer and reviewer. |
+| `root` | Root assignment. Omit on the root itself. |
+| `dependsOn` | Assignments that must finish first. |
+| `references` | Sources for the worker. |
+| `priority` | `high`, `normal` or `low`. Add `--urgent` when the owner wants it ahead of ordinary work. |
+| `group` | Label for `scriptorium hold` and `scriptorium release`. |
+| `check` | Required for implementations. Defaults to `npm test` when defined. Optional for `review`. |
 
-The worker and `check` have no network and use the packages installed in the
-checkout given to `--local`, so install the repository's dependencies there
-before submitting. Other requests share the main checkout. For a change that
-needs different packages, install them in your own copy of the repository and
-submit from that copy.
-`check` can write only in its own copy of the repository and `/tmp`.
+Workers and checks run offline. Install dependencies in the `--local` checkout first.
+For different packages, submit from your own copy to keep the shared checkout intact.
+Checks can write only in their copy and `/tmp`.
 
-When a request is split, each review sees only its own part. Give the last part
-the whole request's acceptance list and ask for a check of the parts together
-against it. This needs no extra review.
+Each review sees only its part. Have the last part check all parts together against the full acceptance list without another review.

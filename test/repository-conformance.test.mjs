@@ -1430,6 +1430,18 @@ test("orchestrate's entry links only its assignment format", () => {
   );
 });
 
+test("orchestrate's delivery example targets a remote branch without requesting a local one", () => {
+  const format = read(".agents/skills/orchestrate/references/assignments.md");
+  const example = marked
+    .lexer(format)
+    .find((token) => token.type === "code" && token.lang === "json");
+  assert.ok(example?.type === "code");
+  const assignment = JSON.parse(example.text);
+  assert.equal(assignment.operation, "implement_and_review");
+  assert.match(assignment.deliver, /\S/);
+  assert.ok(!Object.hasOwn(assignment, "branch"));
+});
+
 test("improve-codebase-architecture keeps its line limit and assigned review heading order", () => {
   const architectureText = read(
     ".agents/skills/improve-codebase-architecture/SKILL.md",
