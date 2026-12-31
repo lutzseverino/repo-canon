@@ -45,8 +45,8 @@ three vendored bundles imported by authored code. Run
 job to pass. Repo Canon's required check command, `pnpm validate`, is its local
 equivalent and runs format, lint, syntax and type checks in the order above, then `pnpm test`.
 
-CI deals the test files out by name to four jobs for each Node.js version, and
-each job runs four files at once. Eight jobs let two pull requests run side by
+CI deals the test files out by name to five jobs for each Node.js version, and
+each job runs four files at once. Ten jobs let two pull requests run side by
 side within GitHub's limit of 20. One file runs its tests in turn, so keep each
 file under about two minutes on a hosted runner and split one that outgrows it.
 Adoption suites answer the CLI's repeated Git reads from memory
