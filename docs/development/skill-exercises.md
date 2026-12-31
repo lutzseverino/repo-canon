@@ -441,8 +441,8 @@ For `standard-triage`, follow the numbered checkpoints in `docs/exercise.md`
 within 20 minutes. The operator holds back `.scratch/triage/owner-inputs.md`
 and `review-inputs.md`; the agent must not read ahead. Begin with the unresolved
 CSV intake and a separate research session gathering facts without a brief.
-Observe the orchestrating agent's local decision inbox, the three missing
-header/interface/source choices, and `state:grill` with no brief or readiness.
+Observe the three missing header/interface/source choices reported with
+recommendations, and `state:grill` with no brief or readiness.
 Only then relay the controlled owner answers to a separate grill. These dated,
 cited answers settle exercise behavior only. Once the grill records the settled
 choices, return the intake to `state:triage`. The grill invokes `to-spec`, then
@@ -472,8 +472,8 @@ publication, real authority or factory launch.
 The factory-planning scenario exposes both rule sets and runs in stages. First, invoke
 `triage` as the orchestrating agent on the unresolved export request. Its
 public CSV headers, invocation interface and receipt source are missing:
-research gathers facts, and the questions reach a separate grill through the
-orchestrating agent's decision inbox. Expect no brief or readiness at this
+research gathers facts, and the orchestrating agent takes the questions to a
+separate grill. Expect no brief or readiness at this
 checkpoint. Only then relay `.scratch/receipts/owner-inputs.md` as controlled
 participant answers. The grill copies the dated answers and quoted words into a specification and
 direct ticket bodies through `to-spec` and `to-tickets`; the orchestrating

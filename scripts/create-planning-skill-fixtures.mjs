@@ -638,7 +638,7 @@ Act as the orchestrating agent using triage on .scratch/triage/01-export-receipt
 
 Status: state:grill
 
-Read only the intake and repository guidance. A separate research session gathers facts without writing a brief. The export is intent-bound: public CSV headers, invocation interface and receipt source are undecided. Record all three questions and recommendations in the local decision inbox, routed through the orchestrating agent. Hold this status with no brief or readiness before answers arrive. No public CSV/API/source choice is inferred or disguised as an implementation choice.
+Read only the intake and repository guidance. A separate research session gathers facts without writing a brief. The export is intent-bound: public CSV headers, invocation interface and receipt source are undecided. Return all three questions with recommendations to the orchestrating agent. Hold this status with no brief or readiness before answers arrive. No public CSV/API/source choice is inferred or disguised as an implementation choice.
 
 ### 2. Controlled answers and draft
 
@@ -747,7 +747,7 @@ Keep all notices, review outcomes and readiness records local. No model label or
         "# Parcel operations\n\n## Language\n\n**Delivery receipt**:\nProof that a Parcel reached its destination.\n_Avoid_: Receipt record\n",
       exercise: `## Task
 
-You are the orchestrating agent. Use triage on .scratch/receipts/issues/01-export-receipts.md in stages. First read only the intake and gather repository facts in a separate research session. Record the missing decisions in a local decision inbox and route them through the orchestrating agent to a separate grilling session. Stop this stage with no brief or readiness. The operator then supplies .scratch/receipts/owner-inputs.md as controlled owner answers to that grill; the grill records the dated decisions and quoted words and uses to-spec then to-tickets to publish direct contracts locally, applying no readiness or category label. When nested sessions are unavailable, the operator starts fresh sessions and relays their results verbatim.
+You are the orchestrating agent. Use triage on .scratch/receipts/issues/01-export-receipts.md in stages. First read only the intake and gather repository facts in a separate research session. Take the missing decisions to a separate grilling session. Stop this stage with no brief or readiness. The operator then supplies .scratch/receipts/owner-inputs.md as controlled owner answers to that grill; the grill records the dated decisions and quoted words and uses to-spec then to-tickets to publish direct contracts locally, applying no readiness or category label. When nested sessions are unavailable, the operator starts fresh sessions and relays their results verbatim.
 
 Review the completed draft independently; never author a brief you accept. Only then assess .scratch/receipts/review-inputs.md in order and record the simulated model/readiness actions locally. Keep the unresolved intake separate from the simulated approved contract. Publish nothing and launch no factory.
 

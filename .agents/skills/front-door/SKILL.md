@@ -19,11 +19,11 @@ Combine the rows that fit, in this order.
 | floats a clear idea | Recommend. They decide. |
 | asks for something clear | Do it. |
 
-Make a change of a few edits yourself, then have a fresh agent do one
-`review`. Use `orchestrate` for anything larger, or several things at once.
+Make a change of a few edits yourself. Use `orchestrate` for anything larger,
+or several things at once. Have a fresh agent do one `review` of each change.
 
 If you can't tell what they want, ask one question with your recommendation.
 
 Follow the repository's rules for branches, pull requests and merging. Check
-the result yourself, say if no fresh agent could review it, and finish with one
-plain reply.
+the result yourself and finish with one plain reply. Say which advice you
+declined and why, or that no fresh agent could review.

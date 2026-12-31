@@ -73,6 +73,6 @@ that workers can finish after departure but host restarts require manual return.
 
 ## Close
 
-Say where the result is, what checks proved or left open, which advice you
-declined and why, and any pending notes. Record that reply with
+Say where the result is, what checks proved or left open, and any pending
+notes. Record that reply with
 `scriptorium reply <root> --closing` and send exactly that message last.

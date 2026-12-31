@@ -16,8 +16,6 @@ const hosts =
   /\bT3 Code\b|\bT3(?:\b|code)|\bt3_|\bt3:|\bClaude Code\b|\bClaude Desktop\b|\bCodex\b|\bOpenCode\b|\bWindsurf\b|\bGitHub Copilot\b|\bGemini CLI\b/i;
 // Lowercase cursor is ordinary pagination vocabulary.
 const cursorHost = /\bCursor\b/;
-// Commands skills run "with" or "through", which look like skill names.
-const commands = new Set(["adopt", "bash", "curl", "grep", "show"]);
 
 function* dependencies(file, text, isSkill) {
   let targets;
@@ -28,19 +26,18 @@ function* dependencies(file, text, isSkill) {
       /\b(?:use|call|start|run|invoke)\s+`?\/([a-z][\w-]*)(?=[\s`.,;]|$)|`\/([a-z][\w-]*)`\s+skill\b/gi,
     ))
       yield { name: command ?? skill, slash: true };
-    // Any mention of a skill needs it installed. A name no skill has is a
-    // mistake only where the wording calls it.
+    // Any mention of a skill needs it installed, however the call is worded.
+    // A name no skill has is a mistake only where the wording is a clear call.
     const called = new Set(
       [
         ...prose.matchAll(
-          /\b(?:use|call|with|through)\s+`([a-z0-9][\w-]*)`|`([a-z0-9][\w-]*)`\s+skill\b/gi,
+          /\b(?:use|call)\s+`([a-z0-9][\w-]*)`|`([a-z0-9][\w-]*)`\s+skill\b/gi,
         ),
       ].map(([, before, after]) => before ?? after),
     );
     for (const [, name] of prose.matchAll(/`([a-z0-9][\w-]*)`/g))
       if (isSkill(name)) called.add(name);
-    for (const name of called)
-      if (!upstream.has(name) && !commands.has(name)) yield { name };
+    for (const name of called) if (!upstream.has(name)) yield { name };
     targets = interpretMarkdown(text).content.text().links;
   } else {
     targets = [
