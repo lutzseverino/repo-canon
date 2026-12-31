@@ -36,7 +36,9 @@ Recompute the frontier after each round.
 
 ## Final round
 
-When the branches are settled, call `review` once on the proposed design.
+When the branches are settled, show the owner one real example through the
+whole design, failure included. Say how you'd prove it works and what could be
+removed. Then call `review` once on the proposed design.
 Bring its findings to the last round. Record what changed and which advice
 was declined and why.
 

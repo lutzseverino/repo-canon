@@ -20,16 +20,16 @@ them. For everything else, look up who does the work:
 
 | The work… | Who does it |
 | --- | --- |
-| changes one repository file, and its test | You |
-| changes any other repository file too | Another agent, through `orchestrate`, even if you've started |
+| changes one repository file the owner named, and its test | You |
+| changes anything else in a repository | Another agent, through `orchestrate`, before you open more code. It finds the cause and the files. |
 | needs a web search or page | Another agent, with `research` |
 | creates a new site, screen, game or app | Another agent, `prototype` first |
 | is part of a request that changes more than one repository | Before any of it, one specialist per repository, all at once: a background agent of your harness that only advises what the rules and decisions there require |
 
-Read, plan and run commands yourself. Have several ambitious prototypes built,
-pick one and keep going. Show the owner the others at the end, and wait for
-their pick only if they asked to choose. A fresh agent does one `review` before
-each merge. Studio and the factory replace this table.
+You brief, answer, run commands and check. Have several ambitious prototypes
+built, pick one and keep going. Show the owner the others at the end, and wait
+for their pick only if they asked to choose. A fresh agent does one `review`
+before each merge. Studio and the factory replace this table.
 
 Decide design, order and scope yourself. Ask first only when a choice
 
