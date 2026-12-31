@@ -16,7 +16,7 @@ take only the revised specification's delta and update affected contracts
 and native links.
 
 Check unfamiliar code, glossary terms and reasons behind relevant ADRs.
-Reuse dated answers and plan approval. Take open choices to `grilling`.
+Reuse dated answers and plan approval. Decide open choices and mark them as yours. Return any only the owner can answer.
 
 ## Draft the split
 

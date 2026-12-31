@@ -62,9 +62,8 @@ intake labels unless assigned only to gather facts or write. Use
 - **Intent-bound** includes bugs whose fix would choose policy. Gather
   current behavior, constraints, dated decisions, options and costs before
   writing. Apply the [inference test](#inference-test). If that settles every
-  choice, publish the brief. Otherwise record numbered questions with the
-  facts for the `grilling` skill. Once settled, publish a brief unless the
-  grill publishes direct contracts. For specifications and tickets, check the
+  choice, publish the brief. Otherwise return numbered questions with the
+  facts to your caller. Once settled, publish a brief. For specifications and tickets, check the
   split, copied decisions, native links and test evidence.
 
 The writer stops after returning links and evidence for independent

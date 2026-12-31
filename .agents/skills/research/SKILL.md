@@ -1,6 +1,6 @@
 ---
 name: research
-description: Investigate primary sources when the owner says “research” or a brief assigns research.
+description: Investigate primary sources when a brief assigns research, or when the owner asks for research and no other agent can take it.
 ---
 
 Do the investigation in this run. Cite the primary source for each claim.

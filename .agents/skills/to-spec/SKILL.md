@@ -14,7 +14,7 @@ interviewing the owner again.
    Use the glossary. Reuse dated test decisions and plan approval. Gather
    missing facts and show where to test external behavior. Prefer the fewest,
    highest existing seams, ideally one. Propose new seams as high as possible.
-   Take open choices to `grilling`.
+   Decide open choices and mark them as yours. Return any only the owner can answer.
 3. Publish the specification in its own issue body where most work lives. For
    an amendment revise that body from the new decisions. Follow the tracker
    form and end the body as `comment` says. It needs neither a brief nor

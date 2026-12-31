@@ -1,10 +1,10 @@
 ---
 name: prototype
-description: Build several ambitious alternatives when new work could go many ways or the owner asks for prototypes. Start without asking.
+description: Build several ambitious alternatives when new work could go many ways or the owner asks for prototypes. For the agent a brief assigns them to, or when no other agent can take them.
 ---
 
 Build several ambitious, clearly different answers to one design question.
-Give the owner working versions they can compare for themselves.
+Give whoever chooses working versions they can compare for themselves.
 
 ## Choose what to compare
 

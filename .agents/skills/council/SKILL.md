@@ -5,8 +5,8 @@ disable-model-invocation: false
 ---
 
 Start only when the owner names it, never on a factory run. Lead the whole
-piece of work here, from first version to delivery. Split independent parts
-between background agents and check the whole yourself.
+piece of work here, from first version to delivery. Give research, prototypes and independent parts
+to background agents and check the whole yourself.
 
 Score out of 10 against the owner's target. Ask for one if it's missing.
 Always score quality, architecture, seams and domains, plus what matters to

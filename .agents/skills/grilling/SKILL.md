@@ -1,10 +1,9 @@
 ---
 name: grilling
-description: Interview the owner when they ask for a grill or when what they want is too unclear to build, after any prototypes. Records decisions and terms, and publishes the plan on request.
+description: Interview the owner when they ask for a grill. Records decisions and terms, and publishes the plan on request.
 ---
 
-Only the owner answers. Ask what only they know, and decide the rest yourself
-unless they asked for the interview. Never play their part.
+Start only when the owner asks. Only they answer. Never play their part.
 
 Map the choice as a **design tree**. Each decision can open new branches.
 Check the reasons in relevant ADRs and dated answers against the goal,
