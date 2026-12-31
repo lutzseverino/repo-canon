@@ -459,11 +459,6 @@ defaults:
       name: babysit
       source: .agents/skills/babysit
 
-    skill-council:
-      kind: skill
-      name: council
-      source: .agents/skills/council
-
     skill-codebase-design:
       kind: skill
       name: codebase-design
@@ -533,6 +528,11 @@ defaults:
       kind: skill
       name: review
       source: .agents/skills/review
+
+    skill-studio:
+      kind: skill
+      name: studio
+      source: .agents/skills/studio
 
     skill-tdd:
       kind: skill

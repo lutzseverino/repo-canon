@@ -259,7 +259,7 @@ on design and correctness. The caller decides what to do. The factory's
 review run also owns delivery through `babysit`.
 _Avoid_: Approval, merge permission
 
-**Council**:
+**Studio**:
 A piece of work the owner requests by name and steers. Fresh reviewers score
 it in rounds until every category reaches the target.
 _Avoid_: Factory review, panel vote

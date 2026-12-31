@@ -7,4 +7,4 @@ partial assessments. The caller owns the response.
 The factory's review run still has to publish a decision and deliver the
 PR. Map it to `babysit` with a different provider, keeping the PR argument
 and posted record. That preserves hand-backs and resumable drafts without
-turning an owner-requested council into a factory stage.
+turning an owner-requested studio into a factory stage.

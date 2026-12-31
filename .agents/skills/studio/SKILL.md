@@ -1,6 +1,6 @@
 ---
-name: council
-description: Use only when the request names council. Lead one open-ended piece of work through rounds of scored reviews by fresh reviewers, with the owner steering.
+name: studio
+description: Use only when the request names studio. Lead one open-ended piece of work through rounds of scored reviews by fresh reviewers, with the owner steering.
 disable-model-invocation: false
 ---
 
