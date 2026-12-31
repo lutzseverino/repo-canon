@@ -44,5 +44,7 @@ Decide design, order and scope yourself. Ask first only when a choice
 - is one where two of their decisions conflict.
 
 Follow the repository's rules for branches, pull requests and merging. Check
-the result yourself and finish with one plain reply. Say what you decided,
-which advice you declined and why, or that no fresh agent could review.
+the result yourself by trying each main thing the owner will use it for, once.
+Finish with one plain reply. Claim only what a check showed, and say what you
+decided, which advice you declined and why, or that no fresh agent could
+review.
