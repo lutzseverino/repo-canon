@@ -27,9 +27,8 @@ The owner's 2026-12-02 approvals in
 retain Repo Canon's choosing and hand-launch authority guidance while leaving
 resolution, fallback and diversity mechanisms and formats with Scriptorium.
 [Scriptorium v5.0.0](https://github.com/lutzseverino/scriptorium/releases/tag/scriptorium-v5.0.0)
-is the verified release carrying that policy; the
-[Model selection rules](../../rules/factory-workflow.md#model-selection) link
-its resolution documentation and hand-launch limits.
+is the verified release carrying that policy. The choosing order lives in
+[`triage`](../../.agents/skills/triage/ACCEPT.md#factory-labels).
 
 [#1031's recorded rescope](https://github.com/lutzseverino/repo-canon/issues/1031#issuecomment-7332453271)
 preserves its already-landed choosing order and retires its unconditional
@@ -46,7 +45,7 @@ roles and their schema. Each repository owns its optional custom names,
 custom model prefix or explicit role disablement. Scriptorium keeps its own
 configuration and execution policy.
 [Accepted policy amendment](https://github.com/lutzseverino/repo-canon/issues/1338)
-[Factory role defaults and applicability](../../rules/factory-workflow.md#canon-label-roles)
+[Factory role defaults](../../guidance/factory-workflow.md#canon-label-roles)
 
 The R1 bridge ships these rules, validates the optional declaration and
 introduces a disconnected detector. Merge and readiness keep their existing

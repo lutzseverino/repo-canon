@@ -3,9 +3,9 @@ name: grilling
 description: Interview the owner about a choice that's hard to undo, after any prototypes, or when they ask for a grill. Records decisions and terms, and publishes the plan on request.
 ---
 
-The owner answers what the target repository's `planning.md` reserves under
-Decision rights. The orchestrator answers the rest. Without that file the
-owner answers everything.
+The owner answers everything when they asked for the interview. Otherwise
+they answer only what `front-door` says to ask them, and the orchestrator
+answers the rest.
 
 Map the choice as a **design tree**. Each decision can open new branches.
 Check the reasons in relevant ADRs and dated answers against the goal,
@@ -33,7 +33,7 @@ with the choices that unblock the most. Save dependent questions for later.
 
 Record each round's answers with dates, quotes and links to decisions they
 replace. Use `domain-modeling` as terms and decisions settle. For questions,
-decisions and stops on issues, follow the installed `comments` rules.
+decisions and stops on issues, use `comment`.
 Recompute the frontier after each round.
 
 ## Final round
@@ -54,7 +54,6 @@ final round with the revised plan.
 
 When requested and approved, pass the dated decisions and quotes to
 `to-spec`, then `to-tickets`. For an amendment, revise the specification
-and pass only the delta to `to-tickets`. Follow Publication and amendments
-and Readiness in the planning rules. Stop on a failed native link and report
-the missing relationship and error. Return links, revisions and outstanding
+and pass only the delta to `to-tickets`. Stop on a failed native link and
+report the missing relationship and error. Return links, revisions and outstanding
 factual checks for independent acceptance.

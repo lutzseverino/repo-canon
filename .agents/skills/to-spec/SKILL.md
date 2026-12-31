@@ -14,13 +14,15 @@ interviewing the owner again.
    Use the glossary. Reuse dated test decisions and plan approval. Gather
    missing facts and show where to test external behavior. Prefer the fewest,
    highest existing seams, ideally one. Propose new seams as high as possible.
-   Route open choices under the installed planning rules' Decision rights
-   and Owner questions.
-3. Follow Publication and amendments. Publish the specification in its own
-   issue body where most work lives. For an amendment revise that body from
-   the new decisions. Follow the tracker form and installed `comments` rules
-   for disclosure. Direct contracts need neither a brief nor category labels.
-4. Return the link, exact revision and evidence for the facts and test seams
+   Take open choices to `grilling`.
+3. Publish the specification in its own issue body where most work lives. For
+   an amendment revise that body from the new decisions. Follow the tracker
+   form and end the body as `comment` says. It needs neither a brief nor
+   category labels.
+4. On each open issue it supersedes, comment with a link to it and a line
+   reading `Fate: closed as superseded`, `Fate: rescoped` or
+   `Fate: kept, <reason>`. Close the first kind.
+5. Return the link, exact revision and evidence for the facts and test seams
    to the caller for splitting and independent acceptance. Pass amendments
    on for delta tickets only.
 

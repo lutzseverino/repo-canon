@@ -7,11 +7,12 @@ From the repository root use Node.js 24 or 26, Git 2.38+ and authenticated
 GitHub CLI. Use the complete release or adoption. On startup failure report
 the error, untouched PR and head, repair the runtime and retry. Never bypass it.
 
-Check merge ownership under `CONTRIBUTING.md` and installed rules. Record any
-required worker handoff in Delivery and stop. Resume from that record,
-retaining open findings and independent question stops. For authorized
-stopped-run continuation use [branch recovery](BRANCH-UPDATE.md).
-Before posting read the relevant installed comment rules.
+Check who merges. A worker someone launched on a ticket with the
+`labels.skip` label records its handoff in Delivery and stops, and whoever
+launched it runs this skill to the merge. Resume from that record, retaining
+open findings and independent question stops. For authorized stopped-run
+continuation use [branch recovery](BRANCH-UPDATE.md). Use `comment` for
+anything you post that no command posts or prints for you.
 
 ## Continuation and stops
 
@@ -39,8 +40,9 @@ without a review requirement, mark ready under the authorized delivery route.
    issue), Delivery, earlier reviews and accepted decisions. Check out the
    reported head separately. Get one independent `review` of the merge-base
    diff against those inputs. After hand-back give it only the printed scope.
-2. Decide under planning's Review rule. Record declines and reasons. Route
-   out-of-scope findings under Findings. If any contract or larger finding
+2. Decide what to act on. Meet written requirements or ask the owner, and
+   record what you decline and why. File out-of-scope findings under Findings
+   in `CONTRIBUTING.md`. If any contract or larger finding
    remains, carry all open findings unchanged. Otherwise fix small ones and
    follow any simplify instruction once. Validate, commit and push actual changes,
    rerun the command and verify the final head.
@@ -58,8 +60,9 @@ following commands from this skill's directory by path, following their
 linked exit actions.
 
 1. On each new or resumed head run [request](COMMANDS.md#request)
-   `node <dir>/request.mjs <PR>`, adding `--fixes-review` for fixes requiring
-   another request. At `self-reported` rerun on every new head including branch
+   `node <dir>/request.mjs <PR>`, adding `--fixes-review` when the push fixes a
+   finding you couldn't decline, and not for declines, failing checks, tests,
+   documentation or wording. At `self-reported` rerun on every new head including branch
    updates, and refresh PR metadata after title or body edits.
 2. Run [wait](COMMANDS.md#wait) `node <dir>/wait.mjs <PR>` to exit, in the
    foreground if necessary, with 600000 ms command timeouts where supported.
@@ -69,11 +72,17 @@ linked exit actions.
    required internal evidence through Round. Repeat after pushes or requests.
 3. Before each merge recheck ownership, `round.mjs` on reviewed PRs, and
    current-head approval against the contract, Delivery and PR comments.
-   For a changed head follow the installed carry rules or return to Round.
-   Under Delivery gates leave gated PRs ready and open, recording every gate
-   and location without a stop label. Establish designation independently
-   after clearance. Record approval under Delivery records or ask in
-   `state:owner` for missing designated approval.
+   For a changed head follow [branch recovery](BRANCH-UPDATE.md) or return to
+   Round.
+   - **A live `gate:` label** on the PR or a closing issue holds the merge.
+     Leave the PR ready and open, name every gate and where it is in one
+     comment, and add no stop label. Resume the same PR once all are gone.
+   - **An owner review** asked for in the contract or Delivery needs the
+     owner's explicit approval of this exact head. Checks, other reviews and
+     a cleared gate never replace it, and every push needs it again. Record
+     its source and full SHA on the PR. If it's missing and no gate holds the
+     PR, ask through `comment` with `state:owner`.
 4. Run [merge](COMMANDS.md#merge) `node <dir>/merge.mjs <PR> <SHA>` with
-   wait's latest full head. Append `--hand` outside factory runs. Record
-   required outcomes under Delivery records.
+   wait's latest full head. Append `--hand` outside factory runs. If the
+   configured reviewer didn't review that head, comment on the PR that it
+   didn't and why.

@@ -14,6 +14,6 @@ runLocalCheck(
     const reason = message.startsWith(prefix)
       ? message.slice(prefix.length)
       : message;
-    return `Correct ${target} to match the github-repository-configuration rules: ${reason}`;
+    return `Correct ${target}: ${reason}`;
   },
 );

@@ -46,7 +46,7 @@ agent, it prints an answers file to fill in with you and its next steps.
 - Take draft or ready pull requests through fixes, checks and merge with `babysit`.
 - Ship a `release` skill that runs a release from its planning issue by the repository's own release procedure, holding while a blocker is open and stopping if the default branch moves before its release pull request merges or, without one, before publication.
 - Ask for work in plain language: the `front-door` skill chooses the method, and `orchestrate` runs larger requests in the conversation or through [Scriptorium](https://github.com/lutzseverino/scriptorium).
-- Offer a `factory` profile that adds factory workflow rules, configuration and the toolchain image a host-installed factory, an unattended ticket-running service, needs to serve the repository.
+- Offer a `factory` profile that adds factory labels, configuration and the toolchain image a host-installed factory, an unattended ticket-running service, needs to serve the repository.
 - Offer a `workbench` profile that installs only the workflow skills into the owner's private workbench, with no rules, CI or branch requirements.
 - Set up triage labels, squash-only merging, and a required `PR metadata` check where GitHub's plan offers one.
 - Check the repository introduction, component introductions, and documentation navigation.

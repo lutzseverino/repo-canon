@@ -10,6 +10,5 @@ runLocalCheck(
     readRequiredChecks(projectRoot);
     return `${requiredChecksTarget} is valid.`;
   },
-  (reason) =>
-    `Correct ${requiredChecksTarget} to match the github-repository-configuration rules: ${reason}`,
+  (reason) => `Correct ${requiredChecksTarget}: ${reason}`,
 );

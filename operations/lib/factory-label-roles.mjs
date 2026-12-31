@@ -1,7 +1,7 @@
 export const factoryLabelRolesPath = ".github/factory-label-roles.json";
 
-// Defaults and applicability belong to the installed factory workflow rules.
-// Keep omitted overrides absent so explicit disablement survives resolution.
+// The factory profile's defaults are `factory:hold`, `factory:release-hold`
+// and `model:`. Omitted overrides stay absent, so `false` can disable a role.
 export function parseFactoryLabelRoles(text) {
   const policy = JSON.parse(text);
   if (!policy || typeof policy !== "object" || Array.isArray(policy))

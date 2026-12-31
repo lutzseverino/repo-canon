@@ -4,10 +4,8 @@ const { marked } =
     await import(runtimeModule("vendor/marked/marked.esm.js"))
   );
 
-// The comment rules' Reviews section defines this review. The wait prints its
-// template; merge accepts only a completed review of the current head.
-export const reviewsSection = ".repo-standards/rules/comments.md#reviews";
-
+// The round and wait print this review's template; merge accepts only a
+// completed review of the current head.
 export const reviewTemplate = (head) => [
   "<✅ or 🔁> **Round <N> <holds: no findings | holds: no open findings, <n> fixed | hands back: <n> open findings, <n> fixed>.** <Merging. | Implement fixes the open ones on this PR.>",
   "",

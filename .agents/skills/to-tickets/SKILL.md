@@ -10,14 +10,13 @@ Publish blockers first and return the contracts for independent review.
 ## Gather context
 
 Read the plan or conversation and fetch referenced issues with their
-discussion. Follow the installed planning rules' Publication and amendments.
+discussion.
 For a grill missing its specification, call `to-spec` first. For an amendment,
 take only the revised specification's delta and update affected contracts
 and native links.
 
 Check unfamiliar code, glossary terms and reasons behind relevant ADRs.
-Reuse dated answers and plan approval. Route open choices under Decision
-rights and Owner questions.
+Reuse dated answers and plan approval. Take open choices to `grilling`.
 
 ## Draft the split
 
@@ -67,9 +66,8 @@ to a prototype.
 
 ### Hosted tracker
 
-Follow the ticket form, installed `comments` rules for disclosure and GitHub
-rules' Native blockers. Publish one issue body per ticket in its responsible
-repository. Fill in the three footprint lines with superseded ADRs and issues
+Follow the ticket form and end each body as `comment` says. Publish one issue
+body per ticket in its responsible repository. Fill in the three footprint lines with superseded ADRs and issues
 and durable surfaces separated by semicolons.
 
 ```markdown
@@ -95,8 +93,8 @@ Blocker references and overlap reasons or "None (readiness still required)".
 ```
 
 As each issue opens, link it as a native sub-issue of the one specification
-and add a native blocking relationship for each prerequisite. Check each
-response. Body references alone establish neither link. On failure stop
+and add a native blocking relationship for each prerequisite, passing the
+blocker's numeric database ID as `issue_id`. Check each response. Body references alone establish neither link. On failure stop
 publication immediately and report the exact missing relationship and
 platform error.
 
@@ -120,6 +118,5 @@ Number from 01 in dependency order. Write one file per ticket at
 ## Handoff
 
 Return exact contracts and native-link responses for independent acceptance
-under Readiness, including parent readiness after linking and renewed review
-of edited contracts. Keep the parent open. Only ready tickets with closed
+with `triage`, including the parent's after linking and any edited contract's. Keep the parent open. Only ready tickets with closed
 blockers can start. Track progress in PRs, comments and sub-issue states.

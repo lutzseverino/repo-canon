@@ -269,7 +269,7 @@ formats. Validation must recognize the applicable contract and workflow.
 | Native implementation ticket | Optional Parent, What to build, Acceptance criteria, Blocked by. A reviewed ticket can be `state:ready` even when blockers remain open.                                                                           |
 | Triaged request              | Agent Brief with the seven required fields; prepared mode keeps comments, active body mode selects the body or exact unchanged inventoried legacy source. Body migration preserves one verbatim Original request. |
 
-The `github-repository-configuration` rules define the Agent Brief.
+`triage` and the issue-contract validator define the Agent Brief.
 Recognize GitHub form heading levels and harmless casing differences. Optional
 unanswered fields are not missing required content. Native parent/dependency
 relationships can carry information outside the body.

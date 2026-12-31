@@ -10,6 +10,5 @@ runLocalCheck(
     readReviewer(projectRoot)
       ? `${reviewerTarget} is valid.`
       : "No pull request reviewer is configured.",
-  (reason) =>
-    `Correct ${reviewerTarget} to match the github-repository-configuration rules: ${reason}`,
+  (reason) => `Correct ${reviewerTarget}: ${reason}`,
 );

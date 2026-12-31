@@ -4,8 +4,8 @@ The `PR metadata validation` workflow checks a pull request title and descriptio
 whenever the request is opened, edited, synchronized, reopened, or marked ready
 for review. Its stable check-run name is `PR metadata`.
 Its `validate` job runs on `ubuntu-latest`. The workflow installs only at the
-`github` check location; the [runner rules](../../rules/github-repository-configuration.md#installed-workflow-runners)
-describe the location and the retired runner variable.
+`github` check location; the [adoption guide](../usage/adopt-repo-canon.md#choose-a-check-location)
+describes the locations and the retired runner variable.
 
 Unless it is an adoption record, described below, the description must contain
 exactly one meaningful `Summary`, `Evidence`, `Merge Danger`, and `Related issue`

@@ -24,6 +24,7 @@ import { decideIssueContract } from "./helpers/contract-decision.mjs";
 import {
   completeReview,
   holdingReview,
+  reviewTemplate,
 } from "../.agents/skills/babysit/review-outcome.mjs";
 import { statusMarkers } from "../vendor/repo-canon/validate-issue-contract.mjs";
 import {
@@ -280,7 +281,6 @@ test("the standard profile installs no factory file, and the factory profile add
       {
         id: "factory-workflow",
         kind: "repository",
-        rules: "rules/factory-workflow.md",
         guidance: "guidance/factory-workflow.md",
         discovery: "discovery/factory-workflow.md",
         checks: [
@@ -372,13 +372,11 @@ test("the standards retire the in-repository factory, its sandbox base, and the 
 // its decided outcome, as ADR 0016 decides. A guidance split moves a
 // declaration's entry to `rules` or `both`.
 const requirementOutcomes = {
-  comments: "both",
-  planning: "both",
   documentation: "both",
-  "factory-workflow": "both",
+  "factory-workflow": "guidance",
   "factory-sandbox-image": "both",
   "git-attributes": "both",
-  "github-repository-configuration": "both",
+  "github-repository-configuration": "guidance",
   "project-agent-guidance": "both",
   "project-readmes": "both",
   "repository-license": "both",
@@ -436,45 +434,6 @@ test("each declaration with rules or adoption guidance has its decided outcome",
       ]),
   );
   assert.deepEqual(outcomes, requirementOutcomes);
-});
-
-test("planning policy has a declared home reached by guide pointers", () => {
-  for (const profile of ["standard", "factory"]) {
-    const planning = declarations(root)[profile].find(
-      ({ id }) => id === "planning",
-    );
-    assert.equal(planning?.rules, "rules/planning.md");
-  }
-  assert.ok(!declarations(root).workbench.some(({ id }) => id === "planning"));
-  const guide = interpretMarkdown(read("CONTRIBUTING.md"));
-  const rules = interpretMarkdown(read("rules/planning.md"));
-  for (const heading of [
-    "Triage",
-    "Readiness",
-    "Findings",
-    "Owner questions",
-  ]) {
-    const section = guide.sections([heading]).values().next().value[0];
-    assert.ok(section, heading);
-    const blocks = marked
-      .lexer(section.source)
-      .filter(({ type }) => type !== "space");
-    assert.deepEqual(
-      blocks.map(({ type }) => type),
-      ["paragraph"],
-      heading,
-    );
-    const [target] = section.content.text().links;
-    assert.equal(
-      target,
-      `.repo-standards/rules/planning.md#${heading.toLowerCase().replaceAll(" ", "-")}`,
-      heading,
-    );
-    assert.ok(
-      rules.headings.some(({ name }) => name === heading),
-      heading,
-    );
-  }
 });
 
 test("the contribution guide leaves documentation rules to their declaration", () => {
@@ -556,33 +515,14 @@ test("no rules file holds a one-time adoption step", () => {
     );
 });
 
-test("reviewer schema and wait policy have a single home in the GitHub rules", () => {
-  assert.doesNotMatch(
-    read(".agents/skills/babysit/SKILL.md"),
-    /commentMarker|responseMinutes|"version"|onOpen|reviewRequests|5 minutes|30 minutes/,
-  );
-  assert.doesNotMatch(
-    read("CONTRIBUTING.md"),
-    /bounds\.responseMinutes|bounds\.reviewMinutes|5 minutes|merging agent comments/,
-  );
+test("babysit names no particular reviewer", () => {
+  const { account } = JSON.parse(read(".github/pull-request-reviewer.json"));
+  const text = read(".agents/skills/babysit/SKILL.md");
+  assert.ok(!text.includes(account), account);
+  assert.doesNotMatch(text, /codex|copilot|coderabbit/i);
 });
 
-test("neither the GitHub rules nor babysit names a particular reviewer", () => {
-  const { account } = JSON.parse(
-    readFileSync(join(root, ".github/pull-request-reviewer.json"), "utf8"),
-  );
-  for (const path of [
-    "rules/github-repository-configuration.md",
-    ".agents/skills/babysit/SKILL.md",
-  ]) {
-    const text = readFileSync(join(root, path), "utf8");
-    assert.ok(!text.includes(account), `${path} names ${account}`);
-    assert.doesNotMatch(text, /codex|copilot|coderabbit/i, path);
-  }
-});
-
-// #1041 lands after #1042, adding the planning pointer and its reviewed cap edit.
-// Later growth needs a reviewed edit.
+// Growth needs a reviewed edit.
 const agentMapLineLimit = 24;
 
 function mapProfiles() {
@@ -672,7 +612,8 @@ test("AGENTS.md is only a map that reaches the front door", () => {
 test("AGENTS.md accepts reworded routes and resolves installed rules from source inputs", () => {
   const door =
     "# Instructions\n\n- For requests: [start](.agents/skills/front-door/SKILL.md).\n";
-  const map = door + "- Read [policy](.repo-standards/rules/planning.md).\n";
+  const map =
+    door + "- Read [policy](.repo-standards/rules/documentation.md).\n";
   assert.deepEqual(agentMapFailures(map), []);
   for (const invalid of [
     map.replace("front-door/SKILL.md", "unknown/SKILL.md"),
@@ -685,7 +626,7 @@ test("AGENTS.md accepts reworded routes and resolves installed rules from source
     ...[
       "https://example.com/guide",
       "missing-file.md",
-      ...["missing", "factory-workflow", "typescript-node-stack"].map(
+      ...["missing", "factory-sandbox-image", "typescript-node-stack"].map(
         (name) => `.repo-standards/rules/${name}.md`,
       ),
     ].map((path) => door + `- Read [guide](${path}).\n`),
@@ -995,11 +936,12 @@ function snapshotFiles(directory, prefix = "") {
 
 // Adoption installs only workflow skills, as ADR 0018 decides, each an owned
 // skill (ADR 0028): 15 taken from upstream, triage among them (ADR 0021), and
-// the creation skill, babysit, council, factory, front-door, orchestrate and
-// release, written for Repo Canon.
+// the creation skill, babysit, comment, council, factory, front-door,
+// orchestrate and release, written for Repo Canon.
 const workflowSkills = [
   "babysit",
   "codebase-design",
+  "comment",
   "council",
   "create-repository",
   "diagnosing-bugs",
@@ -1315,33 +1257,6 @@ const triageDocuments = snapshotFiles(join(root, ".agents/skills/triage"))
   .filter((path) => path.endsWith(".md") && path !== "CREDITS.md")
   .map((path) => `.agents/skills/triage/${path}`);
 
-test("setup overrides have no second home in shared documents", () => {
-  for (const document of [
-    "CONTRIBUTING.md",
-    "rules/github-repository-configuration.md",
-    "rules/factory-workflow.md",
-    "rules/documentation.md",
-    "AGENTS.md",
-    "docs/agents/README.md",
-    ...triageDocuments,
-  ])
-    assert.doesNotMatch(
-      read(document).replaceAll(/\s+/g, " "),
-      /take precedence over (?:its|the configuration's) upstream Meaning column|upstream tracker guide|precedence over the fallback/,
-      document,
-    );
-  for (const [path, required] of [
-    ["CONTRIBUTING.md", ["Triage", "Readiness"]],
-    ["rules/factory-workflow.md", ["State labels"]],
-  ]) {
-    const headings = interpretMarkdown(read(path)).headings.map(
-      ({ name }) => name,
-    );
-    for (const name of required)
-      assert.ok(headings.includes(name), `${path}: ${name}`);
-  }
-});
-
 test("the agent documentation index links the triage label mapping", () => {
   assert.ok(
     localLinks(
@@ -1597,20 +1512,6 @@ test("factory configuration pins the released schema", () => {
   );
 });
 
-test("babysit leaves review and no-check outcome rules to the GitHub rules", () => {
-  assert.doesNotMatch(
-    read(".agents/skills/babysit/SKILL.md"),
-    /comments on it that the configured reviewer|fully or partly|minutes of the latest review request|unfinished/,
-  );
-});
-
-test("babysit leaves merge eligibility to the GitHub rules", () => {
-  assert.doesNotMatch(
-    read(".agents/skills/babysit/SKILL.md").replaceAll(/\s+/g, " "),
-    /plan-limit 403|Resource not accessible by integration|bootstrap bypass|positive current-head success/,
-  );
-});
-
 test("council ships in every profile and has no factory route", () => {
   for (const profile of Object.values(declarations(root)))
     assert.ok(
@@ -1627,60 +1528,12 @@ test("council ships in every profile and has no factory route", () => {
     );
 });
 
-test("readiness mechanics and brief syntax live only in the GitHub rules", () => {
-  assert.doesNotMatch(
-    read("CONTRIBUTING.md"),
-    /issue_id|node_id|`admin`|`maintain`|`triage` role|brief's heading comes right after/,
-  );
-});
-
-test("delivery and triage requirements keep their single homes", () => {
-  /** @type {[string[], RegExp][]} */
-  const homes = [
-    [
-      [
-        "CONTRIBUTING.md",
-        ".agents/skills/babysit/SKILL.md",
-        ".agents/skills/implement/SKILL.md",
-      ],
-      /factory:skip/,
-    ],
-    [
-      [".agents/skills/babysit/SKILL.md", ".agents/skills/implement/SKILL.md"],
-      /factory:needs-input/,
-    ],
-    [
-      [".agents/skills/orchestrate/SKILL.md"],
-      /Never infer a default|readiness label|`state:ready`/,
-    ],
-    [
-      triageDocuments,
-      /Never infer a default|Reversible within the work|one channel (?:for questions )?to the owner|never write a brief you accept|applies no readiness|cites only records in the repository/i,
-    ],
-    [
-      [...triageDocuments, ".agents/skills/orchestrate/SKILL.md"],
-      /The grill calls the Skill tool twice|updates `GLOSSARY\.md` and ADRs inline|in short rounds of numbered questions|one question at a time/,
-    ],
-    [
-      ["CONTRIBUTING.md"],
-      /request\.onOpen|request\.comment|reviewRequests|fully or partly|request bound|request phrase/,
-    ],
-    [
-      [".agents/skills/babysit/SKILL.md"],
-      /ticket or scope|another layer|only the owner writes/,
-    ],
-    [
-      ["rules/factory-workflow.md"],
-      /Owner review is required when either|Before merging a designated PR|Any head change requires renewed owner approval/,
-    ],
-  ];
-  for (const [paths, phrase] of homes)
-    for (const path of paths)
-      assert.doesNotMatch(read(path).replaceAll(/\s+/g, " "), phrase, path);
+test("only babysit's branch update command updates a branch", () => {
   for (const file of ["request.mjs", "wait.mjs", "merge.mjs"])
     assert.doesNotMatch(
       read(`.agents/skills/babysit/${file}`),
       /update-branch|updateBranch/,
+      file,
     );
 });
 
@@ -1691,163 +1544,57 @@ const headingAnchor = (name) =>
     .replace(/[^\p{L}\p{N}\s-]/gu, "")
     .replace(/\s/g, "-");
 
-test("skill references resolve to installed files and headings", () => {
+test("links in skills, AGENTS.md and CONTRIBUTING.md resolve to files and headings", () => {
   const tree = directoryTree(root);
-  for (const name of entryPoints(tree)) {
-    for (const source of readSet(tree, name).members) {
-      const { elements } = interpretMarkdown(read(source)).content;
-      for (const { path, target, broken } of localLinks(
-        root,
-        source,
-        elements,
-      )) {
-        if (!path?.startsWith(".agents/skills/")) continue;
-        const label = `${source}: ${target}`;
-        assert.ok(!broken, label);
-        const anchor = target.split("#")[1];
-        if (anchor)
-          assert.ok(
-            interpretMarkdown(read(path)).headings.some(
-              ({ name }) => headingAnchor(name) === anchor,
-            ),
-            label,
-          );
-      }
+  const sources = [
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    ...entryPoints(tree).flatMap((name) => readSet(tree, name).members),
+  ];
+  for (const source of sources) {
+    const { elements } = interpretMarkdown(read(source)).content;
+    for (const { path, target, broken } of localLinks(root, source, elements)) {
+      const label = `${source}: ${target}`;
+      assert.ok(!broken, label);
+      const anchor = target.split("#")[1];
+      if (anchor)
+        assert.ok(
+          interpretMarkdown(read(path)).headings.some(
+            ({ name }) => headingAnchor(name) === anchor,
+          ),
+          label,
+        );
     }
   }
 });
 
-test("every skill step's comment rules section exists", () => {
-  const anchors = interpretMarkdown(read("rules/comments.md")).headings.map(
-    ({ name }) => headingAnchor(name),
+test("no installed file names a retired rule file or its rules", () => {
+  const retired =
+    /(?:comments|planning|github-repository-configuration|factory-workflow)\.md|\b(?:comments?|planning|GitHub(?: repository configuration)?|factory(?: workflow)?) rules\b/i;
+  const skills = declaredSkills().map(({ source }) => `${source}/`);
+  const installed = trackedFiles().filter(
+    (path) =>
+      ["AGENTS.md", "CONTRIBUTING.md"].includes(path) ||
+      /^(?:docs\/agents|operations|vendor\/repo-canon)\//.test(path) ||
+      (skills.some((source) => path.startsWith(source)) &&
+        !path.endsWith("/CREDITS.md")),
   );
-  const named = [];
-  for (const { source } of declaredSkills())
-    for (const path of readdirSync(join(root, source), { recursive: true }))
-      if (String(path).endsWith(".md"))
-        for (const [, anchor] of read(join(source, String(path))).matchAll(
-          /\.repo-standards\/rules\/comments\.md#([\w-]+)/g,
-        )) {
-          named.push(anchor);
-          assert.ok(anchors.includes(anchor), `${source}/${path}: #${anchor}`);
-        }
-  for (const skill of ["babysit", "factory", "triage"])
-    assert.ok(
-      readdirSync(join(root, ".agents/skills", skill), { recursive: true })
-        .filter((path) => String(path).endsWith(".md"))
-        .some((path) =>
-          read(join(".agents/skills", skill, String(path))).includes(
-            ".repo-standards/rules/comments.md#",
-          ),
-        ),
-      `${skill} names the comment rules' sections`,
-    );
-  assert.ok(named.length > 0);
+  for (const path of installed.filter((path) => existsSync(join(root, path))))
+    assert.doesNotMatch(read(path).replaceAll(/\s+/g, " "), retired, path);
 });
 
-test("the disclaimer lines live only in the comment rules and the shapes checks enforce", () => {
-  const owners = ["rules/comments.md"];
-  const documents = [
-    "CONTRIBUTING.md",
-    ...readdirSync(join(root, "rules")).map((name) => `rules/${name}`),
-    ...declaredSkills().flatMap(({ source }) =>
-      readdirSync(join(root, source), { recursive: true })
-        .filter((path) => String(path).endsWith(".md"))
-        .map((path) => join(source, String(path))),
-    ),
-  ];
-  for (const path of documents.filter((path) => !owners.includes(path)))
-    assert.doesNotMatch(read(path), /This was generated by AI/, path);
-});
+const commentSkill = ".agents/skills/comment/SKILL.md";
 
-test("the comment rules' review template is the review merge accepts", () => {
-  const head = "c".repeat(40);
-  const reviews = interpretMarkdown(read("rules/comments.md"))
-    .sections(["Reviews"])
-    .values()
-    .next().value[0];
-  const template = marked
-    .lexer(reviews.source)
-    .find(({ type }) => type === "code").text;
-  const unfilled = template.replace("<full head SHA>", head);
-  assert.equal(completeReview(unfilled, head), false);
-  const filled = unfilled
-    .replace("<note>", "a gap")
-    .replaceAll("`<path>:<line>`", "`rules/comments.md:1`")
-    .replaceAll("<criterion, then the finding>", "Criterion: none. A finding.")
-    .replace("<commit>", "1a2b3c4")
-    .replace("<issue>", "#1");
-  assert.equal(completeReview(filled, head), true);
-  assert.equal(holdingReview(filled, head), false);
-  const unfilledFinding = filled.replace(
-    "Criterion: none. A finding.",
-    "<criterion, then the finding>",
+test("the comment skill's markers are the validator's", () => {
+  const markers = read(commentSkill).match(
+    /\p{Extended_Pictographic}\uFE0F?/gu,
   );
-  assert.equal(completeReview(unfilledFinding, head), false);
+  assert.deepEqual([...new Set(markers)].sort(), statusMarkers.toSorted());
 });
 
-test("the comment rules' status-marker table is the validator's marker set", () => {
-  const section = interpretMarkdown(read("rules/comments.md"))
-    .sections(["Status markers"])
-    .values()
-    .next().value[0];
-  const table = marked
-    .lexer(section.source)
-    .find(({ type }) => type === "table");
-  assert.deepEqual(
-    table.rows.map(([marker]) => marker.text.trim()),
-    statusMarkers,
-  );
-});
-
-test("the comment rules' lead-line examples start an accepted Agent Brief", () => {
-  const section = interpretMarkdown(read("rules/comments.md"))
-    .sections(["Lead line"])
-    .values()
-    .next().value[0];
-  const leadLines = marked
-    .lexer(section.source)
-    .filter(({ type }) => type === "code")
-    .flatMap(({ text }) => text.split("\n"));
-  assert.ok(leadLines.length > 0);
-  for (const leadLine of leadLines) {
-    const decision = decideIssueContract({
-      repository,
-      event: { issue: { number: 42 } },
-      issue: {
-        number: 42,
-        body: featureBody,
-        labels: [{ name: "type:enhancement" }, { name: "state:triage" }],
-        state: "open",
-      },
-      comments: [
-        {
-          id: 12,
-          user: { login: "maintainer" },
-          body: completeAgentBrief.replace(/^[^\n]+/, leadLine),
-        },
-      ],
-      issueEvents: [],
-      blockedBy: [],
-      parent: null,
-      relatedIssues: {},
-      permissions: {},
-    });
-    assert.equal(decision.exitCode, 0, decision.message);
-  }
-});
-
-test("the comment rules' triage disclaimer example passes the issue-contract check", () => {
-  const document = interpretMarkdown(read("rules/comments.md"));
-  const policy = document.sections(["Disclaimers"]).values().next().value[0];
-  const examples = marked
-    .lexer(policy.source)
-    .filter(({ type }) => type === "code");
-  const triageLine = examples
-    .map(({ text }) => text)
-    .find((text) => text.startsWith(">") && text.includes("during triage"));
-  assert.ok(triageLine);
-  const decision = decideIssueContract({
+// The validator's decision on an Agent Brief that starts with `preamble`.
+function decideBrief(preamble) {
+  return decideIssueContract({
     repository,
     event: { issue: { number: 42 } },
     issue: {
@@ -1860,7 +1607,7 @@ test("the comment rules' triage disclaimer example passes the issue-contract che
       {
         id: 12,
         user: { login: "maintainer" },
-        body: completeAgentBrief.replace(/^[^\n]+/, triageLine),
+        body: completeAgentBrief.replace(/^[^\n]+/, preamble),
       },
     ],
     issueEvents: [],
@@ -1869,6 +1616,43 @@ test("the comment rules' triage disclaimer example passes the issue-contract che
     relatedIssues: {},
     permissions: {},
   });
+}
+
+test("the comment skill's lead lines start an accepted Agent Brief", () => {
+  const leadLines = marked
+    .lexer(read(commentSkill))
+    .filter(({ type }) => type === "code")
+    .flatMap(({ text }) => text.split("\n"));
+  assert.ok(leadLines.length > 0);
+  for (const leadLine of leadLines) {
+    const decision = decideBrief(leadLine);
+    assert.equal(decision.exitCode, 0, `${leadLine}: ${decision.message}`);
+  }
+});
+
+test("an Agent Brief may still start with the former triage disclaimer", () => {
+  const decision = decideBrief("> *This was generated by AI during triage.*");
   assert.equal(decision.exitCode, 0, decision.message);
   assert.match(decision.message, /valid triaged Agent Brief/i);
+});
+
+test("a filled review template is a review merge accepts", () => {
+  const head = "c".repeat(40);
+  const template = reviewTemplate(head).join("\n");
+  assert.equal(completeReview(template, head), false);
+  const filled = template
+    .replace(
+      /^.*$/m,
+      "✅ **Round 2 holds: no open findings, 1 fixed.** Merging.",
+    )
+    .replaceAll("<✅ Pass, or ❌ Fail, note>", "✅ Pass")
+    .replace("<Standards or Spec>", "Spec")
+    .replace("<path>:<line>", "AGENTS.md:1")
+    .replace(/<🔁 Open.*<issue>>/, "✅ Fixed in 1a2b3c4")
+    .replace("round <N>", "round 2");
+  assert.equal(completeReview(filled, head), false, "the finding is unfilled");
+  const complete = filled.replace("<the finding>", "A gap.");
+  assert.doesNotMatch(complete, /<(?!\/?sub>)/);
+  assert.equal(completeReview(complete, head), true);
+  assert.equal(holdingReview(complete, head), true);
 });

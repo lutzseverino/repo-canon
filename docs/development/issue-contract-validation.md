@@ -8,8 +8,8 @@ dispatch requests a fresh evaluation after host proof persistence or activation;
 it carries an issue number, shares that issue's serialization and grants no
 acceptance to its sender.
 Its `validate` job runs on `ubuntu-latest`. The workflow installs only at the
-`github` check location; the [runner rules](../../rules/github-repository-configuration.md#installed-workflow-runners)
-describe the location and the retired runner variable.
+`github` check location; the [adoption guide](../usage/adopt-repo-canon.md#choose-a-check-location)
+describes the locations and the retired runner variable.
 The workflow checks out the default branch explicitly and treats issue and
 comment Markdown only as data.
 
@@ -434,8 +434,8 @@ body cites an ADR it supersedes as `ADR 0045`, as `name ADR 0045` or
 `owner/name ADR 0045`, or by a link to the ADR's file. A bare `ADR 0045` cites
 only the ADR of the issue's own repository, and not when another of those
 repositories' names qualifies it. The specification and its tickets are never
-candidates. A fate is a comment on the issue, as the
-[comment rules](../../rules/comments.md#fates) shape it, that links the
+candidates. A fate is a comment on the issue, as
+[`to-spec`](../../.agents/skills/to-spec/SKILL.md) shapes it, that links the
 specification and closes the issue as superseded, rescopes it or keeps it with
 a reason; a closed issue needs none. The refusal names each issue still
 missing a fate in the awaiting-review result's rejection reason. A recorded
@@ -527,7 +527,7 @@ with `pnpm test`. These fixtures exercise the authorization mechanism but do not
 claim that a reviewer made a sound semantic judgment.
 
 The issue-contract group includes `test/planning-shape-rules.test.mjs` for
-agreement between the planning shapes in the GitHub rules and the validator.
+agreement between the planning shapes the skills publish and the validator.
 
 Run `node --test test/triage-ready.test.mjs` for readiness with published v5
 verdicts. The reader validates the schema before matching the grant with live

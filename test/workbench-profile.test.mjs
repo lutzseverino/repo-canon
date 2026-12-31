@@ -29,6 +29,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const skills = [
   "babysit",
   "codebase-design",
+  "comment",
   "council",
   "create-repository",
   "diagnosing-bugs",

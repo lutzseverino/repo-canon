@@ -24,6 +24,7 @@ const skip = {
 };
 const time = "2026-10-25T12:00:00Z";
 const policyRevision = "b".repeat(40);
+const blob = (text) => ({ __typename: "Blob", text, isTruncated: false });
 const page = (nodes) => ({
   nodes,
   pageInfo: { hasNextPage: false, endCursor: null },
@@ -207,10 +208,6 @@ async function exercise(options = {}, command = main) {
     ) {
       assert.equal(body.variables.revision, policyRevision);
       assert.equal(
-        body.variables.rules,
-        `${policyRevision}:.repo-standards/rules/factory-workflow.md`,
-      );
-      assert.equal(
         body.variables.configuration,
         `${policyRevision}:.scriptorium/config.json`,
       );
@@ -227,22 +224,14 @@ async function exercise(options = {}, command = main) {
         `${policyRevision}:.factory/config.json`
           ? options.legacyConfiguration
           : options.configuration;
-      if (options.rulesFailure)
-        return json({ message: "Rules unavailable" }, options.rulesFailure);
-      if (options.rulesErrors)
-        return json({ errors: [{ message: "Rules unavailable" }] });
+      if (options.filesFailure)
+        return json({ message: "Files unavailable" }, options.filesFailure);
+      if (options.filesErrors)
+        return json({ errors: [{ message: "Files unavailable" }] });
       return json({
         data: {
           repository: {
             commit: { __typename: "Commit", oid: policyRevision },
-            rules:
-              options.factory === false
-                ? null
-                : {
-                    __typename: "Blob",
-                    text: "factory rules",
-                    isTruncated: false,
-                  },
             configuration:
               options.factory === false || selectedConfiguration === null
                 ? null
@@ -256,7 +245,9 @@ async function exercise(options = {}, command = main) {
                     ),
                     isTruncated: false,
                   },
-            selection: null,
+            selection: blob(
+              `profile: ${options.factory === false ? "standard" : "factory"}\n`,
+            ),
             requiredChecks: null,
             ...options.policyFiles,
           },
@@ -671,6 +662,12 @@ test("the model prefix and ready label come from the destination's pinned factor
 test("factory agent readiness requires exactly one effective model label", async () => {
   for (const options of [
     { argv: ["42", revision] },
+    {
+      argv: ["42", revision],
+      policyFiles: {
+        selection: blob('platform: github\nprofile: "factory"\n'),
+      },
+    },
     { argv: ["42", revision, model, "model:other"] },
     { labels: [model, "model:other"], argv: ["42", revision] },
     { labels: ["model:other"], argv: ["42", revision, model] },
@@ -689,7 +686,7 @@ test("factory agent readiness requires exactly one effective model label", async
   }
 });
 
-test("parents, specifications and standard repositories need no model", async () => {
+test("parents, specifications, standard repositories and a missing selection need no model", async () => {
   for (const options of [
     { parent: true, linkTime: time },
     {
@@ -701,6 +698,8 @@ test("parents, specifications and standard repositories need no model", async ()
       body: "### Problem Statement\nGroup the work.\n### Solution\nDeliver tickets.",
     },
     { factory: false },
+    // The factory configuration alone never asks for a model.
+    { policyFiles: { selection: null } },
   ]) {
     const result = await exercise({
       argv: ["42", revision],
@@ -804,12 +803,7 @@ async function readinessCommands(t) {
   return [main, (await import(pathToFileURL(target).href)).main];
 }
 
-test("the bridge still applies readiness using pre-R1 model applicability", async (t) => {
-  const blob = (text) => ({ __typename: "Blob", text, isTruncated: false });
-  const bridgeRules = readFileSync(
-    new URL("../rules/factory-workflow.md", import.meta.url),
-    "utf8",
-  );
+test("the profile and pinned configuration decide model applicability, never role overrides", async (t) => {
   const companion = "ops-model:fast";
   for (const command of await readinessCommands(t)) {
     const options = {
@@ -835,7 +829,6 @@ test("the bridge still applies readiness using pre-R1 model applicability", asyn
       {
         ...options,
         policyFiles: {
-          rules: blob(bridgeRules),
           roleOverrides: blob('{"version":1,"modelLabelPrefix":false}'),
         },
         argv: ["42", revision],
@@ -1289,14 +1282,14 @@ test("unreadable destination policy prevents readiness writes", async () => {
       },
     },
     { policyErrors: true },
-    { rulesErrors: true },
+    { filesErrors: true },
     { policyFiles: { commit: null } },
     { policyFiles: { commit: { __typename: "Commit", oid: "c".repeat(40) } } },
-    { policyFiles: { rules: undefined } },
-    { policyFiles: { rules: { __typename: "Tree" } } },
+    { policyFiles: { selection: undefined } },
+    { policyFiles: { selection: { __typename: "Tree" } } },
     ...[401, 403, 503].flatMap((status) => [
       { policyFailure: status },
-      { rulesFailure: status },
+      { filesFailure: status },
     ]),
   ]) {
     const result = await exercise({ factory: false, ...options });
@@ -1977,7 +1970,6 @@ test("source and installed commands never renew a parent whose removal changes t
   }
 });
 
-const blob = (text) => ({ __typename: "Blob", text, isTruncated: false });
 const runnerFiles = (selection) => ({
   selection: selection === null ? null : blob(selection),
   requiredChecks: blob(
@@ -1990,7 +1982,7 @@ test("readiness accepts the runner named by the destination selection", async ()
     resultAuthor: "contract-runner[bot]",
     v2: true,
     policyFiles: runnerFiles(
-      "platform: github\nchecks: runner\naccounts:\n  runner: Contract-Runner[bot]\n",
+      "profile: factory\nplatform: github\nchecks: runner\naccounts:\n  runner: Contract-Runner[bot]\n",
     ),
     events: [event(100, label, "contract-runner[bot]", "unlabeled")],
   });
@@ -2018,7 +2010,9 @@ for (const selection of [
 }
 
 test("a malformed account declaration at github cannot override Actions trust", async () => {
-  const policyFiles = { selection: blob("accounts:\n  runner: [other]\n") };
+  const policyFiles = {
+    selection: blob("profile: factory\naccounts:\n  runner: [other]\n"),
+  };
   const accepted = await exercise({ policyFiles, v2: true });
   assert.equal(accepted.code, 0, accepted.error?.message);
   const refused = await exercise({ policyFiles, resultAuthor: "other" });
@@ -2068,7 +2062,9 @@ for (const resultAuthor of [
 ]) {
   test(`configured runner trust ignores a result by ${resultAuthor}`, async () => {
     const result = await exercise({
-      policyFiles: runnerFiles("accounts:\n  runner: Contract-Runner[bot]\n"),
+      policyFiles: runnerFiles(
+        "profile: factory\naccounts:\n  runner: Contract-Runner[bot]\n",
+      ),
       resultAuthor,
     });
     assert.match(result.error.message, /notice is missing/);

@@ -21,11 +21,7 @@ import {
   trustedReviewConfiguration,
 } from "./trusted-review-config.mjs";
 import { skipsExternalReview } from "./review-policy.mjs";
-import {
-  completeReview,
-  holdingReview,
-  reviewsSection,
-} from "./review-outcome.mjs";
+import { completeReview, holdingReview } from "./review-outcome.mjs";
 
 import { ownerGates } from "./owner-gates.mjs";
 import { declaredDeletions } from "./declared-deletions.mjs";
@@ -400,7 +396,7 @@ export async function mergePull(
       return result(
         5,
         "review-needed",
-        `Post a complete review of ${head} as ${reviewsSection} describes, then rerun merge.mjs; ${configuration.evidence}.`,
+        `Post a complete review of ${head} with round.mjs --post, then rerun merge.mjs; ${configuration.evidence}.`,
       );
     }
   }
@@ -546,7 +542,7 @@ export async function mergePull(
       return result(
         5,
         "review-needed",
-        `Factory delivery requires a submitted holding review of ${head} as ${reviewsSection} describes. Settle open findings before merging; ${configuration.evidence}.`,
+        `Factory delivery requires a submitted holding review of ${head}; round.mjs prints its template. Settle open findings before merging; ${configuration.evidence}.`,
       );
   }
   const { blocked: finalHold, skip } = await held(

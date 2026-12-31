@@ -14,8 +14,6 @@ import { fileURLToPath } from "node:url";
 import {
   commitFixture,
   identifyFixtureSource,
-  fixtureStandardsInputs,
-  installFixtureStandards,
   initializeFixtureRepository,
 } from "./support/fixture-authoring.mjs";
 
@@ -24,9 +22,10 @@ import { upstreamBases } from "./upstream-bases.mjs";
 const sourceRoot = fileURLToPath(new URL("..", import.meta.url));
 const scriptSourcePath = "scripts/create-productivity-skill-fixtures.mjs";
 const skillsRoot = join(sourceRoot, ".agents/skills");
+// The shared guidance names these in every repository.
+const sharedSkills = ["comment", "front-door"];
 const grillSkills = [
   "grilling",
-  "writing-for-agents",
   "codebase-design",
   "domain-modeling",
   "review",
@@ -73,17 +72,20 @@ function createRepository(
     cpSync(join(sourceRoot, path), join(root, path), { recursive: true });
   write(root, "docs/agents/project.md", project);
   write(root, "GLOSSARY.md", context);
-  write(root, "docs/development/README.md", development);
+  write(
+    root,
+    "docs/development/README.md",
+    `${development}\nNo Repository Standards rules are installed, so skip their lookup.\n`,
+  );
   for (const [path, content] of Object.entries(files))
     write(root, path, content);
   mkdirSync(join(root, ".agents/skills"), { recursive: true });
-  for (const skill of new Set([...skills, "front-door"]))
+  for (const skill of new Set([...skills, ...sharedSkills]))
     symlinkSync(
       join(skillsRoot, skill),
       join(root, ".agents/skills", skill),
       "dir",
     );
-  installFixtureStandards(sourceRoot, root);
   initializeFixtureRepository(root, {
     author: { name: "Repo Canon Exercise", email: "exercise@example.invalid" },
   });
@@ -124,14 +126,9 @@ repositories["writing-for-agents"] = createRepository(
 const provenance = identifyFixtureSource({
   sourceRoot,
   builderPath: scriptSourcePath,
-  files: [
-    ...sharedFiles,
-    ...fixtureStandardsInputs,
-    "upstream-bases.json",
-    "scripts/upstream-bases.mjs",
-  ],
+  files: [...sharedFiles, "upstream-bases.json", "scripts/upstream-bases.mjs"],
   directories: Object.fromEntries(
-    [...grillSkills, "front-door"].map((name) => [
+    [...grillSkills, "writing-for-agents", ...sharedSkills].map((name) => [
       name,
       join(skillsRoot, name),
     ]),

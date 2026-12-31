@@ -12,9 +12,8 @@ records the value-owner decision, and the
 [source profile's ownership map](docs/development/source-profile.md#policy-and-ownership-map)
 identifies each declaration's material and ownership.
 
-[ADR 0016](docs/adr/0016-keep-requirements-in-installed-rules.md) separates
-lasting requirements in installed rules from adoption guidance and skill
-methods. The [authoring procedure](docs/development/authoring-and-publication.md)
+[ADR 0062](docs/adr/0062-keep-working-rules-in-skills.md) keeps file
+requirements in installed rules and how to work in skills. The [authoring procedure](docs/development/authoring-and-publication.md)
 and [adoption compatibility](docs/development/adoption-compatibility.md)
 describe the source interface and confirmation of changes during adoption.
 
@@ -87,19 +86,13 @@ repeated.
   and the factory-triage exception in
   [ADR 0030](docs/adr/0030-let-factory-triage-accept-its-own-brief.md).
   They preserve the rationale and supersession of the owner's initial
-  finish-every-brief choice. Current policy lives in
-  [Triage](rules/planning.md#triage),
-  [Readiness](rules/planning.md#readiness), the
-  [GitHub rules](rules/github-repository-configuration.md#readiness-roles)
-  and [factory rules](rules/factory-workflow.md#triage-run);
-  the method lives in [triage](.agents/skills/triage/SKILL.md).
+  finish-every-brief choice. Current policy and
+  method live in [triage](.agents/skills/triage/SKILL.md).
 - Publication, inference and intake decisions of 2026-11-06, 2026-11-08 and
   2026-11-09 are recorded in
   [#912](https://github.com/lutzseverino/repo-canon/issues/912#issuecomment-6750712597).
-  Their homes are [Triage](rules/planning.md#triage),
-  [Publication and amendments](rules/planning.md#publication-and-amendments)
-  and the factory rules'
-  [Canonical stages](rules/factory-workflow.md#canonical-stages).
+  Their homes are [triage](.agents/skills/triage/SKILL.md) and
+  [grilling](.agents/skills/grilling/SKILL.md).
 - [ADR 0058](docs/adr/0058-give-requests-one-front-door.md) sends
   owner requests to the [front-door skill](.agents/skills/front-door/SKILL.md)
   in all profiles.
@@ -113,8 +106,7 @@ repeated.
   [Repository Standards ADR 0015](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/adr/0015-leave-delivery-to-standards-sources.md).
   [ADR 0010](docs/adr/0010-carry-delivery-rules-in-the-environment.md)
   records the environment-carried decision. Current requirements live in
-  [Pull requests](CONTRIBUTING.md#pull-requests) and the
-  [GitHub rules](rules/github-repository-configuration.md); methods live in
+  [Pull requests](CONTRIBUTING.md#pull-requests); methods live in
   [implement](.agents/skills/implement/SKILL.md),
   [review](.agents/skills/review/SKILL.md) and
   [babysit](.agents/skills/babysit/SKILL.md).
@@ -122,8 +114,8 @@ repeated.
   records the post-adoption app-author policy opt-in;
   [factory adoption guidance](guidance/factory-workflow.md) owns its method.
   [ADR 0015](docs/adr/0015-configure-the-pull-request-reviewer-as-repository-data.md)
-  records why reviewer choice is repository data; its schema and behavior
-  live in the [reviewer rules](rules/github-repository-configuration.md#pull-request-reviewer-file).
+  records why reviewer choice is repository data; its format
+  lives in the [setup guidance](guidance/github-repository-configuration.md#pull-request-reviewer).
 - The factory product boundary is recorded in
   [ADR 0013](docs/adr/0013-install-the-factory-on-the-host-from-its-own-releases.md),
   [ADR 0020](docs/adr/0020-release-the-factory-from-its-own-repository.md)
@@ -134,8 +126,8 @@ repeated.
   and gates on 2026-11-03 and 2026-11-04 (plan 16, D1–D4, D7–D8), recorded in
   [#854](https://github.com/lutzseverino/repo-canon/issues/854) and the factory's
   [ADR 0008](https://github.com/lutzseverino/scriptorium/blob/5e7ecf2593cd534cfb9050a7385dbda71b5102f9/docs/adr/0008-split-work-into-run-kinds-handed-off-by-the-host.md).
-  Current mechanics live in [Run kinds](rules/factory-workflow.md#run-kinds)
-  and [.scriptorium/config.json](.scriptorium/config.json);
+  Current mechanics live in
+  [.scriptorium/config.json](.scriptorium/config.json);
   toolchain ownership lives in the [image rules](rules/factory-sandbox-image.md).
 - Omit contributor-facing instructions for updating the managed skill
   collection. Contributors to an adopting repository do not maintain the
@@ -157,12 +149,12 @@ repeated.
   [#1252](https://github.com/lutzseverino/repo-canon/issues/1252): direct body
   precedence, any-author briefs, classification-only categories, unchanged
   hashes and authenticated v1 source-change invalidation, with cutoff history
-  preserved. The [GitHub rules](rules/github-repository-configuration.md#agent-brief)
-  own the current requirement.
+  preserved. The [issue-contract protocol](docs/development/issue-contract-validation.md)
+  owns the current requirement.
 - Monorepo documentation policy remains independent of directory names. Use
   the delivered v2 discovery interface for arbitrary Project README targets;
   demonstrate complete coverage before claiming monorepo adoption support.
-- [ADR 0016](docs/adr/0016-keep-requirements-in-installed-rules.md) records the
+- [ADR 0062](docs/adr/0062-keep-working-rules-in-skills.md) records the
   contribution guide/rules/skills split. The exact, repository-agnostic
   [contribution guide](CONTRIBUTING.md) delegates project setup and checks to
   the adopting repository's [development guide](docs/development/README.md).
@@ -177,9 +169,8 @@ repeated.
   request's description.
   [Pull request metadata validation](docs/development/pr-metadata-validation.md)
   states what the check enforces.
-- Readiness policy lives in [Readiness](rules/planning.md#readiness), the
-  [factory rules](rules/factory-workflow.md#parent-readiness) and the
-  [GitHub rules](rules/github-repository-configuration.md#readiness-roles);
+- Readiness policy lives in
+  [Grant readiness](.agents/skills/triage/ACCEPT.md#grant-readiness);
   [issue contract validation](docs/development/issue-contract-validation.md)
   describes its enforcement.
 - [ADR 0031](docs/adr/0031-name-labels-by-family.md) records the label-family
@@ -188,8 +179,7 @@ repeated.
   dated D10–D12 decisions on reporter routing, families and priority ownership;
   `wontfix` stays the familyless closing outcome because that brief named no
   family for it. Current meanings live in the
-  [label rules](rules/github-repository-configuration.md#labels) and
-  [factory state rules](rules/factory-workflow.md#state-labels);
+  [triage labels](docs/agents/triage-labels.md);
   [label setup](docs/development/github-label-setup.md) owns the migration.
 - On 2026-10-25, the owner separated owner-only work from agent work the
   factory cannot run because the shared label had confused them.
@@ -200,7 +190,7 @@ repeated.
   2026-10-31 progress-recording and source/live-acceptance split decisions. On 2026-12-30 the owner added tickets a conversation
   delivers, so the factory can't pick up the same one. Current homes are
   [Implementation contracts](CONTRIBUTING.md#implementation-contracts) and
-  [Skipped work](rules/factory-workflow.md#skipped-work).
+  [Factory labels](.agents/skills/triage/ACCEPT.md#factory-labels).
 - Designated owner review's 2026-10-29 decisions are recorded in
   [#665](https://github.com/lutzseverino/repo-canon/issues/665#issuecomment-6498159486)
   (shared current-head approval gate and merge ownership),
@@ -208,36 +198,31 @@ repeated.
   (implementation-contract designation), and
   [#717](https://github.com/lutzseverino/repo-canon/issues/717#issuecomment-6532709093)
   (PR-comment provenance and approval records, preserving adoption bodies).
-  Current policy lives in the [owner-review rules](rules/github-repository-configuration.md#designated-owner-review)
-  and [factory gates](rules/factory-workflow.md#gates).
+  Current policy lives in [babysit](.agents/skills/babysit/SKILL.md#deliver).
 - [ADR 0028](docs/adr/0028-own-every-workflow-skill-reconciled-with-its-upstream-base.md)
   supersedes ADR 0008's verbatim setup-seed rule. The
   [base records](upstream-bases.json) distinguish unchanged and owned edits;
   [project guidance rules](rules/project-agent-guidance.md) keep local constraints
   separate. Repository Standards owns update notices under its
   [ADR 0014](https://github.com/lutzseverino/repo-standards/blob/v13.0.0/docs/adr/0014-leave-available-updates-to-the-maintainer.md).
-- GitHub automation and plan-gated enforcement live in the
-  [GitHub rules](rules/github-repository-configuration.md), with mechanisms in
+- GitHub automation and plan-gated enforcement are described in
+  the [setup reference](docs/development/github-pr-integration-setup.md),
   [PR metadata validation](docs/development/pr-metadata-validation.md) and
   [issue contract validation](docs/development/issue-contract-validation.md).
   The owner accepted extra CI runs for concurrent PRs in
   [#656](https://github.com/lutzseverino/repo-canon/issues/656#issuecomment-6451776114).
   On 2026-11-02, the owner accepted the residual concurrent-base race only
   for proven private-plan enforcement unavailability in
-  [#814](https://github.com/lutzseverino/repo-canon/issues/814#issuecomment-6578631340);
-  [Required-check freshness](rules/github-repository-configuration.md#required-check-freshness)
-  owns that policy.
+  [#814](https://github.com/lutzseverino/repo-canon/issues/814#issuecomment-6578631340).
   On 2026-11-14 in
   [#839](https://github.com/lutzseverino/repo-canon/issues/839#issuecomment-6877892324),
   the owner answered “A is fine” to accepting a protection read's HTTP 403
-  `Resource not accessible by integration` on that private-plan route;
-  [Required-check freshness](rules/github-repository-configuration.md#required-check-freshness)
-  owns that evidence.
+  `Resource not accessible by integration` on that private-plan route.
+  The [merge script reference](docs/development/babysit-merge.md) describes both.
   The single orchestrator recovery for a stopped ordinary run with an open
   PR was chosen on 2026-10-29 and approved for filing on 2026-10-30 in
   [#740](https://github.com/lutzseverino/repo-canon/issues/740#issuecomment-6532707688).
-  [Factory stops](rules/factory-workflow.md#questions-and-stops)
-  owns its requirements; [babysit](.agents/skills/babysit/SKILL.md) owns its method.
+  [babysit](.agents/skills/babysit/SKILL.md#continuation-and-stops) owns it.
 - Accepted automation prerequisites are GitHub Actions, permission to update
   issue labels/comments, and repository-setup permission for labels and branch
   rules. Metadata validation runs trusted code without executing PR-supplied
@@ -258,13 +243,13 @@ repeated.
   [Agents on the maintainer's account](CONTRIBUTING.md#agents-on-the-maintainers-account).
   Published history remains unchanged because tags and adopter locks pin it;
   Canon declares no per-tool attribution settings.
-- Comment policy lives in [comment rules](rules/comments.md).
+- Comment policy lives in the [comment skill](.agents/skills/comment/SKILL.md).
   The owner chose the shared comment home and per-round review record on
   2026-11-03 and 2026-11-04 in the plan 16 grill, recorded in
   [#848](https://github.com/lutzseverino/repo-canon/issues/848#issuecomment-6658040589).
   The independent implemented-PR review decision from that session is recorded in
   [#851](https://github.com/lutzseverino/repo-canon/issues/851#issuecomment-6658042133);
-  its policy lives in the [review rules](rules/github-repository-configuration.md#review-of-an-implemented-pull-request).
+  its policy lives in [babysit](.agents/skills/babysit/SKILL.md).
 - The contextual `project-agent-guidance` declaration preserves useful
   repository-specific AGENTS.md instructions during adoption, under its
   [adoption guidance](guidance/project-agent-guidance.md) and
@@ -288,8 +273,8 @@ repeated.
   The seeds do not provision remote labels or repository branch rules.
 - Upstream recognizes an Agent Brief heading but provides no approval marker,
   approved-revision selector, or revision invalidation mechanism. Repo Canon's
-  readiness rules are its own convention and live in the planning rules, the
-  GitHub repository configuration rules, and its automation.
+  readiness rules are its own convention and live in
+  `triage` and its automation.
 
 ## Source profile
 

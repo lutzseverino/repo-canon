@@ -14,38 +14,31 @@ including its route for a contract you disagree with. Use `tdd` where
 possible, at pre-agreed seams. Typecheck and run single test files as you
 go, and the required validation on the final commit.
 
-For questions and stops use `babysit`'s stop card and the installed
-`comments` rules. A factory run returns its result to the host.
+For questions and stops use `comment`, with `babysit`'s stop card once a pull
+request exists. A factory run returns its result to the host.
 
 ## Open the pull request
 
 If you have no network or your brief ends at a commit, commit and return the
 branch, checks and evidence. Whoever launched you publishes.
 
-Otherwise commit, push and write the body with `pr`. The installed `factory-workflow`
-rules' Run kinds section decides the route:
+Otherwise commit, push and write the body with `pr`. Open one draft, or push
+review fixes to the existing one and answer each thread with the fix or the
+reason for declining. Stop after the handoff. A separate `babysit` agent
+reviews and merges. The one exception is a factory whose
+`.scriptorium/config.json` turns on no `review` run. There, open a ready pull
+request and deliver it with `babysit` yourself.
 
-- **A separate review run, or no such rules.** Open one draft as
-  `CONTRIBUTING.md` directs. For review findings push the fixes to the same
-  draft and answer under the `comments` rules' Review-thread replies. Stop
-  after the handoff. A separate `babysit` agent reviews and merges.
-- **No review run configured.** Open a ready pull request, or keep the
-  existing one, and use `babysit` to deliver it, with its reviews, merge
-  gates and any prescribed worker handoff.
-
-For skipped work follow those rules' Skipped work section. Create the pull
-request with the `labels.skip` label from `.scriptorium/config.json` and read
-its labels back. If the label can't be read, ask the owner before publishing.
+When the issue carries that file's `labels.skip` label, create the pull
+request with the same label and read it back. Hand it over unmerged. The
+orchestrator delivers it.
 
 ## Hand off
 
-Meet `CONTRIBUTING.md`'s Worker handoff before reporting success, with the
-factory rules' [environment-performed step rule](../../../.repo-standards/rules/factory-workflow.md#run-kinds)
-on a separate review. Record it in the body's `### Delivery` subsection as the
-`comments` rules' Delivery records describe. An adoption pull request keeps
-its generated body and takes that record as one comment. Update it after
-every push. A body edit reruns the checks that read it, so confirm the
-results after the last edit.
+Meet `CONTRIBUTING.md`'s Worker handoff before reporting success, leaving any
+step the environment performs to it. Keep the body's `### Delivery` record
+from `pr` current after every push. A body edit reruns the checks that read
+it, so confirm the results after the last edit.
 
 At `self-reported` your own run of the check command on the pushed head is
 the result. After every body edit run `node vendor/repo-canon/validate.mjs <file>`

@@ -2,13 +2,11 @@
 
 The GitHub label setup is a repeat-safe Repository Standards fixes operation.
 It reads the adopting repository identity from Git remotes, verifies that the
-GitHub API resolves the same repository, and reconciles the canonical labels
-the [GitHub repository configuration rules](../../rules/github-repository-configuration.md#labels)
-list. The factory profile also reconciles the `gate:` and `factory:` labels
-the [factory workflow rules](../../rules/factory-workflow.md#state-labels)
-list; standard-profile setup adds none of them. The operation selects labels
-from the request's `profile`, independently of existing local factory files or
-installed rules. The factory itself still creates a missing running, failed or
+GitHub API resolves the same repository, and reconciles the canonical labels.
+The [triage labels](../agents/triage-labels.md) say what each one means. The
+factory profile also reconciles the `gate:` and `factory:` labels;
+standard-profile setup adds none of them. The operation selects labels
+from the request's `profile`, independently of existing local factory files. The factory itself still creates a missing running, failed or
 paused label with its own values.
 
 Matching labels are left alone. Missing canonical labels are created freely.

@@ -23,18 +23,6 @@ defaults:
       target: .github/ISSUE_TEMPLATE/bug-report.yml
       exact: .github/ISSUE_TEMPLATE/bug-report.yml
 
-    comments:
-      kind: repository
-      rules: rules/comments.md
-      guidance: guidance/comments.md
-      discovery: discovery/comments.md
-
-    planning:
-      kind: repository
-      rules: rules/planning.md
-      guidance: guidance/planning.md
-      discovery: discovery/planning.md
-
     contribution-guidance:
       kind: file
       target: CONTRIBUTING.md
@@ -99,7 +87,6 @@ defaults:
     github-repository-configuration:
       kind: repository
       guidance: guidance/github-repository-configuration.md
-      rules: rules/github-repository-configuration.md
       discovery: discovery/github-repository-configuration.md
       checks:
         - id: required-checks
@@ -482,6 +469,11 @@ defaults:
       name: codebase-design
       source: .agents/skills/codebase-design
 
+    skill-comment:
+      kind: skill
+      name: comment
+      source: .agents/skills/comment
+
     skill-diagnosing-bugs:
       kind: skill
       name: diagnosing-bugs
@@ -696,7 +688,7 @@ profiles:
     declarations: {}
 
   factory:
-    description: The standard profile plus the factory's repository files and workflow rules, for a repository a factory serves
+    description: The standard profile plus the factory's repository files, for a repository a factory serves
     check-locations: [github, runner, self-reported]
     declarations:
       skill-factory:
@@ -711,7 +703,6 @@ profiles:
 
       factory-workflow:
         kind: repository
-        rules: rules/factory-workflow.md
         guidance: guidance/factory-workflow.md
         discovery: discovery/factory-workflow.md
         checks:
@@ -762,8 +753,6 @@ profiles:
       agent-configuration-index: { exclude: true }
       agent-guidance: { exclude: true }
       bug-report-template: { exclude: true }
-      comments: { exclude: true }
-      planning: { exclude: true }
       contribution-guidance: { exclude: true }
       documentation: { exclude: true }
       domain-configuration: { exclude: true }

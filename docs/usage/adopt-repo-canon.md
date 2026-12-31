@@ -14,14 +14,12 @@ describes `adopt` itself, at a terminal and through an agent.
 Repo Canon supplies three profiles:
 
 - `standard`: everything Repo Canon installs except the factory's repository
-  files and workflow rules. Select it for every repository that no factory serves.
+  files and setup. Select it for every repository that no factory serves.
 - `factory`: the standard profile plus the files a repository that a factory
   serves carries: its factory configuration, `.scriptorium/config.json`; its
   toolchain image, `.scriptorium/Dockerfile`; and the pull request workflow that
-  builds that image. It also installs repository-wide factory workflow rules
-  for its run kinds and their handoffs, gates, readiness, model selection and
-  state labels, with an intentionally empty content scope. Select it only for a repository that a host-installed
-  factory serves, as
+  builds that image. It also adds the factory's labels and setup checks. Select it
+  only for a repository that a host-installed factory serves, as
   [the factory's usage documentation](https://github.com/lutzseverino/scriptorium/blob/5e7ecf2593cd534cfb9050a7385dbda71b5102f9/docs/usage/README.md)
   describes.
 - `workbench`: only the workflow skills, with the files their scripts import
@@ -138,7 +136,7 @@ When updating a repository that used `REPO_CANON_RUNNER_ACCOUNT`, confirm the
 dedicated runner's REST login and declare it explicitly with `--account`.
 Choose the factory login explicitly as well. Adoption provisions no accounts or
 credentials and does not migrate or delete the variable. Use the
-[grant drain](#drain-grants-before-the-observation-window) to record
+[grant drain](#drain-grants-after-evaluation) to record
 readiness that needs a fresh grant and legacy factory-opened issues that require
 person review at later revisions.
 
@@ -152,10 +150,9 @@ That release reads Canon's grant verdict and emits Canon run lines for factory
 writer provenance, which trusted account declarations require.
 After merging, verify configuration acceptance, v5 verdict reads, resumed
 pickups, and the effective `state:carried` role. The `standard` and `workbench`
-profiles need no host migration. Follow the Factory guidance
-for [hand-launch model selection](../../rules/factory-workflow.md#model-selection)
-and the [standalone skill installation steps](install-skills.md#what-a-skill-needs-on-its-own)
-where those workflows apply.
+profiles need no host migration. Follow the
+[standalone skill installation steps](install-skills.md#what-a-skill-needs-on-its-own)
+where they apply.
 
 The factory input paths are now `.scriptorium/config.json` and
 `.scriptorium/Dockerfile`. Follow the [canonical input migration](../development/adoption-compatibility.md#scriptorium-canonical-input-migration)
@@ -171,12 +168,12 @@ window and the exact-file confirmation.
 R1 is the published standards bridge carrying Canon label-role policy and
 both existing delivery readers. Adopt and merge R1 through the ordinary
 review route. On the destination's pinned default-branch revision, verify
-that the installed factory rules carry the bridge policy. Check any
+that `.repo-standards/selection.yaml` pins that release. Check any
 `.github/factory-label-roles.json` at the same revision and reconcile
 effective names, disabled roles and live labels with the serving factory.
 Standard mappings need no override file. A release tag, candidate update or
-earlier installed rules alone supplies no evidence that the policy is active.
-[Canon label-role rules](../../rules/factory-workflow.md#canon-label-roles)
+earlier adoption alone supplies no evidence that the policy is active.
+[Canon label roles](../../guidance/factory-workflow.md#canon-label-roles)
 
 R2 later ships the switched commands. If an updater retargets an unmerged
 bridge PR to R2, recover with `adopt --standards-version <R1>`, deliver the
@@ -184,46 +181,13 @@ bridge adoption and then update to R2. A later published bridge with the
 policy and both old readers also qualifies. Verify normal delivery and this
 skipped-R1 recovery separately from acquiring the previous release.
 
-### Comment-model compatibility window
+### Consolidated factory comments
 
-The [comment rules](../../rules/comments.md#factory-comments) define a
-conditional consolidated path, not a host upgrade or deployment grant. Canon
-owns policy and evidence authority; Scriptorium owns publication, recovery and
-question delivery. Older hosts with either old or new rules continue the legacy
-path. A new host with old rules can also remain legacy. Hand summaries require
-an identified operator; installing guidance does not staff that role.
-
-Before switching an affected deployment, its operator records:
-
-- Installed rules supporting the consolidated path, and old/current reader and
-  publisher evidence across a complete pass, stops/resumes, restart and partial
-  writes. Selected prepared Briefs, trusted notices, unedited review attestations
-  and applicable exact-body proof must remain separate and authentic. Ordinary
-  embedded content must not become evidence; collapse alone proves nothing.
-- Compatibility of custom templates and consumers: `{result}` still supplies
-  the latest result body with its documented read-back containment; phase
-  `{link}` still reaches that phase's result; action `{link}` reaches the run;
-  `comments.action` stays valid and usable on the legacy path. The documented
-  `results --author` v1 output keeps trusted-author matching, complete current
-  observations, opaque identities, outcomes, deduplication/order, retained and
-  withdrawn results, conflict/error behavior and exit statuses. Its output
-  grants no answer, readiness or continuation authority.
-- An established staffed handoff carrying the run permalink for owner/maintainer
-  questions, including question edits without label changes, and recorded live
-  receipt of that handoff and of the deduplicated fresh reporter pointer,
-  fresh-reply pickup and pilot recovery. Edited mentions alone prove no delivery.
-
-[Scriptorium #331](https://github.com/lutzseverino/scriptorium/issues/331) owns
-host implementation and compatibility fixtures;
-[live acceptance #332](https://github.com/lutzseverino/scriptorium/issues/332)
-owns receipt, reply and pilot evidence before rollout. Record that deployment's
-route and evidence with its adoption/delivery record. A source merge or fixture
-pass establishes neither live acceptance nor activation. Keep an affected
-deployment legacy while any installed rule, template, reader, staffed route or
-live gate is incompatible or unverified. There is no calendar expiry, release
-deadline or synchronized release requirement; an outside-consumer breaking
-change needs its own owner decision before release. Body-mode activation stays
-on its separate recorded path; this window changes no contract authority.
+Keep the factory's separate result and action comments until
+[Scriptorium's live acceptance](https://github.com/lutzseverino/scriptorium/issues/332)
+of its consolidated run comment passes. Custom templates and comment readers
+then need checking against the
+[host's migration notes](https://github.com/lutzseverino/scriptorium/issues/331).
 
 ## Prepare caller compatibility
 
@@ -389,8 +353,7 @@ For each adoption, record the adopted versions and both applicable inventories
 from the evaluation report: readiness that did not carry over and factory-opened
 issues without a Canon writer line. Resolve incomplete
 evaluation or inventory entries and confirm the resulting verdicts before
-acting on them. Evaluation itself grants no readiness. Follow the
-[evaluation rules](../../rules/github-repository-configuration.md#evaluate-open-issue-contracts-after-installation).
+acting on them. Evaluation itself grants no readiness.
 
 1. For each issue whose readiness did not carry over, have an authorized
    person review its exact published revision and apply a fresh readiness
@@ -400,40 +363,6 @@ acting on them. Evaluation itself grants no readiness. Follow the
    Preserve their historical notices and bodies. A later revision of one of
    those issues requires a person's grant. Do not add a past writer's proof
    after the fact.
-
-### Coordinated rollout observation
-
-This observation is the maintainer-specific exception for the coordinated
-Canon/Scriptorium rollout tracked on [#1421](https://github.com/lutzseverino/repo-canon/issues/1421).
-The [rollout record](https://github.com/lutzseverino/repo-canon/issues/1421#issuecomment-7674714683)
-preserves the December 7, 2026 amendment and December 13, 2026 decision C that
-supersede the earlier completion rule. Ordinary adoptions follow the general
-evaluation and re-grant steps above without an observation window. Odonta
-follows its separate zero-Actions-minutes acceptance in its rollout plan.
-
-The orchestrator records the observation's start and completion on #1421.
-Start only after every participating repository completes installation,
-applicable evaluation, both applicable drain inventories, logged re-grants
-and App pickup. Observe at least 24 hours and require two genuine, clean
-post-start Factory merges per served adopter, excluding adoption PRs and
-filler. Require overdue holds to surface and zero manual readiness repairs,
-rollout-caused refusals or Factory owner stops. Restart observation after the
-cause of a rollout failure is corrected.
-
-Under decision C, when a served adopter genuinely lacks eligible demand,
-provisional evidence is permitted only after the common 24-hour minimum.
-Blocked, failed or under-resourced work cannot qualify as lack of demand.
-Record the installed revision, evaluation, both inventories, grant dispositions,
-positive and refused readiness replays without merging, and every available
-real merge on #1421. Track and observe missing deliveries as they arrive;
-provisional evidence does not establish full completion.
-
-Keep dual readers through observation. Complete
-[Scriptorium #309](https://github.com/lutzseverino/scriptorium/issues/309)
-and close the rollout only after full migration evidence, absence of legacy
-dependencies and the other applicable acceptance criteria hold. The
-[repository-configuration rules](../../rules/github-repository-configuration.md#evaluate-open-issue-contracts-after-installation)
-state the same rollout scope and requirements.
 
 ### Verify unattended delivery freshness
 

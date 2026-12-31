@@ -44,10 +44,10 @@ For UI, visual and icon work include these outcomes for PR review.
 Choose `bug` or `enhancement`. Follow this shape, replacing the example.
 Show questions and **Inferred intent** above the collapsed notes, each
 inference with its dated quote and citation for veto. Update the counts.
-A brief for acceptance has no open questions. Where Model selection applies,
-include the suggested label and guidance-based reason in notes. A factory
-run records its choice. Hand posts add the triage disclosure under
-`.repo-standards/rules/comments.md#disclaimers`. Keep progress in PRs,
+A brief for acceptance has no open questions. Where
+[factory labels](ACCEPT.md#factory-labels) apply, include the suggested label and guidance-based reason in notes. A factory
+run records its choice. Hand posts end with the triage footer from
+`comment`, which goes before `## Original request` in body mode. Keep progress in PRs,
 sub-issue states and comments after readiness.
 
 ```markdown

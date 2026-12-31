@@ -28,11 +28,8 @@ was never asked for.
 
 ## Consequences
 
-- [`CONTRIBUTING.md`](../../CONTRIBUTING.md#triage) states the routing and
-  acceptance, the GitHub repository configuration rules bind an orchestrating
-  agent's readiness to its credentials' role and the revision notice, and the
-  factory workflow rules have it choose the model label and keep the factory's
-  person-only readiness gate.
+- [`triage`](../../.agents/skills/triage/SKILL.md) states the routing,
+  acceptance, who can grant readiness and how to choose the model label.
 - The method restated most of the pinned `triage` procedure, so Repo Canon
   forked the skill under the
   [former override threshold](0019-fork-a-pinned-skill-when-its-overrides-outgrow-it.md).

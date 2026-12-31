@@ -45,17 +45,6 @@ test("creates the engineering-skill repositories with the declared engineering s
 
   assert.equal(manifest.format, "repo-canon/engineering-skill-fixtures/v1");
   assert.equal(manifest.root, root);
-  assert.deepEqual(Object.keys(manifest.skills).sort(), [
-    "codebase-design",
-    "council",
-    "diagnosing-bugs",
-    "domain-modeling",
-    "front-door",
-    "improve-codebase-architecture",
-    "research",
-    "review",
-    "tdd",
-  ]);
   assert.deepEqual(Object.keys(manifest.repositories).sort(), [
     "architecture",
     "debugging",
@@ -64,53 +53,16 @@ test("creates the engineering-skill repositories with the declared engineering s
     "standalone",
     "tdd",
   ]);
-  assert.deepEqual(
-    Object.fromEntries(
-      Object.entries(manifest.repositories).map(([name, { skills }]) => [
-        name,
-        skills,
-      ]),
-    ),
-    {
-      review: ["review", "codebase-design", "council"],
-      architecture: ["codebase-design", "improve-codebase-architecture"],
-      debugging: ["diagnosing-bugs"],
-      "modeling-research": ["domain-modeling", "research"],
-      tdd: ["tdd"],
-      standalone: ["review", "codebase-design"],
-    },
-  );
-
   for (const [name, repository] of Object.entries(manifest.repositories)) {
     assert.deepEqual(
       readdirSync(join(repository.path, ".agents/skills")).sort(),
       [
         ...repository.skills,
-        ...(name === "standalone"
-          ? []
-          : ["front-door", "repository-standards"]),
+        ...(name === "standalone" ? [] : ["comment", "front-door"]),
       ].sort(),
       `${name} installs exactly its selected skills`,
     );
     if (name === "standalone") continue;
-    for (const path of [
-      ".agents/skills/repository-standards/SKILL.md",
-      ".agents/skills/front-door/SKILL.md",
-      ".repo-standards/rules/planning.md",
-    ])
-      assert.ok(
-        existsSync(join(repository.path, path)),
-        `${name}: map reaches ${path}`,
-      );
-    const lookup = execFileSync(
-      process.execPath,
-      [".agents/skills/repository-standards/rules.mjs"],
-      { cwd: repository.path, encoding: "utf8" },
-    );
-    assert.match(lookup, /github-repository-configuration/);
-    assert.match(lookup, /## planning/);
-    assert.doesNotMatch(lookup, /## factory-workflow/);
-
     assert.equal(
       readFileSync(join(repository.path, "AGENTS.md"), "utf8"),
       readFileSync(join(repositoryRoot, "AGENTS.md"), "utf8"),
@@ -136,17 +88,6 @@ test("creates the engineering-skill repositories with the declared engineering s
     assert.ok(existsSync(join(manifest.repositories.review.path, path)));
 
   const review = manifest.repositories.review;
-  assert.deepEqual(review.skills, ["review", "codebase-design", "council"]);
-  assert.equal(
-    readFileSync(
-      join(review.path, ".agents/skills/codebase-design/SKILL.md"),
-      "utf8",
-    ),
-    readFileSync(
-      join(manifest.skills["codebase-design"].path, "SKILL.md"),
-      "utf8",
-    ),
-  );
   assert.equal(
     execFixtureGit(["diff", "--name-only", review.fixedPoint, review.head], {
       cwd: review.path,

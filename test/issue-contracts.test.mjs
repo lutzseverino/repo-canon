@@ -306,7 +306,7 @@ decisionTable("issue structure decides the contract and its corrections", [
     expected: {
       exitCode: 1,
       feedback: "create",
-      message: /Start the Agent Brief with its lead line/,
+      message: /Start the Agent Brief with one lead line/,
       notMessage: /directly after its lead line or triage disclaimer/,
     },
   },

@@ -121,12 +121,10 @@ test("the optional reviewer check rejects invalid schema", (t) => {
   });
   assert.equal(outcome.status, 0, outcome.stderr);
   assert.equal(outcome.result.status, "failed");
-  assert.match(outcome.result.message, /version/);
-  assert.match(
+  assert.equal(
     outcome.result.message,
-    /match the github-repository-configuration rules/,
+    `Correct ${target}: reviewer.version must be 1.`,
   );
-  assert.doesNotMatch(outcome.result.message, /babysit/);
 });
 
 test("malformed reviewer JSON has an actionable validation correction", (t) => {

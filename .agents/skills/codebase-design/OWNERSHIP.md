@@ -61,18 +61,16 @@ For an existing problem in touched code, take the first applicable route.
    the same. Give the cleanup its own line in the PR body.
 2. Note a seam the change can defer or update its count. At three, propose
    extraction.
-3. Follow Findings in the planning rules.
+3. Follow Findings in `CONTRIBUTING.md`.
 
 This allowance leaves factory authority and ticket scope unchanged. In
 review, check the route taken and judge the work against its contract.
 
 ## Disagreeing with a recorded contract
 
-For a **one-way door** you judge wrong, stop with the triggers and costs
-under Owner questions in the planning rules (`state:grill`). For a
-**two-way door**, implement the contract and record a deferred seam or
-finding. If both rules and guide are absent, report the question and stop
-for a one-way door or include the finding in the handoff for a two-way door.
+For a **one-way door** you judge wrong, stop and ask with the triggers and
+costs through `comment` (`state:grill`). For a **two-way door**, implement
+the contract and record a deferred seam or finding.
 
 ## Worked examples
 

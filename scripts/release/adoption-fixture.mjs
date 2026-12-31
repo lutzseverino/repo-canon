@@ -132,10 +132,17 @@ export const workbenchFiles = {
   "index.md": "# Workbench\n\n## Direction\n\n## Delegation\n",
 };
 
-// Each discovery declaration's scope entry that no discovery script drafts.
-// The documentation declaration's script drafts its entry, which the
-// verification accepts.
-export const scopes = {
+const unchangedScope = (explanation, evidence) => ({
+  status: "valid",
+  explanation,
+  evidence,
+  additionalPaths: [],
+});
+
+// Answers for declarations that only earlier releases have. Adopting one of
+// those releases still asks for them, so `scopes` and `assessments` inherit
+// them: a lookup finds them, and the maps' own keys stay the current source's.
+const earlierScopes = {
   planning: {
     coverage:
       "Planning rules govern roles throughout the repository, not project content.",
@@ -148,35 +155,8 @@ export const scopes = {
     candidates: [],
     unresolved: [],
   },
-  "factory-workflow": {
-    coverage:
-      "Factory workflow rules govern all work in the repository and own no project content, so the scope is intentionally empty.",
-    candidates: [],
-    unresolved: [],
-  },
-  "github-repository-configuration": {
-    coverage:
-      "The declaration configures GitHub remotely and owns no project files; the fixture has no Git remote and no pull request reviewer file, so its scope is intentionally empty.",
-    candidates: [],
-    unresolved: [],
-  },
-  "project-readmes": {
-    coverage:
-      "Wordtally is the repository's only project, and its Repository README describes it; no nested project needs a Project README.",
-    candidates: [],
-    unresolved: [],
-  },
 };
-
-// The assessment of each contextual declaration, citing the fixture.
-const unchangedScope = (explanation, evidence) => ({
-  status: "valid",
-  explanation,
-  evidence,
-  additionalPaths: [],
-});
-
-export const assessments = {
+const earlierAssessments = {
   planning: {
     status: "satisfied",
     explanation:
@@ -210,6 +190,36 @@ export const assessments = {
       ),
     },
   },
+};
+
+// Each discovery declaration's scope entry that no discovery script drafts.
+// The documentation declaration's script drafts its entry, which the
+// verification accepts.
+export const scopes = {
+  __proto__: earlierScopes,
+  "factory-workflow": {
+    coverage:
+      "The declaration checks the factory's label roles and owns no project content, so the scope is intentionally empty.",
+    candidates: [],
+    unresolved: [],
+  },
+  "github-repository-configuration": {
+    coverage:
+      "The declaration configures GitHub remotely and owns no project files; the fixture has no Git remote and no pull request reviewer file, so its scope is intentionally empty.",
+    candidates: [],
+    unresolved: [],
+  },
+  "project-readmes": {
+    coverage:
+      "Wordtally is the repository's only project, and its Repository README describes it; no nested project needs a Project README.",
+    candidates: [],
+    unresolved: [],
+  },
+};
+
+// The assessment of each contextual declaration, citing the fixture.
+export const assessments = {
+  __proto__: earlierAssessments,
   "git-attributes": {
     status: "satisfied",
     explanation:
@@ -222,15 +232,15 @@ export const assessments = {
   "factory-workflow": {
     status: "satisfied",
     explanation:
-      "The fixture has no tracker activity to reconcile; adoption installs the factory workflow rules for later work.",
+      "The fixture has no tracker activity to reconcile and declares no label roles of its own, so the factory's defaults apply.",
     evidence: [
       "The disposable fixture has no Git remote or current tracker activity.",
-      "Adoption installs the factory-workflow rules alongside the exact contribution guide.",
+      "No .github/factory-label-roles.json exists in the fixture.",
     ],
     scopeValidity: {
       afterFixes: unchangedScope(
-        "The workflow owns no project content, so the empty scope is complete.",
-        ["Factory policy governs tracker work, not content paths."],
+        "The declaration owns no project content, so the empty scope is complete.",
+        ["The declaration's check reads no fixture document or source."],
       ),
       current: unchangedScope(
         "Contextual work changes no workflow scope; it remains empty.",

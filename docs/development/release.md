@@ -164,8 +164,8 @@ no claim to cover unchanged installed scripts or to find every defect.
 Evaluate every confirmed defect in a shipped installed script as a release
 candidate, including findings on adopters' installed copies. Link an existing
 issue for the defect, or file one in the responsible repository with
-`state:triage`: a release candidate is not an observation the
-[findings rules](../../rules/planning.md#findings) leave to notes. On that issue,
+`state:triage`: a release candidate is not an observation to leave in
+notes. On that issue,
 record:
 
 - the finding and confirmation evidence;
@@ -177,7 +177,7 @@ record:
   of the correction changes.
 
 Bring this evidence to the owner for a patch-now versus next-ordinary-release
-decision through the [owner-question route](../../rules/planning.md#owner-questions).
+decision with [`comment`](../../.agents/skills/comment/SKILL.md#ask-or-stop).
 Record the
 owner's decision and its source on the issue; follow the applicable handoff
 and continuation rules. Neither confirmation nor merging a correction
@@ -521,7 +521,7 @@ Complete the six-adopter bridge gate before pushing any tag that exposes
 switched commands through the standards-source or independent general-skill
 channel.
 For Repo Canon, Scriptorium, Repo Standards, Postern, Hemiciclo and Homelab,
-record the merged bridge PR, pinned default revision, installed rules carrying
+record the merged bridge PR, pinned default revision, installed release carrying
 the policy, any valid repository override, serving-factory agreement and
 reconciled live labels. Verify normal delivery and skipped-R1 recovery
 separately from previous-release acquisition.
@@ -536,8 +536,8 @@ The source merge supplies no publication, adoption or live evidence.
 
 ### Account for tracked adopters
 
-After publication and verification, post a comment on the release PR under
-[the comment rules](../../rules/comments.md)
+After publication and verification, post a comment on the release PR with
+[`comment`](../../.agents/skills/comment/SKILL.md)
 accounting for every adopter the maintainer tracks. Keep that tracked list
 outside Repo Canon. For each adopter, record either that it is updated to the
 release with a link to its adoption PR, or that it is waiting with a reason.

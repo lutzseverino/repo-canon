@@ -21,6 +21,5 @@ runLocalCheck(
     );
     return `${factoryLabelRolesPath} is valid.`;
   },
-  (reason) =>
-    `Correct ${factoryLabelRolesPath} to match the factory workflow rules: ${reason}`,
+  (reason) => `Correct ${factoryLabelRolesPath}: ${reason}`,
 );

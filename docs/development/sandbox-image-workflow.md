@@ -14,7 +14,7 @@ proves the repository's toolchain image builds before the factory needs it.
 Every `pull_request` run has one `Sandbox image` job (`build`) on
 `ubuntu-latest`, GitHub's hosted runners, which supply the Docker CLI and
 daemon this job needs. The workflow installs only at the `github` check
-location; the [runner rules](../../rules/github-repository-configuration.md#installed-workflow-runners)
+location; the [adoption guide](../usage/adopt-repo-canon.md#choose-a-check-location)
 describe the location and the retired runner variable.
 There is no event path filter: pull requests with unrelated changes report
 success without invoking Docker. The job checks out the pull request's head

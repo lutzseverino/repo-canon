@@ -37,16 +37,8 @@ test("builds scenario-specific repositories using every declared productivity sk
     manifest.source.upstreamCommit,
     "24fe0ef7737efae15c87225755e9f6f5965e4888",
   );
-  assert.deepEqual(Object.keys(manifest.source.skills), [
-    "grilling",
-    "writing-for-agents",
-    "codebase-design",
-    "domain-modeling",
-    "review",
-    "front-door",
-  ]);
-
-  const installed = new Set(["front-door"]);
+  const shared = ["comment", "front-door"];
+  const installed = new Set(shared);
   for (const repository of Object.values(manifest.repositories)) {
     assert.equal(
       execFixtureGit(["status", "--short"], {
@@ -59,21 +51,7 @@ test("builds scenario-specific repositories using every declared productivity sk
       readFileSync(join(repository.path, "AGENTS.md"), "utf8"),
       readFileSync(join(sourceRoot, "AGENTS.md"), "utf8"),
     );
-    for (const path of [
-      ".agents/skills/repository-standards/SKILL.md",
-      ".agents/skills/front-door/SKILL.md",
-      ".repo-standards/rules/planning.md",
-    ])
-      assert.ok(existsSync(join(repository.path, path)), `map reaches ${path}`);
-    const lookup = execFileSync(
-      process.execPath,
-      [".agents/skills/repository-standards/rules.mjs"],
-      { cwd: repository.path, encoding: "utf8" },
-    );
-    assert.match(lookup, /github-repository-configuration/);
-    assert.match(lookup, /## planning/);
-    assert.doesNotMatch(lookup, /## factory-workflow/);
-    for (const skill of repository.skills) {
+    for (const skill of [...shared, ...repository.skills]) {
       installed.add(skill);
       const link = join(repository.path, ".agents/skills", skill);
       assert.ok(lstatSync(link).isSymbolicLink());

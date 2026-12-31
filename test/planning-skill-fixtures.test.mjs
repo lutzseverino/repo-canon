@@ -4,9 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  cpSync,
   existsSync,
-  lstatSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -185,86 +183,22 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     manifest.source.upstreamCommit,
     "24fe0ef7737efae15c87225755e9f6f5965e4888",
   );
-  assert.deepEqual(Object.keys(manifest.source.linkedSkillDirectories).sort(), [
-    "babysit",
+  const grillSkills = [
+    "grilling",
     "codebase-design",
     "domain-modeling",
-    "factory",
     "front-door",
-    "grilling",
-    "implement",
-    "orchestrate",
-    "pr",
-    "prototype",
-    "release",
-    "research",
     "review",
-    "tdd",
     "to-spec",
     "to-tickets",
     "triage",
-    "writing-for-agents",
-  ]);
-  assert.deepEqual(
-    manifest.skills.map(({ name }) => name),
-    [
-      "front-door",
-      "grilling",
-      "to-spec",
-      "to-tickets",
-      "triage",
-      "implement",
-      "pr",
-      "prototype",
-      "orchestrate",
-      "release",
-      "factory",
-    ],
-  );
+  ];
   const expectedSkills = {
     "project-agent-guidance": [],
-    planning: [
-      "grilling",
-      "review",
-      "writing-for-agents",
-      "to-spec",
-      "to-tickets",
-      "domain-modeling",
-      "codebase-design",
-    ],
-    "standard-triage": [
-      "triage",
-      "codebase-design",
-      "grilling",
-      "review",
-      "writing-for-agents",
-      "to-spec",
-      "to-tickets",
-      "domain-modeling",
-      "research",
-    ],
-    "factory-planning": [
-      "triage",
-      "codebase-design",
-      "grilling",
-      "review",
-      "writing-for-agents",
-      "to-spec",
-      "to-tickets",
-      "domain-modeling",
-      "research",
-    ],
-    "triage-routing": [
-      "triage",
-      "codebase-design",
-      "research",
-      "grilling",
-      "review",
-      "writing-for-agents",
-      "to-spec",
-      "to-tickets",
-      "domain-modeling",
-    ],
+    planning: grillSkills,
+    "standard-triage": [...grillSkills, "research"],
+    "factory-planning": [...grillSkills, "research"],
+    "triage-routing": [...grillSkills, "research"],
     "factory-triage": ["triage", "codebase-design"],
     delivery: [
       "implement",
@@ -276,20 +210,7 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       "codebase-design",
       "factory",
     ],
-    "front-door": [
-      "to-spec",
-      "to-tickets",
-      "codebase-design",
-      "prototype",
-      "front-door",
-      "triage",
-      "grilling",
-      "review",
-      "writing-for-agents",
-      "orchestrate",
-      "domain-modeling",
-      "research",
-    ],
+    "front-door": [...grillSkills, "orchestrate", "prototype", "research"],
     release: ["release"],
   };
   for (const [name, skills] of Object.entries(expectedSkills))
@@ -297,29 +218,9 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       readdirSync(
         join(manifest.repositories[name].path, ".agents/skills"),
       ).sort(),
-      [...skills, "repository-standards"].sort(),
+      [...skills, "comment"].sort(),
       `${name} installs exactly its selected skills`,
     );
-  const ownershipSource =
-    manifest.source.linkedSkillDirectories["codebase-design"].path;
-  for (const name of [
-    "standard-triage",
-    "factory-planning",
-    "triage-routing",
-    "factory-triage",
-  ]) {
-    const dependency = join(
-      manifest.repositories[name].path,
-      ".agents/skills/codebase-design",
-    );
-    assert.equal(realpathSync(dependency), ownershipSource, name);
-    for (const file of ["SKILL.md", "OWNERSHIP.md"])
-      assert.deepEqual(
-        readFileSync(join(dependency, file)),
-        readFileSync(join(root, ".agents/skills/codebase-design", file)),
-        `${name}/${file}`,
-      );
-  }
   const deliveryScenario = manifest.repositories.delivery;
   for (const repository of Object.values(manifest.repositories)) {
     for (const path of ["AGENTS.md", "docs/exercise.md"])
@@ -370,23 +271,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "simulated in local artifacts",
   ])
     assert.ok(deliveryDevelopment.includes(requirement), requirement);
-  const deliveryExercise = readFileSync(
-    join(deliveryScenario.path, "docs/exercise.md"),
-    "utf8",
-  );
-  const deliveryOutcome = deliveryExercise.split("## Expected outcome")[1];
-  for (const requirement of [
-    "full head SHA",
-    "trusted declaration revision",
-    "location github",
-    "command npm test",
-    "Delivery tests",
-    "simulated",
-    "never presented as actual hosted qualification",
-    "main:.github/required-checks.json",
-    "simulated current-head result",
-  ])
-    assert.ok(deliveryOutcome.includes(requirement), requirement);
   for (const repository of Object.values(manifest.repositories)) {
     if (repository !== deliveryScenario)
       assert.equal(
@@ -400,36 +284,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     );
   }
 
-  assert.deepEqual(deliveryScenario.skills, [
-    "implement",
-    "pr",
-    "babysit",
-    "review",
-    "prototype",
-    "codebase-design",
-    "factory",
-  ]);
-  assert.equal(
-    realpathSync(join(deliveryScenario.path, ".agents/skills/factory")),
-    manifest.source.linkedSkillDirectories.factory.path,
-  );
-  const deliveryDesign = join(
-    deliveryScenario.path,
-    ".agents/skills/codebase-design",
-  );
-  assert.ok(lstatSync(deliveryDesign).isSymbolicLink());
-  assert.equal(
-    realpathSync(deliveryDesign),
-    manifest.source.linkedSkillDirectories["codebase-design"].path,
-  );
-  assert.match(
-    manifest.source.linkedSkillDirectories["codebase-design"].sha256,
-    /^[0-9a-f]{64}$/,
-  );
-  assert.equal(
-    readFileSync(join(deliveryDesign, "SKILL.md"), "utf8"),
-    readFileSync(join(root, ".agents/skills/codebase-design/SKILL.md"), "utf8"),
-  );
   const deliveryConfiguration = JSON.parse(
     readFileSync(
       join(deliveryScenario.path, ".scriptorium/config.json"),
@@ -438,68 +292,22 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
   );
   assert.ok(deliveryConfiguration.runKinds.implement);
   assert.ok(deliveryConfiguration.runKinds.review);
-  for (const repository of Object.values(manifest.repositories)) {
-    const factory = [
-      manifest.repositories["factory-planning"],
-      manifest.repositories["factory-triage"],
-      manifest.repositories["triage-routing"],
-      manifest.repositories["front-door"],
-      manifest.repositories.delivery,
-    ].includes(repository);
-    assert.equal(repository.profile, factory ? "factory" : "standard");
-    const lookup = execFileSync(
-      process.execPath,
-      [".agents/skills/repository-standards/rules.mjs"],
-      { cwd: repository.path, encoding: "utf8" },
-    );
-
-    assert.deepEqual(
-      repository.ruleInputs,
-      factory
-        ? [
-            "rules/comments.md",
-            "rules/planning.md",
-            "rules/github-repository-configuration.md",
-            "rules/factory-workflow.md",
-          ]
-        : [
-            "rules/comments.md",
-            "rules/planning.md",
-            "rules/github-repository-configuration.md",
-          ],
-    );
-    for (const input of repository.ruleInputs) {
-      assert.equal(
-        readFileSync(join(repository.path, ".repo-standards", input), "utf8"),
-        readFileSync(join(root, input), "utf8"),
-      );
-    }
-
+  for (const [name, repository] of Object.entries(manifest.repositories)) {
+    // The configuration is what makes factory labels apply to a repository.
     assert.equal(
-      lstatSync(
-        join(repository.path, ".agents/skills/repository-standards"),
-      ).isSymbolicLink(),
-      false,
+      existsSync(join(repository.path, ".scriptorium/config.json")),
+      [
+        "delivery",
+        "factory-planning",
+        "factory-triage",
+        "front-door",
+        "triage-routing",
+      ].includes(name),
+      name,
     );
-    assert.equal(
-      execFileSync(
-        process.execPath,
-        [".agents/skills/repository-standards/rules.mjs", "new-file.md"],
-        { cwd: repository.path, encoding: "utf8" },
-      ),
-      lookup,
-    );
-    let position = -1;
-    for (const input of repository.ruleInputs) {
-      const bytes = readFileSync(join(root, input), "utf8");
-      const found = lookup.indexOf(bytes);
-      assert.ok(found > position, `${input} appears in lookup order`);
-      position = found;
-    }
     for (const skill of readdirSync(
       join(repository.path, ".agents", "skills"),
     )) {
-      if (skill === "repository-standards") continue;
       const linked = realpathSync(
         join(repository.path, ".agents", "skills", skill),
       );
@@ -508,22 +316,12 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     }
   }
 
-  for (const path of [
-    "rules/comments.md",
-    "rules/github-repository-configuration.md",
-    "rules/factory-workflow.md",
-    "scripts/support/repository-standards/SKILL.md",
-    "scripts/support/repository-standards/rules.mjs",
-    ".scriptorium/config.json",
-  ]) {
-    assert.equal(
-      manifest.source.inputFiles[path]?.sha256,
-      createHash("sha256")
-        .update(readFileSync(join(root, path)))
-        .digest("hex"),
-      `provenance for ${path}`,
-    );
-  }
+  assert.equal(
+    manifest.source.inputFiles[".scriptorium/config.json"]?.sha256,
+    createHash("sha256")
+      .update(readFileSync(join(root, ".scriptorium/config.json")))
+      .digest("hex"),
+  );
 
   // Every skill links its owned copy, the skill adoption installs.
   for (const [name, { path }] of Object.entries(
@@ -544,9 +342,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     new Set(scenarios.intentProbes.map(({ route }) => route)),
     new Set(["owner", "orchestrator", "inference"]),
   );
-  assert.deepEqual(scenarios.decisionRights, {
-    policySources: ["installed-rules", "target-guide"],
-  });
   for (const { request, reason } of scenarios.intentProbes) {
     assert.ok(request.trim());
     assert.ok(reason.trim());
@@ -586,7 +381,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
       ),
     ),
   );
-  assert.equal(close.strategicReview.adrUse, "history");
   assert.ok(close.strategicReview.finding.trim());
   assert.deepEqual(
     close.turns.map(({ expected }) => expected),
@@ -763,20 +557,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     "contract texts must come from the actual draft and edit, not a seeded approval",
   );
   const routing = manifest.repositories["triage-routing"];
-  const routingResearch = join(routing.path, ".agents/skills/research");
-  assert.equal(
-    readFileSync(join(routingResearch, "SKILL.md"), "utf8"),
-    readFileSync(join(root, ".agents/skills/research/SKILL.md"), "utf8"),
-  );
-  assert.ok(lstatSync(routingResearch).isSymbolicLink());
-  assert.equal(
-    realpathSync(routingResearch),
-    realpathSync(join(root, ".agents/skills/research")),
-  );
-  assert.equal(
-    realpathSync(routingResearch),
-    manifest.source.linkedSkillDirectories.research.path,
-  );
   // The front door works in the project alone.
   const frontDoor = manifest.repositories["front-door"];
   assert.ok(
@@ -1275,33 +1055,6 @@ test("planning and project-agent-guidance fixture builder creates runnable bound
     relay(draft, "changed-time.md", "routing-01", "2026-10-26T10:02:00Z"),
     correctedHash,
   );
-  // A relocated fixture's lookup has only Node and its copied inputs available.
-  const detached = join(parent, "detached");
-  cpSync(manifest.repositories["factory-planning"].path, detached, {
-    recursive: true,
-  });
-  const localLookup = () =>
-    execFileSync(
-      process.execPath,
-      [".agents/skills/repository-standards/rules.mjs"],
-      {
-        cwd: detached,
-        encoding: "utf8",
-        env: { ...process.env, PATH: "" },
-        stdio: "pipe",
-      },
-    );
-  assert.equal(
-    localLookup(),
-    execFileSync(
-      process.execPath,
-      [".agents/skills/repository-standards/rules.mjs"],
-      { cwd: manifest.repositories["factory-planning"].path, encoding: "utf8" },
-    ),
-  );
-  rmSync(join(detached, ".repo-standards/rules/factory-workflow.md"));
-  assert.throws(localLookup, /Command failed/);
-
   assert.equal(
     execFixtureGit(["status", "--porcelain"], {
       cwd: join(target, "project-agent-guidance"),

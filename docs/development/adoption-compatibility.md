@@ -201,6 +201,17 @@ callers at that directory. Use `review` for advice and its directory for
 ownership facts. Check for locally edited retired files that adoption kept.
 The posted record and host reader stay compatible.
 
+## Working rules migration
+
+Updating removes `comments.md`, `planning.md`,
+`github-repository-configuration.md` and `factory-workflow.md` from
+`.repo-standards/rules/`. Their working rules are in the skill for each job
+([ADR 0062](../adr/0062-keep-working-rules-in-skills.md)). Search your own
+instructions and saved prompts for those names. Name `comment` for anything
+posted, `triage` for readiness and labels, and `babysit` for reviews and
+merging. The factory configuration, issue contracts, labels and check names stay
+the same.
+
 ## Factory direct-contract acceptance support
 
 Factory triage's acceptance of a reviewed direct specification or implementation

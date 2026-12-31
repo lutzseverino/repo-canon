@@ -43,13 +43,22 @@ const sourceVersion = "v0.19.0";
 // The last release whose worked block omits the code-review skill and the
 // factory label metadata.
 const latestRelease = "v0.27.0";
-// Declarations whose rules govern all work, with empty confirmed scope, and
-// the profiles that select them.
-const repositoryWide = {
+// Declarations with an empty confirmed scope, and the profiles that select
+// them. Only earlier releases declare `comments` and `planning`.
+const emptyScope = {
   comments: ["standard", "factory"],
   planning: ["standard", "factory"],
   "github-repository-configuration": ["standard", "factory"],
   "factory-workflow": ["factory"],
+};
+// Each declared path and the declaration whose rules a lookup prints for it.
+const fileRules = {
+  ".gitattributes": "git-attributes",
+  "docs/README.md": "documentation",
+  "docs/agents/project.md": "project-agent-guidance",
+  LICENSE: "repository-license",
+  "README.md": "repository-readme",
+  ".scriptorium/Dockerfile": "factory-sandbox-image",
 };
 
 // Exercise the published CLI, with its real acquisition, adoption, installation
@@ -372,8 +381,8 @@ function testAdoption(label, profile, extraFiles) {
           JSON.stringify(report),
         );
         for (const entry of report.contextual ?? []) {
-          if (repositoryWide[entry.id]) {
-            assert.ok(repositoryWide[entry.id].includes(profile), entry.id);
+          if (emptyScope[entry.id]) {
+            assert.ok(emptyScope[entry.id].includes(profile), entry.id);
             assert.deepEqual(entry.allowedTargets, {
               paths: [],
               directories: [],
@@ -506,8 +515,8 @@ function testAdoption(label, profile, extraFiles) {
           )
             answer = null;
           assert.notEqual(answer, undefined, question.id);
-          if (repositoryWide[name] && kind === "scope") {
-            assert.ok(repositoryWide[name].includes(profile), name);
+          if (emptyScope[name] && kind === "scope") {
+            assert.ok(emptyScope[name].includes(profile), name);
             assert.deepEqual(answer.candidates, []);
             assert.deepEqual(answer.unresolved, []);
           }
@@ -581,6 +590,12 @@ function testAdoption(label, profile, extraFiles) {
           ".agents/skills/triage/ready.mjs: linguist-vendored: unspecified",
           "the conforming previous adoption has no triage executable entry",
         );
+      if (baselineVersion === latestRelease)
+        for (const name of ["comments", "github-repository-configuration"])
+          assert.ok(
+            existsSync(join(project, `.repo-standards/rules/${name}.md`)),
+            `${label} starts with ${name} rules for the update to remove`,
+          );
       if (baselineVersion === latestRelease)
         assert.equal(
           git(
@@ -794,14 +809,6 @@ function testAdoption(label, profile, extraFiles) {
         `${profile} attributes for installed and repository-owned source`,
       );
     }
-    const attributesLookup = invoke("rules", ".gitattributes");
-    assert.equal(attributesLookup.child.status, 0);
-    assert.equal(
-      attributesLookup.report.rules.find(
-        (rule) => rule.declaration === "git-attributes",
-      ).content,
-      readFileSync(join(root, "rules/git-attributes.md"), "utf8"),
-    );
     // Adoption installs the source's triage fork and the contribution guide
     // whose rules it carries out, and the opt-in update caller, byte for byte.
     for (const path of [
@@ -826,13 +833,14 @@ function testAdoption(label, profile, extraFiles) {
         `${profile} installs ${path}`,
       );
     // Resolve every repository-relative link in the adopter, where source-only
-    // documents do not exist and factory-only rules install only in the factory
-    // profile, so the guide names those rules without linking them.
+    // documents do not exist.
     assert.equal(existsSync(join(project, "rules")), false);
-    assert.equal(
-      existsSync(join(project, ".repo-standards/rules/factory-workflow.md")),
-      profile === "factory",
-    );
+    for (const name of Object.keys(emptyScope))
+      assert.equal(
+        existsSync(join(project, `.repo-standards/rules/${name}.md`)),
+        false,
+        `${label} installs no ${name} rules`,
+      );
     const relativeLinks = interpretMarkdown(
       readFileSync(join(project, "CONTRIBUTING.md"), "utf8"),
     )
@@ -952,33 +960,37 @@ function testAdoption(label, profile, extraFiles) {
       false,
       `${profile} never enrolls an adopter in app-author review skipping`,
     );
+    for (const [path, declaration] of Object.entries(fileRules)) {
+      const { report: lookup, child } = invoke("rules", path);
+      assert.equal(child.status, 0, JSON.stringify(lookup));
+      const selected =
+        declaration !== "factory-sandbox-image" || profile === "factory";
+      assert.deepEqual(
+        lookup.rules
+          .filter((rule) => rule.declaration === declaration)
+          .map(({ content }) => content),
+        selected
+          ? [readFileSync(join(root, `rules/${declaration}.md`), "utf8")]
+          : [],
+        `${label} rules for ${path}`,
+      );
+    }
+    // With no nested project, the project README rules are the only ones that
+    // cover the whole repository, so they are all a lookup without a path or for
+    // an uncovered file prints.
     for (const path of [null, "wordtally.mjs", ".scriptorium/config.json"]) {
       const { report: lookup, child } = invoke(
         "rules",
         ...(path ? [path] : []),
       );
       assert.equal(child.status, 0, JSON.stringify(lookup));
-      for (const [declaration, profiles] of Object.entries(repositoryWide)) {
-        const rules = lookup.rules.filter(
-          (rule) => rule.declaration === declaration,
-        );
-        const expected = profiles.includes(profile) ? 1 : 0;
-        assert.equal(rules.length, expected, `${profile} ${declaration}`);
-        if (!expected) continue;
-        assert.equal(rules[0].coverage, "repository");
-        assert.equal(
-          rules[0].content,
-          readFileSync(join(root, `rules/${declaration}.md`), "utf8"),
-        );
-        assert.equal(
-          readFileSync(join(project, rules[0].path), "utf8"),
-          rules[0].content,
-        );
-      }
-      assert.ok(
-        !lookup.rules.some(
-          (rule) => rule.declaration === "factory-configuration",
-        ),
+      assert.deepEqual(
+        lookup.rules.map(({ declaration, coverage }) => [
+          declaration,
+          coverage,
+        ]),
+        [["project-readmes", "repository"]],
+        `${label} rules for ${path}`,
       );
     }
     const configuration = validation.profiles.factory.declarations.find(
