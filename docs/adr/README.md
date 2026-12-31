@@ -234,3 +234,6 @@ involve real alternatives.
 - [Keep working rules in skills](0062-keep-working-rules-in-skills.md):
   each job's rules live in the skill for that job, setup lives in adoption
   guidance, and installed rules cover files only.
+- [Install with the small Repo Standards](0063-install-with-the-small-repo-standards.md):
+  one list of files per profile, rules beside a skill, and plain scripts for
+  the documentation check and GitHub setup.

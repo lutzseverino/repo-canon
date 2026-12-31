@@ -12,7 +12,7 @@ profile installs the repository files and workflow rules a repository it serves 
 [the factory's usage documentation](https://github.com/lutzseverino/scriptorium/blob/5e7ecf2593cd534cfb9050a7385dbda71b5102f9/docs/usage/README.md)
 describes running it.
 
-- [Adopt Repo Canon](adopt-repo-canon.md): choosing a profile, how adoption
+- [Adopt Repo Canon with Repo Standards 13](adopt-repo-canon.md): choosing a profile, how adoption
   treats a Project's development tools, remote setup prerequisites and
   deferral, asking an agent to do work,
   and recommended personal skills.

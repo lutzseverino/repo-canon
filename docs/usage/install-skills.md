@@ -35,8 +35,8 @@ skills CLI, copy `.agents/skills/<name>` from a checkout of the tag instead.
 
 Keep complete skill directories side by side from the same release.
 For example, `triage` imports commands from `babysit`.
-Repository Standards supplies `repository-standards` and
-`adopt-repository-standards` separately.
+Repo Standards 13 supplies its own `repository-standards`. Repo Canon's is
+`rules/SKILL.md`, with the rules beside it.
 
 For `babysit` and `triage`, keep a complete checkout of the release tag so both
 commands use its shared validator and schema. Link the skill directories from
@@ -57,12 +57,11 @@ notice in its `CREDITS.md`, and `pr` also keeps HumanLayer's, so a copy
 installed on its own carries them.
 
 To start outside any checkout, see [Create a repository](create-repository.md)
-for user-scope installation of `create-repository` and the separate
-`adopt-repository-standards` skill.
+for user-scope installation of `create-repository`.
 
 ## Migrate older installations
 
-Run the normal `repo-standards adopt` update. Review the removal of the
+Run the normal update. Review the removal of the
 managed skills and their links. Remove any separate user-level copies
 yourself and update saved prompts.
 
@@ -75,5 +74,4 @@ yourself and update saved prompts.
   decisions. Existing map and child labels remain on issues. The validator
   still checks their sections and native parent and excludes them from
   readiness. Setup no longer provisions these labels.
-- Use `create-repository` for `create-adopted-repo`. Install the separate
-  [adoption skill](create-repository.md#install-before-starting) first.
+- Use `create-repository` for `create-adopted-repo`.

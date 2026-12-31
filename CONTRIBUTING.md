@@ -193,6 +193,9 @@ designated owner review.
 
 ### Adoption pull requests
 
+A repository with a `.repo-standards.json` updates with an ordinary pull request,
+and the rest of this section doesn't apply to it.
+
 An adoption pull request holds only one completed Repository Standards adoption or
 update run. Record the pinned
 `.repo-standards/runtime/node_modules/.bin/repo-standards status` ready-to-commit
