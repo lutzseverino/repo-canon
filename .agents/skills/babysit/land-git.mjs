@@ -26,29 +26,15 @@ export function gitDelivery(attempt, root) {
   };
   const gitValue = async (...args) => (await git(args)).trim();
 
-  const assess = async (base, head, next, updates, replacement = undefined) => {
-    try {
-      return JSON.parse(
-        await attempt.run(
-          process.execPath,
-          [
-            branchUpdate,
-            base,
-            head,
-            next,
-            String(updates),
-            ...(replacement ? [replacement] : []),
-          ],
-          root,
-        ),
-      );
-    } catch (error) {
-      // Exit 3 is the standalone advance refusal. Capture its reason through
-      // the same CLI by reading its typed stdout on the child error.
-      if (error.code === 3) return JSON.parse(error.stdout);
-      throw error;
-    }
-  };
+  // The delivery loop counts updates, so this only proves the replacement.
+  const assess = async (base, head, next, replacement) =>
+    JSON.parse(
+      await attempt.run(
+        process.execPath,
+        [branchUpdate, base, head, next, "1", replacement],
+        root,
+      ),
+    );
 
   const inspect = async (base, head, cwd = root) => {
     // Include all parents, including changes reverted later in the range.
@@ -142,7 +128,7 @@ export function gitDelivery(attempt, root) {
           "review-needed",
           "The unchanged update proof is no longer bound to the live head and destination.",
         );
-      const result = await assess(base, previous, next, 1, destination.head);
+      const result = await assess(base, previous, next, destination.head);
       if (!result.nonOverlapping || !result.patchUnchanged)
         throw new LandingStop(
           "review-needed",
@@ -154,20 +140,11 @@ export function gitDelivery(attempt, root) {
       original,
       integrated,
       destination,
-      updates,
       branch,
       validate,
       beforePush,
     }) {
       const { base } = destination;
-      const advance = await assess(
-        integrated.base,
-        integrated.head,
-        base,
-        updates,
-      );
-      if (advance.action === "owner")
-        throw new LandingStop("owner", advance.reason);
       const old = await inspect(integrated.base, integrated.head);
       if (
         await gitValue(
@@ -229,14 +206,12 @@ export function gitDelivery(attempt, root) {
           integrated.base,
           integrated.head,
           base,
-          updates,
           head,
         );
         const cumulativeProof = await assess(
           original.base,
           original.head,
           base,
-          1,
           head,
         );
         if (
@@ -247,7 +222,7 @@ export function gitDelivery(attempt, root) {
         )
           throw new LandingStop(
             "review-needed",
-            "The replacement overlaps the base advance or changed the patch. Review it before delivery.",
+            "The replacement overlaps the base advance or changed the patch. Update the branch with the branch-update procedure and review it again.",
           );
 
         attempt.completed("replacement proof");

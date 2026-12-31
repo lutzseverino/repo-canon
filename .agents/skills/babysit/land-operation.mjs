@@ -351,7 +351,6 @@ export async function executeLanding(input, progress, attempt, fetch) {
         original,
         integrated,
         destination,
-        updates: updates.length,
         branch,
         validate,
         beforePush: async () => {

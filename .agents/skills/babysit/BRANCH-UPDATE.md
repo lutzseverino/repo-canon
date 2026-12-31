@@ -1,6 +1,7 @@
 # Branch-update recovery
 
-Enter for an authorized stopped-run continuation or merge exit `4`.
+Enter for an authorized stopped-run continuation, merge exit `4`, or a
+conflict or overlap that land names.
 Count updates across this invocation, including stopped-run entry;
 wait and merge retries do not reset the count.
 
