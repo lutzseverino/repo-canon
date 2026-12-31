@@ -36,7 +36,7 @@ curl -fsSL https://repo-standards.com/repo-standards.mjs | node - update <source
 
 A repository that a factory will serve, or whose checks run outside GitHub
 Actions, needs the
-[older installation](https://github.com/lutzseverino/repo-canon/blob/main/docs/usage/adopt-repo-canon.md)
+[older installation](https://github.com/lutzseverino/repo-canon/blob/v0.36.0/docs/usage/adopt-repo-canon.md)
 instead.
 
 For Repo Canon, use the default profile, or `--profile workbench` for a
