@@ -1765,28 +1765,32 @@ test("returns stale-base recovery rather than merging old validation", (t) => {
   assert.equal(result.state.merge, undefined);
 });
 
-test("merges when the merging credential cannot bypass strict rules, regardless of the global bypass list", (t) => {
-  for (const bypass of [
-    {},
-    { bypass_actors: [] },
+// The fixture's account can always bypass the ruleset.
+test("an account that can bypass a strict rule merges only a current, passing head", (t) => {
+  const passed = {
+    __typename: "CheckRun",
+    name: "CI",
+    startedAt: "2026-11-02T12:00:00Z",
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+  };
+  for (const { check = passed, stale = false, status } of [
+    { status: 0 },
+    { stale: true, status: 4 },
+    { check: { ...passed, conclusion: "FAILURE" }, status: 2 },
     {
-      bypass_actors: [
-        { actor_type: "Integration", actor_id: 1, bypass_mode: "always" },
-      ],
+      check: { ...passed, status: "IN_PROGRESS", conclusion: null },
+      status: 2,
     },
+    { check: { ...passed, name: "Other" }, status: 2 },
   ]) {
     const result = run(t, {
-      rulesetDetail: { id: 50, current_user_can_bypass: "never", ...bypass },
-      traceRequests: true,
+      requiredChecks: { version: 1, checks: ["CI"] },
+      checks: [check],
+      stale,
     });
-    assert.equal(result.status, 0, result.stderr);
-    assert.ok(result.state.merge);
-    assert.ok(
-      result.state.requests.some((request) => request.endsWith("/rulesets/50")),
-    );
-    assert.ok(
-      !result.state.requests.some((request) => request.endsWith("/protection")),
-    );
+    assert.equal(result.status, status, result.stderr);
+    assert.equal(Boolean(result.state.merge), status === 0);
   }
 });
 
@@ -1818,27 +1822,7 @@ test("freshness transport and service failures are platform errors without mergi
   }
 });
 
-test("requires explicit never evidence even with an empty global bypass list", (t) => {
-  for (const evidence of [
-    {},
-    { current_user_can_bypass: "always" },
-    { current_user_can_bypass: "pull_requests_only" },
-    { current_user_can_bypass: "exempt" },
-    { current_user_can_bypass: "unknown" },
-    { current_user_can_bypass: null },
-  ]) {
-    const result = run(t, {
-      rulesetDetail: { id: 50, bypass_actors: [], ...evidence },
-      traceRequests: true,
-    });
-    assert.equal(result.status, 3, result.stderr);
-    assert.equal(result.state.merge, undefined);
-    assert.match(result.stderr, /freshness.*unconfirmed or bypassable/i);
-    assert.match(result.state.requests.at(-1), /\/protection$/);
-  }
-});
-
-test("requires matching ruleset details and applicable strict nonempty checks", (t) => {
+test("requires applicable strict nonempty checks", (t) => {
   const rule = {
     type: "required_status_checks",
     ruleset_id: 50,
@@ -1848,10 +1832,6 @@ test("requires matching ruleset details and applicable strict nonempty checks", 
     },
   };
   for (const state of [
-    { rulesetDetail: null },
-    { rulesetDetail: { current_user_can_bypass: "never" } },
-    { rulesetDetail: { id: 51, current_user_can_bypass: "never" } },
-    { rulesetStatus: 404 },
     { rules: [] },
     { rules: [{ ...rule, type: "pull_request" }] },
     { rules: [{ ...rule, parameters: {} }] },
@@ -1932,36 +1912,27 @@ test("GitHub refuses a base advance between freshness inspection and merge", (t)
   assert.equal(result.stdout, "");
 });
 
-test("supports enforced classic freshness and refuses bypassable enforcement", (t) => {
+test("supports strict classic protection and stops without it", (t) => {
   const protection = {
     required_status_checks: { strict: true, contexts: ["CI"] },
-    enforce_admins: { enabled: true },
   };
-  const classic = run(t, { rules: [], protection });
-  assert.equal(classic.status, 0, classic.stderr);
-  const fallback = run(t, {
-    rulesetDetail: { id: 50, current_user_can_bypass: "always" },
-    protection,
-    traceRequests: true,
-  });
-  assert.equal(fallback.status, 0, fallback.stderr);
-  assert.ok(
-    fallback.state.requests.some((request) => request.endsWith("/protection")),
-  );
+  for (const enabled of [true, false]) {
+    const classic = run(t, {
+      rules: [],
+      protection: { ...protection, enforce_admins: { enabled } },
+    });
+    assert.equal(classic.status, 0, classic.stderr);
+  }
   for (const state of [
     {
       rules: [],
-      protection: { ...protection, enforce_admins: { enabled: false } },
+      protection: { required_status_checks: { strict: true, contexts: [] } },
     },
     {
       rules: [],
       protection: {
-        ...protection,
-        required_status_checks: { strict: true, contexts: [] },
+        required_status_checks: { strict: false, contexts: ["CI"] },
       },
-    },
-    {
-      rulesetDetail: { id: 50, current_user_can_bypass: "always" },
     },
     { baseBranch: "release" },
     {
@@ -1992,9 +1963,8 @@ test("permission refusal ends merge handling without a retry or further read", (
 test("a freshness permission refusal permits no subsequent read or merge", (t) => {
   for (const { state, refusedPath } of [
     { state: { failFreshness: 403 }, refusedPath: /\/rules\/branches\/main$/ },
-    { state: { rulesetStatus: 403 }, refusedPath: /\/rulesets\/50$/ },
     {
-      state: { rulesetDetail: { id: 50 }, protectionStatus: 403 },
+      state: { rules: [], protectionStatus: 403 },
       refusedPath: /\/protection$/,
     },
   ]) {

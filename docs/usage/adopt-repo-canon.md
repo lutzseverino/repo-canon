@@ -371,12 +371,12 @@ acting on them. Evaluation itself grants no readiness.
 
 ### Verify unattended delivery freshness
 
-For unattended delivery, `babysit` confirms strict required-check enforcement
-for the merging credential wherever GitHub offers it. A matching active
-ruleset's explicit `current_user_can_bypass: "never"` supplies that evidence
-even when GitHub hides the global bypass list or other actors can bypass.
-Without qualifying ruleset evidence, the existing strict classic protection
-enforced for admins can still qualify.
+For unattended delivery, `babysit` needs an active ruleset or classic protection
+that requires up-to-date branches with passing checks, wherever GitHub offers it.
+The merging account may be allowed to bypass that rule. `babysit` verifies the
+declared checks itself, and that the branch is up to date immediately before
+merging. With a bypass, a push to the default branch in the moment after that
+check can still slip in, and the owner accepts that.
 
 On a confirmed private repository, merging-agent freshness verification
 instead requires recognized plan-limit 403 responses on the branch-rules and
@@ -390,13 +390,12 @@ verifies the live default destination, unchanged validated/reviewed head,
 successful applicable validation on that exact head, and ancestry containing
 the current default-branch tip. Another writer can advance the base after this
 verification and the merge can succeed: the owner accepts this residual
-concurrent-base race only on the proven plan-limited path. These checks narrow
-the window without providing GitHub's atomic protection; strict non-bypassable
-GitHub enforcement remains required wherever available.
+concurrent-base race. These checks narrow the window without providing GitHub's
+atomic protection; the strict rule remains required wherever available.
 
 All other permission or authentication refusals, missing or unreadable evidence
 and deferred remote setup grant no exception, nor, at `github`, does a missing
-PR metadata workflow on the default branch; otherwise unconfirmed enforcement still stops delivery for
+PR metadata workflow on the default branch; otherwise an unconfirmed rule still stops delivery for
 the owner. See the [merge script's policy checks](../development/babysit-merge.md)
 for the detailed evidence and verification requirements.
 

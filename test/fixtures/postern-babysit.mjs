@@ -84,15 +84,8 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         ],
       );
     }
-    if (path.endsWith("/rulesets/50")) {
-      if (state.rulesetStatus)
-        return json({ message: "ruleset read failed" }, state.rulesetStatus);
-      return json(
-        Object.hasOwn(state, "rulesetDetail")
-          ? state.rulesetDetail
-          : { id: 50, current_user_can_bypass: "never" },
-      );
-    }
+    if (path.endsWith("/rulesets/50"))
+      return json({ id: 50, current_user_can_bypass: "always" });
     if (/\/branches\/[^/]+\/protection$/.test(path)) {
       if (state.planProtection) return json({ message: planMessage }, 403);
       if (state.protectionStatus)

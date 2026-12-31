@@ -86,15 +86,10 @@ and does not settle review findings by itself.
 
 Before merging, Access reads the destination's default branch and verifies the
 PR targets it. It reads all active branch rules, including inherited rulesets,
-and confirms a nonempty strict required-check rule whose matching ruleset detail
-explicitly reports `current_user_can_bypass: "never"`. The policy read and merge
-use the same authenticated connection, so this evidence concerns the merging
-credential. A hidden global bypass list or one containing other actors is
-compatible with that evidence; an empty list alone is insufficient. Every other
-or missing caller-bypass value leaves that ruleset unconfirmed. Otherwise it
-reads classic protection, requiring nonempty strict checks enforced for admins
-too. These are read-only policy checks; setup and delivery
-never change bypass settings to make a merge pass.
+and otherwise classic protection, and requires one nonempty strict
+required-check rule. Whether the merging account can bypass that rule doesn't
+matter, because merge verifies the declared checks and the base itself. These
+are read-only policy checks; setup and delivery never change bypass settings.
 
 Both merge paths independently require `.github/required-checks.json` from the
 same pinned trusted snapshot as reviewer configuration. The shared
@@ -147,11 +142,10 @@ path reads none.
 After all slow gates on either path, immediately before expected-head merging,
 verify the unchanged head, live default destination and current default-tip
 ancestry. Missing evidence, all other permission refusals and deferred setup
-grant no exception. Another writer can advance the base after the final check:
-the owner accepts this residual concurrent-base race only on the proven
-plan-limited path. Strict non-bypassable GitHub enforcement supplies an additional
-atomic guard wherever available. A stale base returns exit `4` for branch-update
-recovery; a changed head returns `2` for new evidence.
+grant no exception. Another writer can advance the base after the final check.
+GitHub refuses that merge unless the account can bypass the rule or the plan has
+none; the owner accepts the race in both cases. A stale base returns exit `4`
+for branch-update recovery; a changed head returns `2` for new evidence.
 
 The expected-head squash call sends the subject `<title> (#<number>)` and the
 current body verbatim through JSON transport, preserving quotes, backticks,
@@ -199,7 +193,7 @@ question stops; they do not call the owner-question handoff. Every other
 exit-3 cause needs that handoff: unreadable/incomplete gate evidence, a
 declared-deletions failure or unreadable evidence for that check, or
 an inconsistent, unreadable or invalid merge-hold read, or the base branch requires a merge queue, or a successful merge call left the
-PR in a state other than `merged`, or neither freshness enforcement nor the proven private-plan path can be confirmed, or required-check/reviewer-thread evidence cannot be established. For those other causes, the skill hands off with a question under
+PR in a state other than `merged`, or neither a strict required-check rule nor the proven private-plan path can be confirmed, or required-check/reviewer-thread evidence cannot be established. For those other causes, the skill hands off with a question under
 [`comment`](../../.agents/skills/comment/SKILL.md#ask-or-stop),
 without retrying the merge. Exit `2` means current-head validation has not succeeded, or the head changed
 before the merge call or after a refused merge;
@@ -302,10 +296,9 @@ open issue's reference and rule section inside and outside its lines, an edit
 the closing issue also declares, unresolvable and unknown footprints reported,
 and unreadable issues, trees and merge base. The freshness fixtures model two green PRs sharing one base, a base
 advance after preflight refused at the platform boundary, replacement heads
-with pending or failed checks, classic and ruleset enforcement, explicit caller
-non-bypass evidence with absent, empty or nonempty global lists, other or missing
-caller-bypass values, missing or nonmatching details, non-strict or missing
-required checks, and permission-refusal termination. These injected GitHub responses exercise the published
+with pending or failed checks, classic and ruleset requirements that the
+account can bypass, non-strict or missing required checks, and
+permission-refusal termination. These injected GitHub responses exercise the published
 adapter; they do not establish live settings or a live GitHub integration test. The whole skill directory is installed by its exact skill
 declaration, including its scripts and the `platform.mjs`, `reviewer.mjs` and
 `pull-request-reviewer.mjs` modules. The bundle, license and provenance are

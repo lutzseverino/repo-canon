@@ -66,9 +66,9 @@ function planLimited(error) {
   );
 }
 
-// Active branch rules include inherited rulesets. Read the ruleset details too:
-// the merging credential must be unable to bypass the final platform guard.
-async function enforcedFreshness(connection, branch, privateRepository) {
+// Active branch rules include inherited rulesets. Whether this account can bypass
+// them doesn't matter: the merge verifies the checks and the base itself.
+async function requiresFreshness(connection, branch, privateRepository) {
   const path = `/repos/${connection.repository.path}`;
   let rulePages;
   try {
@@ -102,27 +102,17 @@ async function enforcedFreshness(connection, branch, privateRepository) {
   }
   if (!rulePages.every(Array.isArray))
     throw new Error("Could not read required-check freshness rules.");
-  for (const rule of rulePages.flat()) {
-    if (
-      rule?.type !== "required_status_checks" ||
-      rule.parameters?.strict_required_status_checks_policy !== true ||
-      !Array.isArray(rule.parameters?.required_status_checks) ||
-      !rule.parameters.required_status_checks.length
-    )
-      continue;
-    if (!Number.isSafeInteger(rule.ruleset_id))
-      throw new Error(
-        "Could not read required-check freshness ruleset identity.",
-      );
-    const detail = await requestData(connection, {
-      path: `${path}/rulesets/${rule.ruleset_id}`,
-    });
-    if (
-      detail?.id === rule.ruleset_id &&
-      detail.current_user_can_bypass === "never"
-    )
-      return true;
-  }
+  if (
+    rulePages
+      .flat()
+      .some(
+        (rule) =>
+          rule?.type === "required_status_checks" &&
+          rule.parameters?.strict_required_status_checks_policy === true &&
+          rule.parameters.required_status_checks?.length > 0,
+      )
+  )
+    return true;
   let protection;
   try {
     protection = await requestData(connection, {
@@ -139,7 +129,6 @@ async function enforcedFreshness(connection, branch, privateRepository) {
   const checks = protection?.required_status_checks;
   return (
     checks?.strict === true &&
-    protection?.enforce_admins?.enabled === true &&
     ((Array.isArray(checks.contexts) && checks.contexts.length > 0) ||
       (Array.isArray(checks.checks) && checks.checks.length > 0))
   );
@@ -421,14 +410,14 @@ export async function mergePull(
       return needsOwner(
         "Could not confirm the PR targets the current default branch; needs the owner.",
       );
-    freshness = await enforcedFreshness(
+    freshness = await requiresFreshness(
       connection,
       branch,
       repository.private === true,
     );
     if (!freshness)
       return needsOwner(
-        "Required-check freshness is unconfirmed or bypassable; unattended merging stops until GitHub enforcement is fixed by the owner.",
+        "No GitHub rule requires an up-to-date branch with passing checks; unattended merging stops until the owner adds it.",
       );
     stale = await baseIsStale(connection, branch, head);
     if (stale && !preflight) return staleBase();
