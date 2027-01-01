@@ -3289,6 +3289,14 @@ test("merge reads the runner selection at the required-check pin on the destinat
   );
 });
 
+test("merge reports a runner account outage as a platform error and leaves the PR open", (t) => {
+  const result = run(t, { ...atRunner, failRunnerSelection: 503 });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /503/);
+  assert.doesNotMatch(result.stderr, /Owner handoff/);
+  assert.equal(result.state.merge, undefined);
+});
+
 test("at runner, an absent or malformed runner account refuses for the owner", (t) => {
   for (const [state, pattern] of /** @type {[object, RegExp][]} */ ([
     [{ runnerAccount: undefined }, /accounts\.runner/],

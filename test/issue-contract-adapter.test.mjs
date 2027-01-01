@@ -956,7 +956,7 @@ test("the installed validator grants factory readiness using its checkout select
 });
 
 test("a retry read failure cannot apply a decision from an earlier timeline", async (t) => {
-  let reads = 0;
+  let pauses = 0;
   const issue = { number: 42, body: ticketBody, labels: ["state:ready"] };
   const result = await exercise(t, {
     issue,
@@ -968,12 +968,15 @@ test("a retry read failure cannot apply a decision from an earlier timeline", as
       label: { name: "state:ready" },
     },
     permissions: { maintainer: "admin" },
-    pause: async () => {},
+    pause: async () => {
+      pauses++;
+    },
     failure: 503,
-    failurePath: (path) => path.endsWith("/events") && reads++ > 0,
+    failurePath: (path) => path.endsWith("/events") && pauses > 0,
   });
   assert.ok(result.error instanceof PlatformError);
-  assert.equal(reads, 2);
+  assert.equal(result.error.status, 503);
+  assert.equal(pauses, 1);
   assert.deepEqual(writes(result), []);
 });
 

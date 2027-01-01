@@ -1802,7 +1802,12 @@ async function waitAt(
   t,
   state,
   now,
-  { limit = 60, installed = false, onPoll = (..._args) => {} } = {},
+  {
+    limit = 60,
+    installed = false,
+    onPoll = undefined,
+    onFiles = undefined,
+  } = {},
 ) {
   const directory = mkdtempSync(join(tmpdir(), "babysit-ready-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -1844,13 +1849,15 @@ async function waitAt(
   const connection = connect("https://github.com/example/repository", {
     credential: "fixture-credential",
     fetch: async (input, options) => {
-      if (
-        options.body &&
-        JSON.parse(options.body).query?.includes("PosternPullRequest(")
-      ) {
-        polls.push(clock);
+      const body = options.body && JSON.parse(options.body);
+      const poll = body?.query?.includes("PosternPullRequest(");
+      if (poll || (onFiles && body?.query?.includes("PinnedFiles("))) {
         const current = JSON.parse(readFileSync(statePath, "utf8"));
-        onPoll(current, clock);
+        if (poll) {
+          polls.push(clock);
+          const response = onPoll?.(current, clock);
+          if (response) return response;
+        } else onFiles(current, clock);
         writeFileSync(statePath, JSON.stringify(current));
       }
       return fetch(input, options);
@@ -1873,8 +1880,73 @@ async function waitAt(
   mockTimer.mock.restore();
   mockOutput.mock.restore();
   mockError.mock.restore();
-  return { code, stdout, stderr, polls };
+  return { code, stdout, stderr, polls, elapsed: clock - Date.parse(now) };
 }
+
+test("wait retries unavailable configuration at the original default branch revision", async (t) => {
+  const start = "2026-10-11T06:00:00Z";
+  const result = await waitAt(
+    t,
+    { reviewConfiguration: {}, moveDefaultTo: "c".repeat(40) },
+    start,
+    {
+      onFiles(state, now) {
+        state.failReviewFiles = now < Date.parse(start) + 10_000 ? 503 : null;
+      },
+    },
+  );
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /default branch main@b{40}/);
+  assert.ok(result.elapsed >= 10_000);
+});
+
+test("wait recovers when GitHub is down longer than Postern's retries", async (t) => {
+  const start = "2026-10-11T06:00:00Z";
+  const result = await waitAt(t, { reviewConfiguration: {} }, start, {
+    installed: true,
+    onPoll(state, now) {
+      state.failChecks = now < Date.parse(start) + 10_000 ? 503 : null;
+    },
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /checks passed/);
+  assert.equal(result.stderr, "");
+});
+
+test("the final poll observes recovery after an outage during the last interval", async (t) => {
+  const start = "2026-10-11T06:00:00Z";
+  const result = await waitAt(t, { reviewConfiguration: {} }, start, {
+    limit: 540,
+    installed: true,
+    onPoll(state, now) {
+      const elapsed = now - Date.parse(start);
+      if (elapsed < 510_000) state.checks = [];
+      else if (elapsed < 520_000) return new Response(null, { status: 503 });
+      else state.checks = [checkRun()];
+    },
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(result.elapsed, 540_000);
+  assert.match(result.stdout, /checks passed/);
+  assert.equal(result.stderr, "");
+});
+
+test("wait polls through the limit for an outage and stops immediately on refusal", async (t) => {
+  const start = "2026-10-11T06:00:00Z";
+  for (const [failChecks, lastPoll] of [
+    [503, 40_000],
+    [403, 0],
+  ]) {
+    const result = await waitAt(t, { failChecks }, start, {
+      limit: 40,
+    });
+    assert.equal(result.code, 1);
+    assert.equal(result.polls.at(-1), Date.parse(start) + lastPoll);
+    if (failChecks === 403) assert.equal(result.elapsed, 0);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, new RegExp(String(failChecks)));
+  }
+});
 
 const readyTimeline = [
   { event: "ready_for_review", created_at: "2026-10-11T06:00:00Z" },
@@ -2923,7 +2995,11 @@ test("usage and gh errors exit 1 with one line", async () => {
   assert.equal(usage.code, 1);
   assert.equal(usage.stdout, "");
   assert.equal(usage.stderr.trim().split("\n").length, 1);
-  const failure = await run({ ...pendingPullRequest, fail: true }, ["12"]);
+  const failure = await run({ ...pendingPullRequest, fail: true }, [
+    "12",
+    "--limit",
+    "1",
+  ]);
   assert.equal(failure.code, 1);
   assert.equal(failure.stderr.trim().split("\n").length, 1);
   assert.match(failure.stderr, /502/);
@@ -3350,6 +3426,20 @@ const atRunner = {
   runnerAccount: "contract-runner[bot]",
   checks: [runnerStatus("PR metadata"), runnerStatus("Runner checks")],
 };
+
+test("an outage reading the runner account reports a platform error at the limit", async (t) => {
+  const result = await waitAt(
+    t,
+    { ...atRunner, failRunnerSelection: 503 },
+    "2026-11-20T10:01:00Z",
+    { limit: 10 },
+  );
+  assert.equal(result.code, 1, result.stderr);
+  assert.match(result.stderr, /503/);
+  assert.doesNotMatch(result.stderr, /Owner handoff/);
+  // The final read starts at the limit and uses Postern's one- and two-second delays.
+  assert.equal(result.elapsed, 13_000);
+});
 
 test("at runner, wait settles only on the trusted runner account's statuses", async (t) => {
   const installed = installedValidator(t, ".agents/skills/babysit/wait.mjs");

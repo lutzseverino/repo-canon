@@ -48,22 +48,38 @@ const check = {
 };
 const repository = "https://github.com/example/repository";
 
-test("the vendored published bundle matches its recorded immutable checksum", () => {
-  const bytes = readFileSync(
-    new URL("../vendor/postern/postern.mjs", import.meta.url),
-  );
+test("the published Postern bundle and license match their recorded checksums", () => {
   const metadata = readFileSync(
     new URL("../vendor/postern/README.md", import.meta.url),
     "utf8",
   );
-  assert.match(metadata, /1\.2\.0/);
-  assert.ok(
-    metadata.includes(createHash("sha256").update(bytes).digest("hex")),
-  );
+  assert.match(metadata, /postern-1\.4\.0\.tgz/);
+  for (const [file, label] of [
+    ["postern.mjs", "Bundle"],
+    ["LICENSE", "License"],
+  ]) {
+    const bytes = readFileSync(
+      new URL(`../vendor/postern/${file}`, import.meta.url),
+    );
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    assert.ok(metadata.includes(`${label} SHA-256: \`${digest}\``));
+  }
   assert.match(
     metadata,
-    /28deee18bddd6c1a3018cce890345d5303ea4d8e4ec8c9d8d7908c50a6465af9/,
+    /94df0e101ce43fecefabe685f5785199bc4d8f49292057551634e9f8eae58c43/,
   );
+});
+
+test("a check read succeeds after a single GitHub 503", async () => {
+  const responses = [
+    new Response(null, { status: 503 }),
+    json(rollup(page([check]))),
+  ];
+  const connection = connect(repository, {
+    fetch: async () => responses.shift(),
+  });
+  const checks = await checkRollup(connection, head);
+  assert.equal(checks[0].detailsUrl, check.detailsUrl);
 });
 
 test("check reads paginate by immutable head and retain links and workflow identity", async () => {
@@ -344,7 +360,7 @@ test("wait failures never report readiness and merge queue reads fail before mer
       const failure = async () => {
         throw new PlatformError(reason, `Fixture ${reason}`);
       };
-      const code = await wait(["12"], {
+      const code = await wait(["12", "--limit", "0.05"], {
         ...connection,
         pullRequests: {
           capabilities: { reviewCommits: true },

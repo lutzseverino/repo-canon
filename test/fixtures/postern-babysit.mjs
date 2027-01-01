@@ -415,6 +415,11 @@ export function fixtureFetch(statePath = process.env.FAKE_GH_STATE) {
         }
         if (state.moveDefaultTo) state.defaultRevision = state.moveDefaultTo;
         if (state.traceReviewConfiguration || state.moveDefaultTo) save();
+        if (body.variables.selection && state.failRunnerSelection)
+          return json(
+            { message: "runner selection unavailable" },
+            state.failRunnerSelection,
+          );
         if (state.failReviewFiles)
           return json({ message: "read refused" }, state.failReviewFiles);
         return json(
