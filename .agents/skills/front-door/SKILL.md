@@ -16,9 +16,8 @@ wrong, tell them before acting.
 | asks for something | Do it. |
 
 `grilling` and `studio` need the owner, so start them only when they name them.
-In a studio thread, follow `studio` instead of the table below. For tickets
-handed to the factory, follow `factory`. For everything else, look up who does
-the work:
+In a studio thread, follow `studio` instead of the table below. For everything
+else, look up who does the work:
 
 | The work… | Who does it |
 | --- | --- |
