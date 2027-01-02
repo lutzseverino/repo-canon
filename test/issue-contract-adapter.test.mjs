@@ -1362,3 +1362,27 @@ test("the Actions adapter needs neither a viewer read nor repository-variables a
     "the Actions adapter passes its login, not a credential, so it never asks who it is",
   );
 });
+
+test("only Dependabot's pull requests skip the description rules", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "pr-metadata-"));
+  t.after(() => rm(directory, { recursive: true }));
+  const event = join(directory, "event.json");
+  const check = async (login, title) => {
+    await writeFile(
+      event,
+      JSON.stringify({
+        action: "opened",
+        pull_request: {
+          title,
+          body: "Bumps [actions/checkout](https://github.com/actions/checkout).",
+          user: { login },
+        },
+      }),
+    );
+    return githubValidation("pr-metadata", { GITHUB_EVENT_PATH: event });
+  };
+  const title = "chore: bump actions/checkout from 7.0.0 to 7.0.1";
+  assert.equal(await check("dependabot[bot]", title), 0);
+  assert.equal(await check("dependabot[bot]", "Bump actions/checkout"), 1);
+  assert.equal(await check("dependabot", title), 1);
+});

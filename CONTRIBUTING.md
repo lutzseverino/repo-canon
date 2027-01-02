@@ -130,7 +130,8 @@ fix. Write `Direct change:` and a meaningful reason instead of the issue link.
 Keep the pull request template's sections in order: Summary, Evidence, Merge
 Danger, and Related issue. Include checks and outcomes in Evidence, and
 relevant limits in Merge Danger. Put any other material, such as scope, impact,
-or migration, in a subsection of the section it belongs to.
+or migration, in a subsection of the section it belongs to. Dependabot's pull
+requests keep the description it writes.
 
 ### Opening a pull request
 
