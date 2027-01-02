@@ -2,6 +2,32 @@
 
 The notes of 0.37.0 and earlier are on [GitHub Releases](https://github.com/lutzseverino/repo-canon/releases).
 
+## 0.40.0
+
+Agents find the cause and the solution themselves instead of receiving them from whoever passes your request on, and they try the result before they call it done.
+
+### What to do
+
+Nothing beyond the update. From a clean checkout, run this, look through the changes and commit them.
+
+```sh
+curl -fsSL https://repo-standards.com/repo-standards.mjs | node - update https://github.com/lutzseverino/repo-canon --version v0.40.0
+```
+
+**Repositories a factory serves, or whose checks run outside GitHub Actions:** stay on Repo Standards 13 and update with `adopt` as before.
+
+### Changed
+
+- **Your words reach the agent that does the work.** It gets your request, why you want it, your decisions and limits, what was observed, and how the result will be used. The cause and the solution are its own to find. ([#1590](https://github.com/lutzseverino/repo-canon/pull/1590))
+- **A request that changes several repositories** goes to one agent per repository, which finds out what the rules there require and also makes the change. It no longer waits for separate advice first. ([#1584](https://github.com/lutzseverino/repo-canon/pull/1584))
+- **Agents try each main thing you'll use the result for, once,** before they reply, and claim only what a check showed. ([#1588](https://github.com/lutzseverino/repo-canon/pull/1588))
+- **Before an agent deletes data of yours that can't be restored,** another agent compares its contents with what stays. Matching names and sizes are not enough. ([#1587](https://github.com/lutzseverino/repo-canon/pull/1587))
+- **A studio round is reviewed as soon as you can use its version.** Open work, unanswered questions and new requests no longer hold the review back. ([#1589](https://github.com/lutzseverino/repo-canon/pull/1589))
+
+### Fixed
+
+- `babysit` keeps waiting through short GitHub outages instead of stopping. A lasting outage during the merge still comes back to you. ([#1591](https://github.com/lutzseverino/repo-canon/pull/1591))
+
 ## 0.39.0
 
 Agents now behave the same way every time: what you can count or name decides who does the work and when they ask you. Every project can also release the same way, with one yes from you.
