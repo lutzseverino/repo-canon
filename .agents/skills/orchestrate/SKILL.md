@@ -77,8 +77,12 @@ Change approach when a fix fails twice. Fix outside failures without counting
 them as attempts.
 
 - If `scriptorium status` starts with `Watched`, a timer resumes work after
-  host restarts and wakes the conversation when needed. In that conversation,
-  end the turn instead of running `scriptorium wait`.
+  host restarts and wakes the conversation when needed. Before you end a turn
+  with work running, keep one `scriptorium wait <A>` in the background on a
+  running assignment, never an `outcome` root, so the owner sees that work
+  continues. If you have a tool that keeps a conversation marked as working
+  during background commands, pass it that command's ID. Don't repeat a wait
+  that returned at once.
 - Otherwise run `scriptorium wait <root>` in the background and end the turn
   if its exit wakes you. If not, wait in the foreground. With an open question,
   wait on individual running assignments. Act and wait again without polling.
