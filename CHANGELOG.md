@@ -2,6 +2,25 @@
 
 The notes of 0.37.0 and earlier are on [GitHub Releases](https://github.com/lutzseverino/repo-canon/releases).
 
+## 0.40.1
+
+Dependabot's pull requests pass the description check.
+
+### What to do
+
+Nothing beyond the update. From a clean checkout, run this, look through the changes and commit them.
+
+```sh
+curl -fsSL https://repo-standards.com/repo-standards.mjs | node - update https://github.com/lutzseverino/repo-canon --version v0.40.1
+```
+
+**Repositories a factory serves, or whose checks run outside GitHub Actions:** stay on Repo Standards 13 and update with `adopt` as before.
+
+### Fixed
+
+- **Dependabot's pull requests no longer fail `PR metadata`** because its descriptions lack your template's sections. Their titles are still checked. For one that is already open, comment `@dependabot rebase` after the update. ([#1593](https://github.com/lutzseverino/repo-canon/pull/1593))
+- **A conversation that hands out work with Scriptorium looks busy until that work is done,** in apps that show background commands. Before, it could look finished while its workers were still running. ([#1594](https://github.com/lutzseverino/repo-canon/pull/1594))
+
 ## 0.40.0
 
 Agents find the cause and the solution themselves instead of receiving them from whoever passes your request on, and they try the result before they call it done.
