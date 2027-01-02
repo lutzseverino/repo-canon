@@ -31,10 +31,11 @@ export async function githubValidation(
     const pull = payload.pull_request;
     const result = await validate({
       kind,
-      pullRequest: {
-        title: pull?.title,
-        body: pull?.body,
-      },
+      // Dependabot writes its own descriptions, so only its title counts.
+      pullRequest:
+        pull?.user?.login === "dependabot[bot]"
+          ? { title: pull.title, titleOnly: true }
+          : { title: pull?.title, body: pull?.body },
     });
     if (
       result === 0 &&

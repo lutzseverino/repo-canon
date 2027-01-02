@@ -417,7 +417,7 @@ export function evaluatePullRequestMetadata(pullRequest) {
   const adoptionRecord = claimsAdoptionRecord(body);
   if (adoptionRecord) {
     validateAdoptionRecord(pullRequest.title, document, errors);
-  } else {
+  } else if (!pullRequest.titleOnly) {
     validateSections(sections, errors);
   }
 
