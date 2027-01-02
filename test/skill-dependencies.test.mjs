@@ -132,9 +132,29 @@ test("a sibling import must resolve", (t) => {
   );
 });
 
+test("t3-code works without installing the roles it names", () => {
+  const directory = join(root, ".agents/skills/t3-code");
+  assert.deepEqual(
+    skillProblems(directory, "t3-code", new Set(["t3-code"])),
+    [],
+  );
+});
+
+test("the thread title skill still rejects other hosts and missing skills", (t) => {
+  const directory = fixtureSkill(t, {
+    "SKILL.md": "In T3 Code call t3_thread_update.\nOpen Codex.\nUse `absent`.",
+  });
+  assert.deepEqual(skillProblems(directory, "t3-code"), [
+    "t3-code/SKILL.md:2: names the host Codex",
+    "t3-code/SKILL.md: missing skill absent",
+  ]);
+});
+
 test("a fixture skill naming T3 Code or another host application fails", (t) => {
   for (const [host, text] of [
     ["T3 Code", "Map these steps to T3 Code's tools."],
+    ["t3", "See `t3-code`."],
+    ["t3_", "Call t3_thread_update."],
     ["t3_", "Call t3_delegate_task for each launch."],
     ["Claude Code", "Run this in Claude Code."],
     ["Codex", "Use the Codex app's schedule."],

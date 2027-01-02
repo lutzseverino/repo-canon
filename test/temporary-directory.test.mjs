@@ -25,6 +25,14 @@ const cleanup = new URL(
   import.meta.url,
 ).href;
 const hold = "await new Promise(() => {});";
+// A waiting parent can open the file as soon as its name appears.
+const reportReady = `
+  import { renameSync, writeFileSync } from "node:fs";
+  function reportReady(path) {
+    writeFileSync(path + ".tmp", JSON.stringify({ pid: process.pid, runner: process.ppid }));
+    renameSync(path + ".tmp", path);
+  }
+`;
 
 test("every test-side temporary directory site imports the scratch lifecycle", () => {
   // Interrupted runs clean up only files that load the lifecycle module, so a
@@ -99,7 +107,8 @@ function fixture(t, body = () => hold) {
     import ${JSON.stringify(lifecycle)};
     import test from "node:test";
     import { spawnSync } from "node:child_process";
-    import { mkdtempSync, writeFileSync, rmSync, readdirSync } from "node:fs";
+    import { mkdtempSync, rmSync, readdirSync } from "node:fs";
+    ${reportReady}
     import { tmpdir } from "node:os";
     import { join } from "node:path";
     test("fixture", async (t) => {
@@ -107,7 +116,7 @@ function fixture(t, body = () => hold) {
       const held = setInterval(() => {}, 1000);
       const directory = mkdtempSync(join(tmpdir(), "held-"));
       t.after(() => rmSync(directory, { recursive: true, force: true }));
-      writeFileSync(${JSON.stringify(ready)}, JSON.stringify({ pid: process.pid, directory }));
+      reportReady(${JSON.stringify(ready)});
       ${body({ root, scratch, ready, commandReady })}
     });
   `,
@@ -183,9 +192,9 @@ for (const signal of /** @type {NodeJS.Signals[]} */ ([
               ? `
           spawnSync(process.execPath, ["--input-type=module", "-e", ${JSON.stringify(`
             import { withTemporaryDirectory } from ${JSON.stringify(release)};
-            import { writeFileSync } from "node:fs";
-            withTemporaryDirectory("release-held-", (directory) => {
-              writeFileSync(${JSON.stringify(commandReady)}, JSON.stringify({ pid: process.pid, directory }));
+            ${reportReady}
+            withTemporaryDirectory("release-held-", () => {
+              reportReady(${JSON.stringify(commandReady)});
               // A synchronous release callback keeps its finally pending.
               Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
             });
@@ -209,9 +218,9 @@ for (const signal of /** @type {NodeJS.Signals[]} */ ([
             "the interruption must fail the run",
           );
           await cleaned(f);
-          assert.equal(alive(pid), false, "test process stopped");
+          await until(() => !alive(pid), "test process did not stop");
           if (command)
-            assert.equal(alive(childPid), false, "release process stopped");
+            await until(() => !alive(childPid), "release process did not stop");
         },
       );
     }
@@ -248,7 +257,18 @@ test(
     const { runChild } = await import(${JSON.stringify(runner)});
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
-    const result = await runChild(process.execPath, ["--test", ${JSON.stringify(join(root, "nested.test.mjs"))}], { kind: "nested", boundMs: 1000, env });
+    // Trip the bound only once the nested fixture has scratch to clean.
+    const timing = {
+      now: Date.now,
+      startTimer: (expire) => ({
+        refresh() {},
+        clear() {},
+        afterNestedEvent({ message }) {
+          if (message?.trim() === "ready") expire();
+        },
+      }),
+    };
+    const result = await runChild(process.execPath, ["--test", ${JSON.stringify(join(root, "nested.test.mjs"))}], { kind: "nested", boundMs: 1000, env, timing });
     if (result.timeout?.bound !== "no-progress") throw new Error(result.stderr);
     const top = readdirSync(${JSON.stringify(scratch)});
     if (top.length !== 1 || join(${JSON.stringify(scratch)}, top[0]) !== tmpdir()) throw new Error("nested scratch escaped the caller root");
@@ -268,6 +288,7 @@ test(
       setInterval(() => {}, 1000);
       const directory = mkdtempSync(join(tmpdir(), "nested-held-"));
       writeFileSync(${JSON.stringify(nestedReady)}, directory);
+      console.log("ready");
       ${hold}
     });
   `,
@@ -301,13 +322,14 @@ test(
       `
       import ${JSON.stringify(lifecycle)};
       import test from "node:test";
-      import { mkdtempSync, writeFileSync } from "node:fs";
+      import { mkdtempSync } from "node:fs";
+      ${reportReady}
       import { tmpdir } from "node:os";
       import { join } from "node:path";
       test("held nested fixture", async () => {
         mkdtempSync(join(tmpdir(), "nested-held-"));
         setInterval(() => {}, 1000);
-        writeFileSync(${JSON.stringify(nestedReady)}, JSON.stringify({ pid: process.pid, runner: process.ppid }));
+        reportReady(${JSON.stringify(nestedReady)});
         ${hold}
       });
     `,
@@ -328,7 +350,7 @@ test(
     const [code, signal] = await run.closed;
     assert.ok(code !== 0 || signal, "the interruption must fail the run");
     await cleaned(f);
-    assert.equal(alive(pid), false, "nested test process stopped");
-    assert.equal(alive(nestedRunner), false, "nested runner stopped");
+    await until(() => !alive(pid), "nested test process did not stop");
+    await until(() => !alive(nestedRunner), "nested runner did not stop");
   },
 );

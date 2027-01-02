@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
 import { declarations } from "../scripts/standards-declarations.mjs";
 import { execFixtureGit } from "../scripts/support/fixture-git.mjs";
 
@@ -106,6 +107,24 @@ test("standards.json installs what standards.yaml does, apart from these", () =>
         .sort(),
       "every skill has its Claude link",
     );
+  }
+});
+
+test("Claude and Codex can discover t3-code in each installed profile", (t) => {
+  for (const profile of Object.keys(profiles)) {
+    const project = install(t, profile);
+    const skill = join(project, ".agents/skills/t3-code");
+    const claude = join(project, ".claude/skills/t3-code");
+    assert.equal(fs.realpathSync(claude), skill);
+    const entry = fs.readFileSync(join(claude, "SKILL.md"), "utf8");
+    const metadata = parse(entry.split("---")[1]);
+    assert.equal(metadata.name, "t3-code");
+    assert.ok(metadata.description.trim());
+    assert.equal(metadata["disable-model-invocation"], false);
+    const config = parse(
+      fs.readFileSync(join(skill, "agents/openai.yaml"), "utf8"),
+    );
+    assert.equal(config.policy.allow_implicit_invocation, true);
   }
 });
 

@@ -534,6 +534,11 @@ defaults:
       name: studio
       source: .agents/skills/studio
 
+    skill-t3-code:
+      kind: skill
+      name: t3-code
+      source: .agents/skills/t3-code
+
     skill-tdd:
       kind: skill
       name: tdd

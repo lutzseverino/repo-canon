@@ -12,8 +12,9 @@ const upstream = new Set([
   "adopt-repository-standards",
   "repository-standards",
 ]);
+const t3 = /\bT3 Code\b|\bT3(?:\b|code|_)/i;
 const hosts =
-  /\bT3 Code\b|\bT3(?:\b|code)|\bt3_|\bt3:|\bClaude Code\b|\bClaude Desktop\b|\bCodex\b|\bOpenCode\b|\bWindsurf\b|\bGitHub Copilot\b|\bGemini CLI\b/i;
+  /\bClaude Code\b|\bClaude Desktop\b|\bCodex\b|\bOpenCode\b|\bWindsurf\b|\bGitHub Copilot\b|\bGemini CLI\b/i;
 // Lowercase cursor is ordinary pagination vocabulary.
 const cursorHost = /\bCursor\b/;
 
@@ -69,7 +70,10 @@ export function skillProblems(directory, name, installed) {
     if (!/\.(?:md|ya?ml|json|mjs|js|sh|txt|html)$/.test(file)) continue;
     const text = readFileSync(join(directory, file), "utf8");
     const where = posix.join(name, file);
-    const host = hosts.exec(text) ?? cursorHost.exec(text);
+    const host =
+      hosts.exec(text) ??
+      cursorHost.exec(text) ??
+      (name === "t3-code" ? null : t3.exec(text));
     if (host) {
       const line = text.slice(0, host.index).split("\n").length;
       problems.push(`${where}:${line}: names the host ${host[0]}`);

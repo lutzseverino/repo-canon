@@ -1,0 +1,5 @@
+interface:
+  display_name: "T3 Code"
+  short_description: "Title each T3 Code thread you lead"
+policy:
+  allow_implicit_invocation: true

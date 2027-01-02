@@ -1,4 +1,5 @@
 import "./helpers/temporary-directory.mjs";
+import { workflowSkills as skills } from "./fixtures/workflow-skills.mjs";
 import { parseStandards } from "../scripts/standards-declarations.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -25,32 +26,6 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-// The workflow skills, including the workbench-only creation skill.
-const skills = [
-  "babysit",
-  "codebase-design",
-  "comment",
-  "create-repository",
-  "diagnosing-bugs",
-  "domain-modeling",
-  "factory",
-  "front-door",
-  "grilling",
-  "implement",
-  "improve-codebase-architecture",
-  "orchestrate",
-  "pr",
-  "prototype",
-  "release",
-  "research",
-  "review",
-  "studio",
-  "tdd",
-  "to-spec",
-  "to-tickets",
-  "triage",
-  "writing-for-agents",
-];
 // The files the installed skill executables import, and the license notices
 // for the skills and those files, by declaration and installed path. `triage`'s
 // readiness command imports the issue-contract validator, which imports the
@@ -275,7 +250,7 @@ test("public CLI 13.0.0 adopts the workbench profile into an empty repository an
     .split("\n")
     .filter(
       (path) =>
-        !/^(?:\.agents\/skills\/[a-z-]+\/|\.claude\/skills\/|\.repo-standards\/)/.test(
+        !/^(?:\.agents\/skills\/[a-z0-9-]+\/|\.claude\/skills\/|\.repo-standards\/)/.test(
           path,
         ),
     );

@@ -54,6 +54,7 @@
       "edits": "One independent reviewer assesses design and correctness for the caller. The bundled ownership-facts.mjs supplies evidence for the Ownership check. Standards and Spec remain separate conclusions. Repo Canon wrote the collector and the pull request delivery commands now in babysit."
     },
     "studio": null,
+    "t3-code": null,
     "tdd": {
       "path": "skills/engineering/tdd",
       "edits": "Uses seams settled by the contract or orchestrator. Combines the test and mocking examples with the red-green cycle."

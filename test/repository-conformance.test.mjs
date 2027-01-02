@@ -32,6 +32,7 @@ import {
   featureBody,
   repository,
 } from "./helpers/issue-contracts.mjs";
+import { workflowSkills } from "./fixtures/workflow-skills.mjs";
 import { fileDeclarations } from "./helpers/documentation.mjs";
 import { declaredOperations, invokeCheck } from "./helpers/operation.mjs";
 
@@ -929,35 +930,6 @@ function snapshotFiles(directory, prefix = "") {
       : [path];
   });
 }
-
-// Repo Canon owns every workflow skill it installs (ADR 0028), including
-// the 15 it took from upstream and adapted where needed, such as triage
-// (ADR 0021).
-const workflowSkills = [
-  "babysit",
-  "codebase-design",
-  "comment",
-  "create-repository",
-  "diagnosing-bugs",
-  "domain-modeling",
-  "factory",
-  "front-door",
-  "grilling",
-  "implement",
-  "improve-codebase-architecture",
-  "orchestrate",
-  "pr",
-  "prototype",
-  "release",
-  "research",
-  "review",
-  "studio",
-  "tdd",
-  "to-spec",
-  "to-tickets",
-  "triage",
-  "writing-for-agents",
-];
 
 test("workflow skills with explicit discovery settings are discoverable in both harnesses", () => {
   for (const name of [
